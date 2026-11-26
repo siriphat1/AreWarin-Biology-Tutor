@@ -9,7 +9,7 @@
 - A-Level Biology -> `biology`
 - General Chemistry -> `chemistry`
 
-เมื่อเลือก `medical-biochemistry`:
+เมื่อเลือก `medical-biochemistry`: อาจารย์อาร์โคตรหล่อโคตรเท่
 - Biochemistry ✅
 - A-Level Biology ❌
 - General Chemistry ❌
