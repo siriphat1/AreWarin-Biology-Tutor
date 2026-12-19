@@ -4,7 +4,7 @@
   <!-- AREWARIN MANAGER V24.4 · PRODUCTION TAILWIND CSS · 2026-09-17 -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>AreWarin Manager · V28.0 Workspace</title>
+  <title>BioAre Manager · ศูนย์จัดการ</title>
   <!-- V27.1 PERF: lazy section data loading, observer loop guard, reduced hidden polling -->
   <style id="aw-manager-tailwind-inline-v24-4">
 /*! tailwindcss v4.1.10 | MIT License | https://tailwindcss.com */
@@ -30729,10 +30729,10 @@
 }
 
 </style>
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <link href="../register/icons/css/all.min.css" rel="stylesheet">
+  
+  <script src="../register/supabase.min.js"></script>
+  <script src="../register/sweetalert2.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="../config.js"></script>
@@ -31344,8 +31344,8 @@
 
 <style id="aw-v277-control-center-scroll">
 /* =========================================================
-   AreWarin Manager V27.7 · Control Center Scroll
-   Keeps the Control Center title fixed while the menu scrolls.
+   BioAre Manager V27.7 · ศูนย์จัดการ Scroll
+   Keeps the ศูนย์จัดการ title fixed while the menu scrolls.
 ========================================================= */
 @media (min-width:1024px){
   .manager-sidebar{
@@ -31490,7 +31490,7 @@
 
 
 <style id="aw-ux-v280-style">
-/* AreWarin Manager V28.0 / grouped, accessible navigation + overflow containment */
+/* BioAre Manager V28.0 / grouped, accessible navigation + overflow containment */
 :root{--aw-forest:#123c33;--aw-forest-light:#eaf4f0;--aw-forest-border:#d6e9df}
 html,body{max-width:100%;overflow-x:clip}
 .manager-shell,.manager-content,.manager-content .section{min-width:0;max-width:100%}
@@ -31704,47 +31704,57 @@ html,body{max-width:100%;overflow-x:clip}
 @media(max-width:1050px){#section-schedule .aw-schedule-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#section-schedule .aw-schedule-workspace{grid-template-columns:minmax(0,1fr)}#section-schedule .aw-schedule-edit-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 16px}#section-schedule .aw-schedule-edit-panel .aw-schedule-panel-title{grid-column:1/-1}#section-schedule .aw-schedule-edit-panel .aw-schedule-slots-header{grid-column:2;grid-row:2;align-self:start;margin:0}#section-schedule .aw-schedule-edit-panel .aw-schedule-slot-list{grid-column:2;grid-row:2;margin-top:32px;max-height:320px}#section-schedule .aw-schedule-advanced-inner{grid-template-columns:1fr}}
 @media(max-width:640px){#section-schedule .aw-schedule-head{align-items:flex-start}#section-schedule .aw-schedule-top-actions{width:100%}#section-schedule .aw-schedule-top-actions>.aw-schedule-btn{flex:1}#section-schedule .aw-schedule-metrics{gap:9px}#section-schedule .aw-schedule-metric{min-height:100px}#section-schedule .aw-schedule-metric-number{font-size:26px}#section-schedule .aw-schedule-metric-icon{display:none}#section-schedule .aw-schedule-panel{padding:13px}#section-schedule .aw-schedule-edit-panel{display:block}#section-schedule .aw-schedule-edit-panel .aw-schedule-slots-header{margin-top:20px}#section-schedule .aw-schedule-edit-panel .aw-schedule-slot-list{margin-top:0}#section-schedule .aw-schedule-tutor-bar{padding:13px}#section-schedule .aw-schedule-tutor-select-wrap{width:100%}#section-schedule .aw-schedule-metric-note{font-size:9px}#section-schedule .aw-schedule-advanced-inner{padding:12px}#section-schedule .aw-schedule-bulk-times{grid-template-columns:1fr 1fr}#section-schedule .aw-schedule-table-footer{align-items:flex-start}#section-schedule .aw-schedule-subtitle{font-size:11px}}
 </style>
+<link rel="stylesheet" href="studio.css">
+<link rel="icon" href="../website/assets/mito.svg">
 </head>
 <body class="text-slate-800">
   <div id="login" class="min-h-screen flex items-center justify-center p-5">
     <div class="login-shell">
-      <div class="login-showcase">
-        <div class="relative z-10"><div class="flex items-center gap-3"><div class="w-11 h-11 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center font-bold text-sm backdrop-blur">AW</div><div><div class="text-sm font-semibold">AreWarin Biology</div><div class="text-[9px] text-sky-200/80 mt-0.5 tracking-wider uppercase">Management Console</div></div></div></div>
-        <div class="relative z-10 max-w-sm"><span class="hero-chip"><i class="fas fa-shield-halved"></i> Secure workspace</span><h1 class="text-[32px] leading-tight font-semibold mt-4 tracking-tight">จัดการทุกส่วนของระบบ<br><span class="text-sky-300">จากที่เดียว</span></h1><p class="text-[12px] leading-relaxed text-slate-300 mt-4 max-w-xs">ติวเตอร์ คอร์ส ตารางเรียน รีวิว การชำระเงิน โปรโมชั่น และใบเสร็จ เชื่อมต่อกับ Supabase โดยตรง</p></div>
-        <div class="relative z-10 flex items-center gap-5 text-[9px] text-slate-400"><span><i class="fas fa-database mr-1 text-sky-300"></i> Supabase</span><span><i class="fas fa-lock mr-1 text-emerald-300"></i> Auth + RLS</span><span><i class="fas fa-cloud mr-1 text-indigo-300"></i> Storage</span></div>
-      </div>
-      <div class="login-panel">
-        <div class="mb-7"><div class="w-11 h-11 rounded-2xl bg-slate-900 text-white mb-5 flex items-center justify-center text-xs font-bold shadow-lg shadow-slate-200">AW</div><div class="text-[9px] tracking-[.14em] uppercase text-sky-500 font-semibold">Manager Portal</div><h2 class="text-2xl font-semibold text-slate-900 mt-2">ยินดีต้อนรับกลับ</h2><p class="text-[11px] text-slate-400 mt-2">เข้าสู่ระบบด้วยบัญชี Manager หรือ Admin</p></div>
-        <div class="space-y-3"><label class="block text-[10px] font-medium text-slate-500">อีเมล<div class="login-field mt-1.5"><i class="far fa-envelope"></i><input id="loginEmail" class="input" type="email" placeholder="name@example.com" autocomplete="email"></div></label><label class="block text-[10px] font-medium text-slate-500">รหัสผ่าน<div class="login-field mt-1.5"><i class="fas fa-key"></i><input id="loginPassword" class="input" type="password" placeholder="••••••••" autocomplete="current-password"></div></label><button id="btnLogin" class="w-full mt-2 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[12px] font-semibold shadow-lg shadow-slate-200">เข้าสู่ระบบ <i class="fas fa-arrow-right ml-1.5 text-[9px]"></i></button></div>
-        <p class="text-[9px] leading-relaxed text-slate-400 mt-6 flex items-start gap-2"><i class="fas fa-lock mt-0.5 text-emerald-500"></i><span>ระบบหลังบ้านจำกัดสิทธิ์ด้วย Supabase Authentication และ Row Level Security</span></p>
+      <div class="studio-art"><a href="../index.html#home"><img src="../website/assets/mito.svg" alt="">BioAre</a><h1>ดูแล BioAre<br>ไปกับไมโท</h1><img src="../website/assets/course.webp" alt=""></div>
+<div class="login-panel"><small>BioAre Manager</small><h2>เข้าสู่ระบบผู้ดูแล</h2><p>สำหรับผู้จัดการและผู้ดูแลระบบ</p>
+<div class="space-y-3"><label class="block text-[10px] font-medium text-slate-500">อีเมล<div class="login-field mt-1.5"><i class="far fa-envelope"></i><input id="loginEmail" class="input" type="email" placeholder="name@example.com" autocomplete="email"></div></label><label class="block text-[10px] font-medium text-slate-500">รหัสผ่าน<div class="login-field mt-1.5"><i class="fas fa-key"></i><input id="loginPassword" class="input" type="password" placeholder="••••••••" autocomplete="current-password"></div></label><button id="btnLogin" class="w-full mt-2 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[12px] font-semibold shadow-lg shadow-slate-200">เข้าสู่ระบบ <i class="fas fa-arrow-right ml-1.5 text-[9px]"></i></button></div>
+        <a class="return-link" href="../index.html#home">← กลับหน้าแรก</a>
       </div>
     </div>
   </div>
 
   <div id="app" class="hidden min-h-screen">
-    <header class="manager-topbar"><div class="max-w-[1480px] mx-auto px-4 md:px-5 py-3 flex justify-between items-center gap-3"><div class="flex items-center gap-3 min-w-0"><div class="brand-mark overflow-hidden"><img id="managerBrandLogo" class="hidden w-full h-full object-cover" alt="AreWarin"><span id="managerBrandFallback">AW</span></div><div class="min-w-0"><div class="font-semibold text-[13px] text-slate-900 leading-tight">AreWarin Manager</div><div class="flex items-center gap-2 mt-1 min-w-0"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_0_3px_rgba(16,185,129,.1)]"></span><span id="userLabel" class="text-[9.5px] text-slate-400 truncate"></span></div></div></div><div class="flex gap-2 items-center"><a href="../" class="top-action bg-white border-slate-200 text-slate-600 hover:border-sky-200 hover:text-sky-600" title="ดูเว็บสมัคร"><i class="fas fa-arrow-up-right-from-square"></i><span class="top-label">เว็บสมัคร</span></a><button id="btnLogout" class="top-action bg-rose-50 border-rose-100 text-rose-600 hover:bg-rose-100" title="ออกจากระบบ"><i class="fas fa-arrow-right-from-bracket"></i><span class="top-label">ออกจากระบบ</span></button></div></div></header>
+    <header class="manager-topbar"><div class="max-w-[1480px] mx-auto px-4 md:px-5 py-3 flex justify-between items-center gap-3"><div class="flex items-center gap-3 min-w-0"><div class="brand-mark overflow-hidden"><img id="managerBrandLogo" class="hidden w-full h-full object-cover" alt="AreWarin"><span id="managerBrandFallback">BA</span></div><div class="min-w-0"><div class="font-semibold text-[13px] text-slate-900 leading-tight">BioAre Manager</div><div class="flex items-center gap-2 mt-1 min-w-0"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_0_3px_rgba(16,185,129,.1)]"></span><span id="userLabel" class="text-[9.5px] text-slate-400 truncate"></span></div></div></div><div class="flex gap-2 items-center"><a href="../index.html#home" class="top-action bg-white border-slate-200 text-slate-600 hover:border-sky-200 hover:text-sky-600" title="ดูหน้าเว็บหลัก"><i class="fas fa-arrow-up-right-from-square"></i><span class="top-label">เว็บหลัก</span></a><button id="btnLogout" class="top-action bg-rose-50 border-rose-100 text-rose-600 hover:bg-rose-100" title="ออกจากระบบ"><i class="fas fa-arrow-right-from-bracket"></i><span class="top-label">ออกจากระบบ</span></button></div></div></header>
 
-    <div class="manager-shell"><aside class="manager-sidebar"><div class="sidebar-mini"><div class="flex items-center gap-2.5"><div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center"><i class="fas fa-table-cells-large"></i></div><div><div class="text-[11px] font-semibold text-slate-700">Control Center</div><div class="text-[8.5px] text-slate-400 mt-0.5">จัดการระบบ AreWarin</div></div></div></div><div class="manager-nav-scroll"><div class="nav-group-label">Overview</div><button data-section="dashboard" class="nav active"><i class="fas fa-chart-pie"></i><span>Dashboard</span></button><button data-section="groupclasses" class="nav aw-group-main-nav">
+    <div class="manager-shell"><aside class="manager-sidebar"><div class="sidebar-mini"><div class="flex items-center gap-2.5"><div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center"><i class="fas fa-table-cells-large"></i></div><div><div class="text-[11px] font-semibold text-slate-700">Control Center</div><div class="text-[8.5px] text-slate-400 mt-0.5">จัดการระบบ BioAre</div></div></div></div><div class="manager-nav-scroll"><div class="nav-group-label">Overview</div><button data-section="dashboard" class="nav active"><i class="fas fa-chart-pie"></i><span>ภาพรวม</span></button><button data-section="groupclasses" class="nav aw-group-main-nav">
   <i class="fas fa-users-rectangle"></i>
   <span>คลาสกลุ่ม</span>
   <em class="aw-group-nav-badge">GROUP</em>
-</button><a href="../tutor-os/" class="nav"><i class="fas fa-layer-group"></i><span>Tutor OS</span></a><a href="../student/" class="nav"><i class="fas fa-graduation-cap"></i><span>Student Portal</span></a><div class="nav-group-label">Content</div><button data-section="homepage" class="nav"><i class="fas fa-house-laptop"></i><span>หน้าแรก & แบรนด์</span></button><button data-section="tutors" class="nav"><i class="fas fa-user-graduate"></i><span>ติวเตอร์</span></button><button data-section="tutorapplications" class="nav"><i class="fas fa-user-plus"></i><span>สมัครติวเตอร์</span></button><button data-section="courses" class="nav"><i class="fas fa-book-open"></i><span>คอร์ส</span></button><button data-section="reviews" class="nav"><i class="far fa-comment-dots"></i><span>รีวิว</span></button><button data-section="halloffame" class="nav"><i class="fas fa-trophy"></i><span>ทำเนียบคนเก่ง</span></button><div class="nav-group-label">Operations</div>
+</button><a href="../tutor-os/index.html" class="nav"><i class="fas fa-layer-group"></i><span>Tutor OS</span></a><a href="../student/index.html" class="nav"><i class="fas fa-graduation-cap"></i><span>Student Portal</span></a><div class="nav-group-label">Content</div><button data-section="bioare" class="nav"><i class="fas fa-wand-magic-sparkles"></i><span>จัดหน้าเว็บ BioAre</span></button>
+<button data-section="members" class="nav"><i class="fas fa-address-card"></i><span>บัญชีสมาชิก</span></button>
+<button data-section="homepage" class="nav"><i class="fas fa-house-laptop"></i><span>หน้าแรก & แบรนด์</span></button><button data-section="tutors" class="nav"><i class="fas fa-user-graduate"></i><span>ติวเตอร์</span></button><button data-section="tutorapplications" class="nav"><i class="fas fa-user-plus"></i><span>สมัครติวเตอร์</span></button><button data-section="courses" class="nav"><i class="fas fa-book-open"></i><span>คอร์ส</span></button><button data-section="reviews" class="nav"><i class="far fa-comment-dots"></i><span>รีวิว</span></button><button data-section="halloffame" class="nav"><i class="fas fa-trophy"></i><span>ทำเนียบคนเก่ง</span></button><div class="nav-group-label">Operations</div>
 <button data-section="legacyintake" class="nav aw-legacy-intake-nav">
   <i class="fas fa-user-check"></i>
   <span>นักเรียนเก่ารอตรวจ</span>
   <span id="legacyIntakeNavBadge" class="aw-legacy-intake-badge hidden">0</span>
 </button>
-<a href="../legacy-students/" class="nav"><i class="fas fa-address-book"></i><span>ฐานข้อมูลนักเรียนเดิม</span></a><a href="../tutor-os/?section=groups" class="nav"><i class="fas fa-layer-group"></i><span>Group Locker</span></a><button data-section="v17control" class="nav"><i class="fas fa-bolt"></i><span>Operations Center</span></button><button data-section="student360" class="nav"><i class="fas fa-address-card"></i><span>Student 360°</span><span id="studentDeleteNavBadge" class="aw-enrollment-badge hidden">0</span></button><button data-section="schedule" class="nav"><i class="far fa-calendar-alt"></i><span>ตารางสอน</span></button><button data-section="enrollments" class="nav aw-enrollment-nav"><i class="fas fa-clipboard-list"></i><span>การสมัครเรียน</span><span id="enrollmentNavBadge" class="aw-enrollment-badge hidden">0</span></button><button data-section="speakers" class="nav"><i class="fas fa-microphone-lines"></i><span>จ้างวิทยากร</span></button><button data-section="prices" class="nav"><i class="fas fa-tag"></i><span>ราคา</span></button><button data-section="promotions" class="nav"><i class="fas fa-ticket"></i><span>โปรโมชั่น</span></button><button data-section="studentservices" class="nav"><i class="fas fa-user-gear"></i><span>Student Services</span><span id="v24ServiceBadge" class="aw-enrollment-badge hidden">0</span></button><button data-section="payments" class="nav"><i class="fas fa-wallet"></i><span>การชำระเงิน</span></button><a href="../finance/" class="nav"><i class="fas fa-coins"></i><span>Finance OS</span></a><a href="../library/?admin=1" class="nav"><i class="fas fa-book-open-reader"></i><span>Library OS</span></a><div class="nav-group-label">Control</div><button data-section="governance" class="nav"><i class="fas fa-shield-halved"></i><span>Health · Audit · Roles</span></button><div class="nav-group-label">Settings</div><button data-section="policies" class="nav"><i class="fas fa-file-shield"></i><span>นโยบาย & กติกา</span></button><button data-section="receipt" class="nav"><i class="fas fa-receipt"></i><span>ตั้งค่าใบเสร็จ</span></button><button data-section="system" class="nav"><i class="fas fa-sliders"></i><span>ตั้งค่าระบบ</span></button></div></aside><main class="manager-content space-y-5">
-        <section id="section-dashboard" class="section active space-y-4"><div class="page-head"><div><div class="page-kicker">Overview</div><h1 class="page-title">Dashboard</h1><p class="page-subtitle">ภาพรวมข้อมูลสำคัญของ AreWarin Biology ในที่เดียว</p></div><div class="hidden sm:flex items-center gap-2 text-[9.5px] text-slate-400 bg-white border border-slate-200 rounded-full px-3 py-2"><span class="w-1.5 h-1.5 bg-emerald-400 rounded-full"></span> ระบบเชื่อมต่ออยู่</div></div><div class="card dashboard-hero"><div class="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-5 h-full"><div><span class="hero-chip"><i class="fas fa-wand-magic-sparkles"></i> AreWarin Workspace</span><h2 class="text-[27px] md:text-[30px] font-semibold tracking-tight mt-4">จัดการระบบได้ง่ายขึ้น<br><span class="text-sky-300">และเห็นภาพรวมได้ทันที</span></h2><p class="text-[10.5px] md:text-[11px] text-slate-300 mt-3 max-w-xl leading-relaxed">ข้อมูลติวเตอร์ คอร์ส ตารางเรียน รีวิว ราคา โปรโมชั่น และการชำระเงินเชื่อมต่อกับหน้าเว็บหลักแบบเรียลไทม์</p></div><div class="flex gap-2"><a href="../" class="hero-chip hover:bg-white/15"><i class="fas fa-eye"></i> ดูหน้าเว็บ</a><a href="../reviews/" class="hero-chip hover:bg-white/15"><i class="far fa-comment-dots"></i> ดูรีวิว</a><a href="../tutor-os/" class="hero-chip hover:bg-white/15"><i class="fas fa-layer-group"></i> Tutor OS</a><button type="button" data-aw-open-groupclasses class="hero-chip hover:bg-white/15"><i class="fas fa-users-rectangle"></i> จัดการคลาสกลุ่ม</button><a href="../tutor-os/?section=groups" class="hero-chip hover:bg-white/15"><i class="fas fa-people-group"></i> Group Locker</a><a href="../student/" class="hero-chip hover:bg-white/15"><i class="fas fa-graduation-cap"></i> Student Portal</a></div></div></div><div class="grid sm:grid-cols-2 xl:grid-cols-5 gap-3"><div class="card stat-card" style="--stat-glow:#e0f2fe"><div class="flex items-start justify-between"><div class="stat-icon bg-sky-50 text-sky-600"><i class="fas fa-user-graduate"></i></div><span class="tag">Tutor</span></div><div><div id="statTutors" class="stat-value">0</div><div class="stat-label mt-2">ติวเตอร์ทั้งหมด</div><div class="stat-note mt-1">ผู้สอนในระบบ</div></div></div><div class="card stat-card" style="--stat-glow:#ede9fe"><div class="flex items-start justify-between"><div class="stat-icon bg-violet-50 text-violet-600"><i class="fas fa-book-open"></i></div><span class="tag">Course</span></div><div><div id="statCourses" class="stat-value">0</div><div class="stat-label mt-2">คอร์สทั้งหมด</div><div class="stat-note mt-1">หลักสูตรที่จัดการอยู่</div></div></div><div class="card stat-card" style="--stat-glow:#fef3c7"><div class="flex items-start justify-between"><div class="stat-icon bg-amber-50 text-amber-600"><i class="fas fa-hourglass-half"></i></div><span class="tag">Pending</span></div><div><div id="statPending" class="stat-value text-amber-500">0</div><div class="stat-label mt-2">รอตรวจสลิป</div><div class="stat-note mt-1">ต้องดำเนินการ</div></div></div><div class="card stat-card" style="--stat-glow:#dcfce7"><div class="flex items-start justify-between"><div class="stat-icon bg-emerald-50 text-emerald-600"><i class="fas fa-user-check"></i></div><span class="tag">Enroll</span></div><div><div id="statEnrollments" class="stat-value">0</div><div class="stat-label mt-2">สมัครทั้งหมด</div><div class="stat-note mt-1">รายการลงทะเบียน</div></div></div><div class="card stat-card" style="--stat-glow:#e0e7ff"><div class="flex items-start justify-between"><div class="stat-icon bg-indigo-50 text-indigo-600"><i class="fas fa-star"></i></div><span class="tag">Review</span></div><div><div id="statReviews" class="stat-value text-indigo-500">0</div><div class="stat-label mt-2">รีวิวเผยแพร่</div><div class="stat-note mt-1">Social proof</div></div></div></div></section>
+<a href="../legacy-students/index.html" class="nav"><i class="fas fa-address-book"></i><span>ฐานข้อมูลนักเรียนเดิม</span></a><a href="../tutor-os/index.html?section=groups" class="nav"><i class="fas fa-layer-group"></i><span>Group Locker</span></a><button data-section="v17control" class="nav"><i class="fas fa-bolt"></i><span>Operations Center</span></button><button data-section="student360" class="nav"><i class="fas fa-address-card"></i><span>Student 360°</span><span id="studentDeleteNavBadge" class="aw-enrollment-badge hidden">0</span></button><button data-section="schedule" class="nav"><i class="far fa-calendar-alt"></i><span>ตารางสอน</span></button><button data-section="enrollments" class="nav aw-enrollment-nav"><i class="fas fa-clipboard-list"></i><span>การสมัครเรียน</span><span id="enrollmentNavBadge" class="aw-enrollment-badge hidden">0</span></button><button data-section="speakers" class="nav"><i class="fas fa-microphone-lines"></i><span>จ้างวิทยากร</span></button><button data-section="prices" class="nav"><i class="fas fa-tag"></i><span>ราคา</span></button><button data-section="promotions" class="nav"><i class="fas fa-ticket"></i><span>โปรโมชั่น</span></button><button data-section="studentservices" class="nav"><i class="fas fa-user-gear"></i><span>Student Services</span><span id="v24ServiceBadge" class="aw-enrollment-badge hidden">0</span></button><button data-section="payments" class="nav"><i class="fas fa-wallet"></i><span>การชำระเงิน</span></button><a href="../finance/index.html" class="nav"><i class="fas fa-coins"></i><span>Finance OS</span></a><a href="../library/index.html?admin=1" class="nav"><i class="fas fa-book-open-reader"></i><span>Library OS</span></a><div class="nav-group-label">Control</div><button data-section="governance" class="nav"><i class="fas fa-shield-halved"></i><span>Health · Audit · Roles</span></button><div class="nav-group-label">Settings</div><button data-section="policies" class="nav"><i class="fas fa-file-shield"></i><span>นโยบาย & กติกา</span></button><button data-section="receipt" class="nav"><i class="fas fa-receipt"></i><span>ตั้งค่าใบเสร็จ</span></button><button data-section="system" class="nav"><i class="fas fa-sliders"></i><span>ตั้งค่าระบบ</span></button></div></aside><main class="manager-content space-y-5">
+        <section id="section-dashboard" class="section active space-y-4"><div class="studio-shortcuts"><button data-route="bioare"><i class="fas fa-wand-magic-sparkles"></i> จัดหน้าเว็บ BioAre</button><button data-route="members"><i class="fas fa-id-card"></i> บัญชีสมาชิก</button><button data-route="courses"><i class="fas fa-image"></i> ภาพปกคอร์ส</button><a href="../Form/manager.html"><i class="fas fa-comment-dots"></i> แบบประเมิน</a></div><div class="page-head"><div><div class="page-kicker">Overview</div><h1 class="page-title">ภาพรวม</h1><p class="page-subtitle">ภาพรวมสถานะการเรียนและใบสมัคร</p></div><div class="hidden sm:flex items-center gap-2 text-[9.5px] text-slate-400 bg-white border border-slate-200 rounded-full px-3 py-2"><span class="w-1.5 h-1.5 bg-emerald-400 rounded-full"></span> ระบบเชื่อมต่ออยู่</div></div><div class="card dashboard-hero"><div class="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-5 h-full"><div><span class="hero-chip"><i class="fas fa-wand-magic-sparkles"></i> BioAre Manager</span><h2 class="text-[27px] md:text-[30px] font-semibold tracking-tight mt-4">ยินดีต้อนรับกลับมา</h2><p class="text-[10.5px] md:text-[11px] text-slate-300 mt-3 max-w-xl leading-relaxed">ตรวจใบสมัคร อัปเดตคอร์ส และจัดการตารางเรียน</p></div><div class="flex gap-2"><a href="../index.html#home" class="hero-chip hover:bg-white/15"><i class="fas fa-eye"></i> ดูหน้าเว็บ</a><a href="../reviews/index.html" class="hero-chip hover:bg-white/15"><i class="far fa-comment-dots"></i> ดูรีวิว</a><a href="../tutor-os/index.html" class="hero-chip hover:bg-white/15"><i class="fas fa-layer-group"></i> Tutor OS</a><button type="button" data-aw-open-groupclasses class="hero-chip hover:bg-white/15"><i class="fas fa-users-rectangle"></i> จัดการคลาสกลุ่ม</button><a href="../tutor-os/index.html?section=groups" class="hero-chip hover:bg-white/15"><i class="fas fa-people-group"></i> Group Locker</a><a href="../student/index.html" class="hero-chip hover:bg-white/15"><i class="fas fa-graduation-cap"></i> Student Portal</a></div></div></div><div class="grid sm:grid-cols-2 xl:grid-cols-5 gap-3"><div class="card stat-card" style="--stat-glow:#e0f2fe"><div class="flex items-start justify-between"><div class="stat-icon bg-sky-50 text-sky-600"><i class="fas fa-user-graduate"></i></div><span class="tag">Tutor</span></div><div><div id="statTutors" class="stat-value">0</div><div class="stat-label mt-2">ติวเตอร์ทั้งหมด</div><div class="stat-note mt-1">ผู้สอนในระบบ</div></div></div><div class="card stat-card" style="--stat-glow:#ede9fe"><div class="flex items-start justify-between"><div class="stat-icon bg-violet-50 text-violet-600"><i class="fas fa-book-open"></i></div><span class="tag">Course</span></div><div><div id="statCourses" class="stat-value">0</div><div class="stat-label mt-2">คอร์สทั้งหมด</div><div class="stat-note mt-1">หลักสูตรที่จัดการอยู่</div></div></div><div class="card stat-card" style="--stat-glow:#fef3c7"><div class="flex items-start justify-between"><div class="stat-icon bg-amber-50 text-amber-600"><i class="fas fa-hourglass-half"></i></div><span class="tag">Pending</span></div><div><div id="statPending" class="stat-value text-amber-500">0</div><div class="stat-label mt-2">รอตรวจสลิป</div><div class="stat-note mt-1">ต้องดำเนินการ</div></div></div><div class="card stat-card" style="--stat-glow:#dcfce7"><div class="flex items-start justify-between"><div class="stat-icon bg-emerald-50 text-emerald-600"><i class="fas fa-user-check"></i></div><span class="tag">Enroll</span></div><div><div id="statEnrollments" class="stat-value">0</div><div class="stat-label mt-2">สมัครทั้งหมด</div><div class="stat-note mt-1">รายการลงทะเบียน</div></div></div><div class="card stat-card" style="--stat-glow:#e0e7ff"><div class="flex items-start justify-between"><div class="stat-icon bg-indigo-50 text-indigo-600"><i class="fas fa-star"></i></div><span class="tag">Review</span></div><div><div id="statReviews" class="stat-value text-indigo-500">0</div><div class="stat-label mt-2">รีวิวเผยแพร่</div><div class="stat-note mt-1">Social proof</div></div></div></div></section>
 
-        <section id="section-homepage" class="section space-y-5">
+        <section id="section-bioare" class="section">
+<div class="studio-head"><small>BioAre · Website</small><h1>จัดหน้าเว็บ BioAre</h1><a href="../index.html#home" target="_blank" rel="noopener">เปิดหน้าเว็บ ↗</a></div>
+<div id="studioEditor" class="studio-box">
+<div id="studioTabs"><button data-pane="tour">โรงเรียน</button><button data-pane="covers">คอร์สแนะนำ</button><button data-pane="banners">แบนเนอร์</button><button data-pane="why">จุดเด่น</button><button data-pane="contact">ข้อมูลสถาบัน</button><button data-pane="policy">นโยบาย</button></div>
+<div id="studioNotice" role="status"></div>
+<div id="studioFields"></div>
+<div class="studio-actions"><button id="studioSave" disabled>บันทึกและเผยแพร่</button><button id="studioReload">โหลดข้อมูลใหม่</button><button id="studioExport">ดาวน์โหลดไฟล์ตั้งค่า</button></div>
+</div></section>
+<section id="section-members" class="section"><div class="studio-head"><small>BioAre · Members</small><h1>บัญชีสมาชิก</h1></div>
+<div class="studio-box"><p id="authState" role="status"></p><div class="member-bar"><input type="search" id="memberFilter" placeholder="ค้นหาชื่อ อีเมล หรือรหัสนักเรียน" aria-label="ค้นหาสมาชิก"><button id="memberReload">อัปเดต</button><button data-route="enrollments">ตรวจใบสมัคร ↗</button></div>
+<p id="memberCount" role="status"></p><div id="memberList"></div><div class="member-bar"><button id="memberPrev">← ก่อนหน้า</button><button id="memberNext">ถัดไป →</button></div></div></section>
+<section id="section-homepage" class="section space-y-5">
           <div class="page-head">
             <div>
               <div class="page-kicker">Website Content</div>
               <h1 class="page-title">หน้าแรก & แบรนด์</h1>
               <p class="page-subtitle">เปลี่ยน Logo จัดการแบนเนอร์เลื่อน และเปิด/ปิดหมวดวิชาจากหลังบ้านได้ทันที</p>
             </div>
-            <a href="../" target="_blank" class="top-action bg-white border-slate-200 text-slate-600 hover:border-sky-200 hover:text-sky-600"><i class="fas fa-arrow-up-right-from-square"></i><span>Preview</span></a>
+            <a href="../index.html#home" target="_blank" class="top-action bg-white border-slate-200 text-slate-600 hover:border-sky-200 hover:text-sky-600"><i class="fas fa-arrow-up-right-from-square"></i><span>Preview</span></a>
           </div>
 
           <div class="grid xl:grid-cols-[0.9fr_1.35fr] gap-4 items-start">
@@ -31813,7 +31823,7 @@ html,body{max-width:100%;overflow-x:clip}
                   </label>
                   <div class="md:col-span-2 flex flex-wrap gap-2 pt-1">
                     <button class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-[11px] font-semibold hover:bg-black"><i class="fas fa-globe mr-1.5"></i>บันทึกเว็บไซต์หลัก</button>
-                    <a href="../" target="_blank" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 text-[11px] font-semibold hover:text-sky-600"><i class="fas fa-arrow-up-right-from-square mr-1.5"></i>เปิดเว็บไซต์</a>
+                    <a href="../index.html#home" target="_blank" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 text-[11px] font-semibold hover:text-sky-600"><i class="fas fa-arrow-up-right-from-square mr-1.5"></i>เปิดเว็บไซต์</a>
                   </div>
                 </form>
               </div>
@@ -32035,7 +32045,7 @@ html,body{max-width:100%;overflow-x:clip}
               <h1 class="page-title">ใบสมัครติวเตอร์</h1>
               <p class="page-subtitle">ตรวจประวัติ การศึกษา ประสบการณ์ วิชาที่สอน วันว่าง และเอกสารประกอบจากผู้สมัคร</p>
             </div>
-            <a href="../tutor-apply/" target="_blank" class="top-action bg-sky-50 border-sky-100 text-sky-600 hover:bg-sky-100"><i class="fas fa-arrow-up-right-from-square"></i><span>เปิดหน้าสมัคร</span></a>
+            <a href="../tutor-apply/index.html" target="_blank" class="top-action bg-sky-50 border-sky-100 text-sky-600 hover:bg-sky-100"><i class="fas fa-arrow-up-right-from-square"></i><span>เปิดหน้าสมัคร</span></a>
           </div>
 
           
@@ -32137,6 +32147,7 @@ html,body{max-width:100%;overflow-x:clip}
         <section id="section-courses" class="section"><div class="page-head"><div><div class="page-kicker">Courses</div><h1 class="page-title">จัดการคอร์ส</h1><p class="page-subtitle">จัดการรายละเอียดคอร์ส รูปภาพ กลุ่มเป้าหมาย และสถานะการเปิดสอน</p></div></div>
           <div class="grid xl:grid-cols-[380px_1fr] gap-5">
             <form id="courseForm" class="card p-5 space-y-3">
+<div id="courseSample"><img alt="ตัวอย่างปกสำหรับหน้าเว็บ" hidden><strong>ภาพปกคอร์สแนะนำ</strong><p>อัปโหลดรูปหรือใส่ URL ด้านล่าง แนะนำสัดส่วน 16:9</p><button type="button" data-route="bioare" data-cover-link>จับคู่กับการ์ดหน้าเว็บ →</button></div>
               <div class="flex justify-between"><h2 class="font-bold text-lg">เพิ่ม/แก้ไขคอร์ส</h2><button type="button" id="courseReset" class="text-xs text-sky-600">ล้างฟอร์ม</button></div>
               <input type="hidden" id="courseId"><select id="courseTutor" class="input" required></select>
               <!-- =========================================================
@@ -32343,10 +32354,11 @@ html,body{max-width:100%;overflow-x:clip}
       <div class="min-w-0">
         <div class="aw-schedule-eyebrow">AREWARIN · TEACHING OPERATIONS</div>
         <h1 class="aw-schedule-title">จัดการตารางสอน</h1>
-        <p class="aw-schedule-subtitle">ตารางสอนประจำสัปดาห์ · เลือกติวเตอร์เพื่อดูช่วงเวลาที่เปิดรับและจำนวนคิวจริง</p>
+        <p class="aw-schedule-subtitle">ตารางประจำสัปดาห์ · รอบที่เปิดรับและยังมีที่ว่างของพี่อาร์จะแสดงบนหน้าแรก BioAre</p>
       </div>
     </div>
     <div class="aw-schedule-top-actions">
+      <a class="aw-schedule-btn light" href="../index.html#calendar" target="_blank" rel="noopener">ดูตารางหน้าเว็บ ↗</a>
       <button type="button" id="refreshSchedule" class="aw-schedule-btn light"><i class="fas fa-arrows-rotate" aria-hidden="true"></i> รีเฟรชข้อมูล</button>
       <button type="button" id="awScheduleAdvancedJump" class="aw-schedule-btn primary"><i class="fas fa-sliders" aria-hidden="true"></i> ตั้งค่าตารางติวเตอร์</button>
     </div>
@@ -32444,8 +32456,8 @@ html,body{max-width:100%;overflow-x:clip}
               <p>ตรวจ Student Profile, ผู้ปกครอง, PDPA และประวัติคอร์สที่นักเรียนส่งจาก <b>/legacy-register/</b></p>
             </div>
             <div class="aw-li-head-actions">
-              <a class="aw-li-btn ghost" href="../legacy-register/" target="_blank"><i class="fas fa-arrow-up-right-from-square"></i> เปิดแบบฟอร์ม</a>
-              <a class="aw-li-btn ghost" href="../legacy-students/"><i class="fas fa-address-book"></i> ฐานนักเรียนเดิม</a>
+              <a class="aw-li-btn ghost" href="../legacy-register/index.html" target="_blank"><i class="fas fa-arrow-up-right-from-square"></i> เปิดแบบฟอร์ม</a>
+              <a class="aw-li-btn ghost" href="../legacy-students/index.html"><i class="fas fa-address-book"></i> ฐานนักเรียนเดิม</a>
               <button id="legacyIntakeRefresh" class="aw-li-btn primary"><i class="fas fa-rotate"></i> รีเฟรช</button>
             </div>
           </div>
@@ -32514,7 +32526,7 @@ html,body{max-width:100%;overflow-x:clip}
         <section id="section-payments" class="section"><div class="page-head"><div><div class="page-kicker">Finance</div><h1 class="page-title">การชำระเงิน</h1><p class="page-subtitle">ตรวจสลิป ยืนยันยอด และจัดการสถานะการชำระเงิน</p></div></div><div class="card p-5"><div class="flex justify-between mb-4"><div><h2 class="font-bold text-lg">ตรวจสอบการชำระเงิน</h2><p class="text-xs text-slate-400">เมื่อกดยืนยัน ใบเสร็จจะเปลี่ยนสถานะเป็นชำระเงินแล้ว</p><p class="text-[9px] text-sky-500 mt-1"><i class="fas fa-image mr-1"></i>รายการโอนเงินที่มีสลิปจะมีปุ่ม “ดูสลิป” ในคอลัมน์จัดการ</p></div><button id="refreshPayments" class="text-xs px-3 py-2 bg-slate-100 rounded-xl font-bold">รีเฟรช</button></div><div class="table-wrap"><table class="w-full text-sm min-w-[900px]"><thead><tr class="text-left text-xs text-slate-400 border-b"><th class="py-2">เลขที่</th><th>ผู้สมัคร</th><th>คอร์ส</th><th>ยอด</th><th>วิธีชำระ</th><th>สถานะ</th><th class="text-right">จัดการ</th></tr></thead><tbody id="paymentRows"></tbody></table></div></div></section>
 
         <section id="section-policies" class="section space-y-5">
-          <div class="page-head"><div><div class="page-kicker">Policy CMS</div><h1 class="page-title">นโยบาย & กติกา</h1><p class="page-subtitle">แก้ไขข้อความต้อนรับ นโยบายสมัครเรียน และกติกาสมัครติวเตอร์ได้โดยไม่ต้องแก้โค้ดหน้าเว็บ</p></div><div class="flex gap-2"><a href="../" target="_blank" class="top-action bg-white border-slate-200 text-slate-600"><i class="fas fa-eye"></i><span>เว็บสมัคร</span></a><a href="../tutor-apply/" target="_blank" class="top-action bg-sky-50 border-sky-100 text-sky-600"><i class="fas fa-user-plus"></i><span>สมัครติวเตอร์</span></a></div></div>
+          <div class="page-head"><div><div class="page-kicker">Policy CMS</div><h1 class="page-title">นโยบาย & กติกา</h1><p class="page-subtitle">แก้ไขข้อความต้อนรับ นโยบายสมัครเรียน และกติกาสมัครติวเตอร์ได้โดยไม่ต้องแก้โค้ดหน้าเว็บ</p></div><div class="flex gap-2"><a href="../index.html#home" target="_blank" class="top-action bg-white border-slate-200 text-slate-600"><i class="fas fa-eye"></i><span>เว็บสมัคร</span></a><a href="../tutor-apply/index.html" target="_blank" class="top-action bg-sky-50 border-sky-100 text-sky-600"><i class="fas fa-user-plus"></i><span>สมัครติวเตอร์</span></a></div></div>
           <div class="card p-4 md:p-5">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-3"><div><div class="text-[10px] font-semibold text-slate-700">เลือกหน้าที่ต้องการแก้ไข</div><div class="text-[9px] text-slate-400 mt-1">ทุกการบันทึกจะเพิ่ม Revision เพื่อใช้บันทึกเวอร์ชันที่ผู้สมัครยอมรับ</div></div><div class="flex gap-2 items-center"><select id="policyPageSelect" class="input min-w-[230px]"><option value="student_enrollment">สมัครเรียนหลัก</option><option value="tutor_application">สมัครติวเตอร์</option></select><span id="policyRevisionBadge" class="tag">REV. -</span></div></div>
           </div>
@@ -32579,7 +32591,7 @@ html,body{max-width:100%;overflow-x:clip}
               <div class="gc-search"><i class="fas fa-magnifying-glass"></i><input id="gcSearch" class="input" placeholder="ค้นหาชื่อคลาส คอร์สแม่ ติวเตอร์ หรือ Class Code"></div>
               <select id="gcCourseFilter" class="input !w-auto min-w-[170px]"><option value="">ทุกคอร์ส</option></select>
               <select id="gcStatusFilter" class="input !w-auto min-w-[135px]"><option value="">ทุกสถานะ</option><option value="open">เปิดรับสมัคร</option><option value="full">เต็ม</option><option value="closed">ปิดรับ</option><option value="draft">Draft</option><option value="completed">จบแล้ว</option></select>
-              <a href="../tutor-os/?section=groups" class="px-3 py-2.5 rounded-xl border border-slate-200 text-[10px] font-semibold text-slate-500 hover:text-sky-600 bg-white"><i class="fas fa-arrow-up-right-from-square mr-1"></i>Tutor OS</a>
+              <a href="../tutor-os/index.html?section=groups" class="px-3 py-2.5 rounded-xl border border-slate-200 text-[10px] font-semibold text-slate-500 hover:text-sky-600 bg-white"><i class="fas fa-arrow-up-right-from-square mr-1"></i>Tutor OS</a>
             </div>
           </div>
           <div id="gcGrid" class="gc-grid"></div>
@@ -32627,7 +32639,7 @@ html,body{max-width:100%;overflow-x:clip}
   <!-- AW COURSE CATEGORY READY v2 -->
   <script>
 /* =========================================================
-   AreWarin Manager - Course Category Add-on
+   BioAre Manager - Course Category Add-on
    Drop-in add-on: ไม่ต้องแก้ manager/app.js เดิม
 ========================================================= */
 (() => {
@@ -35260,12 +35272,12 @@ html,body{max-width:100%;overflow-x:clip}
 
 
 <script>
-console.info('[AreWarin Manager V27.6] Tutor Link Approval queue loaded');
+console.info('[BioAre Manager V27.6] Tutor Link Approval queue loaded');
 </script>
 
 <script>
 /* AREWARIN MANAGER V27.4 · STATUS SWEETALERT RELIABILITY FIX */
-console.info('[AreWarin Manager V27.4] Status SweetAlert reliability fix loaded');
+console.info('[BioAre Manager V27.4] Status SweetAlert reliability fix loaded');
 </script>
 
 <script>
@@ -35606,7 +35618,7 @@ console.info('[AreWarin Manager V27.4] Status SweetAlert reliability fix loaded'
       setTimeout(() => $('refreshEnrollments')?.click(), 120);
 
     } catch(err) {
-      console.error('[AreWarin Manager V27.4] save enrollment status failed', err);
+      console.error('[BioAre Manager V27.4] save enrollment status failed', err);
       notifyStatus(
         'อัปเดตสถานะไม่สำเร็จ',
         'error',
@@ -37143,7 +37155,7 @@ function renderDetail(){
         <button class="aw-li-btn green" id="legacyActivateCourses"><i class="fas fa-user-plus"></i> เพิ่มคอร์สที่เลือกทั้งหมด</button>
       </div>
       <div class="aw-li-share-note"><i class="fas fa-share-nodes"></i> <b>กรณีแชร์เวลาเรียนระหว่างหลายคอร์ส:</b> Manager เลือกคอร์สปัจจุบันให้ครบตรงนี้ก่อน จากนั้น <b>Tutor ต้องเป็นผู้สร้าง Shared Hour Pool เอง</b> ใน Tutor OS → นักเรียน & CRM → “แชร์เวลาเรียน” เพื่อกำหนดจำนวนชั่วโมงจริง</div>
-      ${current.length?`<div style="margin-top:8px;text-align:right"><a class="aw-li-btn blue" href="../tutor-os/?section=schedule"><i class="fas fa-calendar-plus"></i> ไปจัดตารางใน Tutor OS</a></div>`:''}
+      ${current.length?`<div style="margin-top:8px;text-align:right"><a class="aw-li-btn blue" href="../tutor-os/index.html?section=schedule"><i class="fas fa-calendar-plus"></i> ไปจัดตารางใน Tutor OS</a></div>`:''}
     </div>
 
     <div class="aw-li-review">
@@ -37220,7 +37232,7 @@ async function activateCurrentCourses(){
     html:`<div style="font-size:12px;line-height:1.7">เพิ่มสำเร็จ <b>${success}</b> คอร์ส${failed?`<br>ไม่สำเร็จ <b>${failed}</b> คอร์ส`:''}<br><br>นักเรียนสามารถมีหลายคอร์สพร้อมกันได้ และแต่ละคอร์สจะขึ้นในหน้าจัดตารางสอน</div>`,
     showCancelButton:true,confirmButtonText:'ไป Tutor OS',cancelButtonText:'ตรวจข้อมูลต่อ'
   });
-  if(r.isConfirmed)location.href='../tutor-os/?section=schedule'
+  if(r.isConfirmed)location.href='../tutor-os/index.html?section=schedule'
 }
 async function setCurrentStatus(id,status){
   const c=db();if(!c||!id)return;
@@ -37470,7 +37482,7 @@ function boot(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else setTimeout(boot,50);
 window.__AWV26_PAYMENT_MANAGER_REFRESH__=()=>load(false);
-console.info('[AreWarin Manager] V26.3 Payment Terms loaded');
+console.info('[BioAre Manager] V26.3 Payment Terms loaded');
 })();
 </script>
 
@@ -38271,7 +38283,7 @@ function boot(){
   const nav=document.querySelector('[data-section="hourlygroups"]');if(nav&&!nav.dataset.awhgBound){nav.dataset.awhgBound='1';nav.addEventListener('click',()=>setTimeout(activate,0))}
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,800));else setTimeout(boot,800);
-console.info('[AreWarin Manager] V27.0 Hourly Group Core loaded');
+console.info('[BioAre Manager] V27.0 Hourly Group Core loaded');
 })();
 </script>
 
@@ -38279,7 +38291,7 @@ console.info('[AreWarin Manager] V27.0 Hourly Group Core loaded');
 <script id="aw-v275-manager-banner-loadall-guard">
 (()=>{
   'use strict';
-  console.info('[AreWarin Manager V27.5] Banner/loadAll compatibility fix loaded');
+  console.info('[BioAre Manager V27.5] Banner/loadAll compatibility fix loaded');
 
   function ensureEnrollmentLegacyAnchor(){
     const section=document.getElementById('section-enrollments');
@@ -38319,13 +38331,13 @@ console.info('[AreWarin Manager] V27.0 Hourly Group Core loaded');
 })();
 </script>
 
-<script>console.info('[AreWarin Manager V27.7] Control Center scroll loaded');</script>
+<script>console.info('[BioAre Manager V27.7] Control Center scroll loaded');</script>
 
 <script id="aw-v278-student-delete-approval-module">
 (()=>{
   'use strict';
 
-  console.info('[AreWarin Manager V27.8] Student delete approval workflow loaded');
+  console.info('[BioAre Manager V27.8] Student delete approval workflow loaded');
 
   const $=(id)=>document.getElementById(id);
   const esc=(v)=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -38459,7 +38471,7 @@ console.info('[AreWarin Manager] V27.0 Hourly Group Core loaded');
       if(r.error) throw r.error;
       S.requests=Array.isArray(r.data?.requests)?r.data.requests:[];
     }catch(e){
-      console.warn('[AreWarin Manager V27.8] student delete requests unavailable',e);
+      console.warn('[BioAre Manager V27.8] student delete requests unavailable',e);
       S.requests=[];
     }finally{
       S.loading=false;
@@ -38562,7 +38574,7 @@ console.info('[AreWarin Manager] V27.0 Hourly Group Core loaded');
       document.getElementById('v17Student360Refresh')?.click();
     }catch(e){
       Swal.close();
-      console.error('[AreWarin Manager V27.8] review student delete failed',e);
+      console.error('[BioAre Manager V27.8] review student delete failed',e);
       Swal.fire({
         icon:'error',
         title:'ดำเนินการไม่สำเร็จ',
@@ -38598,7 +38610,7 @@ console.info('[AreWarin Manager] V27.0 Hourly Group Core loaded');
 <script id="aw-v279-tutor-contract-module">
 (()=>{
   'use strict';
-  console.info('[AreWarin Manager V27.9] Tutor contract + signature control loaded');
+  console.info('[BioAre Manager V27.9] Tutor contract + signature control loaded');
 
   const $=id=>document.getElementById(id);
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -38975,10 +38987,10 @@ console.info('[AreWarin Manager] V27.0 Hourly Group Core loaded');
 'use strict';
 const $=id=>document.getElementById(id);
 const GROUPS=[
- {id:'students',title:'นักเรียนและการสมัคร',icon:'fa-user-graduate',keys:['enrollments','legacyintake','student360','studentservices'],links:['../legacy-students/','../student/']},
- {id:'learning',title:'คอร์ส · ติวเตอร์ · กลุ่มเรียน',icon:'fa-chalkboard-user',keys:['courses','tutors','tutorapplications','schedule','groupclasses','hourlygroups','speakers'],links:['../tutor-os/','../tutor-os/?section=groups']},
- {id:'finance',title:'การเงินและค่าบริการ',icon:'fa-wallet',keys:['payments','prices','promotions','receipt'],links:['../finance/']},
- {id:'website',title:'เว็บไซต์และเนื้อหา',icon:'fa-window-maximize',keys:['homepage','reviews','halloffame','policies'],links:['../library/?admin=1']},
+ {id:'students',title:'นักเรียนและการสมัคร',icon:'fa-user-graduate',keys:['members','enrollments','legacyintake','student360','studentservices'],links:['../legacy-students/index.html','../student/index.html']},
+ {id:'learning',title:'คอร์ส · ติวเตอร์ · กลุ่มเรียน',icon:'fa-chalkboard-user',keys:['courses','tutors','tutorapplications','schedule','groupclasses','hourlygroups','speakers'],links:['../tutor-os/index.html','../tutor-os/index.html?section=groups']},
+ {id:'finance',title:'การเงินและค่าบริการ',icon:'fa-wallet',keys:['payments','prices','promotions','receipt'],links:['../finance/index.html']},
+ {id:'website',title:'เว็บไซต์และเนื้อหา',icon:'fa-window-maximize',keys:['bioare','homepage','reviews','halloffame','policies'],links:['../library/index.html?admin=1']},
  {id:'control',title:'ระบบและสิทธิ์',icon:'fa-shield-halved',keys:['v17control','governance','system'],links:[]}
 ];
 const labels={};
@@ -39045,5 +39057,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 
+<script src="../website/content.js"></script><script src="../website/site-data.js"></script><script src="studio.js"></script>
 </body>
 </html>

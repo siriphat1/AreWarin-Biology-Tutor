@@ -1,0 +1,84 @@
+#links{gap:clamp(12px,1.8vw,32px)}
+#login{color:var(--violet);font-weight:700}
+@media(min-width:801px) and (max-width:1060px){
+ #navbar{width:97%;padding:8px 12px}
+ #navbar .brand{font-size:21px}
+ #links,#links .primary{font-size:14px;gap:11px}
+ #links .primary{padding:9px 12px}
+}
+@media(max-width:800px){#login{text-align:left;padding:10px 14px}}
+.mast .motion{margin-left:auto;margin-right:10px;background:transparent;border:0;box-shadow:none;font-size:14px}
+@media(max-width:520px){.mast .motion{font-size:12px;padding:4px;margin-right:5px}.mast .brand{font-size:21px}.mast .skip:last-child{font-size:12px;padding:7px 9px}}
+@media(max-width:355px){.mast{width:97%}.mast .brand{font-size:19px}.mast .skip:last-child svg{display:none}}
+.sky-effects{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.sky-effects:after{content:"";position:absolute;inset:75% -6% -3%;background:radial-gradient(ellipse at 12% 94%,#ffffffe6,transparent 45%),radial-gradient(ellipse at 90% 99%,#fff9,transparent 45%);animation:drift 14s infinite alternate ease-in-out}
+@keyframes drift{to{transform:translateX(5%)}}
+.bubble,.twinkle{position:absolute;width:20px;height:20px;opacity:.7}
+.bubble{border-radius:50%;border:1px solid white;background:radial-gradient(circle at 30% 26%,white 4%,transparent 20%),linear-gradient(130deg,#f7c3ff77,transparent,#96c7f47d);box-shadow:inset -2px -4px 3px #fff7;animation:rise 13s linear infinite}
+.twinkle{background:white;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);animation:glimmer var(--speed) infinite}
+@keyframes glimmer{0%,100%{opacity:.16;scale:.5}40%{opacity:.96;scale:1}}
+@keyframes rise{0%{translate:0 45px;opacity:0}30%,66%{opacity:.84}100%{translate:35px -210px;opacity:0}}
+#welcome .mascot{translate:var(--shiftX,0) var(--shiftY,0);transition:translate .65s ease-out}
+.paused .sky-effects *,.paused .sky-effects:after{animation-play-state:paused}
+.still *,.still *:before,.still *:after{animation:none!important;transition:none!important;scroll-behavior:auto}
+.still .sky-effects{display:none}
+.still #welcome .mascot{translate:none}
+html:has(.still){scroll-behavior:auto}
+.home #home{animation:homeFade .64s ease}
+@keyframes homeFade{from{opacity:0;transform:translateY(7px)}}
+.poster video{width:100%;height:100%;object-fit:cover}
+#why .card:after,#hall .card:after{display:none}
+#why svg{width:36px;height:36px;color:var(--violet)}
+.biography{margin:20px 0 0 20px}
+.dialogBody .bio-photo{width:130px;border-radius:50%;background:#ece6ff}
+.dialogBody .activity-photo{width:100%;border-radius:16px}
+.finder-line{margin-top:18px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:21px 28px;background:#efeaff;border-radius:24px}
+#catalog .card:before{background-image:url(assets/course.webp);background-size:contain;background-position:center;right:4%;width:28%}
+#catalog .card:is([data-art="target"],[data-art="atom"],[data-art="cup"]):before,.calendar-art{background-image:url(assets/poses.webp);background-size:200% 200%}
+#catalog .card[data-art="target"]:before{background-position:0 0}
+#catalog .card[data-art="cup"]:before{background-position:100% 0}
+#catalog .card[data-art="atom"]:before{background-position:0 100%}
+#catalog button.card[data-art="cup"]{--tint:#fff9e7;--tone:#ffedb5;--accent:#80591e}
+#catalog button.card[data-art="atom"]{--tint:#fff2f8;--tone:#ffdeed;--accent:#9c416f}
+#catalog button.card[data-variant="practice"]{--tone:#d8ddff;--tint:#f2f1ff;--accent:#5146ac}
+#catalog button.card[data-variant="practice"]:before{background:url(assets/moods.webp) 100% 100%/200% 200% no-repeat}
+.quizReaction{width:100%;aspect-ratio:1;background:url(assets/moods.webp) 100% 0/200% 200% no-repeat}
+.quiz.won .quizReaction{background-position:0 0;animation:celebrate .6s}
+@media(max-width:800px){.quizReaction{position:absolute;top:-34px;right:16px;width:80px}}
+#catalog small:last-child{margin-top:10px}
+.lab{margin-top:20px;display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.lab h2{font-size:1.5rem}
+#flash{background:linear-gradient(130deg,#f3eaff,#e6f2ff)}
+#flash .heading{margin:0}
+#flip{display:grid;place-content:center;gap:14px;font-size:clamp(1.05rem,2vw,1.5rem);font-weight:700;background:white;border-radius:22px;margin:20px 0;width:100%;padding:18px;min-height:168px;transition:.35s}
+#flip[aria-pressed=true]{background:var(--violet);color:white}
+#flip:after{content:attr(data-hint);font-size:14px;font-weight:500;opacity:.8}
+#pairs{display:grid;gap:8px;grid-template-columns:1fr 1fr;margin-top:16px}
+#pairs button{background:var(--soft);color:#573da1;padding:10px 4px;font-size:clamp(13px,1.25vw,16px);border-radius:14px;overflow-wrap:anywhere}
+#pairs button:nth-child(even){background:#edf5ff}
+#pairs button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--violet)}
+#pairs button:disabled{cursor:default;opacity:.62;background:#e4daff}
+#pairs button:disabled:before{content:"✓ "}
+#fact{grid-column:1/-1;display:flex;gap:16px;flex-wrap:wrap;padding:22px 28px;background:#fdf1fa}
+#fact p{margin:0}
+.calendar-art{float:right;width:96px;aspect-ratio:1;background-position:100% 100%}
+.duo label{display:block;font-size:14px;font-weight:600;margin:14px 0}
+.duo input:not([type=checkbox]),.duo select{display:block;font:inherit;width:100%;color:var(--ink);padding:11px 14px;border:var(--line);background:white;border-radius:14px;margin-top:6px;min-width:0}
+#days{color:var(--violet);font-size:1.25rem;font-weight:700}
+#plan>div{display:flex;align-items:center;justify-content:space-between;border-bottom:var(--line);overflow-wrap:anywhere}
+#plan input{accent-color:var(--violet);margin-right:10px}
+#plan input:checked+span{text-decoration:line-through}
+#plan button{font-size:22px;min-width:42px}
+#gallery{display:flex;gap:10px;overflow:auto;scroll-snap-type:x mandatory;margin-top:20px}
+#gallery img{scroll-snap-align:start;width:65%;height:190px;object-fit:cover;border-radius:16px;cursor:zoom-in;flex-shrink:0}
+#activities{min-width:0}
+.schools{font-size:15px}
+@media(max-width:760px){
+ .lab{grid-template-columns:minmax(0,1fr)}
+ .biography{display:flex;margin:18px auto 0}
+ .finder-line{justify-content:center;text-align:center}
+ .calendar-art{width:68px}
+ #catalog .card:before{right:2%}
+}
+
+.lead .biography{display:inline-flex;align-items:center;justify-content:center;border:1px solid #dcd0fc;background:#ffffffcf;border-radius:40px;padding:13px 22px;color:#6742bb;min-height:50px}.lead .biography:hover{transform:translateY(-2px);background:white}@media(max-width:530px){.lead .biography{display:flex;width:fit-content;margin:12px auto 0}}

@@ -1,0 +1,9 @@
+@font-face{font-family:Anuphan;src:url(assets/Anuphan.ttf);font-display:swap}
+body :is(.os231-access,.login,.login-shell,.auth-page,.login-panel),
+body :is(.os231-access,.login,.login-shell,.auth-page,.login-panel) :is(h1,h2,h3,b,small,input,button,select,p,label){font-family:Anuphan,sans-serif!important}
+html body :is(.os231-access,.auth-panel,.login-panel){background:#f8f5ff url(assets/sky.webp) center/cover!important;color:#302954}
+body .login>.login-copy,body .auth-side,body .login-visual{background:linear-gradient(135deg,#453378f5,#6947b2c9),url(assets/sky.webp) center/cover!important;color:#fff}
+body :is(.os231-access .os231-primary,.login-card .login-btn,.auth-card .btn.primary,.login-shell .aw-btn.primary){background:linear-gradient(110deg,#9368e6,#6946c9)!important;color:white!important;border-color:transparent!important}
+body :is(.brandmark,.brand-mark,.os231-access .os231-brand>span:first-child){background:#fff url(assets/mito.svg) center/83% no-repeat!important;color:transparent!important;font-size:0!important;border-radius:14px}
+body :is(.auth-card,.os231-card,.login-card){background:#ffffffef!important;border-color:#fff!important;box-shadow:0 20px 54px #49357313!important}
+body :is(.auth-card,.os231-card,.login-card,.login-panel) input:focus{border-color:#956be7!important;box-shadow:0 0 0 4px #8151d115!important}

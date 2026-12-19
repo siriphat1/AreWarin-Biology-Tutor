@@ -1,0 +1,88 @@
+/* Student voices and classroom album */
+
+.stories{--gap:clamp(20px,3vw,44px)}
+.story-kicker{display:flex;align-items:center;gap:7px;font-size:12px;color:#7048bf;font-weight:750;letter-spacing:.1em;text-transform:uppercase}
+.story-kicker svg{width:20px;height:20px}
+.stories h2{margin:4px 0 0;line-height:1.35}
+#reviews{background:transparent}
+.voice-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px}
+.voice-landscape{position:relative;isolation:isolate;display:grid;align-items:center;grid-template-columns:30% minmax(0,1fr);gap:3%;padding:var(--gap);border-radius:34px;background:#e5d8ff url(assets/sky.webp) center 78%/cover;box-shadow:var(--shadow)}
+.heart-art{position:absolute;left:3.5%;width:min(28%,268px);aspect-ratio:1;background:url(assets/moods.webp) 100% 0/200% 200% no-repeat;translate:0 0;transform:rotate(-7deg);filter:drop-shadow(0 14px 14px #7f61ae26);z-index:-1}
+.voice-note{grid-column:2;position:relative;border-radius:26px;background:#ffffffec;box-shadow:0 12px 30px #6342b312;padding:32px var(--gap) 22px}
+.voice-note:before{content:"";position:absolute;left:-23px;top:42%;border:12px solid transparent;border-right-color:#ffffffec}
+
+.heart-art:before,.heart-art:after{position:absolute;content:"✦";color:white;font-size:26px;left:7%;top:10%;text-shadow:0 3px 8px #aa82e788}
+.heart-art:after{left:89%;top:50%;font-size:19px}
+
+#courseLabel{max-width:42%;display:flex;align-items:center;border-radius:30px;border:var(--line);padding:0 18px;background:white;gap:12px}
+#courseLabel:before{content:"เลือกคอร์ส";white-space:nowrap;font-size:14px;color:#615779}
+#reviewCourse{min-width:0;border:0;font:inherit;color:#6041b7;background:white;font-weight:600;padding:11px 10px;cursor:pointer;text-overflow:ellipsis}
+.speech{position:relative;padding:8px 0 22px 54px}
+
+.speech:before{position:absolute;content:"“";color:#9363df;font:bold 78px/1 Georgia,serif;top:0;left:0
+}
+#quotes{display:block;overflow:visible;max-height:none}
+#quotes p,.full-review{white-space:pre-line;overflow-wrap:anywhere}
+#quotes p{font-size:clamp(21px,1.85vw,28px)
+;font-weight:550;line-height:1.65;margin:0;color:#35295a;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
+#quotes small,.review-tag{display:flex;align-items:center;gap:8px;color:#7852b6;font-size:14px;font-weight:600;margin-top:15px;overflow-wrap:anywhere}
+#quotes small:before{content:"";height:2px;width:18px;background:#bfa7ef}
+#reviews .link{margin:0}
+#reviews #readQuote{margin-top:10px;font-size:15px}
+.story-actions,.pager{display:flex;align-items:center;gap:12px}
+.story-actions{border-top:1px solid #eae5f7;padding-top:18px;
+justify-content:space-between;flex-wrap:wrap}
+.pager{font-size:14px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap;color:#57408b}
+.pager .circle{width:40px;height:40px;background:#fff;color:#6642b5;box-shadow:0 3px 9px #492e840c}
+.pager .circle:hover{background:#704acf;color:white}
+
+#activities{margin-top:clamp(50px,6vw,90px)}
+.album-layout{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;margin:22px 0 0}
+.album-layout:has(#gallery[hidden]){grid-template-columns:1fr}
+
+#activities .story-kicker{color:#4868bf}
+.photo-book{position:relative;isolation:isolate}
+#expandPhoto{width:100%;display:block;overflow:hidden;border-radius:20px;cursor:zoom-in;padding:0}
+#expandPhoto img{height:clamp(280px,26vw,360px)
+;width:100%;object-fit:cover;object-position:center 40%;transition:transform .4s}
+#expandPhoto:hover img{transform:scale(1.04)}
+#expandPhoto span{position:absolute;right:12px;top:12px;border-radius:50%;width:36px;height:36px;display:grid;place-items:center;background:#fff;color:#4f4086;font-size:20px}
+#photoPager{position:absolute;bottom:12px;right:12px;background:#1e153d9c;color:white;backdrop-filter:blur(12px);border-radius:36px;padding:4px;gap:9px;font-size:13px}
+#photoPager button{background:transparent;color:white;border:0;box-shadow:none;backdrop-filter:none;width:32px;height:32px}
+#photoPager button:hover{background:#ffffff42}
+
+#gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:9px;overflow:visible;margin:0}
+#gallery:has(button:nth-child(4):last-child){grid-template-columns:repeat(2,1fr)}
+#gallery button{position:relative;border-radius:18px;min-width:0;border:3px solid transparent}
+#gallery img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:15px;cursor:pointer}
+
+#gallery button:is(:hover,[aria-pressed=true]){border-color:#8458e6}
+.stories .schools{margin-top:14px;border:none}
+.schools summary{font-size:16px;padding:6px 0 0}
+.schools ul{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0;list-style:none;margin:16px 0 0}
+.schools li{padding:9px 12px;border-radius:12px;background:#fff;font-size:14px}
+.stories [hidden]{display:none!important}
+
+@media(max-width:900px){
+  .album-layout{grid-template-columns:1fr}
+  #gallery,#gallery:has(button:nth-child(4):last-child){grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr;grid-auto-rows:clamp(54px,12vw,108px);gap:3px}
+  #gallery button{border-width:2px;border-radius:11px}#gallery img{border-radius:9px}
+  #expandPhoto img{height:clamp(190px,51vw,340px)}
+  .speech{padding-left:0;padding-top:26px}.speech:before{font-size:62px;top:-13px}
+  #courseLabel:before{display:none}
+}
+@media(max-width:670px){
+  .voice-head{display:block;margin-bottom:14px}
+  .story-kicker{font-size:11px}
+  .voice-landscape{display:block;border-radius:24px;padding:16px}
+  .voice-note{padding:22px 17px 16px;border-radius:18px}.voice-note:before{display:none}
+  .heart-art{width:115px;top:-109px;left:auto;right:0;z-index:1}
+  #courseLabel{max-width:62%;width:fit-content;padding:0 10px;margin-top:15px}
+  #reviewCourse{font-size:14px;padding:9px 4px}
+  #quotes p{font-size:18px;-webkit-line-clamp:6}
+  .pager{gap:5px;font-size:12px}.story-actions{font-size:14px;gap:9px}.pager .circle{width:35px;height:35px;background:#f2ebff}
+  .schools ul{grid-template-columns:1fr}.schools summary{font-size:14px}
+  .album-layout{gap:8px;margin-top:14px}#gallery{grid-auto-rows:47px}
+  #reviews:not(:has(#courseLabel:not([hidden]))) .heart-art{top:-70px;width:82px}
+}
+

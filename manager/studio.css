@@ -1,0 +1,93 @@
+@font-face{font-family:Anuphan;src:url(../website/assets/Anuphan.ttf);font-display:swap}
+html body,html body :is(input,button,select,textarea,h1,h2,h3,h4,label){font-family:Anuphan,sans-serif!important}
+html body{background:#f8f7ff!important;color:#312953}
+#login{background:#efe8ff url(../website/assets/sky.webp) center/cover}
+#login .login-shell{display:grid;grid-template-columns:1fr 1fr;max-width:940px;width:100%;background:#fff;border:2px solid white;border-radius:32px;overflow:hidden;box-shadow:0 24px 80px #40327e19}
+#login .studio-art{position:relative;padding:36px;background:url(../website/assets/sky.webp) center bottom/cover;color:#38295d}
+.studio-art a{display:flex;align-items:center;gap:10px;font-size:25px;font-weight:750;letter-spacing:-1px}
+.studio-art a img{width:40px}
+.studio-art h1{font-size:38px;line-height:1.25;margin:34px 0 0;font-weight:730}
+.studio-art>img{display:block;margin:16px auto 0;width:90%;height:240px;object-fit:contain}
+#login .login-panel{display:flex;flex-direction:column;justify-content:center;padding:40px;background:#fff}
+#login .login-panel small,.studio-head small{font-size:13px;color:#774fc8;letter-spacing:1px;font-weight:700}
+#login .login-panel h2,.studio-head h1{font-size:29px;font-weight:710;color:#302746;margin:6px 0}
+#login .login-panel p{margin-bottom:22px;color:#756d85;font-size:15px}
+#login label,.return-link{font-size:15px;color:#494066}
+#login .input{font-size:16px;min-height:46px;border:1px solid #eae3f7;border-radius:14px;background:#faf9ff}
+#btnLogin,.studio-actions #studioSave{color:white!important;background:linear-gradient(115deg,#9067e7,#6741c4)!important;min-height:46px;border-radius:15px;font-weight:650;font-size:16px}
+.return-link{text-align:center;color:#7454b4;margin-top:18px}
+#app .manager-topbar{background:#ffffffef;border-color:#eae6f7}
+#app .brand-mark{background:#f2eeff;color:#7052ba;box-shadow:none}
+#app .manager-sidebar{background:#fff;border:1px solid #eae6f8;box-shadow:0 6px 30px #33244f08;border-radius:21px}
+#app .manager-sidebar .nav{font-size:14px;border-radius:13px;color:#524970}
+#app .manager-sidebar .nav.active,#app .manager-sidebar .nav:hover{background:#efe9ff!important;color:#6743c2!important;box-shadow:none}
+#app .manager-sidebar .nav:is(.active,:hover) i{color:#7953cd}
+#app .manager-sidebar summary{font-size:14px;color:#463969}
+#app .card,#app .section .page-head{border-radius:22px;border-color:#ebe5fa;box-shadow:0 6px 26px #44347f08}
+#app .section .page-head{background:linear-gradient(112deg,#513492,#7860c8);color:#fff}
+#app .section .page-head :is(.page-title,.page-kicker,.page-desc,h1,h2,p){color:white}
+#app .input{border-radius:12px;border-color:#dfd8f1;font-size:14px}
+#app .input:focus,#studioEditor :is(input,textarea,select):focus{border-color:#8967dc;outline:3px solid #916dee21}
+#app .section :is(.bg-slate-900,.bg-sky-600):is(button,a){background:#704ac9}
+#app .section :is(button,label,td,th)[class*="text-["]{font-size:13px}
+.studio-head{position:relative;padding:25px 30px;border-radius:23px;background:#ece6ff url(../website/assets/sky.webp) center 60%/cover;margin-bottom:16px}
+.studio-head a,.studio-actions button,.studio-shortcuts>*,.studio-box button,#courseSample button{background:#f0ebff;color:#603bb3;border-radius:12px;padding:11px 15px;font:630 14px/1.5 Anuphan,sans-serif}
+.studio-head a{position:absolute;right:25px;top:30%;background:white}
+.studio-box{background:white;border:1px solid #ebe4fa;border-radius:24px;padding:24px;font-size:15px;color:#4f4666}
+.studio-shortcuts,.studio-actions,#studioTabs,.studio-row,.member-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.studio-shortcuts>*{flex:auto;display:flex;align-items:center;justify-content:center;gap:9px;padding:16px 10px;background:white;border:1px solid #ebe4fa}
+.studio-box button:hover,.studio-shortcuts>*:hover{filter:brightness(.97)}
+#studioTabs button[aria-pressed=true]{background:#7049c9;color:white}
+.studio-box button:disabled{opacity:.48;cursor:default}
+#studioFields{display:grid;gap:15px;margin:16px 0}
+#studioFields h2{color:#392c5f;font-size:21px;font-weight:660}
+#studioFields label{display:grid;gap:6px;min-width:0;font-weight:580}
+.studio-box :is(input,textarea,select){font:500 15px/1.6 Anuphan,sans-serif;width:100%;min-width:0;background:#fbfaff;border:1px solid #e6def7;padding:10px 14px;border-radius:12px;color:#372d51}
+#studioFields textarea{min-height:130px}
+.studio-row{align-items:flex-end}
+.studio-row label,.member-bar input{flex:1;min-width:150px}
+#studioFields .cover-row{align-items:center;border:1px solid #eae4fe;padding:12px;border-radius:18px}
+.cover-row img,#courseSample img{border-radius:13px;background:#f4edff;object-fit:contain;width:168px;aspect-ratio:16/9}
+#courseSample{padding:16px;border-radius:17px;background:#f9f7ff;font-size:14px}
+#courseSample img{width:100%;margin-bottom:12px}
+#courseSample button{margin-top:10px}
+#memberCount,#studioNotice{padding:14px 16px;border-radius:13px;margin:18px 0;color:#584284;background:#f6f3ff}
+.studio-member{display:grid;align-items:center;grid-template-columns:1fr 1.5fr 1fr 1fr;gap:10px;border-bottom:1px solid #ebe6f7;padding:15px 0;overflow-wrap:anywhere}
+.studio-member b{font-size:14px;color:#7151c6}
+.studio-actions,.studio-box .member-bar:last-child{padding-top:14px;border-top:1px solid #eee7fb}
+@media(max-width:740px){
+  #login .login-shell{display:block}
+  #login .studio-art{padding:22px 24px}
+  .studio-art h1{font-size:24px;margin-top:14px}
+  .studio-art>img{position:absolute;right:2px;top:0;width:42%;height:92%;margin:0}
+  #login .login-panel,.studio-box,.studio-head{padding:20px}
+  .studio-head a{position:static;display:inline-block;margin-top:8px}
+  .studio-row{gap:6px}.studio-row button{padding:10px}
+  #studioFields .studio-row label{flex:1 1 100%}
+  .member-bar input{flex-basis:100%}
+  .studio-member{grid-template-columns:1fr 1fr;font-size:14px}
+  .cover-row img{width:100%}
+}
+
+
+#app .section .page-head{background:transparent;box-shadow:none;color:#362854;padding:10px 0}
+#app .section .page-head :is(.page-title,.page-kicker,.page-subtitle,h1,h2,p){color:#503c74}
+#app .section .page-head .page-subtitle{font-size:14px}
+#app .dashboard-hero{padding:26px;background:#e9dfff url(../website/assets/sky.webp) center 70%/cover;color:#352652}
+#app .dashboard-hero:before,#app .dashboard-hero:after{display:none}
+#app .dashboard-hero>.relative{flex-wrap:wrap}
+#app .dashboard-hero :is(h2,p){color:#423260}
+#app .dashboard-hero p{font-size:15px}
+#app .dashboard-hero .flex{flex-wrap:wrap}
+#app .dashboard-hero .hero-chip{font-size:13px;background:#ffffffde;color:#5833ac;border:1px solid white}
+#app .stat-card :is(p,small,span){font-size:13px;color:#675b83}
+#app .manager-sidebar :is(.aw-nav-search-wrap,.aw-nav-group>summary,#awMobileNavToggle){background:#f6f3ff;color:#514182;border-color:#e8e1f8}
+#app .manager-sidebar :is(i,.aw-nav-count,#awNavLocation){color:#7755b1}
+#app .manager-sidebar .aw-nav-group[open]{background:#faf9ff}
+#app .manager-sidebar .aw-nav-group summary span{color:#4a3976}
+#app .manager-sidebar input::placeholder{color:#796b95}
+#app .manager-topbar .top-action,#app #userLabel{font-size:13px}
+#app .studio-member b{color:#5a409b}
+
+
+#authState{padding:12px 0 24px}#authState a{color:#6546bc;font-weight:600}
