@@ -1,0 +1,47 @@
+:root{--ink:#312955;--muted:#736989;--line:#e7e1f6;--mint:#7451ce;--bg:#f9f7ff;--card:#fff}
+body{background:linear-gradient(120deg,#f5efff,#fcfaff 43%,#eff4ff);font-family:Anuphan,sans-serif!important;color:var(--ink)}
+body:has(.login){background:#f6efff url(../website/assets/sky.webp) center/cover fixed}
+.ambient{display:none}
+a{text-decoration:none;color:inherit}
+.family-top,.app .login{width:min(89%,1120px);margin:auto}
+.family-top,.family-top .brand{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.family-top{padding:24px 0;font-size:15px;font-weight:620}
+.family-top .brand{font-weight:750;font-size:27px;letter-spacing:-1px}
+.family-top img{width:44px}
+.app .login{display:grid;align-items:center;min-height:calc(100svh - 118px);gap:6%;grid-template-columns:1fr 1fr;padding:12px 0 44px}
+.family-intro{position:relative}
+.family-intro>span,.login-card>span{background:#ffffffbc;border-radius:24px;color:#7149ba;font-size:14px;display:inline-flex;gap:7px;align-items:center;padding:8px 15px;font-weight:650}
+.family-intro h1{font-size:clamp(38px,4vw,60px);letter-spacing:-.04em;line-height:1.24;margin:18px 0}
+.family-intro em{font-style:normal;color:#7850dc}
+.family-intro p{font-size:18px;color:#564a76;line-height:1.7}
+.family-mito{width:min(61%,290px);margin:8px auto;aspect-ratio:1;background:url(../website/assets/moods.webp) 100% 0/200% 200%;filter:drop-shadow(0 17px 15px #58289d24);transform:rotate(-6deg)}
+html body .app .login-panel{padding:0;background:none!important}
+.app .login-card{width:100%;padding:clamp(23px,3vw,40px);border-radius:28px}
+.login-card>span{padding:0;background:none;letter-spacing:0}
+.login-card h2{font-size:clamp(24px,2.2vw,31px);line-height:1.4;margin:12px 0 3px}
+.login-card p,.app .remember,.app .login-help,.app .login-error{font-size:14px;line-height:1.6}
+.app .field label{font-size:14px;color:var(--ink);font-weight:600}
+.app .input{font-size:16px;color:var(--ink);background:#fbfaff;border:1px solid var(--line);padding:12px 15px;height:48px}
+.app .remember input{accent-color:var(--mint)}
+.app .login-btn{font-size:16px;height:50px;border-radius:16px;box-shadow:0 8px 18px #714eba23}
+.app .login-help{background:#f5f1ff;color:#564a80;border-radius:14px;padding:13px 16px}
+.app .login-help b{color:#7044c1}
+.app .welcome{border-radius:26px;background:#e8e1ff url(../website/assets/sky.webp) center/cover;color:var(--ink)}
+.app .welcome-copy :is(span,p,h1){color:var(--ink)}
+.app .welcome-copy p{font-size:15px}
+.app .student-card{background:#ffffffd9}
+.app .student-card :is(small,b,em,i){color:#68459d}
+.app .header{background:#fffffff5}
+.app :is(.metric,.section){box-shadow:0 10px 32px #4425850a;border-radius:23px}
+.app .metric:nth-child(2){background:#fff2f9}.app .metric:nth-child(3){background:#edf4ff}
+.app :is(.metric i,.readonly,.row-icon,.good,.pill.completed,.pill.active){background:#eee9ff;color:#6f49c0}
+.app .progress i{background:#9365df}
+.app :is(.icon-btn,.metric b,.section-head h2,.row-copy b,.section h3,.brand b){color:var(--ink)}
+.app :is(.metric small,.metric em,.row-copy span,.empty,.section-head span,.course-hours,.section p){font-size:13px}
+.app .section-head h2{font-size:20px}
+@media(max-width:850px){.app .login{display:block;max-width:560px}.family-top{padding:16px 0}.family-intro{margin:10px 0 28px}.family-mito{position:absolute;right:-6px;top:2px;width:28%}.family-intro h1{font-size:clamp(28px,6vw,38px)}.family-intro p{font-size:15px;margin:0}.family-intro p br{display:none}.family-intro>span{font-size:12px}.family-top .brand{font-size:23px}.family-top img{width:36px}}
+
+
+.app .student-card i,.app .empty i{background:#f4efff;color:#8060ce}
+.app .field label,.app .remember,.app .login-card p,.app .empty,.app .section-head small{color:#665c7c}
+

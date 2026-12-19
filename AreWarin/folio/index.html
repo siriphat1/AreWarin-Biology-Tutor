@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Curriculum Vitae & Folio of Suthawarin Siriphattharanicha (สุธาวริน ศิริภัทราณิชา): Education, Teaching, Research, Invited Speaking, and Core Skills — Print-Ready A4 PDF.">
+  <meta name="theme-color" content="#ffffff">
+  <title>Folio &amp; CV — สุธาวริน ศิริภัทราณิชา</title>
+
+
+
+  <link rel="stylesheet" href="../shared/v16-studio.css">
+
+  <link rel="stylesheet" href="../dream.css">
+  <link rel="icon" href="../../website/assets/mito.svg">
+</head>
+<body id="top">
+  <a href="#main" class="skip-link" data-th="ข้ามไปยังเนื้อหาหลัก" data-en="Skip to content">ข้ามไปยังเนื้อหาหลัก</a>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+
+  <header class="v16-header" id="folioHeader">
+    <div class="wrap v16-nav-inner">
+      <a class="v16-brand" href="../index.html" aria-label="Home">Are<span>Warin</span></a>
+      <nav class="v16-nav-links" aria-label="Main navigation">
+        <a href="../index.html" data-th="หน้าหลัก" data-en="Home">หน้าหลัก</a>
+        <a href="index.html" aria-current="page">Folio &amp; CV</a>
+        <a href="../index.html#work">Work</a>
+        <a href="../../index.html#contact">Contact</a>
+      </nav>
+      <div class="v16-nav-actions">
+        <button class="v16-btn-pill" id="languageToggle" type="button" aria-label="Switch language">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- STICKY CV / RESUME STUDIO TOOLBAR (Auto-hidden when printing!) -->
+  <div class="cv-toolbar" role="region" aria-label="CV and Resume print studio controls">
+    <div class="wrap cv-toolbar-inner">
+      <div class="cv-segmented" role="group" aria-label="View layout">
+        <button class="cv-seg-btn is-active" id="cvViewWeb" type="button" aria-pressed="true" data-th="มุมมองเว็บ" data-en="Web Profile">มุมมองเว็บ</button>
+        <button class="cv-seg-btn" id="cvViewA4" type="button" aria-pressed="false" data-th="ตัวอย่างกระดาษ A4" data-en="A4 Paper Preview">ตัวอย่างกระดาษ A4</button>
+      </div>
+      <div class="cv-toolbar-right">
+        <div class="cv-segmented" role="group" aria-label="CV detail level">
+          <button class="cv-seg-btn is-active" id="cvModeFull" type="button" aria-pressed="true" data-th="CV ฉบับเต็ม" data-en="Full Academic CV">CV ฉบับเต็ม</button>
+          <button class="cv-seg-btn" id="cvModeConcise" type="button" aria-pressed="false" data-th="เรซูเม่กระชับ (1–2 หน้า)" data-en="Concise Resume">เรซูเม่กระชับ (1–2 หน้า)</button>
+        </div>
+        <button class="v16-btn-primary v16-btn-sm" id="printCv" type="button" data-th="พิมพ์ / บันทึก A4 PDF ↗" data-en="Print / Save A4 PDF ↗">พิมพ์ / บันทึก A4 PDF ↗</button>
+      </div>
+    </div>
+  </div>
+
+  <main id="main" data-bg3d="bio">
+    <div class="cv-sheet" id="cvSheet">
+      <div class="wrap">
+        <!-- PROFILE HEADER (Portrait Above & Name Below on Web -> Executive Horizontal Header on A4 Preview & Print) -->
+        <section class="cv-profile-header" aria-labelledby="cvNameHeading">
+          <figure class="cv-profile-photo" data-media-slot="profile_portrait" data-project="folio" data-manager-key="profile_portrait">
+            <img src="../../website/assets/ar-profile.webp" alt="ครูพี่อาร์">
+          </figure>
+          <div class="cv-profile-info">
+            <p class="v16-kicker cv-web-only" style="justify-content:center;"><span class="v16-kicker-dot" aria-hidden="true"></span><span>CURRICULUM VITAE · FOLIO</span></p>
+            <h1 id="cvNameHeading">Suthawarin Siriphattharanicha</h1>
+            <p class="cv-profile-th" data-th="สุธาวริน ศิริภัทราณิชา · ชีววิทยา · การศึกษา · เทคโนโลยีสารสนเทศ" data-en="Biology · Education · Information Technology">สุธาวริน ศิริภัทราณิชา · ชีววิทยา · การศึกษา · เทคโนโลยีสารสนเทศ</p>
+            <p class="cv-profile-bio" data-th="นักศึกษาปริญญาโทสาขาชีววิทยา (มข.) ครูสาขาเทคโนโลยีสารสนเทศ วิทยากรรับเชิญด้านชีววิทยา และนักพัฒนาระบบดิจิทัล ที่เชื่อมโยงงานวิจัย การสอน และเทคโนโลยีเข้าด้วยกัน" data-en="M.Sc. Biology researcher (KKU), Information Technology instructor, invited biology speaker, and digital systems creator bridging life sciences with education and technology.">นักศึกษาปริญญาโทสาขาชีววิทยา (มข.) ครูสาขาเทคโนโลยีสารสนเทศ วิทยากรรับเชิญด้านชีววิทยา และนักพัฒนาระบบดิจิทัล ที่เชื่อมโยงงานวิจัย การสอน และเทคโนโลยีเข้าด้วยกัน</p>
+            <div class="cv-contact-line">
+              <span data-th="ขอนแก่น, ประเทศไทย" data-en="Khon Kaen, Thailand">ขอนแก่น, ประเทศไทย</span>
+              <span>M.Sc. Biology · KKU</span>
+              <span>B.Sc. Biology (1st Class Honours) · UBU</span>
+              <a href="https://theaclab.in.th" target="_blank" rel="noopener noreferrer" style="color:var(--emerald);">theaclab.in.th ↗</a>
+              <span class="cv-web-only"><a href="../../index.html#contact" style="color:var(--emerald);" data-th="ติดต่อผ่านหน้า Contact →" data-en="Reach out via Contact →">ติดต่อผ่านหน้า Contact →</a></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 01. EDUCATION -->
+        <section class="cv-block" id="education" aria-labelledby="eduHeading">
+          <h2 class="cv-block-title" id="eduHeading">
+            <span class="cv-block-num">01</span>
+            <span data-th="ประวัติการศึกษา" data-en="Education">ประวัติการศึกษา</span>
+          </h2>
+          <div class="cv-edu-grid">
+            <article class="cv-edu-card" id="edu-msc-biology">
+              <div class="cv-edu-top">
+                <span data-th="2569–ปัจจุบัน" data-en="2026–Present">2569–ปัจจุบัน</span>
+                <div class="edu-logo" data-media-slot="education_logo_kku_science" data-project="folio" data-manager-key="education_logo_kku_science" aria-label="KKU Faculty of Science logo">
+                  <img class="edu-logo-image" src="assets/education-logo-placeholder.svg" alt="" loading="lazy">
+                  <span>KKU</span>
+                </div>
+              </div>
+              <h3 data-th="วิทยาศาสตรมหาบัณฑิต · ชีววิทยา" data-en="M.Sc. in Biology">วิทยาศาสตรมหาบัณฑิต · ชีววิทยา</h3>
+              <p class="cv-edu-school" data-th="คณะวิทยาศาสตร์ มหาวิทยาลัยขอนแก่น" data-en="Faculty of Science, Khon Kaen University">คณะวิทยาศาสตร์ มหาวิทยาลัยขอนแก่น</p>
+              <div class="cv-status-pill"><span class="cv-dot cv-dot--active" aria-hidden="true"></span><span data-th="กำลังศึกษา" data-en="In Progress">กำลังศึกษา</span></div>
+            </article>
+
+            <article class="cv-edu-card cv-edu-card--honour" id="edu-bsc-biology">
+              <div class="cv-edu-top">
+                <span data-th="สำเร็จการศึกษา 2568" data-en="Graduated 2025">สำเร็จการศึกษา 2568</span>
+                <div class="edu-logo" data-media-slot="education_logo_ubu" data-project="folio" data-manager-key="education_logo_ubu" aria-label="Ubon Ratchathani University logo">
+                  <img class="edu-logo-image" src="assets/education-logo-placeholder.svg" alt="" loading="lazy">
+                  <span>UBU</span>
+                </div>
+              </div>
+              <h3 data-th="วิทยาศาสตรบัณฑิต · ชีววิทยา" data-en="B.Sc. in Biology">วิทยาศาสตรบัณฑิต · ชีววิทยา</h3>
+              <p class="cv-edu-school" data-th="มหาวิทยาลัยอุบลราชธานี" data-en="Ubon Ratchathani University">มหาวิทยาลัยอุบลราชธานี</p>
+              <div class="cv-status-pill"><span class="cv-dot cv-dot--honour" aria-hidden="true"></span><span data-th="เกียรตินิยมอันดับหนึ่ง" data-en="First-Class Honours">เกียรตินิยมอันดับหนึ่ง</span></div>
+            </article>
+
+            <article class="cv-edu-card cv-edu-card--muted cv-full-only" id="edu-former-medbiochem">
+              <div class="cv-edu-top">
+                <span data-th="ก่อนย้ายหลักสูตร" data-en="Prior Postgraduate Study">ก่อนย้ายหลักสูตร</span>
+                <div class="edu-logo" data-media-slot="education_logo_kku_medicine" data-project="folio" data-manager-key="education_logo_kku_medicine" aria-label="KKU Faculty of Medicine logo">
+                  <img class="edu-logo-image" src="assets/education-logo-placeholder.svg" alt="" loading="lazy">
+                  <span>KKU</span>
+                </div>
+              </div>
+              <h3 data-th="ชีวเคมีทางการแพทย์ (หลักสูตรนานาชาติ)" data-en="Medical Biochemistry (International Program)">ชีวเคมีทางการแพทย์ (หลักสูตรนานาชาติ)</h3>
+              <p class="cv-edu-school" data-th="คณะแพทยศาสตร์ มหาวิทยาลัยขอนแก่น" data-en="Faculty of Medicine, Khon Kaen University">คณะแพทยศาสตร์ มหาวิทยาลัยขอนแก่น</p>
+              <div class="cv-status-pill"><span class="cv-dot" aria-hidden="true"></span><span data-th="เคยศึกษา · ไม่ใช่วุฒิที่สำเร็จ" data-en="Prior study · not a completed degree">เคยศึกษา · ไม่ใช่วุฒิที่สำเร็จ</span></div>
+            </article>
+
+            <article class="cv-edu-card cv-edu-card--muted cv-full-only" id="edu-secondary-watnongwaeng">
+              <div class="cv-edu-top">
+                <span data-th="พ.ศ. 2558–2564" data-en="2015–2021">พ.ศ. 2558–2564</span>
+                <div class="edu-logo" data-media-slot="education_logo_watnongwaeng" data-project="folio" data-manager-key="education_logo_watnongwaeng" aria-label="Wat Nong Waeng Witthaya School logo">
+                  <img class="edu-logo-image" src="assets/education-logo-placeholder.svg" alt="" loading="lazy">
+                  <span>WNW</span>
+                </div>
+              </div>
+              <h3 data-th="มัธยมศึกษา" data-en="Secondary Education">มัธยมศึกษา</h3>
+              <p class="cv-edu-school" data-th="โรงเรียนวัดหนองแวงวิทยา" data-en="Wat Nong Waeng Witthaya School">โรงเรียนวัดหนองแวงวิทยา</p>
+              <div class="cv-status-pill"><span class="cv-dot" aria-hidden="true"></span><span data-th="เส้นทางการศึกษาระดับมัธยม" data-en="Secondary school studies">เส้นทางการศึกษาระดับมัธยม</span></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- 02. WORK & TEACHING EXPERIENCE -->
+        <section class="cv-block" id="experience" aria-labelledby="expHeading">
+          <h2 class="cv-block-title" id="expHeading">
+            <span class="cv-block-num">02</span>
+            <span data-th="ประสบการณ์ทำงานและการสอน" data-en="Teaching &amp; Professional Experience">ประสบการณ์ทำงานและการสอน</span>
+          </h2>
+          <div class="cv-exp-list">
+            <article class="cv-exp-row">
+              <div class="cv-exp-date" data-th="2569–ปัจจุบัน" data-en="2026–Present">2569–ปัจจุบัน</div>
+              <div>
+                <h3 data-th="ครูสาขาเทคโนโลยีสารสนเทศ" data-en="Information Technology Instructor">ครูสาขาเทคโนโลยีสารสนเทศ</h3>
+                <p class="cv-exp-org" data-th="วิทยาลัยเทคโนโลยีขอนแก่น" data-en="Khon Kaen Technology College">วิทยาลัยเทคโนโลยีขอนแก่น</p>
+                <p class="cv-exp-desc" data-th="สอนการวิเคราะห์และออกแบบระบบเชิงวัตถุ (OOAD) และการพัฒนาร่วมกันด้วยแพลตฟอร์ม" data-en="Teaching Object-Oriented Analysis and Design (OOAD) and Collaborative Development with Platforms.">สอนการวิเคราะห์และออกแบบระบบเชิงวัตถุ (OOAD) และการพัฒนาร่วมกันด้วยแพลตฟอร์ม</p>
+              </div>
+            </article>
+
+            <article class="cv-exp-row">
+              <div class="cv-exp-date" data-th="2569–ปัจจุบัน" data-en="2026–Present">2569–ปัจจุบัน</div>
+              <div>
+                <h3 data-th="ผู้พัฒนาเว็บไซต์และระบบดิจิทัล · The AC Lab" data-en="Lead Web Developer · The AC Lab">ผู้พัฒนาเว็บไซต์และระบบดิจิทัล · The AC Lab</h3>
+                <p class="cv-exp-org"><a href="https://theaclab.in.th" target="_blank" rel="noopener noreferrer" style="color:var(--emerald);">theaclab.in.th ↗</a></p>
+                <p class="cv-exp-desc" data-th="ผู้พัฒนาเว็บไซต์และสถาปัตยกรรมระบบดิจิทัลของห้องปฏิบัติการ theaclab.in.th เพื่อสื่อสารงานวิจัยและองค์ความรู้ทางชีววิทยา" data-en="Lead web developer and digital systems architect for theaclab.in.th, translating laboratory research into an accessible web platform.">ผู้พัฒนาเว็บไซต์และสถาปัตยกรรมระบบดิจิทัลของห้องปฏิบัติการ theaclab.in.th เพื่อสื่อสารงานวิจัยและองค์ความรู้ทางชีววิทยา</p>
+              </div>
+            </article>
+
+            <article class="cv-exp-row">
+              <div class="cv-exp-date" data-th="2566–ปัจจุบัน" data-en="2023–Present">2566–ปัจจุบัน</div>
+              <div>
+                <h3 data-th="วิทยากรรับเชิญด้านชีววิทยา" data-en="Invited Biology Speaker">วิทยากรรับเชิญด้านชีววิทยา</h3>
+                <p class="cv-exp-org" data-th="สถานศึกษา 9+ แห่ง" data-en="9+ Educational Institutions">สถานศึกษา 9+ แห่ง</p>
+                <p class="cv-exp-desc" data-th="บรรยายวิชาชีววิทยาและวิทยาศาสตร์ พร้อมจัดกิจกรรมเตรียมสอบ สอวน., A-Level และติวเข้ม" data-en="Delivering biology and science lectures alongside Olympiad, A-Level, and intensive exam preparation workshops.">บรรยายวิชาชีววิทยาและวิทยาศาสตร์ พร้อมจัดกิจกรรมเตรียมสอบ สอวน., A-Level และติวเข้ม</p>
+              </div>
+            </article>
+
+            <article class="cv-exp-row">
+              <div class="cv-exp-date" data-th="2563–ปัจจุบัน" data-en="2020–Present">2563–ปัจจุบัน</div>
+              <div>
+                <h3 data-th="ติวเตอร์และผู้สอนอิสระ" data-en="Independent Biology &amp; Biochemistry Tutor">ติวเตอร์และผู้สอนอิสระ</h3>
+                <p class="cv-exp-org">AreWarin Tutor</p>
+                <p class="cv-exp-desc" data-th="สอนชีววิทยา สอวน., A-Level, NETSAT และชีวเคมีทางการแพทย์อย่างเป็นระบบ พร้อมพัฒนาสื่อและระบบบริหารการสอน" data-en="Teaching Biology Olympiad, A-Level Biology, NETSAT, and Medical Biochemistry with structured materials and custom tutoring tools.">สอนชีววิทยา สอวน., A-Level, NETSAT และชีวเคมีทางการแพทย์อย่างเป็นระบบ พร้อมพัฒนาสื่อและระบบบริหารการสอน</p>
+              </div>
+            </article>
+
+            <article class="cv-exp-row">
+              <div class="cv-exp-date" data-th="2567" data-en="2024">2567</div>
+              <div>
+                <h3 data-th="นักศึกษาฝึกงานวิจัย" data-en="Research Intern">นักศึกษาฝึกงานวิจัย</h3>
+                <p class="cv-exp-org" data-th="สถานีวิจัยสิ่งแวดล้อมสะแกราช" data-en="Sakaerat Environmental Research Station">สถานีวิจัยสิ่งแวดล้อมสะแกราช</p>
+                <p class="cv-exp-desc" data-th="ศึกษาผลกระทบของไฟป่าต่อพืชและการกักเก็บคาร์บอนด้วยสมการ Allometry" data-en="Studied wildfire impacts on vegetation structure and carbon sequestration using allometric equations.">ศึกษาผลกระทบของไฟป่าต่อพืชและการกักเก็บคาร์บอนด้วยสมการ Allometry</p>
+              </div>
+            </article>
+          </div>
+          <p class="v16-lead cv-full-only" style="margin-top:12px;font-size:13px;" data-th="ประสบการณ์เพิ่มเติม: ผู้สอนและวิทยากรด้านภาษาอังกฤษที่โรงเรียนวัดหนองแวงวิทยา" data-en="Additional teaching experience: English instructor and speaker at Wat Nong Waeng Witthaya School.">ประสบการณ์เพิ่มเติม: ผู้สอนและวิทยากรด้านภาษาอังกฤษที่โรงเรียนวัดหนองแวงวิทยา</p>
+        </section>
+
+        <!-- 03. RESEARCH & ACADEMIC CONTRIBUTIONS -->
+        <section class="cv-block" id="research" aria-labelledby="resHeading">
+          <h2 class="cv-block-title" id="resHeading">
+            <span class="cv-block-num">03</span>
+            <span data-th="งานวิจัยและผลงานวิชาการ" data-en="Research &amp; Academic Contributions">งานวิจัยและผลงานวิชาการ</span>
+          </h2>
+          <div class="cv-two-col">
+            <article class="v16-card">
+              <div class="v16-card-media">
+                <img src="../../website/assets/dna.webp" alt="DNA" loading="lazy">
+              </div>
+              <div class="v16-card-body">
+                <div class="v16-card-meta">
+                  <span class="v16-badge">GRADUATE RESEARCH</span>
+                  <span class="v16-card-year" data-th="กำลังดำเนินการ" data-en="In Progress">กำลังดำเนินการ</span>
+                </div>
+                <h3>Chloroplast Genome Analysis &amp; Phytochemical Profiling</h3>
+                <p data-th="งานวิจัยระดับบัณฑิตศึกษาเกี่ยวกับจีโนมคลอโรพลาสต์และองค์ประกอบพฤกษเคมี เพื่อสำรวจตัวบ่งชี้จำเพาะและสายวิวัฒนาการ" data-en="Graduate research investigating chloroplast genome architecture and phytochemical profiles for specific marker discovery and phylogenetics.">งานวิจัยระดับบัณฑิตศึกษาเกี่ยวกับจีโนมคลอโรพลาสต์และองค์ประกอบพฤกษเคมี เพื่อสำรวจตัวบ่งชี้จำเพาะและสายวิวัฒนาการ</p>
+                <div class="v16-card-foot">
+                  <a href="../work/project.html?slug=cpgenome#genome-explorer" data-th="เปิดแผนที่จีโนม 3 มิติ" data-en="Open 3D Genome Atlas">เปิดแผนที่จีโนม 3 มิติ</a>
+                  <span aria-hidden="true">↗</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="v16-card">
+              <div class="v16-card-media" data-media-slot="book_cover" data-project="folio">
+                <img src="../../website/assets/books.webp" alt="360 Concept in Biology editorial visual" loading="lazy">
+              </div>
+              <div class="v16-card-body">
+                <div class="v16-card-meta">
+                  <span class="v16-badge v16-badge--edu">ACADEMIC REVIEW</span>
+                  <span class="v16-card-year" data-th="ผลงานร่วม" data-en="Contribution">ผลงานร่วม</span>
+                </div>
+                <h3>360 Concept in Biology</h3>
+                <p data-th="ผู้ร่วมตรวจทานเนื้อหาทางวิชาการ เล่มเตรียมสอบ สอวน. ชีววิทยา เพื่อความถูกต้องแม่นยำของแนวคิดทางชีววิทยา" data-en="Contributing academic content reviewer for a Biology Olympiad preparation volume ensuring scientific precision and conceptual clarity.">ผู้ร่วมตรวจทานเนื้อหาทางวิชาการ เล่มเตรียมสอบ สอวน. ชีววิทยา เพื่อความถูกต้องแม่นยำของแนวคิดทางชีววิทยา</p>
+                <div class="v16-card-foot">
+                  <a href="../work/project.html?slug=biology360" data-th="อ่านรายละเอียดผลงาน" data-en="Read case study">อ่านรายละเอียดผลงาน</a>
+                  <span aria-hidden="true">↗</span>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- 04. INVITED BIOLOGY SPEAKING -->
+        <section class="cv-block" id="speaking" aria-labelledby="speakHeading">
+          <h2 class="cv-block-title" id="speakHeading">
+            <span class="cv-block-num">04</span>
+            <span data-th="วิทยากรรับเชิญด้านชีววิทยา (9 สถานศึกษา)" data-en="Invited Biology Speaking (9 Institutions)">วิทยากรรับเชิญด้านชีววิทยา (9 สถานศึกษา)</span>
+          </h2>
+          <div class="cv-tags" style="margin-bottom: 14px;">
+            <span class="cv-tag">Biology Olympiad (สอวน. ชีววิทยา)</span>
+            <span class="cv-tag">A-Level Biology</span>
+            <span class="cv-tag">Medical Biochemistry</span>
+            <span class="cv-tag">Biology Intensive Course</span>
+          </div>
+          <!-- Scrolling School Logo Marquee (Web View) -->
+          <div class="v16-marquee-wrap cv-web-only" style="margin-bottom: 14px;" aria-label="Scrolling school logos">
+            <div class="v16-marquee-track">
+              <div class="v16-school-pill"><span class="v16-school-crest">LNT</span><div class="v16-school-text"><strong>โรงเรียนเลิงนกทา</strong><span>Loeng Nok Tha</span></div></div>
+              <div class="v16-school-pill"><span class="v16-school-crest">DU</span><div class="v16-school-text"><strong>โรงเรียนเดชอุดม</strong><span>Det Udom</span></div></div>
+              <div class="v16-school-pill"><span class="v16-school-crest">KS</span><div class="v16-school-text"><strong>โรงเรียนเกษตรสมบูรณ์</strong><span>Kaset Sombun</span></div></div>
+              <div class="v16-school-pill"><span class="v16-school-crest">KPS</span><div class="v16-school-text"><strong>โรงเรียนกาฬสินธุ์พิทยาสรรพ์</strong><span>Kalasin Pittayasan</span></div></div>
+              <div class="v16-school-pill"><span class="v16-school-crest">SP</span><div class="v16-school-text"><strong>โรงเรียนสุรพินพิทยาคาร</strong><span>Suraphin Pitthayakarn</span></div></div>
+              <div class="v16-school-pill"><span class="v16-school-crest">WNW</span><div class="v16-school-text"><strong>โรงเรียนวัดหนองแวงวิทยา</strong><span>Wat Nong Waeng</span></div></div>
+              <div class="v16-school-pill"><span class="v16-school-crest">NR</span><div class="v16-school-text"><strong>โรงเรียนนางรอง</strong><span>Nang Rong</span></div></div>
+              <div class="v16-school-pill"><span class="v16-school-crest">KWP</span><div class="v16-school-text"><strong>โรงเรียนกุมภวาปีพิทยาสรรค์</strong><span>Kumphawapi Pittayasan</span></div></div>
+              <div class="v16-school-pill"><span class="v16-school-crest">LPM</span><div class="v16-school-text"><strong>โรงเรียนลำปลายมาศ</strong><span>Lam Plai Mat</span></div></div>
+              <div class="v16-school-pill" aria-hidden="true"><span class="v16-school-crest">LNT</span><div class="v16-school-text"><strong>โรงเรียนเลิงนกทา</strong><span>Loeng Nok Tha</span></div></div>
+              <div class="v16-school-pill" aria-hidden="true"><span class="v16-school-crest">DU</span><div class="v16-school-text"><strong>โรงเรียนเดชอุดม</strong><span>Det Udom</span></div></div>
+              <div class="v16-school-pill" aria-hidden="true"><span class="v16-school-crest">KS</span><div class="v16-school-text"><strong>โรงเรียนเกษตรสมบูรณ์</strong><span>Kaset Sombun</span></div></div>
+              <div class="v16-school-pill" aria-hidden="true"><span class="v16-school-crest">KPS</span><div class="v16-school-text"><strong>โรงเรียนกาฬสินธุ์พิทยาสรรพ์</strong><span>Kalasin Pittayasan</span></div></div>
+              <div class="v16-school-pill" aria-hidden="true"><span class="v16-school-crest">SP</span><div class="v16-school-text"><strong>โรงเรียนสุรพินพิทยาคาร</strong><span>Suraphin Pitthayakarn</span></div></div>
+              <div class="v16-school-pill" aria-hidden="true"><span class="v16-school-crest">WNW</span><div class="v16-school-text"><strong>โรงเรียนวัดหนองแวงวิทยา</strong><span>Wat Nong Waeng</span></div></div>
+              <div class="v16-school-pill" aria-hidden="true"><span class="v16-school-crest">NR</span><div class="v16-school-text"><strong>โรงเรียนนางรอง</strong><span>Nang Rong</span></div></div>
+              <div class="v16-school-pill" aria-hidden="true"><span class="v16-school-crest">KWP</span><div class="v16-school-text"><strong>โรงเรียนกุมภวาปีพิทยาสรรค์</strong><span>Kumphawapi Pittayasan</span></div></div>
+              <div class="v16-school-pill" aria-hidden="true"><span class="v16-school-crest">LPM</span><div class="v16-school-text"><strong>โรงเรียนลำปลายมาศ</strong><span>Lam Plai Mat</span></div></div>
+            </div>
+          </div>
+          <div class="cv-school-grid">
+            <div class="cv-school-chip"><span>01</span><span>โรงเรียนเลิงนกทา</span></div>
+            <div class="cv-school-chip"><span>02</span><span>โรงเรียนเดชอุดม</span></div>
+            <div class="cv-school-chip"><span>03</span><span>โรงเรียนเกษตรสมบูรณ์</span></div>
+            <div class="cv-school-chip"><span>04</span><span>โรงเรียนกาฬสินธุ์พิทยาสรรพ์</span></div>
+            <div class="cv-school-chip"><span>05</span><span>โรงเรียนสุรพินพิทยาคาร</span></div>
+            <div class="cv-school-chip"><span>06</span><span>โรงเรียนวัดหนองแวงวิทยา</span></div>
+            <div class="cv-school-chip"><span>07</span><span>โรงเรียนนางรอง</span></div>
+            <div class="cv-school-chip"><span>08</span><span>โรงเรียนกุมภวาปีพิทยาสรรค์</span></div>
+            <div class="cv-school-chip"><span>09</span><span>โรงเรียนลำปลายมาศ</span></div>
+          </div>
+
+          <div class="cv-two-col cv-full-only cv-web-only" style="margin-top: 20px;">
+            <div class="v16-card">
+              <div class="v16-card-media" data-media-slot="speaker_event_01" data-project="folio">
+                <img src="../../website/assets/teacher-ar.jpg" alt="Invited biology lecture showcase" loading="lazy">
+              </div>
+              <div class="v16-card-body" style="padding:14px 18px;">
+                <strong style="font-size:14px;" data-th="บรรยากาศการบรรยายและกิจกรรมวิทยากร" data-en="Invited Lectures &amp; Science Communication">บรรยากาศการบรรยายและกิจกรรมวิทยากร</strong>
+              </div>
+            </div>
+            <div class="v16-card">
+              <div class="v16-card-media" data-media-slot="speaker_event_02" data-project="folio">
+                <img src="../../website/assets/course.webp" alt="Biology and biochemistry tutoring showcase" loading="lazy">
+              </div>
+              <div class="v16-card-body" style="padding:14px 18px;">
+                <strong style="font-size:14px;" data-th="การสอนชีววิทยาและชีวเคมีเชิงลึก" data-en="Biology &amp; Biochemistry Workshops">การสอนชีววิทยาและชีวเคมีเชิงลึก</strong>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 05. CORE SKILLS & CAPABILITIES -->
+        <section class="cv-block" id="capabilities" aria-labelledby="capHeading" style="margin-bottom:0;">
+          <h2 class="cv-block-title" id="capHeading">
+            <span class="cv-block-num">05</span>
+            <span data-th="ทักษะและขอบเขตความเชี่ยวชาญ" data-en="Core Skills &amp; Capabilities">ทักษะและขอบเขตความเชี่ยวชาญ</span>
+          </h2>
+          <div class="cv-skills-grid">
+            <article class="cv-skill-card">
+              <h3>Plant &amp; Molecular Biosciences</h3>
+              <div class="cv-tags">
+                <span class="cv-tag">Chloroplast Genomics</span>
+                <span class="cv-tag">Molecular Biology</span>
+                <span class="cv-tag">Bioinformatics</span>
+                <span class="cv-tag">Phytochemical Profiling</span>
+                <span class="cv-tag">Field Ecology / Allometry</span>
+              </div>
+            </article>
+            <article class="cv-skill-card">
+              <h3>Teaching &amp; Communication</h3>
+              <div class="cv-tags">
+                <span class="cv-tag">Biology Olympiad (สอวน.)</span>
+                <span class="cv-tag">A-Level / NETSAT</span>
+                <span class="cv-tag">Medical Biochemistry</span>
+                <span class="cv-tag">Invited Keynote Speaking</span>
+              </div>
+            </article>
+            <article class="cv-skill-card">
+              <h3>Digital &amp; Systems</h3>
+              <div class="cv-tags">
+                <span class="cv-tag">Web Development</span>
+                <span class="cv-tag">System Analysis</span>
+                <span class="cv-tag">OOAD</span>
+                <span class="cv-tag">Information Systems</span>
+              </div>
+            </article>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="v16-footer">
+    <div class="wrap v16-footer-inner">
+      <div><strong>AreWarin</strong> · © <span id="year">2026</span> Suthawarin Siriphattharanicha</div>
+      <div class="v16-footer-links">
+        <a href="../index.html">Home</a>
+        <a href="../index.html#work">Work &amp; Genome</a>
+        <a href="../../index.html#contact">Contact</a>
+        <a href="#top" data-th="กลับด้านบน ↑" data-en="Back to top ↑">กลับด้านบน ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="folio.js"></script>
+
+
+
+</body>
+</html>

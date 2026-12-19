@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Project Case Study — Suthawarin Siriphattharanicha.">
+  <meta name="theme-color" content="#ffffff">
+  <title>Case Study — Suthawarin / Work</title>
+
+
+
+  <link rel="stylesheet" href="../shared/v16-studio.css">
+
+  <link rel="stylesheet" href="../dream.css">
+  <link rel="icon" href="../../website/assets/mito.svg">
+</head>
+<body id="top" data-page="project">
+  <a class="skip-link" href="#main" data-t="skip">ข้ามไปยังเนื้อหาหลัก</a>
+  <div class="reading-progress" id="readingProgress" aria-hidden="true"></div>
+
+  <header class="v16-header" id="workHeader">
+    <div class="wrap v16-nav-inner">
+      <a class="v16-brand" href="../index.html" aria-label="Home">Are<span>Warin</span></a>
+      <nav class="v16-nav-links" aria-label="Main navigation">
+        <a href="../index.html" data-t="navHome">Main</a>
+        <a href="../folio/index.html" data-t="navFolio">Folio</a>
+        <a href="../index.html#work" aria-current="page">Work</a>
+        <a href="../../index.html#contact" data-t="navContact">Contact</a>
+      </nav>
+      <div class="v16-nav-actions">
+        <a class="v16-btn-pill v16-hide-sm" href="../index.html#work" data-t="backToWork">← ผลงานทั้งหมด</a>
+        <button class="v16-btn-pill" id="languageToggle" type="button" aria-label="Switch language">
+          <span id="languageLabel">EN</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="v16-section" style="padding-top: clamp(28px, 4vw, 48px);">
+      <div class="wrap">
+        <a class="v16-btn-pill" href="../index.html#work" style="margin-bottom: 16px;">← <span data-t="backToWork">กลับไปดูผลงานทั้งหมด</span></a>
+
+        <!-- CLEAN CASE BANNER (Full-bleed image above, clear typography & facts below) -->
+        <article class="v16-case-banner">
+          <img class="v16-case-banner-img" id="caseCover" src="assets/project-genome.svg" alt="Project visual">
+          <div class="v16-case-banner-body">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+              <span class="v16-badge" id="caseCategory">RESEARCH / GENOMICS</span>
+              <span class="v16-card-year"><span id="caseNumber">01</span> · <span id="caseYear">2569</span></span>
+            </div>
+            <h1 id="caseTitle">Chloroplast Genome</h1>
+            <p class="v16-lead" id="caseSubtitle" style="max-width:740px;"></p>
+            <p id="caseShort" style="margin:10px 0 0;color:var(--ink-2);max-width:740px;"></p>
+
+            <div class="case-tags" id="caseTags"></div>
+
+            <div style="margin-top:20px;" id="caseExploreLink" hidden>
+              <a class="v16-btn-primary" href="#genome-explorer" data-t="genomeJump">ทดลองประกอบแผนที่จีโนม ↘</a>
+            </div>
+
+            <div class="v16-facts-grid">
+              <div><span data-t="factField">สาขา</span><strong id="caseDiscipline"></strong></div>
+              <div><span data-t="factRole">บทบาท / ขอบเขต</span><strong id="caseRole"></strong></div>
+              <div><span data-t="factStatus">สถานะ</span><strong id="caseStatus"></strong></div>
+              <div><span data-t="factYear">ปี</span><strong id="caseFactYear"></strong></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- CHALLENGE & OUTCOME -->
+        <div class="case-story-grid" style="margin-bottom: 40px;">
+          <section class="case-story-card">
+            <p class="v16-kicker"><span class="v16-kicker-dot" aria-hidden="true"></span><span data-t="contextLabel">จากโจทย์สู่แนวทาง</span></p>
+            <h3 id="caseChallengeTitle"></h3>
+            <p id="caseChallengeText"></p>
+          </section>
+          <section class="case-story-card">
+            <p class="v16-kicker"><span class="v16-kicker-dot" aria-hidden="true"></span><span id="caseBannerLabel">PROJECT OUTCOME</span></p>
+            <h3 id="caseOutcomeTitle"></h3>
+            <p id="caseOutcomeText"></p>
+            <div class="case-methods" id="caseMethods"></div>
+          </section>
+        </div>
+
+        <!-- 3-STEP PROCESS -->
+        <section style="margin-bottom: 44px;">
+          <div class="v16-head" style="margin-bottom: 22px;">
+            <div>
+              <p class="v16-kicker"><span class="v16-kicker-dot" aria-hidden="true"></span><span data-t="processLabel">ขั้นตอนการทำงาน</span></p>
+              <h2 data-t-html="caseProcessHeading">จากแนวคิด<em>สู่การลงมือ</em></h2>
+            </div>
+            <span class="v16-card-year" id="caseArtIndex"></span>
+          </div>
+          <div class="v16-process-grid" id="caseSteps"></div>
+          <p id="caseNote" style="margin-top:16px;font-size:13px;color:var(--ink-muted);"></p>
+          <img id="caseDetailCover" src="assets/project-genome.svg" alt="" hidden>
+          <span id="caseVisualRail" hidden></span>
+        </section>
+
+        <!-- OPTIONAL EVIDENCE & HIGHLIGHTS -->
+        <section id="caseEvidence" hidden style="margin-bottom: 44px;">
+          <div class="v16-head" style="margin-bottom: 20px;">
+            <div>
+              <p class="v16-kicker"><span class="v16-kicker-dot" aria-hidden="true"></span><span data-t="evidenceRail">ข้อมูลประกอบและภาพกิจกรรม</span></p>
+              <h2 data-t-html="evidenceHeading">บันทึก<em>เบื้องหลัง</em></h2>
+            </div>
+          </div>
+          <div class="case-highlights" id="caseHighlights"></div>
+          <div class="case-media-grid" id="caseMediaGrid"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- EMBEDDED 3D GENOME ATLAS (ONLY FOR cpgenome) -->
+    <section class="v16-section v16-section--tinted" id="genome-explorer" hidden aria-labelledby="genomeTitle">
+      <div class="wrap">
+        <div class="v16-head">
+          <div>
+            <p class="v16-kicker"><span class="v16-kicker-dot" aria-hidden="true"></span><span data-t="genomeOverline">SCROLL-DRIVEN EXPLORATION</span></p>
+            <h2 id="genomeTitle" data-t-html="genomeTitle">แผนที่จีโนมที่<em>เคลื่อนไหว</em></h2>
+            <p class="v16-lead" data-t="genomeIntro">เลื่อนเพื่อดูชิ้นส่วนยีนค่อย ๆ ประกอบเป็นแผนที่จีโนมคลอโรพลาสต์ จากนั้นเลือกกลุ่มยีนหรือค้นหาชื่อยีนเพื่อสำรวจหน้าที่</p>
+          </div>
+        </div>
+
+        <div class="genome-scroll" id="genomeScroll">
+          <div class="genome-stage" id="genomeStage" data-bg3d="genome">
+            <div class="genome-progress" aria-hidden="true"><span id="genomeProgress"></span></div>
+
+            <div class="genome-stage-header">
+              <span>CHLOROPLAST GENOME ATLAS · 3D HUD</span>
+              <div class="genome-search-wrap">
+                <label class="sr-only" for="genomeSearch">Search gene</label>
+                <input class="genome-search-input" id="genomeSearch" type="search" placeholder="ค้นหายีน เช่น rbcL, psbA, matK…" autocomplete="off">
+                <span id="genomeProgressPercent">0%</span>
+              </div>
+            </div>
+
+            <div class="genome-stage-title">
+              <h3 data-t="genomeStageTitle">Chloroplast genome</h3>
+              <p id="genomeHint">เลื่อนลงเพื่อประกอบแผนที่ยีน ↓</p>
+            </div>
+
+            <div class="genome-map-shell">
+              <svg id="genomeSvg" viewBox="0 0 800 800" role="img" aria-label="Interactive circular chloroplast genome schematic">
+                <g id="genomeRing"></g>
+                <g id="genomeGenes"></g>
+              </svg>
+              <div class="genome-center">
+                <div id="genomeDefault">
+                  <span class="genome-center-eyebrow" data-t="genomeAssembledLabel">GENE SEGMENTS</span>
+                  <strong class="genome-center-value">
+                    <span id="genomeAssembled">0</span><span class="genome-center-total"> / <span id="genomeTotal">0</span></span>
+                  </strong>
+                  <span class="genome-center-sub" data-t="genomeCenterInstruction">เลื่อนเพื่อประกอบชิ้นส่วนยีน</span>
+                </div>
+                <div class="genome-center-selected" id="genomeSelected" hidden>
+                  <strong id="genomeSelectedName"></strong>
+                  <span id="genomeSelectedCategory"></span>
+                  <p id="genomeSelectedDesc"></p>
+                  <span id="genomeSelectedRegion"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="genome-stage-bottom">
+              <div class="genome-legend-label">
+                <span data-t="genomeLegendTitle">เลือกกลุ่มยีน</span>
+                <div class="genome-hud-controls">
+                  <button class="genome-hud-btn is-active" id="genomeTiltToggle" type="button" aria-pressed="true">3D Tilt</button>
+                  <button class="genome-hud-btn" id="genomeSpinToggle" type="button" aria-pressed="false">Orbit</button>
+                  <button class="genome-assemble-btn" id="genomeAssembleNow" type="button">ประกอบทันที ✦</button>
+                  <button class="genome-reset" id="genomeReset" type="button" data-t="genomeReset">แสดงทั้งหมด ↺</button>
+                </div>
+              </div>
+              <div class="genome-legend" id="genomeLegend"></div>
+              <div class="genome-stage-note">
+                <span data-t="genomeDisclaimer">แผนภาพเชิงแนวคิดสำหรับสื่อสารโครงสร้างคลอโรพลาสต์เท่านั้น</span>
+                <a href="#top" data-t="genomeGoBack" style="color:#79d8be;">กลับไปภาพรวม ↑</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NEXT PROJECT CTA -->
+    <section class="v16-section" style="padding-top: 24px;">
+      <div class="wrap">
+        <div class="v16-cta-band">
+          <p class="v16-kicker" style="justify-content:center;"><span class="v16-kicker-dot" aria-hidden="true"></span><span data-t="nextProjectLabel">NEXT PROJECT</span></p>
+          <h2 id="nextProjectName">The AC Lab</h2>
+          <div class="v16-cta-row" style="justify-content:center;margin-top:20px;">
+            <a class="v16-btn-primary" id="nextProjectLink" href="../index.html#work"><span data-t="openCase">เปิดดูรายละเอียดโครงการ</span> ↗</a>
+            <a class="v16-btn-secondary" href="../index.html#work" data-t="viewAllProjects">ดูผลงานทั้งหมด</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="v16-footer">
+    <div class="wrap v16-footer-inner">
+      <div><strong>AreWarin</strong> · © <span id="year">2026</span> Suthawarin Siriphattharanicha</div>
+      <div class="v16-footer-links">
+        <a href="../index.html">Home</a>
+        <a href="../folio/index.html">Folio &amp; CV</a>
+        <a href="../index.html#work">All Work</a>
+        <a href="../../index.html#contact">Contact</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="work-data.js"></script>
+  <script src="work.js"></script>
+  <script src="genome-map.js"></script>
+
+
+
+</body>
+</html>
