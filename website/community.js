@@ -68,8 +68,13 @@
   document.fonts.ready.then(measure);
   const titles={privacy:'นโยบายความเป็นส่วนตัว',refund:'นโยบายการคืนเงิน',about:'เกี่ยวกับ BioAre'};
   $$('[data-topic]').forEach(b=>b.onclick=()=>{
-    modal('BioAre',titles[b.dataset.topic],'<p class="policy-copy"></p><a class="choice" href="#contact">ติดต่อสถาบัน →</a>');
-    $('.policy-copy').textContent=data[b.dataset.topic];
+    modal('BioAre',titles[b.dataset.topic],'<div class="mito-paper"></div><a class="primary paper-contact" href="#contact">ติดต่อทีมงาน BioAre →</a>');
+    for(const line of String(data[b.dataset.topic]||'').split(/\n+/).filter(Boolean)){
+      const p=document.createElement('p'),match=line.match(/^\s*•\s*(.+?)\s*(คืน\s*\d+%)\s*$/);
+      if(match){p.className='refund-row';p.textContent=match[1];const pct=document.createElement('b');pct.textContent=match[2];p.append(pct)}
+      else p.textContent=line;
+      $('.mito-paper').append(p);
+    }
   });
   function renderSite(settings){
     data={...window.bioareSiteDefaults,...settings};

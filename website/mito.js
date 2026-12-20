@@ -44,6 +44,16 @@
   q('#clear').onclick=reset;q('#close').onclick=()=>dialog.close();
   dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
   q('#bubble').onclick=open;
+  if(area==='สมาชิก'){
+    const inline=()=>{q('#bubble').hidden=document.body.classList.contains('signed')};
+    new MutationObserver(inline).observe(document.body,{attributes:true,attributeFilter:['class']});
+    inline();
+  }
+  if(area==='ห้องเรียน'){
+    const adapt=()=>{q('#bubble').hidden=!!document.querySelector('.student-bridge,#os232FirstLayer')};
+    new MutationObserver(adapt).observe(document.getElementById('app'),{childList:true,subtree:true});
+    adapt();
+  }
   if(main){
     q('#bubble').hidden=true;
     const buddy=document.querySelector('.buddy');

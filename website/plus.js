@@ -252,12 +252,10 @@ function paintCovers(){
     button.dataset.courseId=row?.id||courseLinks[title]||'';
     if(!row)continue;
     const all=courseOffers.filter(o=>o.course_id===row.id);
-    const open=all.find(o=>o.status==='open'&&o.enrollment_open&&(!o.starts_on||o.starts_on<=dateKey())&&(!o.ends_on||o.ends_on>=dateKey()));
-    const item=open||all[0];
-    if(item){
+    if(all.length){
       const info=document.createElement('small');
       info.className='offering';
-      info.textContent=[open?'เปิดรับสมัคร':'ปิดรับสมัคร',item.default_hours>0?item.default_hours+' ชม.':'',item.display_price>0?Number(item.display_price).toLocaleString('th-TH')+' บาท':''].filter(Boolean).join(' · ');
+      info.textContent=all.some(BioPrices.openToday)&&BioPrices.list(row).length?'เปิดรับสมัคร':'ปิดรับสมัคร';
       button.append(info);
     }
   }
@@ -265,7 +263,19 @@ function paintCovers(){
 new MutationObserver(paintCovers).observe($('#catalog'),{childList:true});
 paintCovers();
 document.addEventListener('bio-course-links',e=>{courseLinks=e.detail||{};renderSources()});
-published('courses?select=id,name,image_url,tutor_id,active,tutors(display_name,active)&active=eq.true')
-  .then(rows=>{courseRows=rows;renderSources()}).catch(()=>{});
-published('course_offerings?select=course_id,default_hours,display_price,status,enrollment_open,starts_on,ends_on')
-  .then(rows=>{courseOffers=rows;paintCovers()}).catch(()=>{});
+async function loadTuition(){
+  const state=document.querySelector('#tuition .fee-state');
+  state.textContent='กำลังตรวจสอบค่าเรียนและรอบที่เปิดรับ…';
+  try{
+    const courses=published('courses?select=id,name,image_url,is_university,tutor_id,active,tutors(display_name,active)&active=eq.true')
+      .then(rows=>{courseRows=rows;renderSources()});
+    const offers=published('course_offerings?select=course_id,status,enrollment_open,starts_on,ends_on');
+    const [,rows]=await Promise.all([courses,offers,BioPrices.load(published)]);
+    courseOffers=rows;paintCovers();BioPrices.guide(courseRows,courseOffers);
+  }catch{
+    state.textContent='ยังโหลดค่าเรียนไม่ได้ ';
+    const retry=document.createElement('button');retry.type='button';retry.className='link';
+    retry.textContent='ลองอีกครั้ง ↻';retry.onclick=loadTuition;state.append(retry);
+  }
+}
+loadTuition();

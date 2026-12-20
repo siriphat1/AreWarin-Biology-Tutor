@@ -307,9 +307,14 @@ function courseInfo(p, practice, recommendation = '') {
   const courseId=source?.id||courseLinks[name];
   modal(level+' · '+tutor, name, '<p>'+description+'</p>' +
     (recommendation ? '<p>'+recommendation+'</p>' : '') +
-    '<p>เลือก '+tutor+' และชื่อคอร์สนี้ในหน้าสมัครเรียน เพื่อตรวจสอบรอบที่เปิดและค่าเรียน</p>' +
-    '<a class="primary" href="./register/index.html?source=main-website&amp;title='+encodeURIComponent(source?.name||name)+(courseId?'&amp;course='+encodeURIComponent(courseId):'')+'">ไปหน้าสมัครเรียน →</a>' +
+    '<p>ตรวจสอบรอบที่เปิดและเลือกเวลาเรียนในหน้าสมัครเรียน</p>' +
+    '<a class="primary" href="./register/index.html?return=enroll&amp;source=main-website&amp;title='+encodeURIComponent(source?.name||name)+(courseId?'&amp;course='+encodeURIComponent(courseId):'')+'">ไปหน้าสมัครเรียน →</a>' +
     (recommendation ? '<button class="link" data-action="finder">เลือกใหม่</button>' : ''));
+  if(source&&BioPrices.list(source).length&&courseOffers.some(o=>o.course_id===courseId&&BioPrices.openToday(o))){
+    const fee=document.createElement('a');fee.href='#tuition';fee.className='link';fee.textContent='ดูค่าเรียน ↓';
+    fee.onclick=()=>BioPrices.focusCourse(courseId);
+    $('.dialogBody .primary').after(fee);
+  }
 }
 function finder(answers = []) {
   if (!programs.length) return modal('BioAre','สอบถามคอร์สเรียน','<a class="choice" target="_blank" rel="noopener" href="https://lin.ee/JLiQSeC">ติดต่อทีมงานทาง LINE</a>');
