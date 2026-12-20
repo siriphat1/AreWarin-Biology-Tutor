@@ -1,0 +1,13 @@
+@font-face{font-family:BioThai;src:url(../website/assets/Anuphan.ttf);font-display:swap}
+body .os232-home,body .os232-home :is(button,h2,h3,a,p){font-family:BioThai,sans-serif}
+body .os232-home .os232-welcome{background:linear-gradient(110deg,#eeeaffee,#e4f0ffbc),url(../website/assets/sky.webp) center/cover!important;border:1px solid white!important;border-radius:28px!important;box-shadow:0 16px 44px #533b8910}
+body .os232-home .os232-welcome-copy :is(span,h2,p){color:#3c315f!important}
+body .os232-welcome .os232-welcome-visual:not(.has-image){background:url(../website/assets/welcome.webp) center/contain no-repeat!important}
+.os232-welcome .os232-study-buddy{display:none!important}
+.student-bridge{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.student-bridge a{color:#6142ab!important;display:flex;align-items:center;gap:7px;background:#ffffffdf;border-radius:22px;padding:10px 15px;font-size:14px;text-decoration:none;font-weight:650}
+body .os232-home .os232-welcome-actions button.primary{background:#7049c9!important;color:white!important;border:0!important}
+.os232-home .os232-course{border-radius:22px!important}
+@media(max-width:500px){.student-bridge a{font-size:13px;padding:9px 12px}}
+
+.student-bridge button{border:0;background:#7144c2;color:white;padding:9px 14px;border-radius:24px;font-size:14px;cursor:pointer}

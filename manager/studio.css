@@ -91,3 +91,25 @@ html body{background:#f8f7ff!important;color:#312953}
 
 
 #authState{padding:12px 0 24px}#authState a{color:#6546bc;font-weight:600}
+
+
+.ops-banner{background:linear-gradient(110deg,#f2ecffeb,#e8edff90),url(../website/assets/sky.webp) center/cover;display:flex;align-items:center;justify-content:space-between;padding:20px 5%;position:relative;border-radius:26px;margin-bottom:16px;min-height:155px;overflow:hidden}
+.ops-banner img{width:28%;max-width:154px;position:absolute;right:5%;bottom:2%}
+.ops-banner>div{width:70%}.ops-banner small{font:800 11px sans-serif;letter-spacing:.14em;color:#7155ba}
+.ops-banner h2{font-size:clamp(21px,2.2vw,32px);font-weight:800;line-height:1.3;margin:7px 0;color:#382959}
+.ops-banner p,.notify-admin p{font-size:14px;line-height:1.75;color:#65567d}
+.studio-shortcuts.operations,#notifyStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}
+.operations button,#notifyStats>div{padding:18px 14px;display:flex;justify-content:start;text-align:left;gap:10px;align-items:center;color:#342855;background:white;border:1px solid #ece6f8;border-radius:18px;box-shadow:0 8px 30px #59409708;font-size:16px}
+.operations button small{display:block;color:#736888;font-weight:500;font-size:12px;margin-top:3px}
+.operations i{display:grid;place-items:center;background:#f0eaff;border-radius:14px;color:#7242c6;width:43px;height:43px;flex-shrink:0;font-size:19px}
+.operations button:nth-child(3n+2) i{color:#bb5289;background:#ffedf5}.operations button:nth-child(3n) i{background:#e6eeff;color:#526ec5}
+#feedbackFrame{width:100%;height:82vh;border:1px solid #e3d9f9;border-radius:22px;background:#fbfaff}
+#notifyStats>div{flex-direction:column;font-size:14px;text-align:center;background:#f6f2ff}#notifyStats strong{color:#7550c0;font-size:30px}
+.notify-admin .studio-actions{margin-top:16px}.notify-admin #notifyStatus{font-size:16px;font-weight:700;color:#6140a2}
+@media(max-width:1150px){.studio-shortcuts.operations,#notifyStats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:580px){.operations button{flex-direction:column;align-items:start;font-size:15px;padding:13px}.operations button small{font-size:11px}.ops-banner p{font-size:12px}.ops-banner img{right:2%}.ops-banner h2{font-size:20px}.ops-banner{min-height:136px}#feedbackFrame{height:82svh}}
+
+
+.notify-admin{margin:14px 0}.notify-admin h2{font-size:22px;font-weight:750;margin:0 0 12px}#mitoBudget{width:95px;border:1px solid #d3cbeb;border-radius:12px;padding:9px 10px;margin-left:6px}
+
+.feedback-links{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.feedback-links a{display:inline-flex;align-items:center;padding:10px 15px;border-radius:16px;font-size:14px;font-weight:650;color:#5e439c;background:#eee9ff;text-decoration:none}.feedback-links a:first-child{background:#6845bd;color:#fff}

@@ -1,0 +1,63 @@
+.signed main{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px;align-items:stretch;flex:none;padding:22px 0;grid-template-areas:"intro hub" "account inbox" "courses courses"}
+.signed #intro{grid-area:intro;padding:8px 5%}
+.signed #intro h1{font-size:clamp(26px,2.8vw,40px);margin:10px 0}
+.signed #intro>p{font-size:.95rem}
+.signed .pass{margin-top:16px}
+.signed .pass-tools{margin-top:14px;display:flex;gap:10px;justify-content:center}
+.pass-tools button,.tools a,#readFilter,#reminders>*{background:white;color:#6044ad;font-weight:650;font-size:14px;border-radius:20px;padding:9px 15px}
+.pass-tools button:disabled{opacity:.6}
+.pass-tools i{margin-right:4px}
+.signed #account{grid-area:account}
+#dashboard{grid-area:courses}
+#hub,#inbox,#dashboard{padding:clamp(18px,2.6vw,36px);background:#ffffffed;box-shadow:var(--shadow);border:1px solid white;border-radius:32px;min-width:0}
+#hub{grid-area:hub;display:flex;flex-direction:column;justify-content:center;gap:20px}
+#inbox{grid-area:inbox}
+.hub-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hub-top small{font-size:12px;letter-spacing:.13em;color:#7259b8;font-weight:800}
+#bell{position:relative;background:#efeaff;padding:9px 16px;font-size:22px;border-radius:50%;color:#6642c2}
+#bell b{position:absolute;right:-3px;top:-3px;font-size:12px;color:white;background:#b7347b;border-radius:50px;min-width:19px;text-align:center}
+#upNext{background:linear-gradient(110deg,#e3edfffa,#f0ebffd9),url(../AreWarin/work/assets/systems-sm.webp) right center/cover;border-radius:22px;padding:22px;overflow-wrap:anywhere}
+#upNext h3{font-size:1.35rem;margin:5px 0}
+#upNext p,.linebox p,#profileEdit p{font-size:.94rem}
+#reminders{display:flex;gap:6px;flex-wrap:wrap}
+#reminders:not(:empty){margin-top:14px}
+#reminders>*{font-size:.83rem;padding:8px 12px}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.tools a{color:var(--ink);text-align:center;padding:10px 0;font-size:clamp(.78rem,1vw,.95rem);background:#f7f5ff;border-radius:16px}
+.tools a:nth-child(even){background:#fff2f8}
+.tools a:hover,.pass-tools button:hover{box-shadow:0 6px 14px #715ca51d;transform:translateY(-2px)}
+.tools i{display:block;font-size:1.5rem;color:#835dd8;margin-bottom:8px}
+.tools a:nth-child(even) i{color:#cc5893}
+#readFilter{background:#f4eeff;flex-shrink:0}
+#readFilter[aria-pressed=true]{background:#6843bb;color:white}
+#messages{margin:15px 0;max-height:270px;overflow:auto;overflow-wrap:anywhere}
+#messages article{border-bottom:var(--line);padding:14px}
+#messages .new{background:#f7f4ff;border-radius:16px}
+#messages small{color:#66617c}
+#messages button,.linebox a{display:block;color:#6644ba;font-size:.9rem;font-weight:650;margin-top:6px}
+.linebox{display:flex;gap:13px;align-items:center;padding:15px;background:#eef4ff;border-radius:20px}
+.linebox i{font-size:30px;color:#5d64bf}
+#dashboard .links a{background:#f6f3ff;color:#514090;font-size:.9rem}
+#dashboard .card{background:linear-gradient(120deg,#f8f4ff,#f3f7ff);cursor:default}
+#profileEdit h2{margin-bottom:10px}
+#profileEdit .link{width:100%;justify-content:center}
+@media(max-width:850px){
+ .signed main{grid-template-columns:minmax(0,1fr);grid-template-areas:"intro" "hub" "account" "courses" "inbox";gap:16px;padding-top:0}
+ .signed #intro{padding:0}.signed #intro h1{margin:8px 0}.signed #intro>p{display:block}
+ .signed .pass{width:100%;margin:10px auto 0;padding:5%}
+ .signed #intro .pass-tools button{font-size:.83rem;padding:8px 10px}
+ #inbox,#dashboard,#hub{border-radius:24px}
+ #hub{gap:12px}.signed h2{font-size:1.32rem}#upNext{padding:15px}
+ #upNext h3{font-size:1.1rem}.tools{gap:5px}.tools a{font-size:12px}
+ #dashboard .links{display:grid;grid-template-columns:1fr 1fr;gap:6px}#dashboard .links a{padding:10px}
+ #profileEdit{padding:22px}
+}
+@media print{.signed main{display:block}.signed #intro{padding:0}#hub,#inbox,#profileEdit{display:none!important}}
+
+.line-login{display:flex;gap:10px;justify-content:center;align-items:center;background:#edeaff;color:#4d358f;border:1px solid #d4c9ff;font-weight:700;border-radius:32px;padding:12px}
+.line-login i{font-size:26px}.line-login:hover{background:#e1d8ff}
+.separate{display:flex;align-items:center;gap:12px;color:#686384;margin:17px 0}
+.separate:after,.separate:before{content:"";height:1px;background:#ebe6f8;flex:1}
+.signed #account{background:linear-gradient(120deg,#ffffffef,#f2ebffed),url(../AreWarin/work/assets/learning-sm.webp) center/cover;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.enroll-kicker{display:block;font:800 12px Jakarta;letter-spacing:.15em;color:#7755bb;margin-bottom:12px}
+.signed #body:before{content:"";float:right;width:31%;aspect-ratio:1;background:url(../website/assets/books.webp) center/contain no-repeat}

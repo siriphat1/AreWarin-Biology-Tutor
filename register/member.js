@@ -7,7 +7,7 @@ const startLogin=params.get('view')==='login';
 const body=byId('body');
 const info=byId('msg');
 const tabs=document.querySelector('.switch');
-let user,student,enrollments=[],options=[],linked=false;
+let user,student,enrollments=[],linked=false;
 const note=text=>{info.textContent=text};
 const redirect=()=>location.protocol==='https:'||location.hostname==='localhost' ? location.origin+location.pathname : undefined;
 if(chosen){
@@ -30,6 +30,16 @@ function showAuth(view){
     '<button class="primary" type="submit">'+submit+' →</button></form>'+
     (view==='login'?'<button id="forgot" class="link">ลืมรหัสผ่าน?</button>':'')+
     (signup?'<a class="link" href="../student/index.html">เคยเรียนแล้วแต่ยังไม่มีบัญชี? เชื่อมประวัติเดิม ↗</a>':'');
+  if(view==='login'||signup){
+    const line=document.createElement('a');
+    line.className='line-login';
+    line.innerHTML='<i class="fa-brands fa-line"></i> เข้าสู่ระบบด้วย LINE';
+    const target=new URL('../Notify/index.html',location.href);
+    target.searchParams.set('login','1');
+    for(const k of ['course','title'])if(params.has(k))target.searchParams.set(k,params.get(k));
+    line.href=target.href;byId('auth').before(line);
+    const sep=document.createElement('small');sep.className='separate';sep.textContent='หรือใช้อีเมล';line.after(sep);
+  }
   if(byId('forgot'))byId('forgot').onclick=()=>showAuth('reset');
   byId('auth').onsubmit=async e=>{
     e.preventDefault();
@@ -68,32 +78,22 @@ function showAuth(view){
   };
 }
 tabs.querySelectorAll('button').forEach(button=>button.onclick=()=>showAuth(button.dataset.view));
-function checkout(course){
-  const url=new URL('enroll.html',location.href);
-  url.searchParams.set('source','bioare');
-  if(course?.id)url.searchParams.set('course',course.id);
-  if(course?.name)url.searchParams.set('title',course.name);
-  location.assign(url);
-}
 async function dashboard(data){
   student=data?.student||null;
   linked=!!student;
   const records=data?.enrollments||[];
   enrollments=records.filter(e=>!['cancelled','rejected'].includes(e.status));
-  const name=student?.display_name||user.user_metadata?.full_name||'สมาชิก BioAre';
+  const identity=BioClub.identity(user,data);
   document.body.classList.add('signed');
   tabs.hidden=true;
   byId('logout').hidden=false;
-  document.querySelector('#intro h1').textContent='สวัสดี '+name;
-  document.querySelector('#intro p').textContent=linked?'บัตรนักเรียนของฉัน':'บัตรสมาชิกสำหรับเลือกคอร์สแรก';
-  byId('holder').textContent=name;
+  BioClub.draw(identity,linked);
   byId('cardType').textContent=student?.student_code?'บัตรนักเรียน':'บัตรสมาชิก';
   byId('codeLabel').textContent=student?.student_code?'STUDENT ID':'MEMBER ID';
   byId('code').textContent=student?.student_code||'BA-'+user.id.replaceAll('-','').slice(0,12).toUpperCase();
   document.querySelector('.pass-tools').hidden=false;
   byId('dashboard').hidden=false;
   byId('mine').replaceChildren();
-  const active=enrollments.filter(e=>e.status==='active');
   for(const e of enrollments){
     const item=document.createElement('article');
     item.className='card';
@@ -104,39 +104,16 @@ async function dashboard(data){
     byId('mine').append(item);
   }
   if(!enrollments.length)byId('mine').textContent=linked?'ยังไม่มีคอร์ส เลือกคอร์สแรกได้เลย':'ยังไม่มีประวัติที่เชื่อมกับบัญชีนี้ หากเคยเรียนแล้ว ให้ติดต่อทีมงานเพื่อเชื่อมบัญชีเดิม';
+  BioClub.populate({db,user,data,linked,enrollments});
+  const selected=params.get('course');
   const title=enrollments.length?'ลงเรียนเพิ่ม':'สมัครคอร์สแรก';
-  body.innerHTML='<h2>'+title+'</h2><p></p><label>คอร์สที่เปิดรับ<select id="course"><option>กำลังค้นหาคอร์ส…</option></select></label><button id="enroll" class="primary" disabled>'+title+' →</button><a href="enroll.html?service=status" class="link">ตรวจสถานะใบสมัคร</a>';
-  body.querySelector('p').textContent=active.length?'มีคอร์สที่กำลังเรียน '+active.length+' คอร์ส เลือกเรียนเพิ่มได้โดยใช้บัญชีนี้':'เลือกคอร์ส แล้วตรวจสอบตารางและค่าเรียนก่อนยืนยัน';
-  const select=byId('course');
-  let unavailable=false;
-  try{
-    const catalog=await window.AreWarinAPI.getPublicCatalog();
-    const date=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'});
-    options=Object.values(catalog.coursesByTutor).flat().filter(c=>c.offering && (!c.offering.starts_on||c.offering.starts_on<=date)&&(!c.offering.ends_on||c.offering.ends_on>=date));
-  }catch{
-    options=(data?.open_courses||[]).map(c=>({...c,name:c.title}));
-    unavailable=!options.length;
-  }
-  select.replaceChildren();
-  const requested=params.get('course');
-  for(const [i,c] of options.entries()){
-    const current=active.some(e=>e.course_id===c.id);
-    const pending=enrollments.some(e=>e.course_id===c.id&&e.status==='pending');
-    const option=new Option(c.name+(current?' · เรียนอยู่':pending?' · รอตรวจสอบ':''),String(i));
-    option.disabled=pending;
-    select.add(option);
-  }
-  if(!options.length)select.add(new Option(unavailable?'โหลดคอร์สไม่สำเร็จ':'ยังไม่มีรอบเปิดรับ',''));
-  const selected=options.findIndex(c=>requested?c.id===requested:c.name===chosen);
-  if(selected>=0)select.selectedIndex=selected;
-  else if(chosen||requested){select.selectedIndex=-1;note('ไม่พบคอร์สที่เลือกในรอบเปิดรับ ลองเลือกคอร์สอื่นหรือติดต่อทีมงาน')}
-  if(unavailable)note('ยังโหลดรอบเรียนไม่ได้ กดอัปเดตข้อมูลเพื่อลองใหม่');
-  select.onchange=()=>{
-    byId('enroll').disabled=!options.length||!select.selectedOptions[0]||select.selectedOptions[0].disabled;
-    if(!byId('enroll').disabled)note('');
-  };
-  select.onchange();
-  byId('enroll').onclick=()=>checkout(options[select.selectedIndex]);
+  body.innerHTML='<small class="enroll-kicker">BIOARE LIVE</small><h2>'+title+'</h2><p></p><a id="enroll" class="primary">'+title+' →</a><a href="enroll.html?service=status" class="link" id="applicationStatus" hidden>ตรวจสถานะใบสมัคร</a>';
+  body.querySelector('p').textContent=chosen?'ตรวจสอบรอบเรียนและค่าเรียนในใบสมัคร':'เลือกวิชา ผู้สอน และเวลาเรียนในใบสมัครได้เลย';
+  const target=new URL('enroll.html',location.href);
+  target.searchParams.set('source','bioare');
+  if(selected)target.searchParams.set('course',selected);
+  if(chosen)target.searchParams.set('title',chosen);
+  byId('enroll').href=target.href;
 }
 async function boot(){
   note('');
@@ -153,6 +130,8 @@ async function boot(){
     const profile=await db.rpc('student_v11_bootstrap');
     if(profile.error&&!/not linked/i.test(profile.error.message))throw profile.error;
     await dashboard(profile.data);
+    if(location.hash==='#inbox')byId('inbox').scrollIntoView();
+    byId('applicationStatus').hidden=!pending.data?.pending&&!enrollments.some(e=>e.status==='pending');
     if(!student&&pending.data?.pending)note('ส่งใบสมัครแล้ว รอทีมงานยืนยันการลงเรียน');
   }catch{
     body.innerHTML='<h2>โหลดบัญชีไม่สำเร็จ</h2><p>ตรวจสอบอินเทอร์เน็ต แล้วลองใหม่อีกครั้ง</p><button class="primary" id="retry">ลองอีกครั้ง</button>';

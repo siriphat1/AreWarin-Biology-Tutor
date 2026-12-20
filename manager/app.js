@@ -57,6 +57,11 @@ $('btnLogout').onclick = () => sb?.auth?.signOut();
 document.querySelectorAll('.nav[data-section]').forEach(b => b.onclick = () => {
   document.querySelectorAll('.nav[data-section]').forEach(x=>x.classList.remove('active')); b.classList.add('active');
   document.querySelectorAll('.section').forEach(x=>x.classList.remove('active')); $('section-'+b.dataset.section).classList.add('active');
+  const url=new URL(location.href);
+  if(b.dataset.section==='feedback'||url.searchParams.get('section')==='feedback'){
+    url.searchParams.set('section',b.dataset.section);
+    if(location.protocol!=='file:')history.replaceState(null,'',url);
+  }
 });
 
 async function loadAll() {
@@ -118,6 +123,10 @@ async function loadAll() {
 }
 
 async function uploadPublic(bucket,file,prefix) {
+  if(file&&window.bioareUploadMedia&&['branding','banners','courses','tutors','reviews'].includes(prefix)){
+    const mediaURL=await window.bioareUploadMedia(file);
+    if(mediaURL)return mediaURL;
+  }
   if(!file) return null; const ext=file.name.split('.').pop()||'jpg'; const path=`${prefix}/${crypto.randomUUID()}.${ext}`;
   const {error}=await sb.storage.from(bucket).upload(path,file,{contentType:file.type,upsert:false}); if(error) throw error;
   return sb.storage.from(bucket).getPublicUrl(path).data.publicUrl;

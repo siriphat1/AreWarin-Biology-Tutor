@@ -30,7 +30,13 @@ async function getOptionalRows(table,options={}){
  catch(e){if(/PGRST205|42P01|could not find the table|relation .* does not exist|schema cache/i.test(String(e.message||''))){st.missingTables.add(table);return [];}throw e;}
 }
 async function authStart(){
- if(self===top)return;
+ if(self===top||location.protocol==='file:'){
+   st.client=window.supabase.createClient(cfg.url,cfg.publishableKey,{auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:false}});
+   const {data:{session}}=await st.client.auth.getSession();
+   if(session)await authorize(session.user);
+   st.client.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){st.user=null;$('admin-page').hidden=true;$('login-page').hidden=false}});
+   return;
+ }
  // Share the trusted, same-origin Manager client. No additional password or storage key.
  const api=parent.AreWarinAPI;
  if(!api?.sb||new URL(parent.AREWARIN_CONFIG.SUPABASE_URL).origin!==new URL(cfg.url).origin)throw Error('กรุณาเปิดผ่าน BioAre Manager บนเว็บไซต์หลัก');
@@ -220,5 +226,8 @@ window.addEventListener('afterprint',()=>{$('report-print').innerHTML='';});
 ['form-modal','qr-modal','wall-modal'].forEach(id=>$(id).addEventListener('click',e=>{if(e.target===$(id))$(id).hidden=true;}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$$('.modal').forEach(m=>m.hidden=true);});
 // If signed out, leave the login page visible. Supabase auth state is verified on load.
-authStart().catch(e=>{$('embedMsg').textContent=e.message;});
+authStart().catch(e=>{
+ if(document.documentElement.classList.contains('embedded')){$('embedMsg').textContent=e.message;return}
+ $('login-error').hidden=false;$('login-error').textContent=e.message;
+});
 })();

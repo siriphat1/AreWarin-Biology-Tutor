@@ -1,0 +1,5 @@
+#intro img{width:100%;border-radius:28px;box-shadow:var(--shadow)}
+#account p{margin:16px 0}
+#msg:not(:empty){background:#f5f2ff;padding:16px;border-radius:15px;color:#5b449c}
+#action{margin:18px auto}
+@media(max-width:850px){#intro img{max-width:380px}header>a:last-child{font-size:14px}}
