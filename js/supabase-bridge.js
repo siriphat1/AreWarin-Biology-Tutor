@@ -27,7 +27,8 @@
     for (const x of [tRes,cRes,pRes]) if (x.error) throw x.error;
     // V15: course_offerings is the shared publish switch. If V15 SQL has not
     // been installed yet, keep V14 behavior as a safe fallback.
-    const offeringRows = oRes.error ? null : (oRes.data || []);
+    const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'});
+    const offeringRows = oRes.error ? null : (oRes.data || []).filter(o=>(!o.starts_on||o.starts_on<=today)&&(!o.ends_on||o.ends_on>=today));
     const openCourseIds = offeringRows ? new Set(offeringRows.map(x => x.course_id)) : null;
     const offeringByCourse = Object.fromEntries((offeringRows || []).map(x => [x.course_id,x]));
 
