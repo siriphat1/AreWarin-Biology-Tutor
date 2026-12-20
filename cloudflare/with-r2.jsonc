@@ -1,0 +1,24 @@
+{
+  "name": "bioare-media",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "arewarin-tutor-db",
+      "database_id": "58f45535-159e-4dff-bc00-b5812676cc60"
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "17 * * * *"
+    ]
+  },
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "bioare-public-media"
+    }
+  ]
+}
