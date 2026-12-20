@@ -1,22 +1,144 @@
-<!doctype html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#00796b"><meta name="description" content="BioAre — ประเมินการบรรยายของพี่อาร์"><title>BioAre — Speaker Feedback</title><link rel="stylesheet" href="./assets/style.css"></head><body>
-<header class="topbar"><div class="top-inner"><a class="brand" href="./"><span class="logo">Ba</span><span><strong>BioAre.</strong><small>SPEAKER FEEDBACK</small></span></a><nav class="top-links"><a href="../">← เว็บหลัก</a><a href="./manager.html">Manager</a></nav></div></header>
-<main class="public-shell">
-<section id="welcome" class="welcome-grid">
-<div class="hero"><div><div class="eyebrow light">BIOARE / YOUR VOICE MATTERS</div><h1>ทุกความคิดเห็น<br>ช่วยให้การสอน<br><em>ดีขึ้นได้เสมอ.</em></h1><p>ขอบคุณที่ร่วมเรียนรู้กับพี่อาร์ ลองเล่าให้ฟังว่าการบรรยายครั้งนี้เป็นอย่างไร เพื่อนำไปพัฒนาคาบต่อ ๆ ไป</p><div id="session-banner" class="chip" hidden></div></div><div class="hero-bottom">แบบประเมินสั้น ๆ ใช้เวลาประมาณ 2–3 นาที<br>ชื่อเล่นและชื่อ–นามสกุลไม่บังคับ</div></div>
-<div class="card welcome-panel stack"><div><div class="eyebrow">WELCOME & PRIVACY</div><h2>ยินดีต้อนรับสู่ BioAre</h2><p class="muted" style="font-size:13px">โปรดอ่านประกาศความเป็นส่วนตัวก่อนเริ่มตอบแบบประเมิน</p></div><div><div class="between"><strong style="font-size:13px">ประกาศการเก็บข้อมูล (PDPA)</strong><span class="pill" id="privacy-ver">ฉบับปัจจุบัน</span></div><div id="privacy-text" class="privacy-box" style="margin-top:10px">กำลังโหลดประกาศความเป็นส่วนตัว…</div></div><label class="checkline"><input type="checkbox" id="privacy-consent"> <span>รับทราบประกาศความเป็นส่วนตัว และตกลงส่งข้อมูลตามที่ระบุ</span></label><p class="help">หากไม่ยอมรับ สามารถออกจากแบบประเมินได้ ชื่อและนามสกุลเป็นข้อมูลทางเลือก ไม่มีผลต่อการเรียน</p><button class="btn primary block" id="start-btn" disabled>เริ่มทำแบบประเมิน →</button><div class="row"><button class="btn small" id="open-rights">ขอใช้สิทธิข้อมูลส่วนบุคคล</button><span class="help" id="welcome-status"> </span></div></div>
-</section>
-<section id="survey" hidden class="formlayout">
-<aside class="steps-side"><div class="eyebrow">BIOARE / EVALUATION</div><h3 style="font-size:19px;margin:6px 0 18px">ประเมินการบรรยาย</h3><div id="session-info" class="notice" hidden></div><div class="step-line active"><span class="step-num">01</span> ข้อมูลผู้ประเมิน</div><div class="step-line"><span class="step-num">02</span> ให้คะแนน</div><div class="step-line"><span class="step-num">03</span> บอกพี่อาร์อีกนิด</div><p class="help">ข้อมูลชื่อเล่นและชื่อ–นามสกุลไม่บังคับ กรอกเฉพาะที่สะดวกแบ่งปัน</p></aside>
-<section class="card form-panel"><div class="between"><div class="eyebrow" id="step-eyebrow">STEP 01 / ABOUT YOU</div><div class="help" id="step-count">1 / 3</div></div><div class="progress"><span id="progress-fill"></span></div>
-<form id="feedback-form" novalidate><div id="step-0"><h2>ข้อมูลผู้ประเมิน</h2><p class="hint">เพื่อแยกผลประเมินตามโรงเรียนและระดับชั้น</p><div class="formgrid" style="margin-top:23px"><label class="field full"><span class="label">โรงเรียน <span style="color:var(--teal)">*</span></span><input required class="input" id="school" list="schools-list" maxlength="120" placeholder="ค้นหาหรือพิมพ์ชื่อโรงเรียน"><datalist id="schools-list"></datalist><span class="help" id="school-hint">สามารถเลือกชื่อจากรายการที่แนะนำ</span></label><label class="field"><span class="label">ระดับชั้น *</span><select id="grade" required class="input"><option value="">เลือกระดับชั้น</option><option>ม.1</option><option>ม.2</option><option>ม.3</option><option>ม.4</option><option>ม.5</option><option>ม.6</option><option>ปวช.1</option><option>ปวช.2</option><option>ปวช.3</option><option>ปวส.1</option><option>ปวส.2</option><option>อื่น ๆ</option></select></label><label class="field"><span class="label">ชื่อเล่น <span class="optional">(ไม่บังคับ)</span></span><input id="nickname" class="input" maxlength="60" placeholder="ชื่อเล่น"></label><label class="field full"><span class="label">ชื่อ–นามสกุล <span class="optional">(ไม่บังคับ)</span></span><input id="full_name" class="input" maxlength="120" placeholder="ไม่ต้องกรอกก็ได้"></label><label class="field full"><span class="label">หัวข้อการบรรยาย <span class="optional">(ไม่บังคับ)</span></span><input id="topic" class="input" maxlength="120" placeholder="หัวข้อที่เรียนวันนี้"></label></div></div>
-<div id="step-1" hidden><h2>ประเมินการบรรยาย</h2><p class="hint">ให้คะแนน 1–5 โดย 5 คือพึงพอใจมากที่สุด</p><div id="ratings" style="margin-top:22px"></div></div>
-<div id="step-2" hidden><h2>บอกพี่อาร์อีกนิด</h2><p class="hint">ช่วยเล่าเพิ่มเติมสักหน่อย ทั้งสามข้อไม่บังคับ</p><div class="stack" style="margin-top:22px"><div><label class="label">พี่อาร์สอนเร็วไปไหม?</label><div class="choices"><label><input type="radio" name="pace" value="too_slow"><span>ช้าไปนิด</span></label><label><input type="radio" name="pace" value="just_right"><span>พอดีแล้ว</span></label><label><input type="radio" name="pace" value="too_fast"><span>เร็วไปหน่อย</span></label></div></div><div><label class="label">เนื้อหายากไปไหม?</label><div class="choices"><label><input type="radio" name="difficulty" value="too_easy"><span>ง่ายไปนิด</span></label><label><input type="radio" name="difficulty" value="just_right"><span>กำลังพอดี</span></label><label><input type="radio" name="difficulty" value="too_hard"><span>ยากไปหน่อย</span></label></div></div><label class="field"><span class="label">อยากบอกอะไรกับพี่อาร์?</span><textarea id="message_to_are" class="input" maxlength="1500" placeholder="คำชม ความรู้สึก หรือเรื่องที่อยากให้พี่อาร์ปรับ…"></textarea></label></div><div id="extra-questions"></div></div>
-<p id="form-alert" class="notice error" hidden role="alert"></p><div class="actions"><button type="button" class="btn" id="back-btn">← ย้อนกลับ</button><button type="button" class="btn primary" id="next-btn">ต่อไป →</button></div></form>
-<div id="success" class="success" hidden><span class="chip">✓ บันทึกสำเร็จ</span><h2>ขอบคุณจากใจพี่อาร์</h2><p class="muted">ทุกความคิดเห็นช่วยพัฒนาการสอนให้ดีขึ้น</p><p class="help">รหัสอ้างอิงคำตอบของคุณ (เก็บไว้หากต้องการขอใช้สิทธิข้อมูล)</p><div class="refcode" id="receipt"></div><div class="row" style="justify-content:center;margin-top:23px"><button class="btn" id="copy-receipt">คัดลอกรหัส</button><button class="btn primary" id="again-btn">กลับหน้าต้อนรับ</button></div></div></section>
-</section>
-<section id="wall-section" class="admin-section" hidden><div class="between"><div><div class="eyebrow">STUDENT VOICES</div><h2>เสียงจากผู้เรียน</h2></div></div><div class="wall-grid" id="public-wall"></div></section>
-<footer class="help" style="text-align:center;padding:35px 0">BioAre © 2026 · ใช้ข้อมูลเพื่อปรับปรุงการสอน <span style="margin:0 7px">·</span> <a href="mailto:arewarin.biology@gmail.com">ติดต่อผู้ดูแล</a></footer>
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3efff">
+  <title>BioAre · แบบประเมินการบรรยายของพี่อาร์</title>
+  <link rel="icon" href="./assets/mito.svg">
+  <link rel="stylesheet" href="./assets/survey.css">
+  <link rel="stylesheet" href="./assets/dream.css">
+  <script src="./assets/config.js" defer></script>
+  <script src="./assets/student.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="./index.html"><img src="./assets/mito.svg" alt="" width="46" height="46">BioAre</a>
+    <nav>
+      <a href="../index.html#home"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10H3Z M9 20v-7h6v7"/></svg>เว็บหลัก</a>
+      <a class="manager" href="./manager.html"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21v-2c0-6 16-6 16 0v2"/></svg>ผู้ดูแลระบบ</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <section id="welcome">
+    <div class="hero">
+      <div class="kicker"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 11c0 5-4 9-9 9q-2 0-4-1l-6 2 2-6q-1-2-1-4a9 9 0 0 1 18 0ZM8 11h.1m4 0h.1m4 0h.1"/></svg> แบบประเมินการบรรยาย</div>
+      <h1>คาบนี้เป็นยังไงบ้าง?<br><em>เล่าให้พี่อาร์ฟังหน่อย</em></h1>
+      <p>ทุกความคิดเห็นของน้อง ๆ ช่วยให้พี่อาร์<br>ปรับคาบต่อไปให้สนุกและเข้าใจง่ายขึ้น</p>
+      <div class="mito-heart" role="img" aria-label="น้องไมโทกอดหัวใจ"><span>ขอบคุณนะ</span></div>
+    </div>
+    <section class="card welcome-panel">
+      <div class="intro">
+        <div class="tile"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2C9 4 6 5 3 5v6q0 7 9 11 9-4 9-11V5q-5 0-9-3Z M8.5 12l2.5 2.5 5-5"/></svg></div>
+        <div><h2>ก่อนเริ่มประเมิน</h2>
+        <div class="meta"><span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12A10 10 0 1 1 2 12a10 10 0 1 1 20 0 M12 6v6l4 2"/></svg> 2–3 นาที</span><span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.2M3 12h.2M3 19h.2"/></svg> 3 ขั้นตอน</span></div></div>
+      </div>
+      <div id="session-banner" class="notice" hidden></div>
+      <div class="privacy">
+        <div class="between"><h3>ประกาศความเป็นส่วนตัว</h3><span id="privacy-ver"></span></div>
+        <div id="privacy-text" tabindex="0" role="region" aria-label="ประกาศความเป็นส่วนตัว">กำลังโหลดประกาศความเป็นส่วนตัว…</div>
+        <button type="button" class="link" id="retry" hidden>ลองโหลดอีกครั้ง</button>
+      </div>
+      <label class="consent"><input type="checkbox" id="privacy-consent" disabled>
+        <span>รับทราบประกาศความเป็นส่วนตัว และตกลงส่งข้อมูลตามที่ระบุ</span>
+      </label>
+      <div class="help">ชื่อเล่นและชื่อจริงไม่บังคับ ไม่มีผลต่อการเรียน</div>
+      <div id="welcome-status" role="status"></div>
+      <button class="primary" id="start-btn" disabled>เริ่มทำแบบประเมิน <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+      <button class="link" id="open-rights"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 15a6 6 0 1 0-5-5L2 17v5h5v-3h3v-3Z M16.5 7.5h.01"/></svg> ขอใช้สิทธิข้อมูลส่วนบุคคล</button>
+    </section>
+  </section>
+  <section id="survey" hidden>
+    <aside>
+      <div class="kicker"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 11c0 5-4 9-9 9q-2 0-4-1l-6 2 2-6q-1-2-1-4a9 9 0 0 1 18 0ZM8 11h.1m4 0h.1m4 0h.1"/></svg> แบบประเมินการบรรยาย</div>
+      <div id="session-info" class="notice" hidden></div>
+      <ol>
+        <li>ข้อมูลผู้ประเมิน</li>
+        <li>ให้คะแนน</li>
+        <li>บอกพี่อาร์อีกนิด</li>
+      </ol>
+      <div class="guide" aria-hidden="true"></div>
+    </aside>
+    <section class="card form-panel">
+      <form id="feedback-form" novalidate>
+        <div class="between"><strong id="step-count"></strong><span class="help">* จำเป็นต้องตอบ</span></div>
+        <div class="progress"><span id="progress-fill"></span></div>
+        <div id="step-0">
+          <h2 tabindex="-1">ข้อมูลผู้ประเมิน</h2>
+          <p class="hint">ใช้แยกผลตามโรงเรียนและระดับชั้น ไม่ต้องระบุชื่อก็ได้</p>
+          <div class="formgrid">
+          <label class="field full"><span class="label">โรงเรียน *</span><input required class="input" id="school" list="schools-list" maxlength="120" placeholder="ค้นหาหรือพิมพ์ชื่อโรงเรียน"><datalist id="schools-list"></datalist><span class="help" id="school-hint">เลือกจากรายการหรือพิมพ์ชื่อโรงเรียนได้เอง</span></label>
+          <label class="field"><span class="label">ระดับชั้น *</span><select id="grade" required class="input"><option value="">เลือกระดับชั้น</option><option>ม.1</option><option>ม.2</option><option>ม.3</option><option>ม.4</option><option>ม.5</option><option>ม.6</option><option>ปวช.1</option><option>ปวช.2</option><option>ปวช.3</option><option>ปวส.1</option><option>ปวส.2</option><option>อื่น ๆ</option></select></label>
+          <label class="field"><span class="label">ชื่อเล่น <span class="optional">(ไม่บังคับ)</span></span><input id="nickname" class="input" maxlength="60" placeholder="ชื่อเล่น"></label>
+          <label class="field full"><span class="label">ชื่อ–นามสกุล <span class="optional">(ไม่บังคับ)</span></span><input id="full_name" class="input" maxlength="120" placeholder="ไม่ต้องกรอกก็ได้"></label>
+          <label class="field full"><span class="label">หัวข้อการบรรยาย <span class="optional">(ไม่บังคับ)</span></span><input id="topic" class="input" maxlength="120" placeholder="หัวข้อที่เรียนวันนี้"></label>
+        </div>
+        </div>
+        <div id="step-1" hidden>
+          <h2 tabindex="-1">ให้คะแนนการบรรยาย</h2>
+          <p class="hint">เลือก 1 ถึง 5 ในแต่ละข้อ จากพึงพอใจน้อยที่สุดถึงมากที่สุด</p>
+          <div class="between rating-header"><strong id="rating-count" role="status"></strong><span>1 น้อยที่สุด · 5 มากที่สุด</span></div>
+          <div id="ratings"></div>
+        </div>
+        <div id="step-2" hidden>
+          <h2 tabindex="-1">บอกพี่อาร์อีกนิด</h2>
+          <p class="hint">สามข้อนี้เลือกตอบได้ตามสะดวก</p>
+          <div class="stack">
+            <fieldset><legend>พี่อาร์สอนเร็วไปไหม?</legend><div class="choices">
+              <label><input type="radio" name="pace" value="too_slow"><span>ช้าไปนิด</span></label>
+              <label><input type="radio" name="pace" value="just_right"><span>พอดีแล้ว</span></label>
+              <label><input type="radio" name="pace" value="too_fast"><span>เร็วไปหน่อย</span></label>
+            </div><button type="button" class="link reset" data-clear="pace" hidden>ล้างตัวเลือก</button></fieldset>
+            <fieldset><legend>เนื้อหายากไปไหม?</legend><div class="choices">
+              <label><input type="radio" name="difficulty" value="too_easy"><span>ง่ายไปนิด</span></label>
+              <label><input type="radio" name="difficulty" value="just_right"><span>กำลังพอดี</span></label>
+              <label><input type="radio" name="difficulty" value="too_hard"><span>ยากไปหน่อย</span></label>
+            </div><button type="button" class="link reset" data-clear="difficulty" hidden>ล้างตัวเลือก</button></fieldset>
+            <label><span class="label">อยากบอกอะไรกับพี่อาร์?</span>
+              <textarea id="message_to_are" class="input" maxlength="1500" placeholder="ส่วนที่ชอบ เรื่องที่ยังสงสัย หรือสิ่งที่อยากให้พี่อาร์ปรับ…"></textarea>
+              <span id="length" class="help">0 / 1,500</span>
+            </label>
+          </div>
+          <div id="extra-questions"></div>
+        </div>
+        <span id="form-alert" class="notice error" hidden role="alert"></span>
+        <div class="actions">
+          <button type="button" class="btn" id="back-btn">ย้อนกลับ</button>
+          <button type="button" class="primary" id="next-btn">ถัดไป</button>
+        </div>
+      </form>
+      <section id="success" hidden>
+        <div class="cheer" aria-hidden="true"></div>
+        <div class="tile"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2C9 4 6 5 3 5v6q0 7 9 11 9-4 9-11V5q-5 0-9-3Z M8.5 12l2.5 2.5 5-5"/></svg></div>
+        <h2 tabindex="-1">ขอบคุณจากใจพี่อาร์</h2>
+        <p>ส่งคำตอบเรียบร้อยแล้ว</p>
+        <p class="hint">เก็บรหัสนี้ไว้สำหรับขอใช้สิทธิข้อมูลส่วนบุคคล</p>
+        <div id="receipt"></div>
+        <div class="actions"><button class="btn" id="copy-receipt">คัดลอกรหัส</button><button class="primary" id="again-btn">กลับหน้าต้อนรับ</button></div>
+      </section>
+    </section>
+  </section>
+  <section id="wall-section" hidden><h2>เสียงจากผู้เรียน</h2><div id="public-wall"></div></section>
 </main>
-<div id="rights-modal" class="modal" hidden><div class="modal-card"><div class="between"><h2>คำขอใช้สิทธิข้อมูล</h2><button class="btn small" id="rights-close">ปิด ✕</button></div><p class="hint">ใช้รหัสอ้างอิงจากหน้าส่งคำตอบสำเร็จ ผู้ดูแลจะตรวจสอบสิทธิและดำเนินการตามคำขอ</p><form id="rights-form" class="stack"><label><span class="label">รหัสอ้างอิง *</span><input class="input" name="submission_ref" required placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"></label><label><span class="label">ประเภทคำขอ</span><select class="input" name="request_type"><option value="access">ขอเข้าถึงข้อมูล</option><option value="delete">ขอลบข้อมูล</option><option value="correct">ขอแก้ไขข้อมูล</option></select></label><label><span class="label">อีเมลติดต่อกลับ (ไม่บังคับ)</span><input class="input" type="email" name="contact_email" maxlength="190" placeholder="example@email.com"></label><label><span class="label">รายละเอียด (ไม่บังคับ)</span><textarea class="input" name="details" maxlength="800"></textarea></label><p class="notice" id="rights-result" hidden></p><button class="btn primary" type="submit">ส่งคำขอ</button></form></div></div>
-<script src="./assets/config.js"></script><script src="./assets/student.js" defer></script>
-</body></html>
+<footer class="wrap between"><span>© 2026 BioAre</span><a href="mailto:arewarin.biology@gmail.com">ติดต่อผู้ดูแล</a></footer>
+<dialog id="review" aria-labelledby="review-title">
+  <div class="between"><h2 id="review-title" tabindex="-1">ตรวจคำตอบก่อนส่ง</h2><button id="close-review" class="btn">ปิด</button></div>
+  <div id="summary"></div>
+  <p role="alert" class="notice error" id="submit-error" hidden></p>
+  <button class="primary" id="confirm">ยืนยันส่งแบบประเมิน <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+</dialog>
+<dialog id="rights-modal" aria-labelledby="rights-title">
+  <div class="between"><h2 id="rights-title">ขอใช้สิทธิข้อมูล</h2><button class="btn" id="rights-close">ปิด</button></div>
+  <p class="hint">ใช้รหัสอ้างอิงจากหน้าส่งคำตอบสำเร็จ ผู้ดูแลจะตรวจสอบสิทธิและดำเนินการตามคำขอ</p>
+  <form id="rights-form" class="stack">
+    <label><span class="label">รหัสอ้างอิง *</span><input class="input" name="submission_ref" required placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"></label>
+    <label><span class="label">ประเภทคำขอ</span><select class="input" name="request_type"><option value="access">ขอเข้าถึงข้อมูล</option><option value="delete">ขอลบข้อมูล</option><option value="correct">ขอแก้ไขข้อมูล</option></select></label>
+    <label><span class="label">อีเมลติดต่อกลับ (ไม่บังคับ)</span><input class="input" type="email" name="contact_email" maxlength="190" placeholder="example@email.com"></label>
+    <label><span class="label">รายละเอียด (ไม่บังคับ)</span><textarea class="input" name="details" maxlength="800"></textarea></label>
+    <p role="status" class="notice" id="rights-result" hidden></p><button class="btn primary" type="submit">ส่งคำขอ</button>
+  </form>
+</dialog>
+</body>
+</html>

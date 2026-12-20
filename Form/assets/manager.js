@@ -29,12 +29,18 @@ async function getOptionalRows(table,options={}){
  try{return await getAllRows(table,options);}
  catch(e){if(/PGRST205|42P01|could not find the table|relation .* does not exist|schema cache/i.test(String(e.message||''))){st.missingTables.add(table);return [];}throw e;}
 }
-async function authStart(){if(!window.supabase?.createClient){$('login-error').hidden=false;$('login-error').textContent='ไม่สามารถโหลด Supabase SDK โปรดตรวจสอบอินเทอร์เน็ต';return;}
- st.client=window.supabase.createClient(cfg.url,cfg.publishableKey,{auth:{storageKey:'bioare_feedback_manager_auth_v3',autoRefreshToken:true,persistSession:true,detectSessionInUrl:false}});
- const {data:{session}}=await st.client.auth.getSession();if(session)await authorize(session.user);
- st.client.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){st.user=null;$('admin-page').hidden=true;$('login-page').hidden=false;} });
+async function authStart(){
+ if(self===top)return;
+ // Share the trusted, same-origin Manager client. No additional password or storage key.
+ const api=parent.AreWarinAPI;
+ if(!api?.sb||new URL(parent.AREWARIN_CONFIG.SUPABASE_URL).origin!==new URL(cfg.url).origin)throw Error('กรุณาเปิดผ่าน BioAre Manager บนเว็บไซต์หลัก');
+ st.client=api.sb;
+ const {data:{session}}=await st.client.auth.getSession();
+ if(!session)throw Error('กรุณาเข้าสู่ระบบผ่าน BioAre Manager');
+ await authorize(session.user);
+ $('embedMsg').hidden=true;
 }
-async function authorize(user){const {data,error}=await st.client.from('speaker_feedback_admins').select('user_id').eq('user_id',user.id).maybeSingle();if(error||!data){await st.client.auth.signOut();throw new Error('บัญชีนี้ยังไม่ได้รับสิทธิ์ BioAre Manager กรุณารัน 04_grant_manager.sql');}
+async function authorize(user){const {data,error}=await st.client.from('speaker_feedback_admins').select('user_id').eq('user_id',user.id).maybeSingle();if(error||!data)throw new Error('บัญชีนี้ยังไม่มีสิทธิ์ดูแบบประเมิน กรุณาตรวจสิทธิ์ speaker_feedback_admins');
  st.user=user;$('account-email').textContent=user.email;$('current-user').textContent=user.email;$('project-url').textContent=cfg.url;$('login-page').hidden=true;$('admin-page').hidden=false;await loadAll();startLive();}
 async function loadAll(){if(!st.user)return;$('sync-status').textContent='● กำลังซิงก์…';st.truncated=false;st.missingTables=new Set();
  try{
@@ -146,7 +152,7 @@ $('session-form').onsubmit=async e=>{e.preventDefault();if(st.busy)return;const 
   const id=$('session-id').value;const query=id?st.client.from('bioare_sessions').update(item).eq('id',id):st.client.from('bioare_sessions').insert(item);const {error}=await query;if(error)throw error;$('form-modal').hidden=true;await loadAll();toast('บันทึกรอบบรรยายสำเร็จ');
  }catch(ex){alert('บันทึกไม่ได้: '+ex.message);}finally{st.busy=false;}
 };
-function showQR(s){if(!s)return;const link=new URL('./?session='+encodeURIComponent(s.id),location.href).href;$('qr-modal').hidden=false;$('qr-session-name').textContent=s.title+' · '+s.school_name;$('qr-link').value=link;$('qrcode').replaceChildren();if(window.QRCode){new QRCode($('qrcode'),{text:link,width:230,height:230,colorDark:'#006858',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.M});}else{$('qrcode').textContent='ไม่สามารถโหลดไลบรารี QR Code ได้ กรุณาคัดลอกลิงก์ด้านล่าง';}}
+function showQR(s){if(!s)return;const link=new URL('./?session='+encodeURIComponent(s.id),location.href).href;$('qr-modal').hidden=false;$('qr-session-name').textContent=s.title+' · '+s.school_name;$('qr-link').value=link;$('qrcode').replaceChildren();if(window.QRCode){new QRCode($('qrcode'),{text:link,width:230,height:230,colorDark:'#392f61',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.M});}else{$('qrcode').textContent='ไม่สามารถโหลดไลบรารี QR Code ได้ กรุณาคัดลอกลิงก์ด้านล่าง';}}
 $('qr-close').onclick=()=>{$('qr-modal').hidden=true;};$('qr-copy').onclick=async()=>{try{await navigator.clipboard.writeText($('qr-link').value);toast('คัดลอกลิงก์แล้ว');}catch{prompt('คัดลอกลิงก์นี้',$('qr-link').value);}};
 $('qr-download').onclick=()=>{const canvas=$('qrcode').querySelector('canvas'),img=$('qrcode').querySelector('img');const src=canvas?.toDataURL('image/png')||img?.src;if(!src){alert('ไม่พบรูป QR กรุณาคัดลอกลิงก์แทน');return;}const a=document.createElement('a');a.download='bioare-session-qr.png';a.href=src;a.click();};
 /* 3. School directory and reversible school merge */
@@ -214,5 +220,5 @@ window.addEventListener('afterprint',()=>{$('report-print').innerHTML='';});
 ['form-modal','qr-modal','wall-modal'].forEach(id=>$(id).addEventListener('click',e=>{if(e.target===$(id))$(id).hidden=true;}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$$('.modal').forEach(m=>m.hidden=true);});
 // If signed out, leave the login page visible. Supabase auth state is verified on load.
-authStart().catch(e=>{console.error(e);$('login-error').textContent='เข้าสู่ระบบไม่ได้: '+e.message;$('login-error').hidden=false;});
+authStart().catch(e=>{$('embedMsg').textContent=e.message;});
 })();

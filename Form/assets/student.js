@@ -2,71 +2,366 @@
 'use strict';
 const cfg = window.BIOARE_CONFIG;
 const $ = id => document.getElementById(id);
-const $a = (sel,root=document) => [...root.querySelectorAll(sel)];
-const headers = {'apikey':cfg.publishableKey,'Content-Type':'application/json'};
-const UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-let step=0, session=null, questions=[], version='2026-11-15-v1', busy=false;
-const criteria=[['clarity','ความชัดเจนของการอธิบาย'],['content','เนื้อหามีประโยชน์'],['delivery','รูปแบบการบรรยาย'],['interaction','การมีส่วนร่วม'],['usefulness','นำความรู้ไปใช้ได้'],['overall','ความพึงพอใจโดยรวม']];
-const request=async(path,opts={})=>{
- const res=await fetch(cfg.url+'/rest/v1/'+path,{...opts,headers:{...headers,...opts.headers}});
- if(!res.ok)throw new Error('HTTP '+res.status); if(res.status===204 || opts.headers?.Prefer==='return=minimal') return null;return res.json();
+const all = selector => [...document.querySelectorAll(selector)];
+const clean = s => (s || '').replace(/\s+/g, ' ').trim();
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const criteria = [
+  ['clarity','ความชัดเจนของการอธิบาย'], ['content','เนื้อหามีประโยชน์'],
+  ['delivery','รูปแบบการบรรยาย'], ['interaction','การมีส่วนร่วม'],
+  ['usefulness','นำความรู้ไปใช้ได้'], ['overall','ความพึงพอใจโดยรวม']
+];
+const about = [
+  ['school','โรงเรียน'], ['grade','ระดับชั้น'], ['nickname','ชื่อเล่น'],
+  ['full_name','ชื่อ–นามสกุล'], ['topic','หัวข้อการบรรยาย']
+];
+const steps = all('aside li');
+const form = $('feedback-form');
+const review = $('review');
+const consent = $('privacy-consent');
+let step = 0, session = null, questions = [], version, busy = false;
+
+function element(tag, text, className) {
+  const el = document.createElement(tag);
+  if (text != null) el.textContent = text;
+  if (className) el.className = className;
+  return el;
+}
+
+async function request(path, data) {
+  const headers = {apikey: cfg.publishableKey, 'Content-Type': 'application/json'};
+  const options = {headers};
+  if (data) {
+    headers.Prefer = 'return=minimal';
+    options.method = 'POST';
+    options.body = JSON.stringify(data);
+  }
+  const res = await fetch(cfg.url + '/rest/v1/' + path, options);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  if (!data) return res.json();
+}
+
+function makeUUID() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  const h = Array.from(bytes, x => x.toString(16).padStart(2, '0')).join('');
+  return [h.slice(0,8), h.slice(8,12), h.slice(12,16), h.slice(16,20), h.slice(20)].join('-');
+}
+
+function renderRatings() {
+  criteria.forEach(([key, label], i) => {
+    const group = element('div', null, 'question');
+    group.setAttribute('role', 'radiogroup');
+    group.setAttribute('aria-required', 'true');
+    group.setAttribute('aria-label', label);
+    const scale = element('div', null, 'scale');
+    for (let n = 1; n <= 5; n++) {
+      const option = element('label');
+      const radio = element('input');
+      radio.type = 'radio';
+      radio.name = key;
+      radio.value = n;
+      radio.setAttribute('aria-label', n + ' จาก 5');
+      option.append(radio, element('span', n));
+      scale.append(option);
+    }
+    group.append(element('span', (i+1) + '. ' + label + ' *'), scale);
+    $('ratings').append(group);
+  });
+}
+
+function renderQuestions() {
+  const root = $('extra-questions');
+  root.replaceChildren();
+  if (!questions.length) return;
+  const heading = element('h3', 'คำถามเพิ่มเติมจากพี่อาร์');
+  heading.style.marginTop = '25px';
+  root.append(heading);
+  for (const q of questions) {
+    const div = element('div', null, 'field');
+    div.style.marginTop = '14px';
+    const label = element('label', q.label + (q.required ? ' *' : ' (ไม่บังคับ)'), 'label');
+    let input;
+    if (q.kind === 'choice' || q.kind === 'scale') {
+      input = element('select');
+      const options = q.kind === 'scale' ? [1,2,3,4,5] : (Array.isArray(q.options) ? q.options : []);
+      input.add(new Option('เลือกคำตอบ', ''));
+      options.slice(0,20).forEach(value => input.add(new Option(value, value)));
+    } else {
+      input = element(q.kind === 'long' ? 'textarea' : 'input');
+      input.maxLength = q.kind === 'long' ? 1200 : 250;
+    }
+    input.className = 'input';
+    input.required = !!q.required;
+    input.id = label.htmlFor = 'extra-' + q.id;
+    div.append(label, input);
+    root.append(div);
+  }
+}
+
+function updateCounts() {
+  const count = all('#ratings input:checked').length;
+  $('rating-count').textContent = 'ให้คะแนนแล้ว ' + count + ' / ' + criteria.length + ' ข้อ';
+  $('length').textContent = $('message_to_are').value.length.toLocaleString('en-US') + ' / 1,500';
+  for (const button of all('[data-clear]')) {
+    button.hidden = !form.elements[button.dataset.clear].value;
+  }
+}
+
+function clearError() {
+  $('form-alert').hidden = true;
+  all('#feedback-form [aria-invalid]').forEach(el => el.removeAttribute('aria-invalid'));
+}
+function showStep(n) {
+  step = n;
+  steps.forEach((line, i) => {
+    $('step-' + i).hidden = i !== n;
+    line.classList.toggle('done', i < n);
+    if (i === n) line.setAttribute('aria-current','step');
+    else line.removeAttribute('aria-current');
+  });
+  $('step-count').textContent = 'ขั้นตอนที่ ' + (n+1) + ' จาก 3';
+  $('progress-fill').style.width = (n+1)/3*100 + '%';
+  $('next-btn').textContent = n === 2 ? 'ตรวจคำตอบ →' : 'ถัดไป →';
+  $('back-btn').textContent = n === 0 ? '← หน้าต้อนรับ' : '← ย้อนกลับ';
+  clearError();
+  updateCounts();
+  $('step-' + n).querySelector('h2').focus({preventScroll:true});
+  window.scrollTo(0,0);
+}
+
+function invalid(input, message) {
+  const group = input.closest('.question') || input;
+  group.setAttribute('aria-invalid', 'true');
+  const field = group.closest('.field');
+  if (field) field.append($('form-alert'));
+  else group.after($('form-alert'));
+  $('form-alert').textContent = message;
+  $('form-alert').hidden = false;
+  input.focus({preventScroll:true});
+  group.scrollIntoView({block:'center'});
+  return false;
+}
+function checkStep() {
+  if (step === 0) {
+    if (!clean($('school').value)) return invalid($('school'), 'กรุณากรอกชื่อโรงเรียน');
+    if (!$('grade').value) return invalid($('grade'), 'กรุณาเลือกระดับชั้น');
+  } else if (step === 1) {
+    for (const [key, label] of criteria) {
+      const radios = form.elements[key];
+      if (!radios.value) return invalid(radios[0], 'ยังไม่ได้ให้คะแนนหัวข้อ “' + label + '”');
+    }
+  } else {
+    for (const q of questions) {
+      const el = $('extra-' + q.id);
+      if (q.required && !clean(el.value)) return invalid(el, 'กรุณาตอบคำถาม “' + q.label + '”');
+    }
+  }
+  return true;
+}
+
+function answers() {
+  const data = {session_id: session?.id || null, privacy_version: version, custom_answers: {}};
+  for (const [key] of about) data[key] = clean($(key).value) || null;
+  for (const [key] of criteria) data[key] = Number(form.elements[key].value);
+  for (const key of ['pace', 'difficulty']) data[key] = form.elements[key].value || null;
+  data.message_to_are = $('message_to_are').value.trim() || null;
+  for (const q of questions) {
+    const answer = $('extra-' + q.id).value.trim();
+    if (answer) data.custom_answers[q.id] = answer;
+  }
+  return data;
+}
+
+function showReview() {
+  const data = answers();
+  const choiceText = key => document.querySelector('input[name="' + key + '"]:checked + span')?.textContent;
+  const groups = [
+    about.map(([key,label]) => [label, data[key]]),
+    criteria.map(([key,label]) => [label, data[key] + ' / 5']),
+    [['ความเร็ว', choiceText('pace')], ['ความยาก', choiceText('difficulty')],
+     ['ข้อความถึงพี่อาร์', data.message_to_are], ...questions.map(q => [q.label, data.custom_answers[q.id]])]
+  ];
+  $('summary').replaceChildren();
+  groups.forEach((rows, i) => {
+    const section = element('section');
+    const header = element('div', null, 'between');
+    const edit = element('button', 'แก้ไข', 'link');
+    edit.setAttribute('aria-label', 'แก้ไข' + steps[i].textContent);
+    edit.onclick = () => { review.close(); showStep(i); };
+    header.append(element('h3', steps[i].textContent), edit);
+    const list = element('dl');
+    for (const [key, value] of rows) {
+      const long = value?.length > 40 || key.length > 40;
+      list.append(element('dt', key, long ? 'long' : ''), element('dd', value || '—'));
+    }
+    section.append(header, list);
+    $('summary').append(section);
+  });
+  $('submit-error').hidden = true;
+  review.showModal();
+  $('summary').scrollTop = 0;
+  $('review-title').focus();
+}
+
+async function submit() {
+  if (busy || !review.open || consent.disabled || !consent.checked) return;
+  const data = {...answers(), consented_at: new Date().toISOString(), submission_ref: makeUUID()};
+  busy = true;
+  const buttons = all('#review button');
+  buttons.forEach(button => button.disabled = true);
+  const label = $('confirm').firstChild;
+  label.textContent = 'กำลังส่ง…';
+  $('submit-error').hidden = true;
+  try {
+    await request('speaker_feedback', data);
+    review.close();
+    form.hidden = true;
+    steps.forEach(line => { line.removeAttribute('aria-current'); line.classList.add('done'); });
+    $('success').hidden = false;
+    $('receipt').textContent = data.submission_ref;
+    $('success').querySelector('h2').focus();
+    window.scrollTo(0,0);
+  } catch {
+    $('submit-error').textContent = 'ยังยืนยันการส่งไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตหรือสอบถามพี่อาร์ว่ารอบนี้ยังเปิดรับคำตอบอยู่ไหม';
+    $('submit-error').hidden = false;
+    $('submit-error').scrollIntoView({block:'nearest'});
+  } finally {
+    busy = false;
+    buttons.forEach(button => button.disabled = false);
+    label.textContent = 'ยืนยันส่งแบบประเมิน ';
+  }
+}
+
+async function loadWall() {
+  const data = await request('bioare_wall_items?select=excerpt,created_at&is_public=eq.true&order=created_at.desc&limit=12');
+  if (!data?.length) return;
+  $('public-wall').replaceChildren(...data.map(r => element('div', '“' + r.excerpt + '”', 'wall-quote')));
+  $('wall-section').hidden = false;
+}
+function applySession(item) {
+  session = item;
+  $('session-banner').hidden = $('session-info').hidden = false;
+  $('session-banner').textContent = $('session-info').textContent = [item.title, item.school_name, item.grade].filter(Boolean).join(' · ');
+  $('school').value = item.school_name;
+  $('school').readOnly = true;
+  $('school-hint').textContent = 'กำหนดจากรอบบรรยาย';
+  if (item.grade) {
+    const grade = $('grade');
+    if (![...grade.options].some(o => o.value === item.grade)) grade.add(new Option(item.grade, item.grade));
+    grade.value = item.grade;
+    grade.disabled = true;
+  }
+  if (item.topic) {
+    $('topic').value = item.topic;
+    $('topic').readOnly = true;
+  }
+}
+async function loadPublic() {
+  consent.disabled = $('start-btn').disabled = true;
+  consent.checked = false;
+  $('retry').hidden = true;
+  $('welcome-status').textContent = '';
+  $('privacy-text').textContent = 'กำลังโหลดประกาศความเป็นส่วนตัว…';
+  $('privacy-ver').textContent = '';
+  try {
+    const id = new URLSearchParams(location.search).get('session');
+    const [settings, schools, items, list] = await Promise.all([
+      request('bioare_settings?select=key,value&key=in.(privacy_notice,privacy_version,wall_enabled)'),
+      request('bioare_schools?select=canonical_name&active=eq.true&order=canonical_name.asc&limit=1000').catch(() => []),
+      request('bioare_form_questions?select=id,label,kind,options,required,session_id,sort_order&active=eq.true&order=sort_order.asc&limit=100'),
+      id && UUID_RE.test(id) ? request('bioare_sessions?select=id,title,school_name,grade,topic,starts_at,status&id=eq.' + id + '&status=eq.open&limit=1') : []
+    ]);
+    const config = Object.fromEntries(settings.map(item => [item.key,item.value]));
+    if (!config.privacy_notice?.trim() || !config.privacy_version?.trim()) throw new Error('Missing privacy settings');
+    version = config.privacy_version;
+    $('privacy-ver').textContent = version;
+    $('privacy-text').textContent = config.privacy_notice;
+    if (id !== null && !list.length) {
+      $('welcome-status').textContent = 'รอบบรรยายนี้ปิดรับคำตอบแล้ว หรือลิงก์ไม่ถูกต้อง';
+      return;
+    }
+    if (list.length) applySession(list[0]);
+    $('schools-list').replaceChildren(...schools.map(s => new Option(s.canonical_name, s.canonical_name)));
+    if (!schools.length) $('school').placeholder = 'พิมพ์ชื่อโรงเรียน';
+    if (!schools.length && !session) $('school-hint').textContent = 'กรอกชื่อโรงเรียนให้ครบถ้วน';
+    questions = items.filter(q => !q.session_id || q.session_id === session?.id);
+    renderQuestions();
+    if (config.wall_enabled === true) loadWall().catch(() => {});
+    consent.disabled = false;
+  } catch (error) {
+    console.warn('BioAre public config unavailable', error);
+    $('privacy-text').textContent = 'โหลดข้อมูลแบบประเมินไม่สำเร็จ กรุณาลองใหม่หรือติดต่อผู้ดูแล';
+    $('retry').hidden = false;
+  }
+}
+
+$('retry').onclick = loadPublic;
+consent.onchange = () => { $('start-btn').disabled = consent.disabled || !consent.checked; };
+$('start-btn').onclick = () => {
+  if (consent.disabled || !consent.checked) return;
+  $('welcome').hidden = true;
+  $('survey').hidden = false;
+  showStep(0);
 };
-const clean=x=>String(x||'').replace(/\s+/g,' ').trim();
-const makeUUID=()=>{if(globalThis.crypto?.randomUUID)return crypto.randomUUID();const b=new Uint8Array(16);crypto.getRandomValues(b);b[6]=(b[6]&15)|64;b[8]=(b[8]&63)|128;const h=Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`;};
-const err=msg=>{const e=$('form-alert');e.textContent=msg;e.hidden=false;};
-const noerr=()=>{$('form-alert').hidden=true;};
-function renderRatings(){
- $('ratings').innerHTML='';criteria.forEach(([key,label],i)=>{
-  const box=document.createElement('div');box.className='question';
-  const title=document.createElement('b');title.textContent=`${i+1}. ${label} *`;box.append(title);
-  const scale=document.createElement('div');scale.className='scale';
-  for(let n=1;n<=5;n++){const lab=document.createElement('label'),radio=document.createElement('input'),v=document.createElement('span');radio.type='radio';radio.name=key;radio.value=n;radio.setAttribute('aria-label',`${n} จาก 5`);v.textContent=n;lab.append(radio,v);scale.append(lab);}
-  box.append(scale);$('ratings').append(box);
- });
+form.onsubmit = e => e.preventDefault();
+form.oninput = () => { clearError(); updateCounts(); };
+for (const button of all('[data-clear]')) {
+  button.onclick = () => {
+    const radios = form.elements[button.dataset.clear];
+    for (const radio of radios) radio.checked = false;
+    radios[0].focus();
+    updateCounts();
+  };
 }
-function renderQuestions(){
- $('extra-questions').replaceChildren();if(!questions.length)return;
- const heading=document.createElement('h3');heading.textContent='คำถามเพิ่มเติมจากพี่อาร์';heading.style.marginTop='29px';$('extra-questions').append(heading);
- questions.forEach(q=>{
-  const div=document.createElement('div');div.className='field';div.style.marginTop='14px';const lab=document.createElement('label');lab.className='label';lab.textContent=q.label+(q.required?' *':' (ไม่บังคับ)');lab.htmlFor='extra-'+q.id;div.append(lab);
-  let input;if(q.kind==='long'){input=document.createElement('textarea');input.maxLength=1200;}
-  else if(['choice','scale'].includes(q.kind)){
-   input=document.createElement('select');const options=q.kind==='scale'?[1,2,3,4,5]:(Array.isArray(q.options)?q.options:[]);
-   const none=document.createElement('option');none.value='';none.textContent='เลือกคำตอบ';input.append(none);
-   options.slice(0,20).forEach(op=>{const item=document.createElement('option');item.value=String(op);item.textContent=String(op);input.append(item);});
-  }else{input=document.createElement('input');input.type='text';input.maxLength=250;}
-  input.id='extra-'+q.id;input.className='input';input.required=!!q.required;input.dataset.question=q.id;div.append(input);$('extra-questions').append(div);
- });
-}
-function showStep(n){step=n;[0,1,2].forEach(i=>{$('step-'+i).hidden=i!==n;});$('step-count').textContent=`${n+1} / 3`;$('step-eyebrow').textContent=['STEP 01 / ABOUT YOU','STEP 02 / RATINGS','STEP 03 / YOUR VOICE'][n];$('progress-fill').style.width=(n+1)/3*100+'%';$a('.step-line').forEach((e,i)=>e.classList.toggle('active',i===n));$('next-btn').textContent=n===2?'ส่งแบบประเมิน ✓':'ต่อไป →';$('back-btn').textContent=n===0?'← หน้าต้อนรับ':'← ย้อนกลับ';noerr();window.scrollTo({top:0,behavior:'smooth'});}
-function checkStep(n){if(n===0){if(!clean($('school').value)||!$('grade').value){err('กรุณากรอกโรงเรียนและเลือกระดับชั้น');return false;}}
- if(n===1){for(const [key] of criteria){if(!document.querySelector(`input[name="${key}"]:checked`)){err('กรุณาให้คะแนนครบทั้ง 6 ข้อ');return false;}}}
- if(n===2){for(const q of questions){const el=$('extra-'+q.id);if(q.required&&!clean(el.value)){err('กรุณาตอบคำถามเพิ่มเติม: '+q.label);el.focus();return false;}}}
- return true;}
-function payload(){const result={school:clean($('school').value),grade:$('grade').value,nickname:clean($('nickname').value)||null,full_name:clean($('full_name').value)||null,topic:clean($('topic').value)||null,pace:document.querySelector('input[name="pace"]:checked')?.value||null,difficulty:document.querySelector('input[name="difficulty"]:checked')?.value||null,message_to_are:$('message_to_are').value.trim()||null,custom_answers:{},session_id:session?.id||null,consented_at:new Date().toISOString(),privacy_version:version,submission_ref:makeUUID()};criteria.forEach(([k])=>result[k]=Number(document.querySelector(`input[name="${k}"]:checked`).value));questions.forEach(q=>{const v=$('extra-'+q.id).value.trim();if(v)result.custom_answers[q.id]=v;});return result;}
-async function submit(){if(busy||!checkStep(2)||!checkStep(0)||!checkStep(1))return;const p=payload();busy=true;$('next-btn').disabled=true;$('next-btn').textContent='กำลังส่ง…';noerr();try{
- await request('speaker_feedback',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(p)});$('feedback-form').hidden=true;$('success').hidden=false;$('receipt').textContent=p.submission_ref;window.scrollTo({top:0,behavior:'smooth'});
- }catch(e){console.error('Feedback submit failed',e);err('ส่งข้อมูลไม่สำเร็จ กรุณาตรวจสอบการติดตั้ง Supabase และสถานะรอบบรรยาย แล้วลองอีกครั้ง');}
- finally{busy=false;$('next-btn').disabled=false;$('next-btn').textContent='ส่งแบบประเมิน ✓';}}
-async function loadPublic(){try{
- const [settings,schools]=await Promise.all([request('bioare_settings?select=key,value&key=in.(privacy_notice,privacy_version,wall_enabled)'),request('bioare_schools?select=canonical_name&active=eq.true&order=canonical_name.asc&limit=1000')]);
- for(const item of settings||[]){if(item.key==='privacy_notice')$('privacy-text').textContent=String(item.value);if(item.key==='privacy_version'){version=String(item.value);$('privacy-ver').textContent=version;}if(item.key==='wall_enabled'&&item.value===true)loadWall().catch(()=>{});}
- $('schools-list').replaceChildren();(schools||[]).forEach(s=>{const o=document.createElement('option');o.value=s.canonical_name;$('schools-list').append(o);});
- const sessionId=new URLSearchParams(location.search).get('session');if(sessionId){if(!UUID_RE.test(sessionId)){throw new Error('Invalid session link');}const list=await request('bioare_sessions?select=id,title,school_name,grade,topic,starts_at,status&id=eq.'+encodeURIComponent(sessionId)+'&status=eq.open&limit=1');
-   if(!list?.length){$('welcome-status').textContent='รอบบรรยายนี้ปิดรับคำตอบหรือไม่พบแล้ว';$('start-btn').disabled=true;$('privacy-consent').disabled=true;return;}
-   session=list[0];$('session-banner').hidden=false;$('session-banner').textContent=session.title;$('session-info').hidden=false;$('session-info').textContent=session.title+' · '+session.school_name;
-   $('school').value=session.school_name;$('school').readOnly=true;$('school-hint').textContent='กำหนดจากรอบบรรยาย (แก้ไขไม่ได้)';if(session.grade){$('grade').value=session.grade;$('grade').disabled=true;}if(session.topic){$('topic').value=session.topic;$('topic').readOnly=true;}
- }
- const qurl='bioare_form_questions?select=id,label,kind,options,required,session_id,sort_order&active=eq.true&order=sort_order.asc&limit=100';
- const q=await request(qurl);questions=(q||[]).filter(x=>!x.session_id||x.session_id===session?.id);renderQuestions();
- }catch(e){console.warn('BioAre public config unavailable',e);$('privacy-text').textContent='ไม่สามารถโหลดประกาศความเป็นส่วนตัวได้ กรุณาแจ้งผู้ดูแลติดตั้งฐานข้อมูล BioAre ให้ครบก่อนเริ่มทำแบบประเมิน';$('start-btn').disabled=true;$('privacy-consent').disabled=true;$('welcome-status').textContent='ระบบยังไม่พร้อมให้บริการ';}
-}
-async function loadWall(){const data=await request('bioare_wall_items?select=excerpt,created_at&is_public=eq.true&order=created_at.desc&limit=12');if(!data?.length)return;$('wall-section').hidden=false;const el=$('public-wall');el.replaceChildren();data.forEach(r=>{let card=document.createElement('div');card.className='wall-quote';card.textContent='“'+r.excerpt+'”';el.append(card);});}
-$('privacy-consent').addEventListener('change',()=>{$('start-btn').disabled=!$('privacy-consent').checked;});$('start-btn').onclick=()=>{if(!$('privacy-consent').checked)return;$('welcome').hidden=true;$('survey').hidden=false;showStep(0);};$('next-btn').onclick=()=>{if(busy)return;noerr();if(!checkStep(step))return;if(step<2)showStep(step+1);else submit();};$('back-btn').onclick=()=>{if(step>0)showStep(step-1);else{$('survey').hidden=true;$('welcome').hidden=false;window.scrollTo({top:0});}};
-$('again-btn').onclick=()=>{location.href='./';};$('copy-receipt').onclick=async()=>{try{await navigator.clipboard.writeText($('receipt').textContent);$('copy-receipt').textContent='คัดลอกแล้ว ✓';}catch(e){$('copy-receipt').textContent='เลือกคัดลอกรหัสด้านบน';}};
-$('feedback-form').onsubmit=e=>e.preventDefault();
-$('open-rights').onclick=()=>{$('rights-modal').hidden=false;};$('rights-close').onclick=()=>{$('rights-modal').hidden=true;};$('rights-modal').onclick=e=>{if(e.target===$('rights-modal'))$('rights-modal').hidden=true;};
-$('rights-form').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const submission_ref=clean(f.get('submission_ref'));const box=$('rights-result');box.hidden=false;if(!UUID_RE.test(submission_ref)){box.textContent='กรุณากรอกรหัสอ้างอิงให้ถูกต้อง';return;}
- const data={submission_ref,request_type:f.get('request_type'),contact_email:clean(f.get('contact_email'))||null,details:clean(f.get('details'))||null};try{await request('bioare_privacy_requests',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(data)});box.textContent='รับคำขอแล้ว ผู้ดูแลจะตรวจสอบความถูกต้องก่อนดำเนินการ';e.target.reset();}catch(err){box.textContent='ไม่สามารถส่งคำขอได้ กรุณาลองใหม่หรือติดต่ออีเมลผู้ดูแล';}};
-renderRatings();loadPublic();
+$('next-btn').onclick = () => {
+  if (!checkStep()) return;
+  if (step < 2) showStep(step + 1);
+  else showReview();
+};
+$('back-btn').onclick = () => {
+  if (step > 0) return showStep(step - 1);
+  $('survey').hidden = true;
+  $('welcome').hidden = false;
+  $('start-btn').focus({preventScroll:true});
+  window.scrollTo(0,0);
+};
+$('close-review').onclick = () => review.close();
+review.oncancel = e => { if (busy) e.preventDefault(); };
+$('confirm').onclick = submit;
+$('again-btn').onclick = () => { location.href = './'; };
+$('copy-receipt').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('receipt').textContent);
+    $('copy-receipt').textContent = 'คัดลอกแล้ว ✓';
+  } catch { $('copy-receipt').textContent = 'เลือกคัดลอกรหัสด้านบน'; }
+};
+$('open-rights').onclick = () => $('rights-modal').showModal();
+$('rights-close').onclick = () => $('rights-modal').close();
+$('rights-form').onsubmit = async e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const submission_ref = clean(f.get('submission_ref'));
+  const box = $('rights-result');
+  box.hidden = false;
+  if (!UUID_RE.test(submission_ref)) {
+    box.textContent = 'กรุณากรอกรหัสอ้างอิงให้ถูกต้อง';
+    return;
+  }
+  const data = {submission_ref, request_type:f.get('request_type'),
+    contact_email:clean(f.get('contact_email')) || null, details:clean(f.get('details')) || null};
+  const submitButton = e.target.querySelector('button');
+  submitButton.disabled = true;
+  box.textContent = 'กำลังส่ง…';
+  try {
+    await request('bioare_privacy_requests', data);
+    box.textContent = 'รับคำขอแล้ว ผู้ดูแลจะตรวจสอบความถูกต้องก่อนดำเนินการ';
+    e.target.reset();
+  } catch {
+    box.textContent = 'ไม่สามารถส่งคำขอได้ กรุณาลองใหม่หรือติดต่ออีเมลผู้ดูแล';
+  } finally { submitButton.disabled = false; }
+};
+renderRatings();
+loadPublic();
 })();
