@@ -46,14 +46,14 @@
   };
 
   const ASSET = {
-    genome:'assets/project-genome.svg',
-    lab:'assets/project-aclab.svg',
-    learning:'assets/project-learning.svg',
-    systems:'assets/project-systems.svg',
-    speaking:'assets/project-speaking.svg',
-    tutoring:'assets/project-tutoring.svg',
-    book:'assets/project-book.svg',
-    field:'assets/project-field.svg'
+    genome:'assets/genome.webp',
+    lab:'assets/lab.webp',
+    learning:'assets/learning.webp',
+    systems:'assets/systems.webp',
+    speaking:'assets/speaking.webp',
+    tutoring:'../../website/assets/course.webp',
+    book:'../../website/assets/books.webp',
+    field:'assets/field.webp'
   };
 
   const BADGE_CLASS = {
@@ -178,7 +178,7 @@
     if (meta) meta.content = copy.short;
 
     fillText('#caseNumber', p.number);
-    fillText('#caseCategory', COPY[lang][`category_${p.category}`]);
+    fillText('#caseCategory', p.slug==='sakaerat'?'RESEARCH / ECOLOGY':COPY[lang][`category_${p.category}`]);
     const catEl = $('#caseCategory');
     if (catEl) catEl.className = `v16-badge ${BADGE_CLASS[p.category] || ''}`.trim();
     const yr = p[lang === 'th' ? 'yearTh' : 'yearEn'] || p.year;

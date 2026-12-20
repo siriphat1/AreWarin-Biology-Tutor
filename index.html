@@ -152,14 +152,14 @@
   </section>
 
   <section class="block" id="explore">
-    <h2>วันนี้อยากเรียนรู้อะไรดี? <svg><use href="#spark"/></svg></h2>
+    <h2 class="dream-title">วันนี้อยากเรียนรู้อะไรดี? <svg><use href="#spark"/></svg></h2>
     <div class="bento">
       <a href="#courses" class="tile course-tile">
         <span>สำรวจคอร์สเรียน</span><small>เลือกตามระดับชั้นและเป้าหมาย</small>
         <img src="website/assets/books.webp" alt="" loading="lazy">
       </a>
-      <a href="./student/index.html" class="tile blue"><svg><use href="#cap"/></svg>นักเรียน</a>
-      <a href="#team" class="tile pink"><svg><use href="#tutor"/></svg>รู้จักผู้สอน</a>
+      <a href="./register/index.html?view=login" class="tile blue student-hub"><span>มุมนักเรียน</span><small>บัตรนักเรียน · ตารางเรียน</small><img src="website/assets/welcome.webp" alt="" loading="lazy"></a>
+      <a href="#team" class="tile pink tutor-hub"><span>รู้จักผู้สอน</span><small>ครูพี่อาร์และทีม</small><img src="website/assets/ar-profile.webp" alt="" loading="lazy"></a>
       <div class="tile resources">
         <a href="./library/index.html"><svg><use href="#book"/></svg> ห้องสมุด</a>
         <div class="chips">
@@ -175,7 +175,7 @@
   </section>
 
   <section class="block" id="why">
-    <h2>ทำไมต้อง <em>BioAre?</em></h2>
+    <h2 class="dream-title">ทำไมต้อง <em>BioAre?</em></h2>
     <div class="cards">
       <article class="card blue"><div class="why-icon"><svg viewBox="0 0 76 76" aria-hidden="true"><path d="M19 58h43M26 56c-17-21-2-36 12-36M27 46h30M36 41l-6-4 14-26 12 7-14 26zM52 13l6-8M35 59v-5M48 46v10"/><circle cx="27" cy="29" r="6"/></svg></div><h3>เริ่มจากสิ่งที่เข้าใจ</h3><p>ค่อย ๆ เชื่อมเรื่องใกล้ตัวกับแนวคิดชีววิทยาที่ซับซ้อนขึ้น</p></article>
       <article class="card pink"><div class="why-icon"><svg viewBox="0 0 76 76" aria-hidden="true"><path d="M39 12H18a6 6 0 0 0-6 6v39a6 6 0 0 0 6 6h34a6 6 0 0 0 6-6V36M22 27h8M22 40l4 4 7-9M22 54h23M36 33l20-22 7 7-21 21-9 3zM52 16l7 7"/></svg></div><h3>ฝึกคิดทีละขั้น</h3><p>อ่านโจทย์ จับประเด็น และหาเหตุผลว่าทำไมแต่ละตัวเลือกถึงถูกหรือผิด</p></article>
@@ -183,20 +183,24 @@
     </div>
   </section>
   <section class="block" id="team">
-    <h2>รู้จักผู้สอน <svg><use href="#spark"/></svg></h2>
+    <h2 class="dream-title">รู้จักผู้สอน <svg><use href="#spark"/></svg></h2>
     <div id="teachers" class="cards"></div>
   </section>
 
   <section id="courses" class="block">
-    <div class="heading"><h2>คอร์สแนะนำ</h2><button class="link" data-action="finder"><svg><use href="#spark"/></svg> ให้ไมโทช่วยเลือก</button></div>
-    <p class="live-summary">ตอนนี้เปิดสอนสด <a href="#calendar">ดูตารางว่าง ↗</a> <a href="#biocourse">BioCourse · วิดีโอคอร์สออนไลน์เปิดเร็ว ๆ นี้</a></p>
+    <div class="course-header">
+      <div><h2 class="dream-title">คอร์สแนะนำ</h2><p>เรียนสด ถามตอบกับพี่อาร์ได้ทุกคาบ</p></div>
+      <button class="link" data-action="finder"><img src="website/assets/mito.svg" alt="">ถามน้อง Mito AI <span>→</span></button>
+      <div class="formats"><a href="#calendar"><svg><use href="#note"/></svg><span><b>เรียนสด</b><small>ดูตารางว่าง ↗</small></span></a>
+      <a href="#biocourse"><span class="film-icon">▶</span><span><b>BioCourse</b><small>วิดีโอ · เร็ว ๆ นี้</small></span></a></div>
+    </div>
     <div id="filters" class="chips" aria-label="ระดับชั้น"></div>
     <div id="catalog" class="cards"></div>
     <div class="finder-line"><span>ยังเลือกไม่ถูก? ตอบ 3 ข้อเพื่อหาคอร์สที่เหมาะกับเรา</span><button class="primary" data-action="finder">ค้นหาคอร์สของฉัน →</button></div>
   </section>
 
   <section id="journey" class="block">
-    <h2>เส้นทางการเรียนกับ BioAre</h2>
+    <h2 class="dream-title">เส้นทางการเรียนกับ BioAre</h2>
     <div class="journey panel">
       <div id="steps"></div>
       <div id="stepInfo" aria-live="polite"></div>
@@ -213,16 +217,16 @@
   </section>
 
   <section class="lab">
-    <div class="panel" id="flash"><h2>บัตรคำชีวะ</h2>
+    <div class="panel" id="flash"><h2 class="dream-title">บัตรคำชีวะ</h2>
       <button id="flip" aria-live="polite"></button>
       <div class="heading"><button class="circle" id="earlier" aria-label="คำก่อนหน้า">←</button><span id="position"></span><button class="circle" id="later" aria-label="คำถัดไป">→</button></div>
     </div>
-    <div class="panel" id="match"><div class="heading"><h2>Bio Match</h2><button class="link" id="restart">เริ่มใหม่ ↻</button></div><p id="matchNote" role="status"></p><div id="pairs"></div></div>
+    <div class="panel" id="match"><div class="heading"><h2 class="dream-title">Bio Match</h2><button class="link" id="restart">เริ่มใหม่ ↻</button></div><p id="matchNote" role="status"></p><div id="pairs"></div></div>
     <div id="fact" class="panel"><strong>✦ Mito’s Fact</strong><p></p></div>
   </section>
   <section class="block" id="calendar" aria-labelledby="availabilityTitle">
     <div class="heading">
-      <div><h2 id="availabilityTitle">ตารางว่างของพี่อาร์</h2><p>รอบเรียนสดประจำสัปดาห์ · เวลาไทย</p></div>
+      <div><h2 class="dream-title" id="availabilityTitle">ตารางว่างของพี่อาร์</h2><p>รอบเรียนสดประจำสัปดาห์ · เวลาไทย</p></div>
       <button class="link" id="reloadSlots">อัปเดตตาราง ↻</button>
     </div>
     <div class="live-calendar">
@@ -256,19 +260,19 @@
       <p>ตอนนี้พี่อาร์เปิดสอนสด ถามตอบกันได้ระหว่างเรียน</p>
       <a class="link" href="#courses">ดูคอร์สเรียนสด <svg><use href="#arrow"/></svg></a>
     </section>
-    <section class="panel" id="planner"><h2>แผนอ่านหนังสือ</h2>
+    <section class="panel" id="planner"><h2 class="dream-title">แผนอ่านหนังสือ</h2>
       <p>เพิ่มหัวข้อแล้วติ๊กเมื่ออ่านจบ บันทึกแผนในเครื่องเมื่อยอมรับคุกกี้การเรียน</p>
       <form id="tasks"><label>หัวข้อ<input name="topic" maxlength="90" placeholder="เช่น ทบทวนพันธุศาสตร์" required></label>
         <label>วันที่อ่าน<input name="date" type="date" required></label><button class="primary">เพิ่มในแผน +</button></form>
       <div id="plan"></div>
     </section>
   </div>
-  <section id="hall" class="block" hidden><h2>Hall of Fame</h2><div class="cards"></div></section>
+  <section id="hall" class="block" hidden><h2 class="dream-title">Hall of Fame</h2><div class="cards"></div></section>
   <div class="block stories">
     <section id="reviews">
       <div class="voice-head"><div>
       <span class="story-kicker"><svg><use href="#spark"/></svg> Student voices</span>
-      <h2>เสียงจากรุ่นพี่</h2>
+      <h2 class="dream-title">เสียงจากรุ่นพี่</h2>
       </div>
       <label id="courseLabel" hidden><select aria-label="เลือกคอร์สที่ต้องการอ่านรีวิว" id="reviewCourse"></select></label>
       </div>
@@ -291,7 +295,7 @@
     </section>
     <section id="activities">
       <span class="story-kicker"><svg><use href="#cap"/></svg> In the classroom</span>
-      <h2>บรรยากาศการสอน</h2>
+      <h2 class="dream-title">บรรยากาศการสอน</h2>
       <div class="album-layout">
       <div class="photo-book">
         <button id="expandPhoto" aria-label="เปิดรูปขนาดใหญ่"><img src="website/assets/teacher-ar.jpg" alt="ครูพี่อาร์กับนักเรียน"><span>↗</span></button>
@@ -314,10 +318,10 @@
   </div>
 
   <section class="block faq" id="faq">
-    <h2>คำถามที่พบบ่อย</h2>
+    <h2 class="dream-title">คำถามที่พบบ่อย</h2>
     <details><summary>เพิ่งเริ่มเรียนชีวะ เลือกคอร์สไหนดี?</summary><p>เริ่มจากคอร์สเนื้อหาตามระดับชั้นก่อนฝึกโจทย์จับเวลา ลอง <button class="link" data-action="finder">ให้น้องไมโทช่วยแนะนำ</button> ได้เลย</p></details>
-    <details><summary>สมัครเรียนและดูค่าเรียนได้ที่ไหน?</summary><p>เข้า <a href="./register/index.html">หน้าสมัครเรียน</a> สมัครสมาชิกหรือเข้าสู่ระบบ เลือกคอร์สแรกหรือลงเพิ่ม แล้วตรวจสอบค่าเรียนกับตารางก่อนยืนยัน</p></details>
-    <details><summary>มีบัญชีแล้ว เข้าไปดูตารางเรียนอย่างไร?</summary><p>กดเมนู <a href="./student/index.html">นักเรียน</a> แล้วเข้าสู่ระบบด้วยบัญชีของตัวเองเพื่อดูตารางเรียน</p></details>
+    <details><summary>สมัครเรียนและดูค่าเรียนได้ที่ไหน?</summary><p>เข้า <a href="./register/index.html">หน้าสมัครเรียน</a> สมัครสมาชิกหรือเข้าสู่ระบบ กดสมัครคอร์สแรกหรือลงเรียนเพิ่ม แล้วตรวจสอบค่าเรียนกับตารางก่อนยืนยัน</p></details>
+    <details><summary>มีบัญชีแล้ว เข้าไปดูตารางเรียนอย่างไร?</summary><p>กดเมนู <a href="./register/index.html?view=login">เข้าสู่ระบบ</a> แล้วเข้าสู่ระบบด้วยบัญชีของตัวเองเพื่อดูตารางเรียน</p></details>
     <details><summary>เปิดตำราและชีทสรุปอย่างไร?</summary><p>เลือกหมวดจากเมนู <a href="./library/index.html">ห้องสมุด</a> แล้วเข้าสู่ระบบเพื่อดูรายการที่บัญชีของคุณเข้าถึงได้</p></details>
   </section>
 
@@ -357,10 +361,11 @@
   <p>เราใช้พื้นที่จัดเก็บที่จำเป็นสำหรับระบบ หากยอมรับทั้งหมด เราจะจำแผนอ่านหนังสือ บัตรคำ และผลโจทย์ไว้ด้วย <button data-topic="privacy">อ่านนโยบาย</button></p></div>
   <button data-consent="essential">เฉพาะที่จำเป็น</button><button data-consent="learning">ยอมรับทั้งหมด</button>
 </aside>
-<button class="buddy" aria-label="ถามน้องไมโท" data-action="help" hidden><img src="website/assets/welcome.webp" alt=""></button>
+<button class="buddy" aria-label="ถามน้อง Mito AI" hidden><img src="website/assets/welcome.webp" alt=""></button>
 <dialog aria-labelledby="dialogTitle">
   <button class="circle dismiss" aria-label="ปิดหน้าต่าง"><svg><use href="#close"/></svg></button>
   <div class="dialogBody"></div>
 </dialog>
+<script defer src="website/mito.js" data-area="หน้าแรก"></script>
 </body>
 </html>

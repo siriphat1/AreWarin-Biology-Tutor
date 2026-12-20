@@ -27,8 +27,12 @@
     span.innerHTML = '<svg aria-hidden="true" viewBox="0 0 32 32">'+icons[i]+'</svg><b>'+number+'</b>';
     button.setAttribute('aria-controls','stepInfo');
     const update = () => {
-      info.style.setProperty('--tip','url(website/assets/'+tips[i]+'.webp)');
-      info.querySelector('p').dataset.title = 'ขั้นที่ '+(i+1)+' · '+label;
+      info.style.setProperty('--tip','url("'+new URL('website/assets/'+tips[i]+'.webp',document.baseURI).href+'")');
+      info.dataset.stage=i;
+      const title=document.createElement('h3');
+      title.textContent=['จากเซลล์เล็ก ๆ สู่หัวใจ','ปอดพาออกซิเจนไปไหน?','อ่านโจทย์ให้เห็นจุดสำคัญ','ซ้อมก่อนลงสนามจริง'][i];
+      const no=document.createElement('small');no.textContent='STEP 0'+(i+1)+' / 04 · '+label;
+      info.prepend(no,title);
     };
     button.addEventListener('click',update);
     if (button.getAttribute('aria-pressed')==='true') update();

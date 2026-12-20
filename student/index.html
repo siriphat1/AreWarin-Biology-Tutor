@@ -6,7 +6,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0"><meta name="theme-color" content="#0ea5e9"><meta name="mobile-web-app-capable" content="yes"><meta name="color-scheme" content="light">
 <meta name="arewarin-student-build" content="24.3.0-live-course-hub">
-<title>AreWarin Biology · Student OS V24.3</title><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+<title>BioAre · ห้องเรียนของฉัน</title><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -2543,7 +2543,8 @@ body.os23-focus .os23-header,body.os23-focus .os23-workspace-head,body.os23-focu
 @media(max-width:780px){.v243-course-hero{grid-template-columns:1fr;padding:10px}.v243-course-cover{height:180px}.v243-summary-strip{grid-template-columns:1fr 1fr}.v243-learning-layout{grid-template-columns:1fr}.v243-syllabus-nav{position:static}.v243-chapter-list{display:flex;overflow:auto}.v243-chapter-list>button{flex:0 0 82%}.v243-course-side{grid-template-columns:1fr}.v243-chapter-main{min-height:0}.v243-course-hero-copy h1{font-size:20px}}
 </style>
 
-</head><body class="aw-student-v156" data-student-build="24.3.0-live-course-hub">
+<link rel="stylesheet" href="../website/portals.css">
+<link rel="stylesheet" href="../Notify/student.css"></head><body class="aw-student-v156" data-student-build="24.3.0-live-course-hub">
 <!-- LIVE BUILD: 24.3.0-live-course-hub --><div id="app"><div class="loading"><div><div class="spinner"></div><b>กำลังเตรียม Student Portal...</b></div></div></div><div id="modal" class="modal-bg hidden"></div>
 <script type="module">
 import {createClient} from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.8/+esm";
@@ -2646,8 +2647,7 @@ function os231MaskEmail(email){
   return `${shown}@${parts[1]}`
 }
 function os231AccessBrand(){
-  const brand=S.data?.site_branding||{};
-  return {name:brand.site_name_en||'AreWarin',logo:brand.logo_url||''}
+  return {name:'BioAre',logo:'../website/assets/mito.svg'}
 }
 
 
@@ -2657,7 +2657,7 @@ function authHtml(){
   if(S.signupResult)return `<div class="os231-access">
     <div class="os231-ambient"><i class="a"></i><i class="b"></i><i class="c"></i></div>
     <header class="os231-top">
-      <a class="os231-brand" href="../"><span>${brand.logo?`<img src="${esc(brand.logo)}" alt="">`:'A'}</span><div><b>${esc(brand.name)}</b><small>Student OS</small></div></a>
+      <a class="os231-brand" href="../index.html#home"><span>${brand.logo?`<img src="${esc(brand.logo)}" alt="">`:'A'}</span><div><b>${esc(brand.name)}</b><small>Student OS</small></div></a>
       <span class="os231-secure"><i class="fa-solid fa-shield-halved"></i> Secure access</span>
     </header>
     <main class="os231-access-main">
@@ -2709,7 +2709,7 @@ function authHtml(){
     <div class="os231-ambient"><i class="a"></i><i class="b"></i><i class="c"></i></div>
 
     <header class="os231-top">
-      <a class="os231-brand" href="../">
+      <a class="os231-brand" href="../index.html#home">
         <span>${brand.logo?`<img src="${esc(brand.logo)}" alt="">`:'A'}</span>
         <div><b>${esc(brand.name)}</b><small>Student OS</small></div>
       </a>
@@ -3121,7 +3121,7 @@ function os232PomoPause(){const p=os232Pomo();if(p.timer)clearInterval(p.timer);
 function os232PomoReset(){const p=os232Pomo();if(p.timer)clearInterval(p.timer);p.timer=null;p.running=false;p.left=p.seconds;os232PomoRender()}
 function os232WelcomeOverlay(){
   if(S.tab!=='dashboard'||os232WelcomeSeen())return '';
-  const s=S.data.student||{},name=s.nickname||s.first_name||s.display_name||'นักเรียน',
+  const s=S.data.student||{},name=S.session?.user?.user_metadata?.nickname||s.nickname||s.first_name||s.display_name||S.session?.user?.user_metadata?.full_name||'นักเรียน',
         rows=activeEnroll().slice(0,4),
         first=rows[0],
         covers=rows.map(e=>{const c=course(e.course_id),img=os232CourseImage(c);return `<div class="os232-welcome-cover" style="${img?`background-image:url('${esc(img)}')`:''}">${!img?'<i class="fa-solid fa-dna"></i>':''}</div>`}).join('');
@@ -3174,7 +3174,7 @@ function os232BindEngage(){
 
 
 function shell(content){
-  const s=S.data.student||{},brand=S.data.site_branding||{},p=appProfile(),display=s.nickname||s.first_name||s.display_name||'นักเรียน',avatar=s.profile_image_url||s.avatar_url||s.photo_url||p.profile_image_url||p.avatar_url||p.photo_url||'',u=unread(),
+  const s=S.data.student||{},brand=S.data.site_branding||{},p=appProfile(),display=S.session?.user?.user_metadata?.nickname||s.nickname||s.first_name||s.display_name||S.session?.user?.user_metadata?.full_name||'นักเรียน',avatar=s.profile_image_url||s.avatar_url||s.photo_url||p.profile_image_url||p.avatar_url||p.photo_url||'',u=unread(),
   primary=[['dashboard','fa-house','วันนี้'],['schedule','fa-calendar-days','ตาราง'],['learning','fa-circle-play','เรียน'],['assignments','fa-list-check','การบ้าน'],['courses','fa-graduation-cap','คอร์ส']],
   services=[['attendance','fa-stopwatch','เวลาเรียน','Attendance และประวัติ'],['catalog','fa-bag-shopping','ลงคอร์ส','ดูคอร์สที่เปิดรับ'],['wallet','fa-wallet','ชั่วโมง','Course Wallet'],['payments','fa-credit-card','ชำระเงิน','Payment Center'],['requests','fa-headset','Support','คำขอและ Ticket'],['library','fa-book-open-reader','Library','คลังสื่อ'],['todo','fa-square-check','To-do','งานและสิ่งที่ต้องทำ'],['renewal','fa-arrows-rotate','ต่อคอร์ส','Renewal Center'],['feedback','fa-comment-dots','Tutor Feedback','คำแนะนำหลังเรียน'],['membership','fa-crown','สมาชิก','Membership & Benefits'],['parent','fa-people-roof','ผู้ปกครอง','Parent Connect'],['notifications','fa-bell','แจ้งเตือน','รายการล่าสุด'],['account','fa-user-gear','บัญชี','Profile & Security']],
   labels={dashboard:'วันนี้',schedule:'ตารางเรียน',learning:'เรียนย้อนหลัง',assignments:'การบ้าน',courses:'คอร์สของฉัน',attendance:'เวลาเรียน',catalog:'ลงคอร์สเพิ่ม',wallet:'ชั่วโมงคอร์ส',payments:'การชำระเงิน',requests:'คำขอ / Support',library:'Library',todo:'To-do',renewal:'ต่อคอร์ส',feedback:'Tutor Feedback',membership:'สมาชิก',parent:'ผู้ปกครอง',notifications:'แจ้งเตือน',account:'บัญชี'};
@@ -3237,7 +3237,7 @@ function studyVideoCount(courseId){return topics(courseId).filter(t=>assets(t.id
 
 
 function dashboard(){
-  const s=S.data.student||{},name=s.nickname||s.first_name||s.display_name||'นักเรียน',
+  const s=S.data.student||{},name=S.session?.user?.user_metadata?.nickname||s.nickname||s.first_name||s.display_name||S.session?.user?.user_metadata?.full_name||'นักเรียน',
         enrolled=visibleEnroll().filter(e=>['active','paused','pending'].includes(e.status)),
         active=enrolled.filter(e=>['active','paused'].includes(e.status)),
         primary=active[0]||enrolled[0]||null,
@@ -3281,6 +3281,7 @@ function dashboard(){
         <span>${esc(nowText)}</span>
         <h2>${os232Greeting()}, ${esc(name)}</h2>
         <p>${primaryCourse?'คอร์สของคุณอยู่ตรงนี้แล้ว เลือกบทที่อยากเรียนแล้วเริ่มได้ทันที':'พื้นที่นี้จะรวมคอร์ส ตาราง การบ้าน และเครื่องมืออ่านหนังสือไว้ให้คุณ'}</p>
+        <div class="student-bridge"><button type="button" data-mito-open>✦ ถามน้อง Mito AI</button><a href="../register/index.html"><i class="fa-solid fa-id-card"></i> บัตรของฉัน</a><a href="../register/index.html#inbox"><i class="fa-regular fa-bell"></i> การแจ้งเตือน</a></div>
         <div class="os232-welcome-actions">
           ${primary?`<button class="primary" data-open-course="${primary.course_id}"><i class="fa-solid fa-play"></i> เริ่มเรียน</button>`:`<button class="primary" data-tab-jump="catalog"><i class="fa-solid fa-plus"></i> ดูคอร์ส</button>`}
           <button data-tab-jump="schedule"><i class="fa-regular fa-calendar"></i> ตารางวันนี้</button>
@@ -3288,7 +3289,7 @@ function dashboard(){
       </div>
       <div class="os232-welcome-visual ${primaryImg?'has-image':''}" style="${primaryImg?`background-image:url('${esc(primaryImg)}')`:''}">
         ${!primaryImg?`<div class="os232-study-buddy"><span>${plant.emoji}</span><i class="fa-solid fa-microscope"></i></div>`:''}
-        <div class="os232-visual-label"><small>${primaryCourse?'FEATURED COURSE':'STUDY SPACE'}</small><b>${esc(primaryCourse?.title||'AreWarin Biology')}</b></div>
+        <div class="os232-visual-label"><small>${primaryCourse?'FEATURED COURSE':'STUDY SPACE'}</small><b>${esc(primaryCourse?.title||'BioAre')}</b></div>
       </div>
     </section>
 
@@ -3660,7 +3661,7 @@ function catalogHtml(){
   }).join('');
 
   return `<div class="os233-page">
-    ${os233PageHero({kicker:'COURSE CATALOG',title:'ค้นหาคอร์สถัดไป',desc:'เลือกคอร์สที่เหมาะกับเป้าหมายของคุณ รูปและรายละเอียดมาจาก Course Catalog เดียวกับ Manager',icon:'fa-bag-shopping',tone:'violet',actions:'<a class="os233-hero-link" href="../"><i class="fa-solid fa-arrow-up-right-from-square"></i> ระบบสมัครหลัก</a>'})}
+    ${os233PageHero({kicker:'COURSE CATALOG',title:'ค้นหาคอร์สถัดไป',desc:'เลือกคอร์สที่เหมาะกับเป้าหมายของคุณ รูปและรายละเอียดมาจาก Course Catalog เดียวกับ Manager',icon:'fa-bag-shopping',tone:'violet',actions:'<a class="os233-hero-link" href="../register/index.html"><i class="fa-solid fa-arrow-up-right-from-square"></i> ระบบสมัครหลัก</a>'})}
     ${promos.length?`<div class="os233-promos">${promos.slice(0,3).map(p=>`<span><i class="fa-solid fa-sparkles"></i><b>${esc(p.name||p.code||'Promotion')}</b><em>${p.discount_type==='percent'?`${n(p.discount_value)}%`:`${money(p.discount_value)}`}</em></span>`).join('')}</div>`:''}
     ${recs.length?`<section class="os233-section"><div class="os233-section-head"><div><span>FOR YOU</span><h3>แนะนำสำหรับคุณ</h3></div></div><div class="os233-rec-row">${recs.slice(0,3).map(r=>{const img=os232CourseImage(r);return `<button data-enroll="${r.id}:new"><div class="${img?'has-image':''}" style="${img?`background-image:url('${esc(img)}')`:''}">${!img?'<i class="fa-solid fa-dna"></i>':''}</div><span><b>${esc(r.title||'คอร์ส')}</b><small>${esc(r.tutor_name||'AreWarin Tutor')}</small></span><i class="fa-solid fa-arrow-right"></i></button>`}).join('')}</div></section>`:''}
     <section class="os233-section"><div class="os233-section-head"><div><span>OPEN COURSES</span><h3>คอร์สที่เปิดรับ</h3></div><b>${open.length}</b></div><div class="os233-catalog-grid">${cards||'<div class="os233-empty large"><i class="fa-regular fa-calendar-xmark"></i><b>ยังไม่มีคอร์สเปิดรับ</b></div>'}</div></section>
@@ -3738,7 +3739,7 @@ function v24MembershipHtml(){
  return `<div class="os233-page">${current?`<section class="v24-member-hero"><div><span>AREWARIN MEMBER</span><h2>${esc(current.plan_name)}</h2><p>Active ถึง ${date(current.ends_at)}</p><div><b>${n(current.course_discount_pct)}%</b><small>Course discount</small><b>${n(current.renewal_discount_pct)}%</b><small>Renewal discount</small></div></div><i class="fa-solid fa-crown"></i></section>`:os233PageHero({kicker:'MEMBERSHIP',title:'AreWarin Member',desc:'สมาชิกได้สิทธิ์ตาม Plan ที่ Manager กำหนด',icon:'fa-crown',tone:'yellow'})}<section class="v24-plan-grid">${plans.map(p=>`<article class="${current&&String(current.plan_id)===String(p.id)?'current':''}"><span>${esc(p.code)}</span><h3>${esc(p.name)}</h3><p>${esc(p.description||'')}</p><div class="v24-plan-discount"><b>${n(p.course_discount_pct)}%</b><small>คอร์ส</small><b>${n(p.renewal_discount_pct)}%</b><small>Renewal</small></div><ul>${(Array.isArray(p.benefits)?p.benefits:[]).map(x=>`<li><i class="fa-solid fa-check"></i>${esc(x)}</li>`).join('')}</ul><strong>${n(p.price)?money(p.price):'Free'}</strong>${current&&String(current.plan_id)===String(p.id)?'<button disabled>Plan ปัจจุบัน</button>':`<button data-v24-membership="${p.id}">เลือก Plan</button>`}</article>`).join('')||'<div class="os233-empty large"><b>Manager ยังไม่ได้เปิด Membership Plan</b></div>'}</section></div>`
 }
 function v24NotificationsHtml(){
- const rows=[...(v24().notifications||[]).map(x=>({...x,v24:true})),...(S.data.notifications||[]).map(x=>({...x,v24:false}))].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+ const rows=[...(v24().notifications||[]).map(x=>({...x,v24:true})),...(S.data.notifications||[]).map(x=>({...x,v24:false,read_at:x.is_read?x.created_at:x.read_at}))].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
  return `<div class="os233-page">${os233PageHero({kicker:'NOTIFICATION CENTER',title:'สิ่งที่ควรรู้',desc:'Schedule, Leave, Payment, Renewal, Feedback และ Membership รวมอยู่ใน Timeline เดียว',icon:'fa-bell',tone:'blue',actions:'<button id="v24ReadAll"><i class="fa-solid fa-check-double"></i> อ่านทั้งหมด</button>'})}<section class="os233-section"><div class="os233-section-head"><div><span>INBOX</span><h3>การแจ้งเตือน</h3></div><b>${rows.length}</b></div><div class="os233-notification-list">${rows.map(n=>`<article class="${n.read_at?'read':'unread'}"><i class="fa-solid ${n.type==='payment'?'fa-credit-card':n.type==='feedback'?'fa-comment-dots':n.type==='membership'?'fa-crown':n.type==='leave'?'fa-calendar-minus':'fa-bell'}"></i><div><b>${esc(n.title||'แจ้งเตือน')}</b><p>${esc(n.body||n.message||'')}</p><small>${dateTime(n.created_at)}</small></div>${n.v24&&n.action_type?`<button data-v24-notification-action="${n.id}:${n.action_type}">เปิด</button>`:!n.read_at?`<button ${n.v24?`data-v24-read="${n.id}"`:`data-read="${n.id}"`}>อ่านแล้ว</button>`:'<span>อ่านแล้ว</span>'}</article>`).join('')||'<div class="os233-empty large"><b>ไม่มีแจ้งเตือนใหม่</b></div>'}</div></section></div>`
 }
 function v24OrderSlip(orderId){
@@ -4034,7 +4035,7 @@ function bindPortal(){
   };
 $$('[data-tab]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;if(S.tab!=='learning'){S.courseId=null;S.lessonId=null}render()});$$('[data-tab-jump]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.tabJump;render()});$$('[data-go-catalog]').forEach(b=>b.onclick=()=>{S.tab='catalog';render()});$$('[data-view-owned]').forEach(b=>b.onclick=()=>{S.tab='courses';render()});$$('[data-logout]').forEach(b=>b.onclick=logout);$('[data-refresh]')?.addEventListener('click',()=>load());$$('[data-open-course]').forEach(b=>b.onclick=()=>{S.tab='learning';S.courseId=String(b.dataset.openCourse);S.lessonId=null;S.syllabusChapterId=null;render()});$$('[data-lesson]').forEach(b=>b.onclick=()=>openLesson(b.dataset.lesson));
 $$('[data-v243-chapter]').forEach(b=>b.onclick=()=>{S.syllabusChapterId=String(b.dataset.v243Chapter);S.lessonId=null;render()});
-$('[data-back-course-hub]')?.addEventListener('click',()=>{S.lessonId=null;render()});$('[data-back-learning]')?.addEventListener('click',()=>{S.courseId=null;S.lessonId=null;render()});$('[data-complete]')?.addEventListener('click',e=>completeLesson(e.currentTarget.dataset.complete));$('[data-prev]')?.addEventListener('click',()=>{const ts=topics(S.courseId),i=ts.findIndex(t=>String(t.id)===String(S.lessonId));if(i>0)openLesson(ts[i-1].id)});$('[data-next]')?.addEventListener('click',()=>{const ts=topics(S.courseId),i=ts.findIndex(t=>String(t.id)===String(S.lessonId));if(i<ts.length-1)openLesson(ts[i+1].id)});$$('[data-load-asset]').forEach(b=>b.onclick=()=>loadAsset(b.dataset.loadAsset));$$('[data-upload-slip]').forEach(b=>b.onclick=()=>uploadSlip(b.dataset.uploadSlip));$$('[data-refresh-payment]').forEach(b=>b.onclick=async()=>{try{await rpc('student_v8_refresh_payment',{p_payment_request_id:b.dataset.refreshPayment});toast('สร้าง QR ใหม่แล้ว');await load()}catch(e){toast(e.message,true)}});$$('[data-enroll]').forEach(b=>b.onclick=()=>{const [cid,type]=b.dataset.enroll.split(':');const c=course(cid);if(!confirm(`${type==='renewal'?'ต่อ':'สมัคร'}คอร์ส ${c?.title||''} ผ่านระบบสมัครเรียนหลักใช่หรือไม่?`))return;location.href=`../?student=old&course=${encodeURIComponent(cid)}&source=student-portal&type=${encodeURIComponent(type)}`});$$('[data-renew]').forEach(b=>b.onclick=()=>{S.tab='catalog';render()});$('[data-go-pay]')?.addEventListener('click',()=>{S.tab='payments';render()});$('#open-installment-plan')?.addEventListener('click',()=>{if(typeof window.__AREWARIN_OPEN_INSTALLMENTS__==='function')window.__AREWARIN_OPEN_INSTALLMENTS__();else toast('กำลังเตรียมข้อมูลแผนชำระ กรุณาลองอีกครั้ง',true)});$$('[data-read]').forEach(b=>b.onclick=async()=>{await rpc('student_v8_mark_notification_read',{p_id:String(b.dataset.read)});await load()});$('#profile')?.addEventListener('submit',saveProfile);$$('[data-reschedule]').forEach(b=>b.onclick=()=>openReschedule(b.dataset.reschedule));$$('[data-submit-assignment]').forEach(b=>b.onclick=()=>openAssignmentSubmit(b.dataset.submitAssignment));$$('[data-receipt-token]').forEach(b=>b.onclick=()=>window.open(`${CONFIG.url}/functions/v1/get-receipt?token=${encodeURIComponent(b.dataset.receiptToken)}`,'_blank'));$('#newSupportTicket')?.addEventListener('click',openSupportTicket);$('#newRequestTicket')?.addEventListener('click',openSupportTicket);$$('[data-ticket]').forEach(b=>b.onclick=()=>openTicket(b.dataset.ticket));$('#changePasswordForm')?.addEventListener('submit',changePassword);$('#logoutOtherDevices')?.addEventListener('click',logoutOtherDevices);$('#v24QuickAddTodo')?.addEventListener('click',()=>v24OpenTodoForm());
+$('[data-back-course-hub]')?.addEventListener('click',()=>{S.lessonId=null;render()});$('[data-back-learning]')?.addEventListener('click',()=>{S.courseId=null;S.lessonId=null;render()});$('[data-complete]')?.addEventListener('click',e=>completeLesson(e.currentTarget.dataset.complete));$('[data-prev]')?.addEventListener('click',()=>{const ts=topics(S.courseId),i=ts.findIndex(t=>String(t.id)===String(S.lessonId));if(i>0)openLesson(ts[i-1].id)});$('[data-next]')?.addEventListener('click',()=>{const ts=topics(S.courseId),i=ts.findIndex(t=>String(t.id)===String(S.lessonId));if(i<ts.length-1)openLesson(ts[i+1].id)});$$('[data-load-asset]').forEach(b=>b.onclick=()=>loadAsset(b.dataset.loadAsset));$$('[data-upload-slip]').forEach(b=>b.onclick=()=>uploadSlip(b.dataset.uploadSlip));$$('[data-refresh-payment]').forEach(b=>b.onclick=async()=>{try{await rpc('student_v8_refresh_payment',{p_payment_request_id:b.dataset.refreshPayment});toast('สร้าง QR ใหม่แล้ว');await load()}catch(e){toast(e.message,true)}});$$('[data-enroll]').forEach(b=>b.onclick=()=>{const [cid,type]=b.dataset.enroll.split(':');const c=course(cid);if(!confirm(`${type==='renewal'?'ต่อ':'สมัคร'}คอร์ส ${c?.title||''} ผ่านระบบสมัครเรียนหลักใช่หรือไม่?`))return;location.href=`../register/enroll.html?student=old&course=${encodeURIComponent(cid)}&source=student-portal&type=${encodeURIComponent(type)}`});$$('[data-renew]').forEach(b=>b.onclick=()=>{S.tab='catalog';render()});$('[data-go-pay]')?.addEventListener('click',()=>{S.tab='payments';render()});$('#open-installment-plan')?.addEventListener('click',()=>{if(typeof window.__AREWARIN_OPEN_INSTALLMENTS__==='function')window.__AREWARIN_OPEN_INSTALLMENTS__();else toast('กำลังเตรียมข้อมูลแผนชำระ กรุณาลองอีกครั้ง',true)});$$('[data-read]').forEach(b=>b.onclick=async()=>{await rpc('student_v8_mark_notification_read',{p_id:String(b.dataset.read)});await load()});$('#profile')?.addEventListener('submit',saveProfile);$$('[data-reschedule]').forEach(b=>b.onclick=()=>openReschedule(b.dataset.reschedule));$$('[data-submit-assignment]').forEach(b=>b.onclick=()=>openAssignmentSubmit(b.dataset.submitAssignment));$$('[data-receipt-token]').forEach(b=>b.onclick=()=>window.open(`${CONFIG.url}/functions/v1/get-receipt?token=${encodeURIComponent(b.dataset.receiptToken)}`,'_blank'));$('#newSupportTicket')?.addEventListener('click',openSupportTicket);$('#newRequestTicket')?.addEventListener('click',openSupportTicket);$$('[data-ticket]').forEach(b=>b.onclick=()=>openTicket(b.dataset.ticket));$('#changePasswordForm')?.addEventListener('submit',changePassword);$('#logoutOtherDevices')?.addEventListener('click',logoutOtherDevices);$('#v24QuickAddTodo')?.addEventListener('click',()=>v24OpenTodoForm());
 $('#v24AddTodo')?.addEventListener('click',()=>v24OpenTodoForm());
 $$('[data-v24-todo-edit]').forEach(b=>b.onclick=()=>v24OpenTodoForm(b.dataset.v24TodoEdit));
 $$('[data-v24-todo-toggle]').forEach(b=>b.onclick=async()=>{try{await rpc('student_v24_todo_set_done',{p_id:b.dataset.v24TodoToggle,p_done:b.dataset.done==='1'});await load()}catch(e){toast(e.message,true)}});
@@ -5298,4 +5299,5 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 
+<script defer src="../website/mito.js" data-area="ห้องเรียน"></script>
 </body></html>

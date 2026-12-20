@@ -1,0 +1,23 @@
+:host{--violet:#6845bd;font:500 15px/1.57 Anuphan,system-ui,sans-serif;color:#372951}
+*{box-sizing:border-box}button,input{font:inherit;color:inherit;border:0}button{cursor:pointer;background:none;font-weight:650}button:disabled{opacity:.55}
+#bubble{position:fixed;z-index:970;bottom:calc(19px + env(safe-area-inset-bottom));right:18px;background:linear-gradient(130deg,#fff,#e9deff);border:2px solid white;box-shadow:0 8px 32px #5029982b;border-radius:50%;padding:3px;width:64px;height:64px}
+#bubble b{position:absolute;right:-1px;bottom:-4px;border-radius:12px;padding:0 6px;color:white;background:var(--violet);font-size:12px}
+img{display:block;width:100%;height:100%;object-fit:contain}
+dialog{margin:auto 20px 20px auto;color:#332856;background:#faf8ff;border-radius:26px;border:1px solid white;box-shadow:0 18px 80px #33117038;padding:0;width:min(390px,94vw);max-width:96vw;overflow:hidden}
+dialog::backdrop{background:#2a1e4b35}
+.shell{height:min(640px,88dvh);display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto}
+header,form,#quick{display:flex;align-items:center;gap:8px;padding:12px 14px}
+header{background:linear-gradient(115deg,#e7eaff,#f7e4ff)}
+header img{width:56px;height:56px}
+header div{flex:1}header strong{font-size:19px}header small{display:block;color:#604d8b}
+#clear{font-size:13px;color:var(--violet)}#close{font-size:25px}
+#chat{padding:14px;display:flex;flex-direction:column;align-items:start;gap:12px;overflow:auto;overscroll-behavior:contain}
+#chat div{padding:12px 15px;background:#fff;border-radius:18px 18px 18px 4px;box-shadow:0 3px 10px #6c53900c;max-width:93%;white-space:pre-wrap;overflow-wrap:anywhere}
+#chat .user{background:var(--violet);color:white;align-self:flex-end;border-radius:18px 18px 4px 18px}
+#quick{padding:8px 12px 0;gap:6px;flex-wrap:wrap}
+#quick button,#chat a{border-radius:16px;color:#5636a2;font-size:13px;padding:6px 10px;background:#eee7ff}
+#chat a{display:block;margin-top:7px;text-decoration:none;font-weight:650}
+input{padding:12px 14px;border-radius:20px;flex:1;min-width:0;border:1px solid #e9e1fa;font-size:16px}
+form button{width:44px;height:44px;border-radius:50%;background:var(--violet);color:white;font-size:22px}
+footer{text-align:center;font-size:12px;color:#696380;padding:0 10px 12px}
+@media(max-width:650px){dialog{margin:auto}#bubble{bottom:calc(78px + env(safe-area-inset-bottom));right:10px;width:51px;height:51px}}

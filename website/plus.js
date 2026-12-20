@@ -22,20 +22,27 @@ welcome.addEventListener('pointermove',e=>{
   welcome.style.setProperty('--shiftX',(e.clientX/innerWidth-.5)*16+'px');
   welcome.style.setProperty('--shiftY',(e.clientY/innerHeight-.5)*12+'px');
 });
-$('#login').onclick=()=>{
-  menu(false);
-  modal('BioAre','เข้าสู่ระบบ',
-    '<a class="choice" href="./register/index.html?view=login">นักเรียน · ระบบสมาชิก</a>'+
-    '<a class="choice" href="./tutor-os/index.html">ผู้สอน</a>'+
-    '<a class="choice" href="./parent/index.html">ผู้ปกครอง</a>');
-};
+$('#login').onclick=()=>{menu(false);location.assign('./register/index.html?view=login')};
 const lead=$('.lead>div:last-child');
 if(lead && teachers.find(t=>t.featured)?.id==='ar'){
   const more=document.createElement('a');
   more.className='link biography';
   more.href='./AreWarin/index.html';
   more.textContent='ดูประวัติเต็ม ↗';
-  lead.append(more);
+  lead.classList.add('ar-bio');
+  const course=lead.querySelector('.primary');
+  lead.querySelectorAll('p').forEach(p=>p.remove());
+  const facts=document.createElement('div');
+  facts.className='ar-facts';
+  facts.innerHTML='<div><svg><use href="#cap"/></svg><div><b>ชีววิทยา · เกียรตินิยมอันดับ 1</b><span>มหาวิทยาลัยอุบลราชธานี · ทุนเรียนดีตลอดหลักสูตร</span></div></div><div><svg><use href="#star"/></svg><div><b>วิทยากรและพี่เลี้ยงค่าย สอวน.</b><span>เหรียญทองทักษะวิทยาศาสตร์ระดับประเทศ</span></div></div>';
+  const links=document.createElement('div');links.className='ar-links';
+  const video=document.createElement('a');video.href='https://www.youtube.com/watch?v=n7OmFntD-Ss';
+  video.target='_blank';video.rel='noopener noreferrer';video.innerHTML='<span class="clip"><img src="website/assets/ar-profile.webp" alt=""><b>▶</b></span><span>ดูวิดีโอ<small>แนะนำตัวพี่อาร์ ↗</small></span>';
+  const photos=document.createElement('a');photos.href='./AreWarin/index.html#activities';photos.innerHTML='<span class="clip"><img src="website/assets/teacher-ar.jpg" alt=""></span><span>ภาพกิจกรรม<small>เปิดอัลบั้ม ↗</small></span>';
+  links.append(video,photos);
+  const actions=document.createElement('div');actions.className='ar-actions';
+  course.textContent='ดูคอร์สพี่อาร์ →';actions.append(more,course);
+  lead.append(facts,actions,links);
 }
 const vocabulary=[
   ['Mitochondrion','ออร์แกเนลล์ที่สร้าง ATP จากการหายใจระดับเซลล์','แหล่งสร้าง ATP'],

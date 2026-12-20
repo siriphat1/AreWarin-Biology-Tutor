@@ -39,6 +39,7 @@
     }
     if(focus)grid.querySelector('[aria-pressed=true]').focus({preventScroll:true});
     const slots=available(selected);
+    el('calendar').classList.toggle('no-slots',!slots.length);
     el('pickedDay').textContent=format(selected,{weekday:'long',day:'numeric',month:'short'});
     el('slotStatus').textContent=state==='loading'?'กำลังโหลดตาราง…':state==='error'?'โหลดตารางไม่ได้ กรุณาลองอัปเดตอีกครั้ง':
       slots.length?'ว่าง '+slots.length+' รอบ':'ไม่มีรอบว่างในวันนี้ ลองเลือกวันอื่น';
@@ -83,8 +84,15 @@
       const name=window.bioAreContent.teachers.find(t=>t.active&&t.id==='ar')?.name;
       const ar=people.find(t=>t.display_name===name);
       const rows=ar?await query('rpc/get_public_schedule',{p_tutor_ids:[ar.id]}):[];
+      const firstLoad=state==='loading';
       records=rows.filter(r=>r.tutor_id===ar.id&&r.status==='available'&&Number(r.remaining_seats)>0&&r.start_time&&r.end_time);
       state='ready';
+      if(firstLoad&&+selected===+now.today&&!available(selected).length){
+        for(let i=1;i<=7;i++){
+          const next=new Date(+now.today+day*i);
+          if(available(next).length){selected=next;break}
+        }
+      }
     }catch{
       state='error';records=[];
     }finally{

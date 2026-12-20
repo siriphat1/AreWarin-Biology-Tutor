@@ -210,7 +210,8 @@ function route() {
     resetWelcome();
     window.scrollTo({top:0,behavior:'instant'});
   } else if (document.getElementById(hash.slice(1))) {
-    document.getElementById(hash.slice(1)).scrollIntoView();
+    const target=document.getElementById(hash.slice(1));
+    requestAnimationFrame(()=>{if(location.hash===hash)target.scrollIntoView({behavior:'instant'})});
   }
   syncNav();
 }
@@ -310,13 +311,6 @@ function courseInfo(p, practice, recommendation = '') {
     '<a class="primary" href="./register/index.html?source=main-website&amp;title='+encodeURIComponent(source?.name||name)+(courseId?'&amp;course='+encodeURIComponent(courseId):'')+'">ไปหน้าสมัครเรียน →</a>' +
     (recommendation ? '<button class="link" data-action="finder">เลือกใหม่</button>' : ''));
 }
-function help() {
-  modal('BioAre','ให้ไมโทช่วยอะไรดี?',
-    '<img src="website/assets/welcome.webp" alt=""><button class="choice" data-action="finder">ช่วยเลือกคอร์สเรียน</button>'+
-    '<a class="choice" href="#journey">อยากเริ่มเรียนจากศูนย์</a><a class="choice" href="#faq">วิธีสมัครเรียน</a>'+
-    '<a class="choice" href="./library/index.html?section=sheets">หาชีทสรุป</a>'+
-    '<a class="choice" target="_blank" rel="noopener" href="https://lin.ee/JLiQSeC">ติดต่อทีมงานทาง LINE</a>');
-}
 function finder(answers = []) {
   if (!programs.length) return modal('BioAre','สอบถามคอร์สเรียน','<a class="choice" target="_blank" rel="noopener" href="https://lin.ee/JLiQSeC">ติดต่อทีมงานทาง LINE</a>');
   const [level, goal, experience] = answers;
@@ -340,11 +334,11 @@ function finder(answers = []) {
 document.addEventListener('click', e => {
   const action = e.target.closest('[data-action]')?.dataset.action;
   if (action === 'finder') finder();
-  if (action === 'help') help();
+
 });
 
 const steps = [
-  ['ปูพื้นฐาน','เริ่มจากคำที่เจอบ่อย เช่น เซลล์ เนื้อเยื่อ และอวัยวะ แล้วลองอธิบายความหมายด้วยคำของตัวเอง','ค้นหาคอร์สเริ่มต้น','finder'],
+  ['ปูพื้นฐาน','หัวใจหนึ่งดวงมีเซลล์กี่ชนิด? ลองไล่จากเซลล์กล้ามเนื้อไปจนถึงเนื้อเยื่อ แล้วดูว่าทั้งหมดทำงานร่วมกันอย่างไร','หาคอร์สที่เหมาะกับฉัน','finder'],
   ['เชื่อมโยง','ใช้ภาพและแผนผังเชื่อมสิ่งที่เรียน เช่น จากโครงสร้างของปอดไปสู่การแลกเปลี่ยนแก๊ส','เปิดตำรา','./library/index.html?section=books'],
   ['ฝึกโจทย์','ฝึกแยกคำสำคัญในโจทย์ อธิบายเหตุผลก่อนเลือกคำตอบ แล้วตรวจคำอธิบาย','ลองทำ Bio Quiz','#quiz'],
   ['เตรียมสอบ','เลือกสนามสอบที่สนใจ วางแผนย้อนจากวันสอบ แล้วฝึกทำข้อสอบเก่าแบบจับเวลา','ไปคลังข้อสอบ','./library/index.html?section=exams']

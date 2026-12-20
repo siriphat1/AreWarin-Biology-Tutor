@@ -31,3 +31,5 @@
   #caseTitle{font-size:clamp(24px,7vw,38px)}
   .v16-case-banner-body{padding:18px}
 }
+
+#caseCover[src*="website/assets"]{object-fit:contain;background:url(../website/assets/sky.webp) center/cover}

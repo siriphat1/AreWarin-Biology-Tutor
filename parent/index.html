@@ -55,5 +55,6 @@ function bindLogin(){document.querySelectorAll('.field').forEach(el=>{const fiel
 function bindPortal(){document.getElementById('refreshBtn')?.addEventListener('click',async e=>{const i=e.currentTarget.querySelector('i');i.classList.add('refreshing');await loadSession(false);i.classList.remove('refreshing')});document.getElementById('logoutBtn')?.addEventListener('click',async()=>{const token=localStorage.getItem(KEY);if(token)try{await rpc('parent_v25_sign_out',{p_session_token:token})}catch(_){}localStorage.removeItem(KEY);clearInterval(TIMER);DATA=null;app.innerHTML=loginHtml();bindLogin()})}
 loadSession();
 </script>
+<script defer src="../website/mito.js" data-area="ผู้ปกครอง"></script>
 </body>
 </html>

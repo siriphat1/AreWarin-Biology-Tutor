@@ -176,4 +176,7 @@ dialog::backdrop{background:#291d496b;backdrop-filter:blur(6px)}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}}
 @media print{header,footer,.actions,.gallery-link,.heading a,.heading button,.tabs,.portrait,aside,.end,.album,.highlights i,.art{display:none!important}.history,.events,.hero,#projects,.highlights{display:block}#education,#experience,.records h3,#projects a{display:block!important}body{background:white}.block{margin-top:22px}article,li,#projects a{break-inside:avoid}.intro,.records{padding:0}.wrap{width:100%}}
 
-#projects a{display:block}#projects a[hidden]{display:none}
+#projects a[hidden]{display:none}
+
+.art:before,.art:after{display:none}.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.art img[src*="website/assets"]{object-fit:contain;background:url(../website/assets/sky.webp) center/cover}#projects small{font-size:13px;align-self:flex-start;letter-spacing:0}#projects strong{line-height:1.45}#projects a{min-width:0}
+@media(max-width:650px){.art{aspect-ratio:1.5}#projects p{font-size:13px;line-height:1.55}#projects small{margin-top:12px}}
