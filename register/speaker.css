@@ -1,0 +1,18 @@
+body{background:linear-gradient(120deg,#f4effffa,#eaf2ffdd),url(../website/assets/sky.webp) center/cover fixed;min-height:100vh;color:#362959}
+header,main{width:min(92%,1110px);margin:auto}
+header,.controls{display:flex;justify-content:space-between;align-items:center}header{padding:26px 0;color:#694acb}
+main{display:grid;grid-template-columns:.87fr 1.2fr;gap:24px;padding-bottom:90px;align-items:start}
+aside,section{padding:clamp(22px,3vw,40px);border:1px solid white;border-radius:32px;box-shadow:var(--shadow);background:#ffffffed;min-width:0}
+aside{background:linear-gradient(135deg,#e3d9ff99,#e2edff77),url(../website/assets/sky.webp) center/cover}
+aside>span{font-weight:800;letter-spacing:.13em;color:#7353bb;font-size:13px}h1{font-size:clamp(33px,3.6vw,52px);margin:15px 0}h2{font-size:25px}.speaker{position:relative;margin:20px 0;background:linear-gradient(125deg,#dfd4ff,#e4eaff);border-radius:100px 100px 20px 20px}
+.speaker img:first-child{height:280px;object-fit:contain;margin:auto}.speaker img+img{width:35%;position:absolute;right:0;bottom:0}
+aside a{color:#6841b3;font-weight:700}
+ol{display:flex;list-style:none;padding:5px;background:#f3efff;border-radius:18px;margin:0 0 25px}li{flex:1;padding:10px 0;text-align:center;font-size:14px;color:#726a87}.here{font-weight:700;color:white;background:#7250c7;border-radius:14px}
+fieldset{border:0;padding:0;margin:0;min-width:0}label{display:block;font-size:14px;font-weight:650;margin-top:16px}
+input,select,textarea{display:block;width:100%;min-width:0;margin-top:6px;padding:11px 13px;border:1px solid #e0d9f7;background:#fcfbff;color:inherit;border-radius:14px;font:500 16px/1.5 Anuphan,sans-serif}
+.check{display:flex;gap:12px;align-items:center}.check input{width:auto;accent-color:#6841cf}
+.pair{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}.controls{margin-top:22px}.controls .primary{margin-left:auto}
+dl{display:grid;grid-template-columns:2fr 3fr;gap:12px;font-size:15px}dt{color:#76669f}dd{overflow-wrap:anywhere;margin:0;font-weight:650}
+#problem{margin-top:12px;color:#963761}#received>*{margin:15px auto}
+@media(max-width:780px){main{grid-template-columns:minmax(0,1fr);gap:14px}aside,section{border-radius:23px;padding:19px}aside{position:relative}aside p{font-size:14px;margin:0 0 7px}.speaker{position:absolute;top:0;right:8px;width:28%;height:92px;overflow:hidden}.speaker img:first-child{height:100%}aside h1{font-size:26px;margin:7px 0}li{font-size:12px}header{font-size:14px;padding:18px 0}.brand{font-size:24px}h2{font-size:22px}}
+@media(max-width:460px){.pair:has(input[type=email]),.pair:has(select){display:block}input{padding:10px}li{font-size:11px}}

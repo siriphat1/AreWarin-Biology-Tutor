@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="th">
-<head>
+<head><script>if(new URLSearchParams(location.search).get('service')==='speaker')location.replace('speaker.html'+location.search+location.hash)</script>
   <!-- AREWARIN REGISTER V26.8 · BANNER AUTOPLAY + V26.7 PAYMENT FLOW -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1726,7 +1726,7 @@ html,body{max-width:100%;overflow-x:clip}
 @media(prefers-reduced-motion:reduce){#mainForm .step-content,.course-card{animation:none!important;transition:none!important}}
 </style>
 
-<link rel="stylesheet" href="checkout.css" media="screen">
+<link rel="stylesheet" href="checkout.css?v=rates9" media="screen">
 </head>
 <body class="bg-gradient-to-br from-sky-50 via-indigo-50 to-purple-50 min-h-screen flex items-center justify-center p-3 pt-14 md:p-6 md:pt-16 pb-20">
 
@@ -1804,6 +1804,23 @@ html,body{max-width:100%;overflow-x:clip}
             <!-- Step 2: Policy — Modern V2 -->
             <div id="step2" class="step-content policy-v2 rounded-b-[2.5rem]">
                 <div class="pv2-shell">
+<section id="openCourses" hidden aria-labelledby="liveHeading">
+  <div class="live-top"><h2 id="liveHeading">คอร์สที่เปิดสอน</h2><span id="liveCount" aria-live="polite"></span></div>
+  <div id="liveChosen" hidden>
+    <strong id="liveCourseName"></strong>
+    <div><button type="button" id="liveChange">เปลี่ยนคอร์ส</button><button type="button" id="liveClear">ยกเลิกการเลือก</button></div>
+  </div>
+  <div id="liveBrowse">
+    <input id="findLive" type="search" aria-label="ค้นหาคอร์ส" placeholder="ค้นหาวิชาหรือชื่อผู้สอน" autocomplete="off">
+    <div id="liveResults"></div>
+    <div id="livePager" hidden>
+      <button type="button" id="livePrev" aria-label="หน้าก่อนหน้า">‹</button>
+      <span id="livePage"></span>
+      <button type="button" id="liveNext" aria-label="หน้าถัดไป">›</button>
+    </div>
+    <p>เลือกคอร์สไว้ก่อนได้ หรืออ่านข้อตกลงแล้วไปเลือกในขั้นถัดไป</p>
+  </div>
+</section>
                     <div class="pv2-head">
                         <div>
                             <div class="pv2-eyebrow"><i class="fas fa-file-signature"></i> ก่อนเริ่มสมัครเรียน</div>
@@ -1910,7 +1927,7 @@ html,body{max-width:100%;overflow-x:clip}
                                             <div class="pv2-price-row"><span>เหมา 30 ชั่วโมง</span><strong><span id="policyStd30">4,900</span> บ.</strong></div>
                                             <div class="pv2-price-row"><span>คอร์ส 20 ชั่วโมง</span><strong><span id="policyStd20">3,200</span> บ.</strong></div>
                                             <div class="pv2-price-row"><span>คอร์ส 10 ชั่วโมง</span><strong><span id="policyStd10">1,650</span> บ.</strong></div>
-                                            <div class="pv2-price-row"><span>รายชั่วโมง</span><strong><span id="policyStdHourly">170</span> บ./ชม.</strong></div>
+                                            <div class="pv2-price-row"><span>รายชั่วโมง</span><strong><span id="policyStdHourly">200</span> บ./ชม.</strong></div>
                                         </div>
                                     </div>
 
@@ -2893,7 +2910,7 @@ html,body{max-width:100%;overflow-x:clip}
                                         <div class="pkgv6-icon"><i class="fas fa-clock"></i></div>
                                         <div><div class="pkgv6-title">รายชั่วโมง</div><div class="pkgv6-desc">กำหนดจำนวนชั่วโมงได้เอง</div></div>
                                     </div>
-                                    <div id="priceLabelHourly" class="pkgv6-price">170 บ./ชม.</div>
+                                    <div id="priceLabelHourly" class="pkgv6-price">200 บ./ชม.</div>
                                     <div class="pkgv6-unit">ยืดหยุ่นตามเวลาที่ต้องการ</div>
                                 </div>
                             </label>
@@ -3437,11 +3454,11 @@ html,body{max-width:100%;overflow-x:clip}
         </div>
         
         <div id="successView" class="hidden p-6 md:p-10 animate-fade-in bg-white rounded-b-[2.5rem]">
-            <div class="mito-success"><div class="celebrate" role="img" aria-label="น้องไมโทฉลองการส่งใบสมัคร"></div><p id="syncStatus" role="status"></p><a href="index.html">กลับหน้าสมาชิก →</a></div>
+            <div class="mito-success"><div class="celebrate" role="img" aria-label="น้องไมโทฉลองการส่งใบสมัคร"></div><p id="syncStatus" role="status"></p><a href="index.html#dashboard">ดูคอร์สและสถานะใน Classphere →</a></div>
             <div class="text-center mb-8 no-print">
                 
-                <h2 class="text-2xl md:text-3xl font-bold text-slate-800 mb-2">สมัครเรียนเรียบร้อย! 🎉</h2>
-                <p class="text-slate-500 text-sm md:text-base">บันทึกการสมัครแล้ว คุณสามารถดาวน์โหลดใบเสร็จได้จากหน้านี้</p>
+                <h2 class="text-2xl md:text-3xl font-bold text-slate-800 mb-2">ได้รับใบสมัครแล้ว</h2>
+                <p class="text-slate-500 text-sm md:text-base">ติดตามสถานะใน Classphere และรับใบเสร็จเมื่อทีมงานยืนยันยอดแล้ว</p>
             </div>
             
             <div id="receiptBoxPrint" class="receipt-box mx-auto max-w-sm mb-10 border border-slate-100">
@@ -3466,9 +3483,9 @@ html,body{max-width:100%;overflow-x:clip}
             
             <div class="text-center space-y-3 no-print flex flex-col md:flex-row justify-center md:gap-4">
                 <button type="button" id="btnPrintReceipt" onclick="printReceipt()" class="bg-indigo-500 text-white px-10 py-3.5 rounded-[1.5rem] hover:bg-indigo-600 transition font-bold shadow-md hover:shadow-indigo-200 transform hover:-translate-y-1 w-full md:w-auto flex items-center justify-center gap-2">
-                    <i class="fas fa-print"></i> พิมพ์ใบเสร็จ
+                    <i class="fas fa-print"></i> พิมพ์เอกสารการสมัคร
                 </button>
-                <a href="../student/index.html" class="bg-slate-900 text-white px-10 py-3.5 rounded-[1.5rem] hover:bg-slate-800 transition font-bold w-full md:w-auto flex items-center justify-center gap-2 shadow-sm">
+                <a href="index.html#dashboard" class="bg-slate-900 text-white px-10 py-3.5 rounded-[1.5rem] hover:bg-slate-800 transition font-bold w-full md:w-auto flex items-center justify-center gap-2 shadow-sm">
                     <i class="fas fa-graduation-cap"></i> Student Portal
                 </a>
                 <button type="button" onclick="resetForm()" class="bg-white border border-slate-200 text-slate-600 px-10 py-3.5 rounded-[1.5rem] hover:bg-slate-50 transition font-bold w-full md:w-auto flex items-center justify-center gap-2 shadow-sm">
@@ -3539,9 +3556,9 @@ html,body{max-width:100%;overflow-x:clip}
     <script src="./supabase.min.js"></script>
     <script async src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
     <script src="../config.js"></script>
-    <script src="../js/supabase-bridge.js"></script>
-    <script src="../js/receipt.js"></script>
-    <script src="./checkout.js"></script>
+    <script src="./prices.js?v=rates9"></script><script src="../js/supabase-bridge.js?v=rates8"></script>
+    <script src="../js/receipt.js?v=hub"></script>
+    <script src="./checkout.js?v=rates9"></script>
 
     <script>
         // --- UTILITY FUNCTIONS ---
@@ -3620,17 +3637,17 @@ html,body{max-width:100%;overflow-x:clip}
         let paymentTimerInterval;
         const PAYMENT_TIME_LIMIT = 900;
 
-        let PRICE_STD_YEARLY = 19900;
-        let PRICE_STD_30H = 4900;
-        let PRICE_STD_20H = 3200; 
-        let PRICE_STD_10H = 1650; 
-        let PRICE_STD_HOURLY = 170;
+        let PRICE_STD_YEARLY = BioPrices.base('yearly',false);
+        let PRICE_STD_30H = BioPrices.base('monthly',false);
+        let PRICE_STD_20H = BioPrices.base('pack20',false); 
+        let PRICE_STD_10H = BioPrices.base('pack10',false); 
+        let PRICE_STD_HOURLY = BioPrices.base('hourly',false);
 
-        let PRICE_UNI_YEARLY = 25900;
-        let PRICE_UNI_30H = 6500;
-        let PRICE_UNI_20H = 4500; 
-        let PRICE_UNI_10H = 2500; 
-        let PRICE_UNI_HOURLY = 250;
+        let PRICE_UNI_YEARLY = BioPrices.base('yearly',true);
+        let PRICE_UNI_30H = BioPrices.base('monthly',true);
+        let PRICE_UNI_20H = BioPrices.base('pack20',true); 
+        let PRICE_UNI_10H = BioPrices.base('pack10',true); 
+        let PRICE_UNI_HOURLY = BioPrices.base('hourly',true);
 
         let siteBranding = {
             logo_url: 'https://img2.pic.in.th/pic/531691933_1782062845771076_6500762805646335341_n.jpg',
@@ -3721,9 +3738,9 @@ html,body{max-width:100%;overflow-x:clip}
                 if (!window.AreWarinAPI) return;
                 const catalog = await window.AreWarinAPI.getPublicCatalog();
                 if (catalog && catalog.tutorProfiles && Object.keys(catalog.tutorProfiles).length) tutorProfiles = catalog.tutorProfiles;
-                if (catalog && catalog.coursesByTutor && Object.keys(catalog.coursesByTutor).length) coursesByTutor = catalog.coursesByTutor;
+                if (catalog?.coursesByTutor) coursesByTutor = catalog.coursesByTutor;
                 if (catalog && catalog.prices) {
-                    const p = catalog.prices;
+                    const p = catalog.prices;window.catalogRates=p;
                     PRICE_STD_YEARLY = p.standard?.yearly ?? PRICE_STD_YEARLY;
                     PRICE_STD_30H = p.standard?.monthly ?? PRICE_STD_30H;
                     PRICE_STD_20H = p.standard?.pack20 ?? PRICE_STD_20H;
@@ -7263,7 +7280,9 @@ html,body{max-width:100%;overflow-x:clip}
             var showReceipt = function(result) { 
                 if (!result || (result.success !== true && result.ok !== true)) { window.awRegistrationFailed('ยังไม่ได้บันทึกใบสมัคร',result?.message || 'ระบบยังไม่ยืนยันผลการสมัคร กรุณาตรวจสอบก่อนลองใหม่'); return; }
                 Swal.close();
-                memberCheckout.record(result);
+                const backLink=document.querySelector('#successView .mito-success a');
+                if(backLink)backLink.hidden=true;
+                memberCheckout.record(result).finally(()=>{if(backLink)backLink.hidden=false});
                 if(result && result.amount !== undefined) finalPrice = Number(result.amount);
                 if(result && result.receiptToken) window.lastReceiptToken = result.receiptToken;
                 if(result && result.receiptNo) window.lastReceiptNo = result.receiptNo;
@@ -8053,7 +8072,6 @@ if (typeof window.escapeHTML !== 'function') {
     pack10:'modeOption_10',
     hourly:'modeOption_hourly'
   };
-  const GROUP_DISCOUNT={yearly:3000,monthly:700,pack20:500,pack10:200,hourly:20};
   const R={loaded:false,map:new Map(),loading:null};
 
   function db(){
@@ -8079,9 +8097,7 @@ if (typeof window.escapeHTML !== 'function') {
 
   function onePrice(course,code){
     const r=rule(course,code);
-    let p=(r.custom_price===null||r.custom_price===undefined)?globalBase(course,code):Number(r.custom_price);
-    if(selectedStudyType==='group') p=Math.max(0,p-GROUP_DISCOUNT[code]);
-    return p;
+    return BioPrices.resolve(code,globalBase(course,code),r.custom_price,selectedStudyType==='group');
   }
 
   function aggregate(code){
@@ -8094,7 +8110,8 @@ if (typeof window.escapeHTML !== 'function') {
 
   function allowed(code){
     if(!courseCart?.length) return true;
-    return courseCart.every(c=>rule(c,code).enabled!==false);
+    return courseCart.every(c=>rule(c,code).enabled!==false&&
+      (!window.catalogRates||window.catalogRates[c.isUni?'university':'standard']?.[code]!=null));
   }
 
   function applyAvailability(){
@@ -8207,13 +8224,8 @@ if (typeof window.escapeHTML !== 'function') {
         .eq('key','COURSE_RULES_READY')
         .maybeSingle();
 
-      const readyFlag =
-        !flagRes.error &&
-        (
-          flagRes.data?.value === true ||
-          flagRes.data?.value === 'true' ||
-          flagRes.data?.value === 'READY'
-        );
+      const flag=flagRes.data?.value;
+      const readyFlag=!flagRes.error&&BioPrices.rulesReady(flag?.value??flag);
 
       if(!readyFlag){
         console.info('[AW v5] course package rules not installed yet; using global prices');

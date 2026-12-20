@@ -1,1 +1,12 @@
-const CACHE='arewarin-student-v16';const CORE=['./','./manifest.webmanifest','./icon.svg'];self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const u=new URL(e.request.url);if(u.origin!==location.origin)return;e.respondWith(fetch(e.request).then(r=>{const cp=r.clone();caches.open(CACHE).then(c=>c.put(e.request,cp));return r}).catch(()=>caches.match(e.request).then(r=>r||caches.match('./'))))});
+// Classphere is online-only. Never store private pages, sessions or API replies.
+self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+  await caches.delete('arewarin-student-v16');
+  await self.clients.claim();
+})()));
+self.addEventListener('fetch',event=>{
+  if(event.request.mode!=='navigate')return;
+  event.respondWith(fetch(event.request).catch(()=>new Response(
+    '<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>BioAre Classphere</title><body style="text-align:center;padding:15vh 5%;color:#514384;background:#f5efff;font-family:sans-serif"><h2>BioAre Classphere</h2><p>เชื่อมต่ออินเทอร์เน็ตเพื่อเปิดห้องเรียน</p><button onclick="location.reload()">ลองอีกครั้ง</button></body></html>',
+    {headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store'}})));
+});

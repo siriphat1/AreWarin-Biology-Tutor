@@ -18,20 +18,22 @@
   <link rel="preload" href="website/assets/welcome.webp" as="image">
   <link rel="stylesheet" href="website/dream.css">
   <link rel="stylesheet" href="website/learning-preview.css">
-  <link rel="stylesheet" href="website/plus.css">
+  <link rel="stylesheet" href="website/plus.css?v=rates9">
   <link rel="stylesheet" href="website/calendar.css">
   <link rel="stylesheet" href="website/stories.css">
-  <link rel="stylesheet" href="website/community.css">
+  <link rel="stylesheet" href="website/community.css?v=rates9">
   <link rel="stylesheet" href="website/footer.css">
   <script src="website/site-data.js" defer></script>
   <script src="website/preferences.js" defer></script>
   <script src="./config.js" defer></script>
   <script src="website/content.js" defer></script>
-  <script src="website/dream.js" defer></script>
+  <script src="website/dream.js?v=rates9" defer></script>
   <script src="website/learning-preview.js" defer></script>
-  <script src="website/plus.js" defer></script>
+  <script defer src="register/supabase.min.js"></script><script defer src="supabase-bridge.js?v=rates9"></script>
+<script src="register/prices.js?v=rates9" defer></script><script src="website/plus.js?v=rates9" defer></script>
+  <link rel="stylesheet" href="website/nav-account.css"><script defer src="website/nav-account.js"></script>
   <script src="website/calendar.js" defer></script>
-  <script src="website/community.js" defer></script>
+  <script src="website/community.js?v=paper" defer></script>
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -199,6 +201,32 @@
     <div class="finder-line"><span>ยังเลือกไม่ถูก? ตอบ 3 ข้อเพื่อหาคอร์สที่เหมาะกับเรา</span><button class="primary" data-action="finder">ค้นหาคอร์สของฉัน →</button></div>
   </section>
 
+  <section class="block fee-guide" id="tuition" aria-labelledby="fee-title">
+    <h2 class="dream-title" id="fee-title">ค่าเรียนสด</h2>
+    <p class="fee-state" role="status">กำลังตรวจสอบค่าเรียนและรอบที่เปิดรับ…</p>
+    <div class="fee-content" hidden>
+      <div class="fee-controls">
+        <div class="fee-scope"><strong>เรียนสดออนไลน์</strong><button class="link" type="button" hidden>ดูราคาทุกวิชา</button></div>
+        <div class="fee-mode" role="group" aria-label="รูปแบบการเรียน">
+          <button type="button" aria-pressed="true">เรียนเดี่ยว</button>
+          <button type="button" aria-pressed="false">จัดกลุ่มเอง</button>
+        </div>
+      </div>
+      <div class="fee-parts" aria-live="polite">
+        <article class="per-hour">
+          <h3><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l3.5 2"/></svg>รายชั่วโมง</h3>
+          <div class="fee-rate"><strong></strong> บาท / ชม.</div>
+          <p>เลือกจำนวนชั่วโมงได้เอง</p>
+        </article>
+        <article class="per-course">
+          <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l9-4 9 4-9 4zM3 12l9 4 9-4M3 18l9 4 9-4"/></svg>เรียนเป็นคอร์ส</h3>
+          <div class="bundle-grid"></div>
+        </article>
+      </div>
+      <div class="fee-foot"><small class="fee-note"></small><a class="primary fee-join" href="./register/index.html?return=enroll">ดูคอร์สที่เปิดสอน <span>→</span></a></div>
+    </div>
+  </section>
+
   <section id="journey" class="block">
     <h2 class="dream-title">เส้นทางการเรียนกับ BioAre</h2>
     <div class="journey panel">
@@ -342,7 +370,7 @@
       </section>
       <nav aria-label="เกี่ยวกับเรา"><h3>เกี่ยวกับเรา</h3>
         <button data-topic="about">รู้จัก BioAre</button><a href="#team">ครูพี่อาร์และทีม</a>
-        <a href="./register/enroll.html?service=speaker">เชิญวิทยากร ↗</a><a href="./Form/index.html">แบบประเมินการบรรยาย</a><a href="./tutor-apply/index.html">สมัครเป็นติวเตอร์</a>
+        <a href="./register/speaker.html">เชิญวิทยากร ↗</a><a href="./Form/index.html">แบบประเมินการบรรยาย</a><a href="./tutor-apply/index.html">สมัครเป็นติวเตอร์</a>
       </nav>
       <nav aria-label="นโยบาย"><h3>นโยบาย</h3>
         <button data-topic="refund">นโยบายการคืนเงิน</button><button data-topic="privacy">นโยบายความเป็นส่วนตัว</button>
@@ -357,7 +385,7 @@
   </div>
 </footer>
 <aside id="cookieBanner" aria-label="การตั้งค่าคุกกี้" hidden>
-  <div><strong>ให้ไมโทจำการเรียนบนเครื่องนี้ไหม?</strong>
+  <div><strong>ให้ไมโทจำจุดที่เรียนค้างไว้ไหม?</strong>
   <p>เราใช้พื้นที่จัดเก็บที่จำเป็นสำหรับระบบ หากยอมรับทั้งหมด เราจะจำแผนอ่านหนังสือ บัตรคำ และผลโจทย์ไว้ด้วย <button data-topic="privacy">อ่านนโยบาย</button></p></div>
   <button data-consent="essential">เฉพาะที่จำเป็น</button><button data-consent="learning">ยอมรับทั้งหมด</button>
 </aside>

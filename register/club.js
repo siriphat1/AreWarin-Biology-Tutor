@@ -11,7 +11,8 @@ window.BioClub=(()=>{
   }
   function draw(person,linked){
     const {name,nickname}=person;
-    document.querySelector('#intro h1').textContent=name?'สวัสดี '+(nickname||name):'ยินดีต้อนรับสู่ BioAre';
+    el('hello').dataset.initial=Array.from(nickname||name||'B')[0];
+    el('myName').textContent=name?'สวัสดี '+(nickname||name.split(' ')[0]):'ยินดีต้อนรับ';
     document.querySelector('#intro>p').textContent=name?(linked?'บัตรนักเรียนของฉัน':'บัตรสมาชิกของฉัน'):'เพิ่มชื่อเพื่อให้บัตรและใบสมัครแสดงชื่อของเรา';
     el('holder').textContent=name||'เพิ่มชื่อบนบัตร';
     el('holder').style.fontSize=name.length>38?'3.3cqw':name.length>23?'4.55cqw':'';
@@ -44,9 +45,12 @@ window.BioClub=(()=>{
   }
   function agenda(ctx,rows){
     const list=(rows||[]).filter(s=>['scheduled','rescheduled','in_progress'].includes(s.status)&&Date.parse(s.end_at)>Date.now()&&Date.parse(s.start_at)<Date.parse(s.end_at)).sort((a,b)=>Date.parse(a.start_at)-Date.parse(b.start_at));
+    Campus.schedule(list);
     const next=list[0];
+    el('lessonTopic').textContent='';
+    el('lessonLabel').lastChild.textContent=next?(Date.parse(next.start_at)<=Date.now()?' กำลังเรียนสด':' คาบถัดไป'):' เรียนสดกับ BioAre';
     const reminders=el('reminders');
-    reminders.replaceChildren();
+    el('calendarPick')?.remove();reminders.replaceChildren();
     if(!next){
       el('lessonName').textContent=ctx.linked?'ยังไม่มีคาบเรียนที่กำลังจะถึง':'เริ่มต้นเรียนสดกับพี่อาร์';
       el('lessonTime').textContent=ctx.linked?'ดูตารางทั้งหมดได้ในห้องเรียน':'เลือกคอร์สและเวลาที่สะดวก เมื่อยืนยันการสมัครแล้ว ตารางจะปรากฏที่นี่';
@@ -54,13 +58,26 @@ window.BioClub=(()=>{
     }
     const course=ctx.data.courses?.find(c=>c.id===next.course_id)?.title;
     el('lessonName').textContent=course||next.title||'คาบเรียนสด';
+    el('lessonTopic').textContent=course&&course!==next.title?next.title||'':'';
     const fmt={timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'};
-    el('lessonTime').textContent=new Date(next.start_at).toLocaleString('th-TH',{...fmt,weekday:'short',day:'numeric',month:'short'})+' – '+new Date(next.end_at).toLocaleTimeString('th-TH',fmt)+' น. เวลาไทย';
+    const start=new Date(next.start_at),end=new Date(next.end_at);
+    const date=make('div','');date.className='stamp';
+    const th={timeZone:'Asia/Bangkok'};
+    date.append(make('small',start.toLocaleDateString('th-TH',{...th,month:'short'})),make('b',start.toLocaleDateString('th-TH',{...th,day:'numeric'})));
+    const clock=make('div','');clock.className='clock';
+    clock.append(make('small',start.toLocaleDateString('th-TH',{...th,weekday:'long'})+' · เวลาไทย'),make('b',start.toLocaleTimeString('th-TH',fmt)+' – '+end.toLocaleTimeString('th-TH',fmt)));
+    el('lessonTime').replaceChildren(date,clock);
     const events=list.map(s=>({id:s.id,course_id:s.course_id,topic:s.title||'เรียนสด',starts_at:s.start_at,ends_at:s.end_at}));
     const calendar=window.BioCalendar(ctx.data,txt=>el('lessonTime').textContent=txt);
     const google=make('a','+ Google Calendar');google.href=calendar.googleCalendarUrl(events[0]);google.target='_blank';google.rel='noopener noreferrer';
-    const file=make('button','บันทึกตาราง .ics');file.onclick=()=>calendar.downloadIcs(events,'BioAre.ics');
-    reminders.append(google,file);
+    const file=make('button','ดาวน์โหลด .ics');file.onclick=()=>calendar.downloadIcs(events,'BioAre.ics');
+    const room=make('button','เข้าห้องเรียน →'),add=make('button','');
+    add.innerHTML='<i class="fa-regular fa-calendar-plus"></i> เพิ่มปฏิทิน';
+    room.onclick=()=>Campus.openRoom(ctx.enrollments.find(e=>e.course_id===next.course_id)?.id||next.course_id);
+    const pick=make('div','');pick.id='calendarPick';pick.hidden=true;
+    pick.append(google,file);reminders.after(pick);
+    add.setAttribute('aria-expanded','false');add.onclick=()=>{pick.hidden=!pick.hidden;add.setAttribute('aria-expanded',String(!pick.hidden))};
+    reminders.append(room,add);
   }
   function inbox(ctx,more,partial){
     let messages=[...(ctx.data?.notifications||[]),...more.map(x=>({...x,v24:true,is_read:!!(x.is_read||x.read_at)}))].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
@@ -71,13 +88,13 @@ window.BioClub=(()=>{
       const visible=filter.getAttribute('aria-pressed')==='true'?unread:messages;
       const box=el('messages');box.replaceChildren();
       if(partial)box.append(make('p','โหลดประกาศเสริมไม่สำเร็จ กดอัปเดตข้อมูลเพื่อลองใหม่'));
-      if(!visible.length)box.append(make('p',messages.length?'อ่านครบแล้ว':'ยังไม่มีการแจ้งเตือนใหม่'));
+      if(!visible.length){const empty=make('p',messages.length?'อ่านครบแล้ว':'ยังไม่มีข้อความใหม่');empty.className='no-data';box.append(empty)}
       for(const m of visible){
         const item=make('article','');
         item.append(make('strong',m.title||'ประกาศ'),make('p',m.body||m.message||''),make('small',new Date(m.created_at).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'})));
         if(!m.is_read){
           item.className='new';
-          const mark=make('button','ทำเครื่องหมายว่าอ่านแล้ว');
+          const mark=make('button','อ่านแล้ว ✓');
           mark.onclick=async()=>{
             mark.disabled=true;
             try{
@@ -99,18 +116,19 @@ window.BioClub=(()=>{
     const rev=++revision;
     el('hub').hidden=el('inbox').hidden=false;
     profile(ctx);
-    el('classroom').href=ctx.linked?'../student/index.html':'#mine';
+    el('classroom').href='#dashboard';
     el('classroom').lastChild.textContent=ctx.linked?'ห้องเรียน':'คอร์สของฉัน';
-    el('lineState').textContent='รับข่าวจากห้องเรียนผ่านบัญชี LINE ที่เชื่อมไว้';
-    agenda(ctx,ctx.data?.v16_schedule);
+    el('lineState').textContent='เชื่อม LINE เพื่อรับข่าวจากห้องเรียน';
+    const merge=rows=>[...(rows||[]).filter(x=>!ctx.data?.maps?.some(m=>m.course===x.course_id)),...(ctx.data?.notifySchedule||[])];
+    agenda(ctx,merge(ctx.data?.v16_schedule));
     inbox(ctx,[],false);
     if(!ctx.linked)return;
     const [extra,cal]=await Promise.allSettled([ctx.db.rpc('student_v24_services_bootstrap'),ctx.db.rpc('student_v19_schedule')]);
     if(rev!==revision)return;
     const data=extra.value?.data;
     inbox(ctx,data?.notifications||[],!!extra.value?.error||extra.status==='rejected');
-    if(Array.isArray(cal.value?.data))agenda(ctx,cal.value.data);
-    else if(!ctx.data?.v16_schedule)el('lessonName').textContent='โหลดตารางไม่ได้ ลองอัปเดตข้อมูล';
+    if(Array.isArray(cal.value?.data))agenda(ctx,merge(cal.value.data));
+    else if(!ctx.data?.v16_schedule&&!ctx.data?.notifySchedule?.length)el('lessonName').textContent='โหลดตารางไม่ได้ ลองอัปเดตข้อมูล';
   }
   return {identity,draw,populate};
 })();

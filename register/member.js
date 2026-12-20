@@ -29,14 +29,14 @@ function showAuth(view){
     (recover||signup?'<label>ยืนยันรหัสผ่าน<input name="confirm" type="password" autocomplete="new-password" placeholder="กรอกรหัสผ่านอีกครั้ง" required></label>':'')+
     '<button class="primary" type="submit">'+submit+' →</button></form>'+
     (view==='login'?'<button id="forgot" class="link">ลืมรหัสผ่าน?</button>':'')+
-    (signup?'<a class="link" href="../student/index.html">เคยเรียนแล้วแต่ยังไม่มีบัญชี? เชื่อมประวัติเดิม ↗</a>':'');
+    (signup?'<a class="link" href="index.html?link=1&view=login">เคยเรียนแล้วแต่ยังไม่มีบัญชี? เชื่อมประวัติเดิม ↗</a>':'');
   if(view==='login'||signup){
     const line=document.createElement('a');
     line.className='line-login';
     line.innerHTML='<i class="fa-brands fa-line"></i> เข้าสู่ระบบด้วย LINE';
     const target=new URL('../Notify/index.html',location.href);
     target.searchParams.set('login','1');
-    for(const k of ['course','title'])if(params.has(k))target.searchParams.set(k,params.get(k));
+    for(const k of ['course','title','return'])if(params.has(k))target.searchParams.set(k,params.get(k));
     line.href=target.href;byId('auth').before(line);
     const sep=document.createElement('small');sep.className='separate';sep.textContent='หรือใช้อีเมล';line.after(sep);
   }
@@ -78,7 +78,7 @@ function showAuth(view){
   };
 }
 tabs.querySelectorAll('button').forEach(button=>button.onclick=()=>showAuth(button.dataset.view));
-async function dashboard(data){
+async function dashboard(data,pending=false){
   student=data?.student||null;
   linked=!!student;
   const records=data?.enrollments||[];
@@ -93,17 +93,6 @@ async function dashboard(data){
   byId('code').textContent=student?.student_code||'BA-'+user.id.replaceAll('-','').slice(0,12).toUpperCase();
   document.querySelector('.pass-tools').hidden=false;
   byId('dashboard').hidden=false;
-  byId('mine').replaceChildren();
-  for(const e of enrollments){
-    const item=document.createElement('article');
-    item.className='card';
-    item.innerHTML='<h3></h3><p></p><small></small>';
-    item.querySelector('h3').textContent=(data.courses||[]).find(c=>c.id===e.course_id)?.title||'คอร์สของฉัน';
-    item.querySelector('p').textContent=({active:'กำลังเรียน',completed:'เรียนจบแล้ว',paused:'พักการเรียน',pending:'รอตรวจสอบ'})[e.status]||'กำลังดำเนินการ';
-    item.querySelector('small').textContent=e.hours_unlimited?'ไม่จำกัดชั่วโมง':e.hours_total!=null?'เหลือ '+Math.max(0,Number(e.hours_total)-Number(e.hours_used||0))+' ชม.':'';
-    byId('mine').append(item);
-  }
-  if(!enrollments.length)byId('mine').textContent=linked?'ยังไม่มีคอร์ส เลือกคอร์สแรกได้เลย':'ยังไม่มีประวัติที่เชื่อมกับบัญชีนี้ หากเคยเรียนแล้ว ให้ติดต่อทีมงานเพื่อเชื่อมบัญชีเดิม';
   BioClub.populate({db,user,data,linked,enrollments});
   const selected=params.get('course');
   const title=enrollments.length?'ลงเรียนเพิ่ม':'สมัครคอร์สแรก';
@@ -114,6 +103,9 @@ async function dashboard(data){
   if(selected)target.searchParams.set('course',selected);
   if(chosen)target.searchParams.set('title',chosen);
   byId('enroll').href=target.href;
+  renderClub(data,enrollments,pending);
+  Campus.mount({data,db,linked,enrollments});
+  if(chosen)byId('account').scrollIntoView({block:'center'});
 }
 async function boot(){
   note('');
@@ -125,14 +117,25 @@ async function boot(){
     const result=await db.auth.getUser();
     if(result.error||!result.data.user)throw Error();
     user=result.data.user;
+    if(params.get('return')==='enroll'){
+      await db.rpc('bioare_sync_membership');
+      const target=new URL('enroll.html',location.href);
+      target.searchParams.set('source','bioare');
+      for(const k of ['course','title'])if(params.has(k))target.searchParams.set(k,params.get(k));
+      location.replace(target);return;
+    }
+    if(params.get('return')==='library'){location.replace('../library/index.html?section='+encodeURIComponent(params.get('section')||''));return}
     byId('logout').hidden=false;
     const pending=await db.rpc('bioare_sync_membership');
-    const profile=await db.rpc('student_v11_bootstrap');
+    const [profile,requests]=await Promise.all([db.rpc('student_v11_bootstrap'),db.rpc('bioare_my_applications')]);
     if(profile.error&&!/not linked/i.test(profile.error.message))throw profile.error;
-    await dashboard(profile.data);
-    if(location.hash==='#inbox')byId('inbox').scrollIntoView();
-    byId('applicationStatus').hidden=!pending.data?.pending&&!enrollments.some(e=>e.status==='pending');
-    if(!student&&pending.data?.pending)note('ส่งใบสมัครแล้ว รอทีมงานยืนยันการลงเรียน');
+    const waiting=Array.isArray(requests.data)&&requests.data.length?requests.data:!!pending.data?.pending;
+    const account=await Campus.prepare(db,profile.data||{});
+    await dashboard(account,waiting);
+    if(location.hash==='#pass'&&!byId('intro').classList.contains('expanded'))byId('showCard').click();
+    if(['#inbox','#timeLog','#dashboard','#account'].includes(location.hash))byId(location.hash.slice(1)).scrollIntoView();
+    byId('applicationStatus').hidden=!waiting&&!enrollments.some(e=>e.status==='pending');
+    if(pending.error&&!student)note('ยังตรวจสถานะการเชื่อมบัญชีไม่ได้ หากสมัครไว้แล้ว ให้ติดต่อทีมงานก่อนสมัครซ้ำ');
   }catch{
     body.innerHTML='<h2>โหลดบัญชีไม่สำเร็จ</h2><p>ตรวจสอบอินเทอร์เน็ต แล้วลองใหม่อีกครั้ง</p><button class="primary" id="retry">ลองอีกครั้ง</button>';
     byId('retry').onclick=boot;

@@ -28,7 +28,7 @@
   if(params.get('login')==='1'){
     const dest=new URL('../register/index.html',location.href);
     dest.searchParams.set('view','login');
-    for(const key of ['course','title'])if(params.has(key))dest.searchParams.set(key,params.get(key));
+    for(const key of ['course','title','return'])if(params.has(key))dest.searchParams.set(key,params.get(key));
     sessionStorage.setItem('bioare-login-target',dest.pathname+dest.search);
   }
   const loginTarget=sessionStorage.getItem('bioare-login-target');

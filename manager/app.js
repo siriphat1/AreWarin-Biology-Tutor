@@ -58,7 +58,7 @@ document.querySelectorAll('.nav[data-section]').forEach(b => b.onclick = () => {
   document.querySelectorAll('.nav[data-section]').forEach(x=>x.classList.remove('active')); b.classList.add('active');
   document.querySelectorAll('.section').forEach(x=>x.classList.remove('active')); $('section-'+b.dataset.section).classList.add('active');
   const url=new URL(location.href);
-  if(b.dataset.section==='feedback'||url.searchParams.get('section')==='feedback'){
+  if(['feedback','classtime','campus'].includes(b.dataset.section)||['feedback','classtime','campus'].includes(url.searchParams.get('section'))){
     url.searchParams.set('section',b.dataset.section);
     if(location.protocol!=='file:')history.replaceState(null,'',url);
   }
@@ -681,8 +681,10 @@ function renderSystem(){$('systemSettings').innerHTML=systemKeys.map(k=>{const v
 $('saveSystem').onclick=async()=>{try{const rows=[...document.querySelectorAll('.system-setting')].map(i=>({key:i.dataset.key,value:i.type==='checkbox'?(i.checked?'OPEN':'CLOSE'):i.value,updated_at:new Date().toISOString()}));const{error}=await sb.from('app_settings').upsert(rows,{onConflict:'key'});if(error)throw error;await loadAll();notify('success','บันทึกตั้งค่าระบบแล้ว');}catch(err){notify('error','บันทึกไม่สำเร็จ',err.message)}};
 
 function applyManagerDeepLink(){
+  if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',applyManagerDeepLink,{once:true});return}
+  if($('app').classList.contains('hidden'))return;
   const wanted=new URLSearchParams(location.search).get('section');
-  if(!wanted)return;
+  if(!wanted||!/^[a-zA-Z0-9_-]+$/.test(wanted))return;
   const btn=document.querySelector(`.nav[data-section="${wanted}"]`);
   if(btn)setTimeout(()=>btn.click(),0);
 }

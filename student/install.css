@@ -1,0 +1,30 @@
+.install-class[data-install]{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 16px;border-radius:20px;border:1px solid #e4dcff;background:linear-gradient(110deg,#fff,#efeaff);color:#382d6b;cursor:pointer;font:700 15px/1.5 Jakarta,Anuphan,sans-serif}
+.install-class img,.install-help img{height:46px;width:46px;border-radius:14px}
+.install-class small{display:block;color:#635488;font:500 13px/1.5 Anuphan,sans-serif}
+.install-class b{margin-left:auto;font-size:21px;color:#6540ba}
+.class-installed [data-install]{display:none!important}
+dialog.install-help{position:fixed;inset:0;margin:auto;max-width:min(88%,380px);background:white;color:#343151;border:0;padding:26px;border-radius:26px;text-align:center}
+.install-help::backdrop{background:#21164277;backdrop-filter:blur(5px)}
+.install-help img{margin:auto;display:block;width:74px;height:74px;border-radius:20px}
+.install-help h2{font-size:22px;margin:14px auto 8px}
+.install-help p{font-size:16px;line-height:1.7;color:#564f75}
+.install-help button{border:none;background:#694acb;color:white;padding:10px 24px;font-size:16px;border-radius:24px;margin-top:18px;cursor:pointer}
+.os23-content>.install-class{margin:0 auto 14px;max-width:560px}
+@media print{[data-install]{display:none!important}}
+button.os231-install[data-install]{width:auto;padding:8px 12px;display:inline-flex;align-items:center;font-size:13px;white-space:nowrap}
+
+#os232FirstLayer{background:#eeeaffc7;overflow:auto;grid-template-columns:minmax(0,1fr)}
+#os232FirstLayer .os232-first-card{background:linear-gradient(#fff,#fbf9ff);border-radius:30px;overflow:hidden}
+#os232FirstLayer .os232-first-kicker,#os232FirstLayer .os232-first-features b{font-size:11px;color:#7453be}
+#os232FirstLayer h2{color:#423273}
+#os232FirstLayer p,#os232FirstLayer .os232-first-actions button{font-size:14px;color:#514673;line-height:1.55}
+#os232FirstLayer .os232-first-features span{background:#f3efff;color:#624aa5;padding:10px 2px}
+#os232FirstLayer .os232-first-features i{color:#805ad3}
+#os232FirstLayer .os232-first-features small{font-size:10px;color:#725a8e}
+#os232FirstLayer .os232-first-actions button.primary{background:#714acc;color:white;border-color:#714acc}
+.os232-app .os232-welcome-cover:not([style*="background-image"]),.os232-app .os232-course-image:not([style*="background-image"]){background:#eee8ff url(../website/assets/course.webp) center/contain no-repeat}
+.os232-app .os232-welcome-cover i,.os232-app .os232-course-fallback{display:none}
+.os232-app .os232-section-head h2{color:#382c63;font-size:20px}
+.os232-app .os232-welcome-actions button{font-size:13px}
+.os232-app .os232-welcome-actions{flex-wrap:wrap}
+@media(max-width:760px){body .os232-app>.os23-mobile-dock{position:fixed;z-index:80;box-sizing:border-box;width:auto;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom))}.os232-app .os23-mobile-dock button.active{background:#efeaff;color:#714acc}.os232-app .os23-mobile-dock button span{font-size:11px}}

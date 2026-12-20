@@ -1,0 +1,1 @@
+importScripts('../student/sw.js');

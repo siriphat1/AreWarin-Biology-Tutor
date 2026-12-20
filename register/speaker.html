@@ -1,0 +1,27 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>เชิญวิทยากร · BioAre</title><link rel="icon" href="../website/assets/mito.svg"><link rel="stylesheet" href="../website/dream.css"><link rel="stylesheet" href="icons/css/all.min.css"><link rel="stylesheet" href="speaker.css">
+<script defer src="../config.js"></script><script defer src="supabase.min.js"></script><script defer src="../js/supabase-bridge.js"></script><script defer src="speaker.js"></script></head>
+<body><header><a class="brand" href="../index.html#home"><img src="../website/assets/mito.svg" alt="">BioAre</a><a href="../index.html#team">รู้จักผู้สอน ↗</a></header>
+<main><aside><span>✦ &nbsp; BIOARE ON TOUR</span><h1>ชวนพี่อาร์<br>ไปสอนที่โรงเรียน</h1><p>เล่าให้เราฟังว่าอยากให้นักเรียนได้อะไร แล้วทีมงานจะติดต่อกลับเพื่อนัดหมายและแจ้งค่าใช้จ่าย</p>
+<div class="speaker"><img src="../website/assets/ar-profile.webp" alt="ครูพี่อาร์"><img src="../website/assets/welcome.webp" alt=""></div>
+<a href="../index.html#reviews">ดูบรรยากาศการสอน ↗</a></aside>
+<section id="request"><ol><li>รายละเอียดงาน</li><li>ผู้ประสานงาน</li><li>ตรวจทาน</li></ol>
+<form id="talk">
+<fieldset><h2>กิจกรรมที่อยากจัด</h2>
+<label>หัวข้อการบรรยาย<input required name="topic" maxlength="180" placeholder="เช่น เตรียมสอบ A-Level ชีววิทยา"></label>
+<div class="pair"><label>วิชา<input required name="subject" value="ชีววิทยา" maxlength="90"></label><label>วิทยากรที่ต้องการ<input name="tutor" value="ครูพี่อาร์" maxlength="80"></label></div>
+<label>กลุ่มผู้เรียนและจำนวนคน<input name="audience" required maxlength="130" placeholder="เช่น นักเรียน ม.6 จำนวน 120 คน"></label>
+<div class="pair"><label>รูปแบบ<select name="mode"><option>ที่สถานศึกษา</option><option>ออนไลน์</option><option>ผสมผสาน</option></select></label><label>วันที่จัดกิจกรรม<input name="day" type="date" required></label></div>
+<div class="pair"><label>เริ่มเวลา (ไทย)<input name="start" type="time" required></label><label>สิ้นสุด<input name="end" type="time" required></label></div>
+<label>สถานที่หรือแพลตฟอร์ม<input required name="location" maxlength="200" placeholder="โรงเรียนและจังหวัด หรือ Google Meet"></label></fieldset>
+<fieldset hidden><h2>ให้เราติดต่อใครดี?</h2>
+<label>ชื่อสถานศึกษาหรือองค์กร<input name="org" autocomplete="organization" required maxlength="160"></label><label>ชื่อผู้ประสานงาน<input name="name" required autocomplete="name" maxlength="120"></label>
+<div class="pair"><label>โทรศัพท์<input name="phone" type="tel" required pattern="[0-9 +\-]{9,18}" autocomplete="tel"></label><label>อีเมล<input name="email" type="email" required autocomplete="email"></label></div>
+<label>งบประมาณ (ถ้ามี)<input name="budget" maxlength="90" placeholder="ระบุช่วงงบประมาณ"></label><label class="check"><input name="quotation" type="checkbox"> ขอใบเสนอราคา</label>
+<label>รายละเอียดเพิ่มเติม (ถ้ามี)<textarea name="details" rows="3" maxlength="1200" placeholder="เช่น วันที่สำรองและอุปกรณ์ที่มี"></textarea></label>
+</fieldset>
+<fieldset hidden><h2>ตรวจสอบก่อนส่ง</h2><dl id="review"></dl><p>ทีมงานจะตรวจสอบคิวและติดต่อกลับ การส่งคำขอยังไม่ใช่การยืนยันจอง</p></fieldset>
+<p role="alert" id="problem"></p><div class="controls"><button type="button" id="prev" hidden>← ย้อนกลับ</button><button class="primary" id="next">ถัดไป →</button></div></form>
+</section>
+<section hidden id="received"><img src="../website/assets/course.webp" width="180" alt=""><h2>ได้รับคำเชิญแล้วครับ</h2><p>ทีมงานจะตรวจสอบวันว่างและติดต่อกลับตามช่องทางที่ให้ไว้</p><a class="primary" href="../index.html#home">กลับหน้าแรก →</a></section></main>
+<script defer src="../website/mito.js" data-area="เชิญวิทยากร"></script></body></html>

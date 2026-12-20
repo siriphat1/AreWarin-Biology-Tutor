@@ -1,0 +1,27 @@
+#section-classtime{color:#362b59;font-size:15px;line-height:1.6}
+#section-classtime [hidden]{display:none!important}
+.ct-grid,.ct-times{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:start}
+.ct-panel{padding:clamp(18px,2vw,32px);background:#fff;border:1px solid #e6e0fa;border-radius:24px;min-width:0;overflow-wrap:anywhere}
+.ct-panel h2{font-size:21px;font-weight:750}
+.ct-panel label{display:block;margin:14px 0 4px;color:#544484;font-weight:650}
+.ct-panel input,.ct-panel select{display:block;box-sizing:border-box;min-width:0;width:100%;border:1px solid #e6e1f8;padding:11px 12px;background:#fcfaff;color:#372b57;border-radius:13px;margin-top:5px;font:inherit;font-weight:500}
+#ctRoster{display:grid;gap:7px;max-height:420px;overflow:auto}
+#ctRoster button,#ctSave,#ctSummary{display:block;width:100%;padding:13px 16px;border:1px solid #eee9ff;border-radius:16px;text-align:left;background:#faf9ff}
+#ctRoster button[aria-pressed=true],#ctRoster button:hover,#ctSummary{background:#eeeaff;color:#5632ac;border-color:#cfc2fa}
+#ctRoster small{display:block;font-size:14px}
+#ctResult,#ctHistory p{font-size:14px;color:#655591;margin:12px 0}
+#ctWelcome{text-align:center;padding:32px 0}
+#ctWelcome img{width:190px;margin:auto}
+#ctSummary,#ctSave,#ctMessage:not(:empty){margin-top:16px;font-weight:700}
+#ctSave{background:#7047cb;color:white;text-align:center}
+#ctSave:disabled{opacity:.5}
+#ctMessage{color:#653eaa}
+@media(max-width:840px){.ct-grid{grid-template-columns:minmax(0,1fr)}#ctRoster{max-height:235px}.ct-panel input,.ct-panel select{font-size:16px}}
+
+#section-campus{font-size:15px;color:#393159}
+#section-campus .ct-panel,#section-campus h2{margin:15px 0}
+#section-campus textarea{width:100%;display:block;background:#fbfaff;border:1px solid #ddd6fb;border-radius:15px;padding:12px}
+#section-campus input[type=checkbox]{display:inline-block;width:18px;accent-color:#6741c7}
+#ctPair,#section-campus .ct-panel p{background:#f7f4ff;padding:12px 14px;border-radius:14px;margin:12px 0;color:#56478a;overflow-wrap:anywhere}
+#ctPair button,#section-campus .ct-panel button{background:#704acd;color:white;border-radius:14px;margin:8px 7px 5px 0;padding:10px 14px;font-size:14px}
+#section-campus .ct-panel p button,#ctPair button{padding:8px 11px;background:#e8defe;color:#523591;margin-left:5px}
