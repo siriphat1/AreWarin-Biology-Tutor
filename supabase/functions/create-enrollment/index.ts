@@ -54,25 +54,66 @@ Deno.serve(async req => {
       if(dupe?.length) throw new Error('พบการส่งข้อมูลซ้ำ กรุณารอสักครู่');
     }
 
+    const normalized:any[]=[];
     let finalAmount=0;
     let promotionCode:string|null=clean(d.discountCode).toUpperCase()||null;
 
     if(isCatalogEnrollment){
-      const tier=d.hasUniversity?'university':'standard';
+      const rawItems=Array.isArray(d.courseItems)?d.courseItems:[];
+
+      for(const item of rawItems){
+        let courseId=clean(item?.courseId)||null;
+        let tutorId=clean(item?.tutorId)||null;
+        let offeringId=clean(item?.offeringId)||null;
+        const courseName=clean(item?.courseName);
+        const tutorName=clean(item?.tutorName);
+        if(!courseId && courseName){
+          let q=sb.from('courses').select('id,tutor_id,name,active,is_university').eq('name',courseName).eq('active',true);
+          if(tutorId) q=q.eq('tutor_id',tutorId);
+          const {data:resolved}=await q.limit(1).maybeSingle();
+          courseId=resolved?.id||null; tutorId=tutorId||resolved?.tutor_id||null;
+        }
+        if(!courseId) throw new Error('ไม่พบคอร์สที่เลือก');
+        const {data:courseRow,error:courseErr}=await sb.from('courses').select('id,tutor_id,name,active,is_university').eq('id',courseId).maybeSingle();
+        if(courseErr||!courseRow||!courseRow.active) throw new Error(`คอร์ส ${courseName||courseId} ยังไม่เปิดใช้งาน`);
+        tutorId=courseRow.tutor_id;
+        const {data:offers,error:offerErr}=await sb.from('course_offerings').select('id,starts_on,ends_on').eq('course_id',courseId).eq('status','open').eq('enrollment_open',true);
+        if(offerErr) throw offerErr;
+        const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'});
+        const offering=offers?.find(o=>(!offeringId||o.id===offeringId)&&(!o.starts_on||o.starts_on<=today)&&(!o.ends_on||o.ends_on>=today));
+        if(!offering)throw new Error('คอร์ส '+courseRow.name+' ยังไม่เปิดรับสมัคร');
+        offeringId=offering.id;
+        let resolvedTutorName=tutorName;
+        if(!resolvedTutorName && tutorId){ const {data:t}=await sb.from('tutors').select('display_name').eq('id',tutorId).maybeSingle(); resolvedTutorName=t?.display_name||''; }
+        normalized.push({tier:courseRow.is_university?'university':'standard',courseId,tutorId,offeringId,courseName:courseRow.name,tutorName:resolvedTutorName});
+      }
+      if(!normalized.length) throw new Error('ไม่พบ Course UUID สำหรับรายการที่เลือก กรุณารีเฟรชหน้าแล้วเลือกคอร์สอีกครั้ง');
       packageCode=['yearly','monthly','pack20','pack10','hourly'].includes(clean(d.selectedMode)) ? clean(d.selectedMode) : 'monthly';
       packageUnlimited=packageCode==='yearly';
       packageHours=packageUnlimited?null:(packageCode==='monthly'?30:packageCode==='pack20'?20:packageCode==='pack10'?10:Math.max(1,Math.floor(num(d.hourlyCount,1))));
-      const {data:price,error:priceErr}=await sb.from('course_prices').select('amount').eq('tier',tier).eq('package_code',packageCode).eq('active',true).single();
-      if(priceErr||!price) throw new Error('ไม่พบราคาสำหรับแพ็กเกจที่เลือก');
-
-      let unit=num(price.amount);
+      const keys:Record<string,string>={yearly:'COURSE_YEARLY',monthly:'COURSE_30H',pack20:'COURSE_20H',pack10:'COURSE_10H',hourly:'COURSE_HOURLY'};
+      const {data:settings,error:settingsError}=await sb.from('app_settings').select('key,value').in('key',[keys[packageCode],'COURSE_RULES_READY']);
+      if(settingsError)throw settingsError;
+      const flags=Object.fromEntries((settings||[]).map(row=>[row.key,row.value?.value??row.value]));
+      if(flags[keys[packageCode]]==='CLOSE')throw new Error('รูปแบบการเรียนนี้ปิดรับแล้ว');
+      const {data:prices,error:priceErr}=await sb.from('course_prices').select('tier,amount').eq('package_code',packageCode).eq('active',true);
+      if(priceErr)throw priceErr;
+      const rules=new Map<string,{enabled:boolean,custom_price:number|null}>();
+      if([true,'true','READY'].includes(flags.COURSE_RULES_READY)){
+        const {data:rows,error}=await sb.from('course_package_rules').select('course_id,enabled,custom_price').eq('package_code',packageCode).in('course_id',normalized.map(c=>c.courseId));
+        if(error)throw error;
+        for(const row of rows||[])rules.set(row.course_id,row);
+      }
       const isGroup=clean(d.studyType)==='group';
       const groupSize=Math.max(1,Math.min(100,Math.floor(num(d.groupSize,1))));
-      const courseCount=Math.max(1,Math.floor(num(d.courseCount,1)));
-      const multiplier=(courseCount>1 && clean(d.cartShareMode)==='separate')?courseCount:1;
       const groupDiscount:Record<string,number>={yearly:3000,monthly:700,pack20:500,pack10:200,hourly:20};
-      if(isGroup) unit=Math.max(0,unit-groupDiscount[packageCode]);
-      unit*=multiplier;
+      const units=normalized.map(course=>{
+        const rate=prices?.find(p=>p.tier===course.tier);
+        const rule=rules.get(course.courseId);
+        if(rate?.amount==null||rule?.enabled===false)throw new Error('ไม่พบราคาที่เปิดรับสำหรับคอร์สที่เลือก');
+        return Math.max(0,num(rule?.custom_price??rate.amount)-(isGroup?groupDiscount[packageCode]:0));
+      });
+      const unit=clean(d.cartShareMode)==='separate'?units.reduce((sum,v)=>sum+v,0):Math.max(...units);
       if(packageCode==='hourly') finalAmount=unit*Math.max(1,Math.floor(num(d.hourlyCount,1)))*groupSize;
       else finalAmount=unit*groupSize;
       if(d.onsite) finalAmount+=150;
@@ -134,33 +175,6 @@ Deno.serve(async req => {
     // Tutor OS, Student Portal, hour pools and future subwebs. Never rely on
     // course name text when a UUID is available.
     if(isCatalogEnrollment){
-      const rawItems=Array.isArray(d.courseItems)?d.courseItems:[];
-      const normalized:any[]=[];
-      for(const item of rawItems){
-        let courseId=clean(item?.courseId)||null;
-        let tutorId=clean(item?.tutorId)||null;
-        let offeringId=clean(item?.offeringId)||null;
-        const courseName=clean(item?.courseName);
-        const tutorName=clean(item?.tutorName);
-        if(!courseId && courseName){
-          let q=sb.from('courses').select('id,tutor_id,name,active').eq('name',courseName).eq('active',true);
-          if(tutorId) q=q.eq('tutor_id',tutorId);
-          const {data:resolved}=await q.limit(1).maybeSingle();
-          courseId=resolved?.id||null; tutorId=tutorId||resolved?.tutor_id||null;
-        }
-        if(!courseId) continue;
-        const {data:courseRow,error:courseErr}=await sb.from('courses').select('id,tutor_id,name,active').eq('id',courseId).maybeSingle();
-        if(courseErr||!courseRow||!courseRow.active) throw new Error(`คอร์ส ${courseName||courseId} ยังไม่เปิดใช้งาน`);
-        tutorId=tutorId||courseRow.tutor_id;
-        const {data:offering,error:offerErr}=await sb.from('course_offerings').select('id,status,enrollment_open').eq('course_id',courseId).maybeSingle();
-        if(offerErr) throw offerErr;
-        if(offering && (!offering.enrollment_open || offering.status!=='open')) throw new Error(`คอร์ส ${courseRow.name} ยังไม่เปิดรับสมัคร`);
-        offeringId=offeringId||offering?.id||null;
-        let resolvedTutorName=tutorName;
-        if(!resolvedTutorName && tutorId){ const {data:t}=await sb.from('tutors').select('display_name').eq('id',tutorId).maybeSingle(); resolvedTutorName=t?.display_name||''; }
-        normalized.push({courseId,tutorId,offeringId,courseName:courseRow.name,tutorName:resolvedTutorName});
-      }
-      if(!normalized.length) throw new Error('ไม่พบ Course UUID สำหรับรายการที่เลือก กรุณารีเฟรชหน้าแล้วเลือกคอร์สอีกครั้ง');
       const shareMode=clean(d.cartShareMode)==='separate'?'separate':'shared';
       const allocatedAmount=normalized.length?Math.round((finalAmount/normalized.length)*100)/100:0;
       const rows=normalized.map(x=>({

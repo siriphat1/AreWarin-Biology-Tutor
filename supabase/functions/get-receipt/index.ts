@@ -28,8 +28,13 @@ Deno.serve(async req=>{
     const settings=rRes.data||{};
     let logoUrl:string|null=null, signatureUrl:string|null=null;
     if(settings.logo_path){const {data}=await sb.storage.from('receipt-assets').createSignedUrl(settings.logo_path,300);logoUrl=data?.signedUrl||null;}
-    if(settings.signature_path){const {data}=await sb.storage.from('receipt-assets').createSignedUrl(settings.signature_path,300);signatureUrl=data?.signedUrl||null;}
-    return json({success:true,enrollment,payment:pRes.data||null,settings,logoUrl,signatureUrl});
+    const paid=enrollment.status==='confirmed'&&!!enrollment.receipt_no&&pRes.data?.status==='paid'&&!!pRes.data?.verified_at&&pRes.data?.verified_amount!=null;
+    if(paid&&settings.show_signature&&settings.signature_path){const {data}=await sb.storage.from('receipt-assets').createSignedUrl(settings.signature_path,300);signatureUrl=data?.signedUrl||null;}
+    const pick=(row:Record<string,unknown>,keys:string)=>Object.fromEntries(keys.split(' ').map(k=>[k,row[k]]));
+    return json({success:true,
+      enrollment:pick(enrollment,'status receipt_no amount_quoted promotion_code created_at fullname phone school course_text tutor_text mode_text hours_text time_text'),
+      payment:pRes.data?pick(pRes.data,'status verified_at verified_amount payment_method'):null,
+      settings:pick(settings,'show_logo show_signature business_name business_name_en address phone tax_id signer_name signer_position footer_text'),logoUrl,signatureUrl});
   }catch(err){
     console.error(err);
     return json({success:false,message:err instanceof Error?err.message:String(err)},404);

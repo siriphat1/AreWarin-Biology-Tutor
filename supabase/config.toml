@@ -17,3 +17,7 @@ verify_jwt = false
 [auth.email]
 enable_signup = true
 enable_confirmations = false
+
+# Handler checks Supabase Auth on user requests and a separate secret on the scheduled job.
+[functions.bioare-notify]
+verify_jwt = false
