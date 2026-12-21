@@ -305,12 +305,13 @@ function courseInfo(p, practice, recommendation = '') {
   const description = practice ? p.practiceDescription : p.description;
   const source=catalogSources.get(name);
   const courseId=source?.id||courseLinks[name];
+  const accepting=typeof courseDataReady!=='undefined'&&courseDataReady&&source&&BioPrices.list(source).length&&courseOffers.some(o=>o.course_id===courseId&&BioPrices.openToday(o));
   modal(level+' · '+tutor, name, '<p>'+description+'</p>' +
     (recommendation ? '<p>'+recommendation+'</p>' : '') +
-    '<p>ตรวจสอบรอบที่เปิดและเลือกเวลาเรียนในหน้าสมัครเรียน</p>' +
-    '<a class="primary" href="./register/index.html?return=enroll&amp;source=main-website&amp;title='+encodeURIComponent(source?.name||name)+(courseId?'&amp;course='+encodeURIComponent(courseId):'')+'">ไปหน้าสมัครเรียน →</a>' +
+    (accepting?'<p>ตรวจสอบรอบที่เปิดและเลือกเวลาเรียนในหน้าสมัครเรียน</p>' +
+    '<a class="primary" href="./register/index.html?return=enroll&amp;source=main-website&amp;title='+encodeURIComponent(source?.name||name)+(courseId?'&amp;course='+encodeURIComponent(courseId):'')+'">ไปหน้าสมัครเรียน →</a>':'<p>ยังไม่มีรอบที่ยืนยันว่าเปิดรับสมัครสำหรับวิชานี้</p><a class="primary" href="./register/index.html?return=enroll">ดูวิชาอื่นที่เปิดรับ →</a>') +
     (recommendation ? '<button class="link" data-action="finder">เลือกใหม่</button>' : ''));
-  if(source&&BioPrices.list(source).length&&courseOffers.some(o=>o.course_id===courseId&&BioPrices.openToday(o))){
+  if(accepting){
     const fee=document.createElement('a');fee.href='#tuition';fee.className='link';fee.textContent='ดูค่าเรียน ↓';
     fee.onclick=()=>BioPrices.focusCourse(courseId);
     $('.dialogBody .primary').after(fee);

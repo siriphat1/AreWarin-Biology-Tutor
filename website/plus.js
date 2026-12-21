@@ -205,7 +205,7 @@ async function achievements(){
 achievements().catch(()=>{});
 // Pair the public course cards with the same records used by Manager and checkout.
 const catalogSources=new Map();
-let courseRows=[],courseOffers=[],courseLinks={};
+let courseRows=[],courseOffers=[],courseLinks={},courseDataReady=false;
 function renderSources(){
   catalogSources.clear();
   const normalize=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/[\s.\-–]/g,'');
@@ -252,7 +252,7 @@ function paintCovers(){
     button.dataset.courseId=row?.id||courseLinks[title]||'';
     if(!row)continue;
     const all=courseOffers.filter(o=>o.course_id===row.id);
-    if(all.length){
+    if(courseDataReady){
       const info=document.createElement('small');
       info.className='offering';
       info.textContent=all.some(BioPrices.openToday)&&BioPrices.list(row).length?'เปิดรับสมัคร':'ปิดรับสมัคร';
@@ -267,11 +267,12 @@ async function loadTuition(){
   const state=document.querySelector('#tuition .fee-state');
   state.textContent='กำลังตรวจสอบค่าเรียนและรอบที่เปิดรับ…';
   try{
-    const courses=published('courses?select=id,name,image_url,is_university,tutor_id,active,tutors(display_name,active)&active=eq.true')
+    const scope=await BioAdmissions.load(published);
+    const courses=published('courses?select=id,course_type,name,image_url,is_university,tutor_id,active,tutors(display_name,active)&active=eq.true')
       .then(rows=>{courseRows=rows;renderSources()});
     const offers=published('course_offerings?select=course_id,status,enrollment_open,starts_on,ends_on');
     const [,rows]=await Promise.all([courses,offers,BioPrices.load(published)]);
-    courseOffers=rows;paintCovers();BioPrices.guide(courseRows,courseOffers);
+    courseDataReady=true;courseOffers=rows.filter(o=>courseRows.some(c=>c.id===o.course_id&&scope.accepts(c)));paintCovers();BioPrices.guide(courseRows.filter(scope.accepts),courseOffers,scope.types);
   }catch{
     state.textContent='ยังโหลดค่าเรียนไม่ได้ ';
     const retry=document.createElement('button');retry.type='button';retry.className='link';

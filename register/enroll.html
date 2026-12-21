@@ -1727,6 +1727,7 @@ html,body{max-width:100%;overflow-x:clip}
 </style>
 
 <link rel="stylesheet" href="checkout.css?v=member10" media="screen">
+<link rel="stylesheet" href="admission.css?v=15" media="screen">
 </head>
 <body class="bg-gradient-to-br from-sky-50 via-indigo-50 to-purple-50 min-h-screen flex items-center justify-center p-3 pt-14 md:p-6 md:pt-16 pb-20">
 
@@ -2055,7 +2056,7 @@ html,body{max-width:100%;overflow-x:clip}
                                 <div class="onb3-study-icon"><i class="fas fa-user-group"></i></div>
                                 <div>
                                     <div class="onb3-study-name">เรียนแบบกลุ่ม <span class="text-pink-500">Group</span></div>
-                                    <div class="onb3-study-desc">เลือกได้ว่าจะจับกลุ่มมาเอง 2–10 คน หรือเลือกเข้าคลาสกลุ่มที่ AreWarin เปิดไว้แล้ว</div>
+                                    <div class="onb3-study-desc">เลือกได้ว่าจะจับกลุ่มมาเอง 2–10 คน หรือเลือกเข้าคลาสกลุ่มที่ BioAre เปิดไว้แล้ว</div>
                                 </div>
                             </div>
                             <div class="onb3-study-divider"></div>
@@ -2071,7 +2072,7 @@ html,body{max-width:100%;overflow-x:clip}
 
                 <div class="onb3-actions">
                     <button type="button" onclick="showStep('step3')" class="onb3-back"><i class="fas fa-arrow-left"></i> กลับ</button>
-                    <button type="button" onclick="confirmStudyType()" class="onb3-next">เลือกหมวดวิชาต่อ <i class="fas fa-arrow-right"></i></button>
+                    <button type="button" onclick="confirmStudyType()" class="onb3-next">เลือกวิชาเรียน <i class="fas fa-arrow-right"></i></button>
                 </div>
             </div>
 
@@ -2559,34 +2560,11 @@ html,body{max-width:100%;overflow-x:clip}
             <!-- Step 4: Personal Info — Modern Personal Information V4 -->
             <div id="step4" class="step-content person-v4 rounded-b-[2.5rem]">
                 <div class="piv4-shell">
-                    <section class="piv4-hero">
-                        <div class="piv4-hero-main">
-                            <div class="piv4-hero-icon"><i class="fas fa-address-card"></i></div>
-                            <div class="min-w-0">
-                                <p class="piv4-kicker">Student profile</p>
-                                <h2 class="piv4-title">ข้อมูลสำหรับการสมัครเรียน</h2>
-                                <p class="piv4-subtitle">กรอกข้อมูลนักเรียนและผู้ปกครองให้ครบถ้วน เพื่อใช้ยืนยันการสมัคร จัดตารางเรียน และติดต่อประสานงานได้ถูกต้อง</p>
-                            </div>
-                        </div>
-                        <span class="piv4-step"><i class="fas fa-route"></i> ข้อมูลผู้สมัคร</span>
-                    </section>
-
-                    <div class="piv4-trustbar">
-                        <div class="piv4-trust">
-                            <i class="fas fa-lock"></i>
-                            <div><strong>ข้อมูลปลอดภัย</strong><span>ใช้เพื่อการสมัครและจัดการเรียนเท่านั้น</span></div>
-                        </div>
-                        <div class="piv4-trust">
-                            <i class="fas fa-pen-to-square"></i>
-                            <div><strong>กรอกครั้งเดียว</strong><span>ระบบจะนำข้อมูลไปใช้ในขั้นตอนสรุปรายการ</span></div>
-                        </div>
-                        <div class="piv4-trust">
-                            <i class="fas fa-circle-check"></i>
-                            <div><strong>ตรวจสอบก่อนส่ง</strong><span>คุณยังย้อนกลับมาแก้ไขได้ก่อนยืนยัน</span></div>
-                        </div>
-                    </div>
-
-                    <div class="piv4-body">
+                    <div class="profile15">
+ <div><span>STUDENT PROFILE</span><h2>ข้อมูลผู้สมัครเรียน</h2><p>ตรวจชื่อและเบอร์ติดต่อให้ถูกต้องก่อนเลือกเวลาเรียน</p>
+ <div class="profile15-state"><progress max="12" id="profileBar" value="0" aria-label="จำนวนข้อมูลที่กรอกครบ"></progress><b id="filled15"></b></div></div>
+ <img src="../website/assets/books.webp" alt="">
+</div><div class="piv4-body">
                         <div class="piv4-grid">
                             <!-- Student information -->
                             <section class="piv4-panel">
@@ -2595,7 +2573,7 @@ html,body{max-width:100%;overflow-x:clip}
                                         <span class="piv4-panel-icon"><i class="fas fa-user-graduate"></i></span>
                                         <div>
                                             <h3>ข้อมูลนักเรียน</h3>
-                                            <p>ข้อมูลของผู้เรียนหลักในการสมัครครั้งนี้</p>
+                                            <p>ใช้ชื่อนี้ในทะเบียนเรียน</p>
                                         </div>
                                     </div>
                                     <span class="piv4-count">ผู้เรียนคนที่ 1</span>
@@ -2676,7 +2654,7 @@ html,body{max-width:100%;overflow-x:clip}
                                         <span class="piv4-panel-icon"><i class="fas fa-user-shield"></i></span>
                                         <div>
                                             <h3>ข้อมูลผู้ปกครอง</h3>
-                                            <p>ผู้ติดต่อสำรองและผู้ยืนยันการสมัคร</p>
+                                            <p>ผู้ติดต่อสำรองของนักเรียน</p>
                                         </div>
                                     </div>
                                 </div>
@@ -2710,7 +2688,7 @@ html,body{max-width:100%;overflow-x:clip}
 
                                     <div class="piv4-note">
                                         <i class="fas fa-circle-info"></i>
-                                        <span>ทีมงานอาจติดต่อผู้ปกครองเพื่อยืนยันข้อมูลหรือประสานงานกรณีที่จำเป็น</span>
+                                        <span>ใช้เบอร์นี้เมื่อทีมงานต้องยืนยันข้อมูลหรือไม่สามารถติดต่อนักเรียนได้</span>
                                     </div>
 
                                     <div class="piv4-privacy">
@@ -2723,7 +2701,7 @@ html,body{max-width:100%;overflow-x:clip}
 
                         <div class="piv4-actions">
                             <button type="button" onclick="showStep('stepCourseCart')" class="piv4-btn piv4-back"><i class="fas fa-arrow-left"></i> กลับ</button>
-                            <button type="button" onclick="validateStep4()" class="piv4-btn piv4-next">บันทึกข้อมูลและไปต่อ <i class="fas fa-arrow-right"></i></button>
+                            <button type="button" onclick="validateStep4()" class="piv4-btn piv4-next">เลือกแพ็กเกจและเวลาเรียน <i class="fas fa-arrow-right"></i></button>
                         </div>
                     </div>
                 </div>
@@ -3003,7 +2981,7 @@ html,body{max-width:100%;overflow-x:clip}
 
                 <div class="flex gap-4 mt-2">
                     <button type="button" onclick="backToSummarySource()" class="flex-1 bg-white border border-slate-200 text-slate-500 hover:bg-slate-50 rounded-2xl py-3.5 text-sm font-bold shadow-sm transition">แก้ไข</button>
-                    <button type="button" onclick="showStep('step7')" class="flex-[2] bg-slate-800 hover:bg-black text-white font-bold py-3.5 rounded-2xl shadow-md transition transform hover:-translate-y-1">ยืนยัน & ชำระเงิน <i class="fas fa-check ml-1"></i></button>
+                    <button type="button" onclick="memberCheckout.checkOpen(this)" class="flex-[2] bg-slate-800 hover:bg-black text-white font-bold py-3.5 rounded-2xl shadow-md transition transform hover:-translate-y-1">ยืนยัน & ชำระเงิน <i class="fas fa-check ml-1"></i></button>
                 </div>
             </div>
 
@@ -3540,9 +3518,9 @@ html,body{max-width:100%;overflow-x:clip}
     <script src="./supabase.min.js"></script>
     <script async src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
     <script src="../config.js"></script>
-    <script src="./prices.js?v=rates9"></script><script src="../js/supabase-bridge.js?v=rates8"></script>
+    <script src="./prices.js?v=15"></script><script src="../js/supabase-bridge.js?v=rates8"></script>
     <script src="../js/receipt.js?v=hub"></script>
-    <script src="./checkout.js?v=member10"></script>
+    <script src="./checkout.js?v=15"></script>
 
     <script>
         // --- UTILITY FUNCTIONS ---
@@ -3721,7 +3699,7 @@ html,body{max-width:100%;overflow-x:clip}
             try {
                 if (!window.AreWarinAPI) return;
                 const catalog = await window.AreWarinAPI.getPublicCatalog();
-                if (catalog && catalog.tutorProfiles && Object.keys(catalog.tutorProfiles).length) tutorProfiles = catalog.tutorProfiles;
+                tutorProfiles = catalog.tutorProfiles || {};
                 if (catalog?.coursesByTutor) coursesByTutor = catalog.coursesByTutor;
                 if (catalog && catalog.prices) {
                     const p = catalog.prices;window.catalogRates=p;
@@ -3749,7 +3727,7 @@ html,body{max-width:100%;overflow-x:clip}
                         currentBannerIndex = 0;
                         const hero=document.getElementById('heroBanner'); if(hero) hero.classList.toggle('hidden', banners.length===0);
                     }
-                    if (!categoryRes.error) categories = (categoryRes.data||[]).map(x => ({id:x.id,name:x.name_th,desc:x.name_en||'',icon:x.icon_class||'fas fa-book-open',theme:x.theme||'sky',active:x.active!==false}));
+                    if (categoryRes.error) throw categoryRes.error; categories = (categoryRes.data||[]).map(x => ({id:x.id,name:x.name_th,desc:x.name_en||'',icon:x.icon_class||'fas fa-book-open',theme:x.theme||'sky',active:x.active!==false}));
                     applySiteBranding();
                 }
                 const staticPriceEls = { policyStdYearly: PRICE_STD_YEARLY, policyStd30: PRICE_STD_30H, policyStd20: PRICE_STD_20H, policyStd10: PRICE_STD_10H, policyStdHourly: PRICE_STD_HOURLY, policyUniYearly: PRICE_UNI_YEARLY, policyUni30: PRICE_UNI_30H, policyUni20: PRICE_UNI_20H, policyUni10: PRICE_UNI_10H, policyUniHourly: PRICE_UNI_HOURLY };
@@ -3767,7 +3745,7 @@ html,body{max-width:100%;overflow-x:clip}
                         }
                     }
                 }
-            } catch (e) { console.warn('Catalog fallback to built-in data:', e); }
+            } catch (e) { throw e; }
         }
 
         function applySiteBranding() {
@@ -3834,7 +3812,7 @@ html,body{max-width:100%;overflow-x:clip}
                  
                 setTimeout(() => showAssistantDog(1), 1000); 
                 loadAppConfig();
-                await memberCheckout.init();
+                if(await memberCheckout.filter())await memberCheckout.init();
             } catch(e) { memberCheckout.fail(); console.error("Initialization Error:", e); }
         });
 
@@ -5780,7 +5758,8 @@ html,body{max-width:100%;overflow-x:clip}
 
             const st = s.studyType === 'group' ? 'group' : 'individual';
             const radio = document.querySelector('input[name="oldStudyType"][value="'+st+'"]');
-            if(radio) radio.checked = true;
+            if(radio&&!radio.disabled)radio.checked=true;
+            else {const first=document.querySelector('[name=oldStudyType]:not(:disabled)');if(first)first.checked=true}
             const g = Math.max(2, Number(s.groupSize || 2));
             document.getElementById('oldGroupSize').value = g;
             syncOldStudyType();
@@ -5900,17 +5879,7 @@ html,body{max-width:100%;overflow-x:clip}
             showStep('step3');
         }
         
-        function validateStep4() { 
-            if (checkRequired(['studentTitle','fullname','nickname','studentPhone','studentLineId','school','province','parentTitle','parentName','parentRelation','parentPhone','email'])) { 
-                if(document.getElementById('studentPhone').value.replace(/\D/g,'').length < 10) { 
-                    Swal.fire('เตือน','เบอร์โทรไม่ครบ','warning'); return; 
-                } 
-                showStep('step5'); 
-            } else { 
-                Swal.fire('เตือน','กรอกข้อมูลให้ครบ','warning'); 
-            } 
-        }
-
+        function validateStep4(){return memberCheckout.validateProfile()}
         function validateStep5() { 
             if(selectedGroupClass){
                 const policy=document.getElementById('groupPolicyCheck');
@@ -7432,7 +7401,8 @@ html,body{max-width:100%;overflow-x:clip}
                 // enrollment through the already-installed enrollment function, then
                 // finalize the late/installment request with a public RPC protected by
                 // the private receipt token returned for that new enrollment.
-                if(fd.paymentPlanMode==='late'){
+                if(memberCheckout.lineOnly)fd.bioareLineMember=memberCheckout.user.id;
+            if(fd.paymentPlanMode==='late'){
                     if(!window.AreWarinAPI?.sb?.rpc){
                         window.awRegistrationFailed('ยังไม่พร้อมใช้งาน','ระบบรับใบสมัครยังเชื่อมต่อไม่ครบ กรุณาติดต่อผู้ดูแล');
                         return;

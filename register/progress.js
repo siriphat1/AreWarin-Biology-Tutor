@@ -64,13 +64,54 @@
    select.onchange=status.onchange=display;
    more.onclick=()=>{full=!full;display()};display();
  }
+ function applicationCard(request){
+   const confirmed=request.status==='confirmed',row=make('article','en-request');
+   row.dataset.stage=confirmed?'verified':'sent';
+   const ico=name=>{const i=make('i','fa-solid fa-'+name);i.setAttribute('aria-hidden','true');return i};
+   const head=make('header','en-ref'),badge=make('span','en-state',confirmed?'ยืนยันใบสมัครแล้ว':request.status==='pending_payment_verification'?'รอตรวจชำระเงิน':'ได้รับใบสมัครแล้ว');
+   badge.prepend(ico(confirmed?'circle-check':'clock'));head.append(badge);
+   if(request.number){
+     const copy=make('button','en-copy',request.number);copy.type='button';copy.append(ico('copy'));
+     copy.title='คัดลอกเลขใบสมัคร';copy.setAttribute('aria-label',copy.title+' '+request.number);
+     copy.onclick=async()=>{
+       try{await navigator.clipboard.writeText(String(request.number));copy.textContent='คัดลอกแล้ว';setTimeout(()=>{copy.textContent=request.number;copy.append(ico('copy'))},1600)}
+       catch{const range=document.createRange();range.selectNodeContents(copy);getSelection().removeAllRanges();getSelection().addRange(range)}
+     };head.append(copy);
+   }
+   row.append(head);
+   const courses=make('div','en-subjects');
+   // In the legacy receipt text each course ends in a parenthesized tutor.
+   const names=String(request.course||'ใบสมัครเรียน').split(/(?<=\))\s*,\s*|\r?\n/).map(x=>x.trim()).filter(Boolean);
+   for(const name of names){
+     const item=make('div','en-subject'),txt=make('div','en-caption');
+     const m=name.match(/^(.+?)\s*\(((?:พี่|ครู|อาจารย์|อ\.|Teacher\s)[^()]+)\)$/i);
+     const title=m?.[1]?.trim()||name;
+     const art=make('img','en-picture');art.alt='';art.loading='lazy';
+     const topic=/netsat/i.test(title)?'exam':/สอวน|posn/i.test(title)?'course':/เคมี|chem/i.test(title)?'dna':'books';
+     art.src='../website/assets/'+topic+'.webp';art.dataset.topic=topic;
+     txt.append(make('h3','',title));
+     if(m){const tutor=make('span','en-by',m[2]);tutor.prepend(ico('chalkboard-user'));txt.append(tutor)}
+     item.append(art,txt);courses.append(item);
+   }
+   row.append(courses);
+   const trail=make('ol','en-timeline');trail.setAttribute('aria-label','ขั้นตอนการสมัคร');
+   ['ส่งใบสมัคร','ยืนยัน','เข้าห้องเรียน'].forEach((name,i)=>{
+     const done=i===0||i===1&&confirmed,step=make('li',done?'passed':'',name);
+     if(i===(confirmed?2:1))step.setAttribute('aria-current','step');
+     step.prepend(ico(done?'check':i===2?'book-open':'clock'));trail.append(step);
+   });
+   const detail=make('details','en-status'),summary=make('summary','',confirmed?'รอทีมงานเชื่อมทะเบียน':'กำลังตรวจใบสมัคร');
+   summary.prepend(ico('circle-info'));summary.append(ico('chevron-down'));
+   detail.append(summary,make('p','',confirmed?'ทีมงานกำลังเชื่อมคอร์สกับบัญชีนี้ เมื่อเรียบร้อยแล้วจะมีปุ่มเข้าห้องเรียน ไม่ต้องสมัครหรือชำระซ้ำ':'เมื่อทีมงานตรวจสอบการชำระเงินแล้ว สถานะจะเปลี่ยนที่นี่ ไม่ต้องส่งใบสมัครซ้ำ'));
+   if(request.submitted&&Number.isFinite(Date.parse(request.submitted)))detail.append(make('small','','ส่งใบสมัครเมื่อ '+day(request.submitted)));
+   const help=make('a','','ติดต่อทีมงาน');help.href='https://lin.ee/JLiQSeC';help.target='_blank';help.rel='noopener noreferrer';help.append(ico('arrow-up-right-from-square'));detail.append(help);
+   row.append(trail,detail);return row;
+ }
  function courses(data,items,pending){
    const box=$('mine');box.replaceChildren();
    if(pending){
      for(const request of Array.isArray(pending)?pending:[{}]){
-       const node=make('div','pending-course');
-       node.append(make('b','',request.course||'ได้รับใบสมัครแล้ว'),make('p','',(request.status==='confirmed'?'ยืนยันแล้ว · รอทีมงานเชื่อมทะเบียน':'รอตรวจสอบการชำระเงิน')+(request.number?' · '+request.number:'')));
-       box.append(node);
+       box.append(applicationCard(request));
      }
      if(!items.length){
        $('lessonName').textContent=pending[0]?.status==='confirmed'?'ยืนยันใบสมัครแล้ว':'ส่งใบสมัครแล้ว';

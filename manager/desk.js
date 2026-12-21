@@ -299,3 +299,44 @@ search.type='search';search.placeholder='ค้นหาคอร์สหรื
 for(const v of ['all','open','closed']){const b=button('',()=>{mode=v;draw()},'bd-filter');b.dataset.mode=v;filter.append(b)}
 tools.append(search,filter);note.setAttribute('role','status');panel.append(heads,tools,note,board);root.prepend(panel);draw();
 })();
+;(()=>{
+ const root=document.querySelector('#section-courses .bd-catalog')?.parentElement;
+ if(!root||!window.AreWarinAPI?.sb)return;
+ const pane=document.createElement('details');pane.className='course-switches';
+ pane.innerHTML='<summary><i class="fa-solid fa-sliders"></i> เปิด–ปิดรับสมัคร <small>หมวดวิชาและรูปแบบเรียน</small></summary><div class="rules15"><div></div><p>ปิดแล้วจะไม่รับใบสมัครใหม่ผ่านหน้าเว็บ คอร์สที่เรียนอยู่ยังใช้ได้ตามเดิม</p><button type="button" class="bd-primary">บันทึกการเปิดรับ</button> <button type="button" class="bd-secondary">จัดการหมวดวิชา</button> <button type="button" class="bd-secondary">แพ็กเกจกลาง</button><p role="status"></p></div>';
+ root.querySelector('.bd-between').after(pane);
+ const list=pane.querySelector('.rules15>div'),status=pane.querySelector('[role=status]'),[save,cats,packages]=pane.querySelectorAll('button');
+ const db=window.AreWarinAPI.sb;
+ const groups=[['BIOARE_CONTENT','เรียนเนื้อหา'],['BIOARE_EXAM','ตะลุยโจทย์ / สอบ'],['BIOARE_INDIVIDUAL','เรียนเดี่ยว'],['BIOARE_GROUP','เรียนกลุ่ม']];
+ const inputs=groups.map(([key,text])=>{
+  const lab=document.createElement('label'),i=document.createElement('input');
+  i.type='checkbox';i.dataset.key=key;lab.append(i,text);list.append(lab);return i;
+ });
+ pane.ontoggle=async()=>{
+  if(!pane.open)return;
+  save.disabled=true;status.textContent='กำลังตรวจการเปิดรับ…';
+  try{
+    const conf=await window.AreWarinAPI.getAppConfig();
+    for(const input of inputs)input.checked=conf[input.dataset.key]!=='CLOSE';
+    status.textContent='';save.disabled=false;
+  }catch{status.textContent='โหลดการตั้งค่าไม่ได้ กรุณาปิดแล้วเปิดแผงอีกครั้ง'}
+ };
+ const go=id=>{
+   const target=document.getElementById(id);
+   if(!target)return;
+   document.querySelector('.nav[data-section="'+target.closest('.section').id.slice(8)+'"]')?.click();
+   requestAnimationFrame(()=>target.scrollIntoView({block:'center'}));
+ };
+ cats.onclick=()=>go('categoryList');packages.onclick=()=>go('systemSettings');
+ save.onclick=async()=>{
+   if((!inputs[0].checked&&!inputs[1].checked||!inputs[2].checked&&!inputs[3].checked)&&!confirm('จะปิดรับสมัครทุกคอร์สบนหน้าเว็บ ยืนยันหรือไม่'))return;
+   save.disabled=true;
+   try{
+    const rows=inputs.map(i=>({key:i.dataset.key,value:i.checked?'OPEN':'CLOSE',updated_at:new Date().toISOString()}));
+    const {data,error}=await db.from('app_settings').upsert(rows,{onConflict:'key'}).select('key');
+    if(error||data?.length!==rows.length)throw Error();
+    status.textContent='บันทึกแล้ว · เปิดหน้าสมัครใหม่เพื่อดูผล';
+   }catch{status.textContent='บันทึกไม่ได้ กรุณาตรวจสิทธิ์ผู้จัดการและลองอีกครั้ง'}
+   finally{save.disabled=false}
+ };
+})();

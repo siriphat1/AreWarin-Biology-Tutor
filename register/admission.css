@@ -1,0 +1,79 @@
+#mainForm .step-content{--lav:#754ed3;--deep:#2e2456;--wash:#f4f0ff;--edge:#e6e0f6;--mute:#746b91}
+#mainForm #step4 .piv4-shell{border:none!important;box-shadow:none!important;border-radius:26px}
+#mainForm #step4 .profile15{position:relative;isolation:isolate;padding:28px 32px;background:radial-gradient(ellipse at 95% 90%,#fbdcf2,transparent 43%),linear-gradient(115deg,#ede7ff,#e6efff 72%,#e4dbff);overflow:hidden}
+.profile15:before,.profile15:after{content:'';position:absolute;width:380px;height:190px;right:-94px;top:8px;transform:rotate(-25deg);border-radius:50%;border:1.5px solid #ffffffd9;z-index:-1}
+.profile15:after{height:150px;top:24px}
+.profile15>div{position:relative;z-index:1;max-width:76%}
+#mainForm #step4 .profile15 span{display:block;color:#6945b9;font-size:12px;font-weight:750;letter-spacing:1.6px}
+#mainForm #step4 .profile15 h2{font-size:clamp(24px,2.5vw,32px)!important;color:var(--deep);letter-spacing:-.035em;margin:3px 0 4px;line-height:1.36;font-weight:750}
+#mainForm #step4 .profile15 p{font-size:15px!important;line-height:1.6;color:#62587e}
+#mainForm .profile15 img{position:absolute;right:4%;bottom:0;width:23%;height:96%;object-fit:contain;filter:drop-shadow(0 10px 9px #643f8c15)}
+.profile15-state{display:flex;gap:12px;align-items:center;font-size:14px;margin-top:14px;color:#6144ae}
+.profile15-state progress{height:8px;width:min(64%,230px);border:none;border-radius:20px;overflow:hidden;appearance:none;background:#fff;accent-color:#7655d0}
+.profile15-state progress::-webkit-progress-bar{background:white}.profile15-state progress::-webkit-progress-value{background:linear-gradient(90deg,#9776ef,#6e49d1);border-radius:30px}
+#mainForm #step4 .piv4-body{padding:22px;background:#fdfcff}
+#mainForm #step4 .piv4-grid{display:grid;grid-template-columns:minmax(0,1.27fr) minmax(0,1fr);gap:18px;align-items:start}
+#mainForm #step4 .piv4-panel{border:1px solid var(--edge);border-radius:21px;box-shadow:0 6px 20px #54389108;--accent:#6d46c4;--tone:#f3eeff;min-width:0;overflow:hidden}
+#mainForm #step4 .piv4-panel.parent{--accent:#4464b4;--tone:#ecf3ff}
+#mainForm #step4 .piv4-panel-head{background:linear-gradient(105deg,var(--tone),white);padding:18px;border-color:var(--edge);display:flex;gap:5px;flex-wrap:wrap}
+#mainForm #step4 .piv4-panel-icon{width:43px;height:43px;border-radius:15px;color:var(--accent)!important;background:white!important;border:0;box-shadow:0 5px 15px #3918720b}
+#mainForm #step4 .piv4-panel-icon i{color:var(--accent)!important;font-size:19px!important}
+#mainForm #step4 .piv4-panel-title h3{font-size:20px!important;color:var(--deep)!important;font-weight:720;line-height:1.45}
+#mainForm #step4 .piv4-panel-title p{font-size:13px!important;color:#73688e!important}
+#mainForm #step4 .piv4-count{color:#6b46bc;background:#f4efff;border:none;font-size:12px;padding:6px 10px}
+#mainForm #step4 .piv4-panel-body{padding:18px}
+#mainForm #step4 .piv4-fields{gap:16px 12px}
+#mainForm #step4 .piv4-field:has(#school),#mainForm #step4 .piv4-field:has(#email),#mainForm #step4 .piv4-field:has(#faculty),#mainForm #step4 .piv4-field:has(#studentLineId){grid-column:1/-1}
+#mainForm #step4 .piv4-field:has(#studentLineId){grid-column:auto}
+#mainForm #step4 .piv4-field:has(#faculty){grid-column:auto}
+#mainForm #step4 .piv4-label{color:#45375f!important;display:flex;gap:5px;align-items:center;font-size:15px!important;font-weight:600;margin-bottom:6px;flex-wrap:wrap}
+#mainForm #step4 .piv4-label>i,#mainForm #step4 .piv4-split-name i{display:none}
+#mainForm #step4 .piv4-input-wrap>i{color:#9585bb!important}
+#mainForm #step4 .piv4-input-wrap{min-width:0}
+#mainForm #step4 .piv4-input-wrap :is(input,select){min-width:0;width:100%;height:48px;min-height:48px!important;border:1px solid #e4def3!important;border-radius:13px!important;background:#fcfbff!important;font-size:16px!important;color:var(--deep)!important;box-shadow:none!important;font-weight:500;padding:0 10px 0 38px!important}
+#mainForm #step4 .piv4-split-name :is(input,select){padding-inline:12px!important}
+#mainForm #step4 .piv4-split-name{grid-template-columns:98px minmax(0,1fr);gap:9px}
+#mainForm #step4 .piv4-input-wrap :is(input,select):focus{outline:none;border-color:#9669ea!important;box-shadow:0 0 0 4px #8051cf14!important;background:white!important}
+#mainForm #step4 .piv4-input-wrap :is(input,select)[aria-invalid=true]{border-color:#c94575!important}
+#mainForm #step4 .piv4-input-wrap input[readonly]{background:#f3effa!important;color:#665789!important}
+#mainForm #step4 .piv4-input-wrap input::placeholder{color:#9189a9;opacity:1;font-weight:420}
+#mainForm #step4 .hint15{display:block;font-size:13px;color:#a02a56;margin-top:5px}
+#mainForm #step4 .hint15:empty{display:none}
+#mainForm #step4 :is(.piv4-note,.piv4-privacy){border:0;background:#f0f5ff;color:#4a5981;padding:15px;line-height:1.7;font-size:14px!important;border-radius:16px}
+#mainForm #step4 .piv4-privacy{background:#f7f3ff}
+#mainForm #step4 :is(.piv4-note,.piv4-privacy) :is(i,span,p){color:#5c5380!important;font-size:14px!important}
+#mainForm #step4 .piv4-actions{margin-top:22px;gap:12px}
+#mainForm #step4 .piv4-btn{font-size:16px;min-height:51px;border-radius:16px}
+#mainForm .step-content :is(.piv4-next,.onb3-next,.grp25-next,.cv3-next,.pv2-next){color:white!important;background:linear-gradient(110deg,#9268e6,#6944c4)!important;box-shadow:0 8px 20px #6939ae20!important;border:none!important}
+#mainForm .step-content :is(.pv2-head,.renew-hero,.onb3-hero,.tv4-hero,.cv3-hero,.grp25-hero){background:radial-gradient(circle at 93% 0,#ffe8f4,transparent 43%),linear-gradient(115deg,#efe9ff,#edf5ff)!important;border-color:#e4ddfa!important;box-shadow:none!important;border-radius:22px;padding:23px!important}
+#mainForm .step-content :is(.onb3-hero,.grp25-hero,.cv3-hero,.tv4-hero,.pv2-head,.renew-hero) h2{font-size:clamp(22px,2.3vw,28px)!important;color:var(--deep)!important;line-height:1.42!important;letter-spacing:-.02em}
+#mainForm .step-content :is(.onb3-subtitle,.tv4-subtitle,.renew-sub,.pv2-sub,.grp25-hero p){font-size:15px!important;line-height:1.65!important;color:#635880!important}
+#mainForm .step-content :is(.onb3-step-chip,.tv4-step,.grp25-step,.onb3-bestfor){display:none!important}
+#mainForm .step-content :is(.onb3-study-surface,.onb3-cat-card,.grp25-card,.tv4-card,.cv3-course-card){border-radius:21px!important;border:1px solid var(--edge)!important;background:#fffeff!important;box-shadow:0 6px 18px #7956ba0b!important}
+#mainForm .step-content :is(.onb3-cat-icon,.onb3-study-icon,.grp25-hero-icon,.cv3-icon,.grp25-icon){background:var(--wash)!important;color:var(--lav)!important;box-shadow:none!important}
+#mainForm .step-content :is(.onb3-cat-count,.onb3-cat-pill){font-size:13px!important;background:#f5f2ff!important;color:#6846b5!important;border-color:#e6ddfc!important}
+#mainForm .step-content :is(.onb3-study-desc,.onb3-study-feature,.cv3-desc,.onb3-cat-en,.tv4-desc,.grp25-card p){font-size:14px!important;line-height:1.6!important}
+#mainForm .step-content :is(.onb3-study-card:has(:checked) .onb3-study-surface,.grp25-card.active,.onb3-cat-card:hover,.onb3-cat-card:focus-visible){background:#f8f5ff!important;border-color:#a482ed!important;box-shadow:0 0 0 3px #936be01f!important}
+#mainForm :is(#step5>div:first-child,#step6>h2:first-child,#step7>h2:first-child){border:0!important;padding:20px!important;border-radius:20px;background:linear-gradient(105deg,#f0eaff,#edf4ff 70%,#fce8f5);color:var(--deep)!important;font-weight:730}
+#mainForm .onb3-grid.single15{grid-template-columns:minmax(0,1fr)!important}
+#mainForm .step-content button:focus-visible{outline:3px solid #ab8ded;outline-offset:3px}
+@media(min-width:1001px) and (max-width:1150px),(max-width:820px){
+ #mainForm #step4 .piv4-grid{grid-template-columns:minmax(0,1fr)}
+ #mainForm #step4 .piv4-field:has(#email),#mainForm #step4 .piv4-field:has(#school){grid-column:auto}
+}
+@media(max-width:620px){
+ html body{padding-inline:12px!important}
+ #mainForm #step4 .piv4-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+ #mainForm #step4 .piv4-body{padding:12px}
+ #mainForm #step4 :is(.piv4-panel-body,.piv4-panel-head){padding:15px}
+ #mainForm #step4 .profile15{padding:21px 16px}
+ #mainForm #step4 .profile15>div{max-width:73%}
+ #mainForm #step4 .profile15 h2{font-size:22px!important}
+ #mainForm #step4 .profile15 p{font-size:14px!important}
+ #mainForm .profile15 img{right:0;width:29%;top:12%;height:74%}
+ #mainForm #step4 .piv4-count{display:none}
+ #mainForm #step4 .piv4-actions{display:flex;flex-direction:column-reverse}
+ #mainForm #step4 .piv4-actions button{width:100%}
+ #mainForm .step-content :is(.pv2-head,.renew-hero,.onb3-hero,.tv4-hero,.cv3-hero,.grp25-hero){padding:17px!important}
+ #mainForm .step-content :is(.onb3-hero-icon,.grp25-hero-icon,.tv4-hero-icon,.cv3-icon){display:none!important}
+}

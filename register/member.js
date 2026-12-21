@@ -33,10 +33,10 @@ function showAuth(view){
   if(view==='login'||signup){
     const line=document.createElement('a');
     line.className='line-login';
-    line.innerHTML='<i class="fa-brands fa-line"></i> เข้าสู่ระบบด้วย LINE';
-    const target=new URL('../Notify/index.html',location.href);
+    line.innerHTML='<i class="fa-brands fa-line"></i> '+(signup?'สมัครด้วย LINE':'เข้าสู่ระบบด้วย LINE');
+    const target=new URL('https://bioare.online/Notify/index.html');
     target.searchParams.set('login','1');
-    for(const k of ['course','title','return'])if(params.has(k))target.searchParams.set(k,params.get(k));
+    for(const k of ['course','title','return','section'])if(params.has(k))target.searchParams.set(k,params.get(k));
     line.href=target.href;byId('auth').before(line);
     const sep=document.createElement('small');sep.className='separate';sep.textContent='หรือใช้อีเมล';line.after(sep);
   }
@@ -95,9 +95,9 @@ async function dashboard(data,pending=false){
   byId('dashboard').hidden=false;
   BioClub.populate({db,user,data,linked,enrollments});
   const selected=params.get('course');
-  const title=enrollments.length?'ลงเรียนเพิ่ม':'สมัครคอร์สแรก';
+  const title=enrollments.length||pending?'ลงเรียนเพิ่ม':'สมัครคอร์สแรก';
   body.innerHTML='<small class="enroll-kicker">BIOARE LIVE</small><h2>'+title+'</h2><p></p><a id="enroll" class="primary">'+title+' →</a><a href="enroll.html?service=status" class="link" id="applicationStatus" hidden>ตรวจสถานะใบสมัคร</a>';
-  body.querySelector('p').textContent=chosen?'ตรวจสอบรอบเรียนและค่าเรียนในใบสมัคร':'เลือกวิชา ผู้สอน และเวลาเรียนในใบสมัครได้เลย';
+  body.querySelector('p').textContent=pending&&!chosen?'มีใบสมัครอยู่ระหว่างดำเนินการ สมัครเพิ่มเฉพาะวิชาใหม่ได้เลย':chosen?'ตรวจสอบรอบเรียนและค่าเรียนในใบสมัคร':'เลือกวิชา ผู้สอน และเวลาเรียนในใบสมัครได้เลย';
   const target=new URL('enroll.html',location.href);
   target.searchParams.set('source','bioare');
   if(selected)target.searchParams.set('course',selected);
@@ -131,10 +131,18 @@ async function boot(quiet=false){
     if(!db)throw Error();
     const {data:sessionData,error}=await db.auth.getSession();
     if(error)throw error;
-    if(!sessionData.session)return showAuth(startLogin?'login':'signup');
+    if(!sessionData.session){
+      showAuth(startLogin?'login':'signup');
+      if(params.get('signed_in')==='line')note('ไม่พบเซสชัน LINE ในเบราว์เซอร์นี้ กรุณาเปิด bioare.online ในแท็บเดิมและอนุญาตการจัดเก็บข้อมูลเว็บไซต์');
+      return;
+    }
+    if(params.get('signed_in')==='line'){
+      const clean=new URL(location.href);clean.searchParams.delete('signed_in');clean.searchParams.delete('view');history.replaceState(null,'',clean.href);
+    }
     const result=await db.auth.getUser();
     if(result.error||!result.data.user)throw Error();
     user=result.data.user;
+    if(params.get('connect_line')==='1'){location.replace('https://bioare.online/Notify/index.html');return}
     if(params.get('return')==='enroll'){
       await db.rpc('bioare_sync_membership');
       const target=new URL('enroll.html',location.href);

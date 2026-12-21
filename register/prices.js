@@ -29,7 +29,7 @@
    priceData={prices,rules,config};
  }
  let focusCourse=()=>{};
- function guide(courses,offers){
+ function guide(courses,offers,types={individual:true,group:true}){
    const section=document.getElementById('tuition'),scope=section.querySelector('.fee-scope');
    const ids=new Set(offers.filter(openToday).map(o=>o.course_id));
    const live=courses.filter(c=>c.active!==false&&c.tutors?.active!==false&&ids.has(c.id)&&list(c).length)
@@ -40,7 +40,7 @@
    const parts=section.querySelector('.fee-parts');
    const hourly=section.querySelector('.per-hour'),pack=section.querySelector('.per-course');
    const cta=section.querySelector('.fee-join');
-   let group=false,selected=null;
+   let group=!types.individual,selected=null;buttons.forEach((b,i)=>b.hidden=i?!types.group:!types.individual);
    const reset=scope.querySelector('button');
    function draw(){
      const buckets=new Map();
@@ -92,4 +92,26 @@
    notice.hidden=true;section.querySelector('.fee-content').hidden=false;draw();
  }
  window.BioPrices={guide,load,list,resolve,base,rulesReady,openToday,focusCourse:id=>focusCourse(id)};
+})();
+window.BioAdmissions=(()=>{
+  const modes=config=>({
+    individual:config.BIOARE_INDIVIDUAL!=='CLOSE',group:config.BIOARE_GROUP!=='CLOSE'
+  });
+  async function load(query){
+    const [config,cats,rels]=await Promise.all([
+      window.AreWarinAPI.getAppConfig(),
+      query('subject_categories?select=id,active&active=eq.true'),
+      query('course_categories?select=course_id,category_id')
+    ]);
+    const active=new Set(cats.map(c=>String(c.id))),map=new Map();
+    for(const r of rels){
+      const id=String(r.course_id);if(!map.has(id))map.set(id,[]);
+      if(active.has(String(r.category_id)))map.get(id).push(r.category_id);
+    }
+    const types=modes(config);
+    const accepts=c=>(types.individual||types.group)&&config[(c.course_type||c.type)==='exam'?'BIOARE_EXAM':'BIOARE_CONTENT']!=='CLOSE'&&
+      (!map.size||!!map.get(String(c.id))?.length);
+    return {config,types,map,accepts};
+  }
+  return {load,modes};
 })();

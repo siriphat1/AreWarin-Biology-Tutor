@@ -125,3 +125,14 @@
 
 .bd-desk>.bd-between>h2{font:750 24px Anuphan,sans-serif}.bd-desk .bd-cover h2{font-weight:750}
 @media(max-width:450px){.bd-offers{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.course-switches{border:1px solid #e7defb;border-radius:19px;background:linear-gradient(115deg,#f6f2ff,#f7faff);padding:14px 18px;margin:16px 0;color:#392961}
+.course-switches summary{cursor:pointer;font-weight:700;font-size:16px}
+.course-switches summary i{color:#7850d4;margin:0 6px}
+.course-switches small,.rules15 p{font-size:14px;font-weight:500;color:#675991;margin:8px 0}
+.course-switches small{margin-left:8px}
+.rules15>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:14px}
+.rules15 label{padding:13px;background:white;display:flex;align-items:center;gap:9px;border-radius:14px;font-size:15px;font-weight:600;cursor:pointer}
+.rules15 input{appearance:none;width:36px;height:21px;border-radius:20px;background:#d6d4e4;padding:3px;cursor:pointer}
+.rules15 input:checked{background:#8054d4}.rules15 input:before{display:block;content:"";width:15px;height:15px;border-radius:50%;background:white}
+.rules15 input:checked:before{transform:translateX(15px)}.rules15 button{margin:4px 0}.rules15 button:disabled{opacity:.55}

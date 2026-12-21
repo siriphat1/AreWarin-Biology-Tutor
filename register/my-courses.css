@@ -1,0 +1,55 @@
+#dashboard #mine{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-top:20px}
+#dashboard .hub-top{align-items:center}
+#dashboard .hub-top h2{font-size:clamp(22px,3vw,28px);letter-spacing:-.035em}
+#dashboard #refresh{display:flex;align-items:center;gap:7px;min-height:42px;font-size:14px;padding:9px 15px;background:#f3efff;color:#6041b5;border-radius:15px}
+#dashboard #refresh:disabled i{opacity:.5}
+#mine :is(.my-class,.en-request){--tone:#7144cb;--tint:#efe9ff;overflow:hidden;border:1px solid #e5dff8;border-radius:24px;background:linear-gradient(155deg,#f1ecff 0%,#fff 42%);box-shadow:0 8px 18px #4e308409;padding:clamp(14px,3vw,21px);min-width:0}
+#mine .en-request[data-stage=sent]{--tone:#3f60b3;--tint:#e5efff;background:linear-gradient(155deg,#ebf3ff,#fff 46%)}
+#mine .en-ref{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:0;padding:0;border:0;position:static;background:none;box-shadow:none;width:100%;max-width:none}
+#mine :is(.en-state,.en-copy,.en-by,.en-status a){display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600}
+#mine .en-state{border-radius:40px;padding:6px 11px;background:var(--tint);color:var(--tone)}
+#mine .en-copy{color:#635780;background:transparent;min-height:36px;padding:0 2px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#mine .en-copy i{color:var(--tone)}
+#mine .en-subjects{display:grid;margin:3px 0 14px}
+#mine .en-subject{display:flex;align-items:center;gap:14px;padding:13px 0}
+#mine .en-subject+.en-subject{border-top:1px dashed #e3dcf3}
+#mine :is(.en-caption,.course-copy){min-width:0;flex:1}
+#mine :is(.en-caption,.course-copy) h3{margin:0;color:#28204d;font-size:clamp(17px,2vw,20px);line-height:1.44;font-weight:720;overflow-wrap:anywhere}
+#mine .en-by{color:#70688b;margin-top:4px;font-weight:500}
+#mine .en-picture,#mine .course-top .cover{flex:none;width:68px;height:68px;object-fit:contain;border-radius:19px;background:#ede7ff}
+#mine .en-picture[data-topic=course]{background:#fff3d8}
+#mine .en-picture[data-topic=exam]{background:#e6f3ff}
+#mine .en-picture[data-topic=dna]{background:#ffeaf6}
+#mine .en-timeline{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));list-style:none;padding:0;margin:0 0 16px;gap:0}
+#mine .en-timeline li{display:grid;justify-items:center;align-content:start;gap:6px;position:relative;color:#756b8e;font-size:13px;font-weight:550;text-align:center}
+#mine .en-timeline li i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;color:#8577a4;background:#f4f2fb;box-shadow:0 0 0 4px #fff;z-index:1;font-size:11px}
+#mine .en-timeline li:not(:first-child):before{content:"";position:absolute;top:12px;right:50%;width:100%;height:2px;background:#eae5f7}
+#mine .en-timeline li.passed{color:var(--tone)}
+#mine .en-timeline li.passed i,#mine .en-timeline li.passed:before{background:var(--tone);color:#fff}
+#mine .en-timeline [aria-current] i{background:var(--tint);color:var(--tone)}
+#mine .en-status{background:#f7f5fe;border-radius:15px;padding:0 14px;color:#574b79;font-size:14px;line-height:1.7}
+#mine .en-status summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:620;min-height:46px;color:var(--tone)}
+#mine .en-status summary::-webkit-details-marker{display:none}
+#mine .en-status summary i:last-child{margin-left:auto;font-size:11px}
+#mine .en-status[open] summary i:last-child{transform:rotate(180deg)}
+#mine .en-status p{font-size:14px;color:inherit;margin:0 0 5px}
+#mine .en-status a{display:flex;width:fit-content;color:var(--tone);padding:8px 0 14px}
+#mine .my-class .state{display:inline-block;color:#6644bd;margin-bottom:5px;font-weight:600}
+#mine .course-actions{border-top:1px solid #ede9fa;padding-top:14px;flex-wrap:wrap}
+#mine .course-actions a{font-size:14px}
+@media(max-width:560px){
+ #dashboard #refresh{padding:8px 11px}
+ #mine .en-subject,#mine .course-top{gap:10px}
+ #mine .en-picture,#mine .course-top .cover{width:54px;height:54px;border-radius:15px}
+ #mine .en-timeline li{font-size:12px}
+ #mine .en-state,#mine .en-copy{font-size:12px}
+ #mine .en-ref{gap:2px}
+ #mine .en-status{padding-inline:10px}
+}
+@media(max-width:380px){#mine .course-top{flex-wrap:wrap}#mine .course-copy{min-width:130px}#mine .bio-balance{display:none}}
+
+#mine .en-status summary::after{content:none!important;display:none!important}
+#mine .en-status{border:0;box-shadow:none}
+#mine .en-status summary{font-size:14px;padding:8px 0;line-height:1.45}
+#dashboard .hub-top h2{margin:0}
+#account:has(#applicationStatus:not([hidden])) #applicationStatus{display:block;width:fit-content;margin:13px auto}
