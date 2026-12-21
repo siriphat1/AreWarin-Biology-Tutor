@@ -104,7 +104,7 @@ async function dashboard(data,pending=false){
   if(chosen)target.searchParams.set('title',chosen);
   byId('enroll').href=target.href;
   renderClub(data,enrollments,pending);
-  Campus.mount({data,db,linked,enrollments});
+  Campus.mount({data,db,linked,enrollments});window.Hub16?.mount({data,user,linked,enrollments});
 
 }
 let lastDashboard='',checking=false;
@@ -165,7 +165,7 @@ async function boot(quiet=false){
       data.courses=[...(data.courses||[])];
       for(const e of rows)if(e.course_id&&!data.courses.some(c=>c.id===e.course_id))data.courses.push({id:e.course_id,title:e.course_label,cover_url:e.cover_url});
     }
-    const account=await Campus.prepare(db,data);
+    const account=await Campus.prepare(db,data);await window.Hub16?.prepare(db,account);
     lastDashboard=fingerprint(mine.data,requests.data);
     await dashboard(account,waiting);
     if(!quiet&&chosen)byId('account').scrollIntoView({block:'center'});

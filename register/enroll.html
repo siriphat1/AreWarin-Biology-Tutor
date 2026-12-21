@@ -1727,7 +1727,7 @@ html,body{max-width:100%;overflow-x:clip}
 </style>
 
 <link rel="stylesheet" href="checkout.css?v=member10" media="screen">
-<link rel="stylesheet" href="admission.css?v=15" media="screen">
+<link rel="stylesheet" href="admission.css?v=16" media="screen">
 </head>
 <body class="bg-gradient-to-br from-sky-50 via-indigo-50 to-purple-50 min-h-screen flex items-center justify-center p-3 pt-14 md:p-6 md:pt-16 pb-20">
 
@@ -1890,7 +1890,7 @@ html,body{max-width:100%;overflow-x:clip}
                                         <div><strong>50%</strong><span>แจ้งล่วงหน้า &lt; 7 วัน</span></div>
                                     </div>
                                     <ul class="pv2-list">
-                                        <li><i class="fas fa-circle"></i><span>เมื่อเริ่มเรียนแล้ว จะไม่คืนเงิน แต่สามารถโอนสิทธิ์ได้ตามเงื่อนไขของสถาบัน</span></li>
+                                        <li><i class="fas fa-circle"></i><span>เมื่อเริ่มคอร์สแล้ว ไม่คืนเงินทุกกรณี แต่สามารถโอนสิทธิ์ได้</span></li>
                                     </ul>
                                     <div class="pv2-pdpa-note"><i class="fas fa-lock mr-1.5 text-sky-500"></i>ข้อมูลส่วนบุคคลจะถูกเก็บรวบรวมและใช้เพื่อการจัดการเรียนการสอนตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล</div>
                                 </section>
@@ -1933,7 +1933,7 @@ html,body{max-width:100%;overflow-x:clip}
                         </div>
                     </div>
 
-                    <div class="pv2-consent-wrap">
+                    <div class="pv2-consent-wrap"><aside class="transfer16"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><div><b>นโยบายคืนเงินและโอนสิทธิ์</b><p>เมื่อเริ่มคอร์สแล้ว ไม่คืนเงินทุกกรณี แต่สามารถโอนสิทธิ์ได้</p><small>หากต้องการโอนสิทธิ์ โปรดติดต่อทีมงานพร้อมเลขใบสมัคร</small></div></aside>
                         <label class="pv2-consent" for="pdpaCheck">
                             <input type="checkbox" id="pdpaCheck">
                             <div>
@@ -2519,7 +2519,7 @@ html,body{max-width:100%;overflow-x:clip}
                         </section>
                     </div>
 
-                    <div class="renew-footer split">
+                    <label class="dream16"><i class="fas fa-bullseye"></i> คณะที่ใฝ่ฝัน <small>ไม่บังคับ</small><input maxlength="100" type="text" id="oldDreamFaculty" placeholder="เช่น คณะแพทยศาสตร์"></label><div class="renew-footer split">
                         <button type="button" onclick="editOldCourses()" class="renew-back"><i class="fas fa-arrow-left"></i> กลับไปแก้คอร์ส</button>
                         <button type="button" onclick="validateOldInfo()" class="renew-next">เลือกแพ็กเกจและเวลา <i class="fas fa-arrow-right"></i></button>
                     </div>
@@ -2642,7 +2642,7 @@ html,body{max-width:100%;overflow-x:clip}
                                         <div class="piv4-field">
                                             <label class="piv4-label"><i class="fas fa-book-open"></i> คณะ / สาขา <span class="piv4-optional">(ถ้ามี)</span></label>
                                             <div class="piv4-input-wrap"><i class="fas fa-flask"></i><input type="text" id="faculty" placeholder="เช่น คณะวิทยาศาสตร์"></div>
-                                        </div>
+                                        </div><label class="dream16"><i class="fas fa-bullseye"></i> คณะที่ใฝ่ฝัน <small>ไม่บังคับ</small><input maxlength="100" type="text" id="dreamFaculty" placeholder="เช่น คณะแพทยศาสตร์"></label>
                                     </div>
                                 </div>
                             </section>
@@ -2979,7 +2979,7 @@ html,body{max-width:100%;overflow-x:clip}
                     </div>
                 </div>
 
-                <div class="flex gap-4 mt-2">
+                <aside class="transfer16"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><div><b>นโยบายคืนเงินและโอนสิทธิ์</b><p>เมื่อเริ่มคอร์สแล้ว ไม่คืนเงินทุกกรณี แต่สามารถโอนสิทธิ์ได้</p><small>หากต้องการโอนสิทธิ์ โปรดติดต่อทีมงานพร้อมเลขใบสมัคร</small></div></aside><div class="flex gap-4 mt-2">
                     <button type="button" onclick="backToSummarySource()" class="flex-1 bg-white border border-slate-200 text-slate-500 hover:bg-slate-50 rounded-2xl py-3.5 text-sm font-bold shadow-sm transition">แก้ไข</button>
                     <button type="button" onclick="memberCheckout.checkOpen(this)" class="flex-[2] bg-slate-800 hover:bg-black text-white font-bold py-3.5 rounded-2xl shadow-md transition transform hover:-translate-y-1">ยืนยัน & ชำระเงิน <i class="fas fa-check ml-1"></i></button>
                 </div>
@@ -3156,7 +3156,7 @@ html,body{max-width:100%;overflow-x:clip}
                     </label>
                 </div>
 
-                <div class="flex gap-4 mt-6">
+                <aside class="transfer16"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><div><b>นโยบายคืนเงินและโอนสิทธิ์</b><p>เมื่อเริ่มคอร์สแล้ว ไม่คืนเงินทุกกรณี แต่สามารถโอนสิทธิ์ได้</p><small>หากต้องการโอนสิทธิ์ โปรดติดต่อทีมงานพร้อมเลขใบสมัคร</small></div></aside><label class="accept16" for="acceptTransfer16"><input type="checkbox" id="acceptTransfer16" autocomplete="off" required><span>ฉันรับทราบว่าเมื่อเริ่มคอร์สแล้ว ไม่คืนเงินทุกกรณี แต่สามารถโอนสิทธิ์ได้</span></label><div id="transferWarning16" role="alert" hidden>กรุณารับทราบนโยบายก่อนส่งใบสมัคร</div><div class="flex gap-4 mt-6">
                     <button type="button" onclick="showStep('step6')" class="flex-1 bg-white border border-slate-200 text-slate-500 hover:bg-slate-50 rounded-2xl py-3.5 text-sm font-bold shadow-sm transition">กลับ</button>
                     <button type="button" onclick="handleSubmit(event)" id="btnSubmit" class="flex-[2] bg-sky-500 hover:bg-sky-600 text-white font-bold py-3.5 rounded-2xl shadow-md transition transform hover:-translate-y-1 flex justify-center items-center gap-2">
                         ส่งใบสมัคร <i class="fas fa-paper-plane"></i>
@@ -3519,8 +3519,8 @@ html,body{max-width:100%;overflow-x:clip}
     <script async src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
     <script src="../config.js"></script>
     <script src="./prices.js?v=15"></script><script src="../js/supabase-bridge.js?v=rates8"></script>
-    <script src="../js/receipt.js?v=hub"></script>
-    <script src="./checkout.js?v=15"></script>
+    <script src="../js/receipt.js?v=16"></script>
+    <script src="./checkout.js?v=16"></script>
 
     <script>
         // --- UTILITY FUNCTIONS ---
@@ -4344,6 +4344,10 @@ html,body{max-width:100%;overflow-x:clip}
             document.querySelectorAll('.step-content').forEach(e=>e.classList.remove('active'));
             stepEl.classList.add('active');
             memberCheckout.showProgress(s);
+            if(s==='step7'){
+              const box=document.getElementById('acceptTransfer16'),warning=document.getElementById('transferWarning16');
+              box.checked=false;warning.hidden=true;box.onchange=()=>{warning.hidden=box.checked};
+            }
             
             var p=1; 
             if(s==='step1')p=1; else if(s==='step2')p=2; else if(s==='step3')p=3; 
@@ -7194,13 +7198,19 @@ html,body{max-width:100%;overflow-x:clip}
                 await window.AreWarinReceipt.download(window.lastReceiptToken);
             } catch (e) {
                 console.error(e);
-                Swal.fire('ไม่สามารถสร้างใบเสร็จได้', e.message || 'กรุณาลองใหม่', 'error');
+                const ok=await Swal.fire({title:'ยังเปิดใบเสร็จไม่ได้',text:'พิมพ์ใบยืนยันการสมัครแทนได้ เอกสารนี้ไม่ใช่ใบเสร็จรับเงิน',showCancelButton:true,confirmButtonText:'พิมพ์ใบยืนยัน',cancelButtonText:'ปิด'});if(ok.isConfirmed)window.print();
             }
         }
 
         async function handleSubmit(e) {
             if(e) e.preventDefault();
             if(window.__AWSubmittingRegistration || memberCheckout.checking) return;
+            const agree=document.getElementById('acceptTransfer16');
+            if(!agree.checked||!document.getElementById('pdpaCheck').checked){
+              document.getElementById('transferWarning16').hidden=false;
+              if(!document.getElementById('pdpaCheck').checked){showStep('step2');document.getElementById('pdpaCheck').focus();return}
+              agree.focus();return;
+            }
             memberCheckout.checking=true;
             try{ if(!await memberCheckout.ready())return; }
             catch{ Swal.fire('ตรวจบัญชีไม่ได้','ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง','warning');return; }
@@ -7237,7 +7247,7 @@ html,body{max-width:100%;overflow-x:clip}
                 if(backLink)backLink.hidden=true;
                 memberCheckout.record(result).finally(()=>{if(backLink)backLink.hidden=false});
                 if(result && result.amount !== undefined) finalPrice = Number(result.amount);
-                if(result && result.receiptToken) window.lastReceiptToken = result.receiptToken;
+                window.lastReceiptToken=result?.receiptToken||result?.receipt_token||null;
                 if(result && result.receiptNo) window.lastReceiptNo = result.receiptNo;
                 document.getElementById('mainForm').style.display='none'; 
                 document.getElementById('enProgress').hidden=true;
@@ -7292,6 +7302,8 @@ html,body{max-width:100%;overflow-x:clip}
             fd.installmentCount = Number(window.awv263InstallmentCount || 2) === 3 ? 3 : 2;
             if(fd.paymentPlanMode === 'late'){ fd.paymentMethod='deferred'; fd.fileData=null; fd.fileName=null; fd.mimeType=null; }
             if(fd.paymentPlanMode === 'installment'){ fd.paymentMethod='transfer'; }
+            fd.dreamFaculty=document.getElementById(studentType==='old'?'oldDreamFaculty':'dreamFaculty').value.trim();
+            fd.refundAcknowledgement={accepted:true,revision:'transfer-16',text:'เมื่อเริ่มคอร์สแล้ว ไม่คืนเงินทุกกรณี แต่สามารถโอนสิทธิ์ได้',at:new Date().toISOString()};
             fd.policyVersion = Number(document.getElementById('studentPolicyRevision')?.value || 1);
             fd.selectedMode = selectedMode;
             fd.cartShareMode = cartShareMode;

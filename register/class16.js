@@ -1,0 +1,212 @@
+(()=>{
+const $=id=>document.getElementById(id),demo=!!$('try'),db=()=>window.AreWarinAPI.sb;
+const el=(tag,cls='',txt='')=>{let a=document.createElement(tag);a.className=cls;a.textContent=txt;return a};
+const btn=(txt,onclick,cls='go16')=>Object.assign(el('button',cls,txt),{type:'button',onclick});
+const row=(label,val)=>{const r=el('div','pair16');r.append(el('span','',label),el('b','',val||'—'));return r};
+const n=x=>Number(x||0).toLocaleString('th-TH',{maximumFractionDigits:2}),date=x=>new Date(x).toLocaleDateString('th-TH',{dateStyle:'medium',timeZone:'Asia/Bangkok'}),today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'});
+const asset=k=>window.bioArt16?.[k]||'../website/assets/'+k+'.webp';
+const field=(label,input)=>{const l=el('label','',label);l.append(input);return l};
+const rpc=async(name,args)=>{const {data,error}=await db().rpc(name,args);if(error)throw error;return data};
+let ctx,plan,profile;
+const pop=el('dialog','pop16');document.body.append(pop);
+function show(title){
+ const bar=el('div','head16'),close=btn('×',()=>pop.close(),'close16'),b=el('div','body16');
+ close.setAttribute('aria-label','ปิด');bar.append(el('h2','',title),close);pop.setAttribute('aria-label',title);pop.replaceChildren(bar,b);
+ if(!pop.open)pop.showModal();pop.scrollTop=0;return b;
+}
+function picture(value,fallback){
+ if(typeof value!=='string'||!value.trim())return fallback;
+ if(/^https:\/\//i.test(value))return value;
+ if(demo||!/^\/?(?:website\/assets|images|assets|uploads)\/[\w./%-]+$/i.test(value)||value.includes('..'))return fallback;
+ return '../'+value.replace(/^\//,'');
+}
+function teacher(v){
+ const t=el('div','teacher16'),pic=el('img');pic.alt='';
+ const fallback=asset(/พี่อาร์/.test(v.teacher)?'ar-profile':'welcome');
+ pic.src=picture(v.photo,fallback);pic.onerror=()=>{pic.onerror=null;pic.src=fallback};
+ t.append(pic,el('span','',v.teacher||'รอระบุผู้สอน'));return t
+}
+function group(g){
+ const box=el('div','group16');box.append(el('strong','',g.name||'เรียนกลุ่ม'),el('div','',[g.code,g.members?g.members+(g.capacity?' / '+g.capacity:'')+' คน':'',({online:'ออนไลน์',onsite:'ที่สถาบัน',hybrid:'ผสมผสาน'})[g.mode]].filter(Boolean).join(' · ')));
+ for(const x of g.slots||[])box.append(el('div','',['','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์','อาทิตย์'][x.day]+' '+x.start+' – '+x.end+' น.'));
+ return box;
+}
+function settle(e){
+ const b=show('ทดลองรับชำระ'),i=Object.assign(el('input'),{type:'number',step:'.01',min:'.01',max:e.hours_used,value:e.hours_used,required:true}),sum=el('b');
+ i.oninput=()=>sum.textContent=n(+i.value*e.info16.rate)+' บาท';i.oninput();
+ b.append(el('p','','ข้อมูลจำลอง ไม่มีการโอนเงิน'),field('จำนวนชั่วโมงที่ชำระ',i),sum,btn('ยืนยันรับเงิน (ทดลอง)',()=>{if(i.reportValidity()){pop.close();window.demoSettle16(+i.value)}}))
+}
+function card(e,c,art,title){
+ const v=e.info16||{},groups=v.groups?.length?v.groups:v.is_group?[{members:v.size}]:[],due=e.hourly&&+e.hours_used>0;
+ if(v.cover)art.src=picture(v.cover,art.src);
+ const paid=due?'มีชั่วโมงรอชำระ':v.verified?'ชำระแล้ว':v.carried?'คอร์สยกมา':e.hourly&&v.history?.length?'ไม่มียอดค้าง':v.pending?'รอตรวจสลิป':'ยังไม่พบยอดยืนยัน';
+ const type=groups.length?'เรียนกลุ่ม':e.hourly||v.local_hourly?'รายชั่วโมง':v.is_group===false?'เรียนเดี่ยว':'คอร์สเรียน';
+ function open(){
+  const b=show('รายละเอียดคอร์ส'),cover=el('div','cover16'),copy=el('div'),pic=art.cloneNode();pic.onerror=()=>{pic.onerror=null;pic.src=asset('welcome')};
+  copy.append(el('h3','',title),teacher(v));cover.append(pic,copy);b.append(cover);
+  if(v.carried)b.append(el('p','group16','คอร์สยกมาจากทะเบียนเก่า · ชั่วโมงสะสมรวมยอดเดิมแล้ว'));
+  if(v.description)b.append(el('p','',v.description));
+  if(Array.isArray(v.topics)&&v.topics.length){
+   const list=el('details','topics16');list.append(el('summary','','หัวข้อที่เรียน · '+v.topics.length+' บท'));
+   v.topics.forEach((x,i)=>list.append(el('p','',(i+1)+'. '+x)));b.append(list);
+  }
+  if(v.role)b.append(row('บทบาทผู้สอน',v.role));
+  b.append(row('การชำระเงิน',paid),row('รูปแบบ',type),row('วันที่ลงทะเบียน',v.start?date(v.start):''),row('เวลาเรียน',v.time||'ดูตารางในห้องเรียน'));
+  if(v.receipt)b.append(row('เลขเอกสาร',v.receipt));
+  if(e.hourly){
+   b.append(row('เรียนสะสม',n(e.lifetime)+' ชม.'),row('รอชำระ',n(e.hours_used)+' ชม.'+(v.rate?' · '+n(e.hours_used*v.rate)+' บาท':'')));
+   if(v.rate)b.append(row('อัตราต่อชั่วโมง',n(v.rate)+' บาท'),row('ชำระไว้แล้ว',n(+v.prepaid + +v.paid)+' ชม.'));
+   for(const z of v.history||[])b.append(row(date(z.date),n(z.hours)+' ชม. · '+n(z.amount)+' บาท'));
+   if(demo&&due)b.append(btn('ทดลองตัดชำระ',()=>settle(e)));
+  }else b.append(row('เรียนแล้ว',n(e.hours_used)+' ชม.'),row('คงเหลือ',e.hours_unlimited?'ไม่จำกัด':n(Math.max(0,e.hours_total-e.hours_used))+' ชม.'));
+  groups.forEach(g=>b.append(group(g)));
+  if(['active','completed'].includes(e.status))b.append(btn('เข้าห้องเรียน →',()=>{pop.close();Campus.openRoom(e.id||e.course_id)}));
+  const doc=ctx.data.receipts?.find(r=>r.number&&r.number===v.receipt);
+  if(doc?.token&&v.verified)b.append(btn('พิมพ์ใบเสร็จ',async ev=>{try{await AreWarinReceipt.download(doc.token)}catch{ev.target.textContent='เปิดเอกสารไม่สำเร็จ กรุณาลองอีกครั้ง'}},'soft16'))
+ }
+ c.querySelector('.course-copy').append(teacher(v));
+ const top=c.querySelector('.course-top'),foot=c.querySelector('.course-actions'),tags=el('div','tags16');
+ top.tabIndex=0;top.setAttribute('role','button');top.setAttribute('aria-label','รายละเอียด '+title);top.onclick=open;top.onkeydown=ev=>{if(['Enter',' '].includes(ev.key)){ev.preventDefault();open()}};
+ tags.append(el('span',due?'due16':'',paid),el('span','',type));top.after(tags);
+ groups.forEach(g=>foot.before(group(g)));
+ if(e.hourly&&v.rate){const r=row('ยอดค้างชำระ',n(e.hours_used*v.rate)+' บาท');if(demo&&due)r.append(btn('ลองตัดชำระ',()=>settle(e),'soft16'));foot.before(r)}
+ foot.prepend(btn('รายละเอียด',open,'soft16'));
+}
+async function prepare(db,data){
+ const [a,b,c]=await Promise.all(['bioare_course16','bioare_plan16','bioare_home16'].map(async k=>{try{return await db.rpc(k)}catch(error){return {error}}}));
+ data.plan16=b.data;data.home16=c.data;data.unavailable16=!!(a.error||b.error||c.error);
+ for(const e of data.enrollments||[]){
+  const v=Array.isArray(a.data)&&a.data.find(v=>v.id===e.id);if(!v)continue;e.info16=v;
+  if(v.local_hourly&&v.rate!=null&&!v.shared)Object.assign(e,{hourly:true,lifetime:+v.used,hours_used:+v.due,hours_unlimited:true});
+ }
+}
+
+async function save(patch,b){
+ b.disabled=true;
+ try{
+  const next=demo?Object.assign(plan,patch):await rpc('bioare_plan16',{p_goal:patch.goal??null,p_exams:patch.exams??null});
+  if(!Array.isArray(next?.exams))throw Error();ctx.data.plan16=next;pop.close();mount(ctx);
+ }catch{b.disabled=false;b.textContent='บันทึกไม่สำเร็จ ลองอีกครั้ง'}
+}
+function planner(){
+ const b=show('เป้าหมายและวันสอบ');b.classList.add('planner17');
+ const ico=k=>el('i','fa-solid fa-'+k);
+ const hero=el('div','goal17'),img=el('img');img.alt='';img.src=asset('course');
+ const kicker=el('small','',' MY STUDY PLAN');kicker.prepend(ico('star'));
+ const goal=Object.assign(el('input'),{maxLength:100,value:plan.goal??profile.goal??'',placeholder:'เช่น คณะวิทยาศาสตร์'});
+ const goalSave=btn('บันทึกเป้าหมาย',ev=>save({goal:goal.value.trim()},ev.currentTarget),'goalSave17');goalSave.prepend(ico('check'));
+ hero.append(img,kicker,field('คณะที่ใฝ่ฝัน',goal),goalSave);b.append(hero);
+ const header=el('div','pTitle17'),list=el('div','agenda17');
+ const count=el('small','',plan.exams.length+' / 25');
+ if(plan.exams.length){
+  header.append(ico('calendar-days'),el('b','','กำหนดสอบของฉัน'),count);b.append(header,list);
+ }
+ const form=el('div','new17'),head=el('div','pTitle17'),caption=el('b','','เพิ่มวันสอบ');
+ head.append(ico('calendar-plus'),caption);
+ const title=Object.assign(el('input'),{maxLength:80,required:true,placeholder:'เช่น A-Level ชีววิทยา'}),d=Object.assign(el('input'),{type:'date',min:today(),required:true});
+ const remind=el('div','remind17',' เตือนล่วงหน้า'),chips=el('div','leads17'),hint=el('div','hint17'),err=el('div','error17');
+ remind.prepend(ico('bell'));err.role='alert';hint.setAttribute('aria-live','polite');
+ chips.setAttribute('role','group');chips.setAttribute('aria-label','เริ่มเตือนล่วงหน้า');
+ let lead=7,index=-1;
+ function update(){
+  err.textContent='';
+  for(const c of chips.children)c.setAttribute('aria-pressed',String(+c.dataset.days===lead));
+  if(!d.value||!d.validity.valid){hint.textContent='';return}
+  const first=new Date(Math.max(Date.parse(today()),Date.parse(d.value)-lead*86400000));
+  hint.textContent='เริ่มเตือนในหน้าสมาชิก '+date(first);hint.prepend(ico('circle-check'));
+ }
+ for(const days of [0,1,3,7,14,30]){
+  const c=btn(days?days+' วัน':'วันสอบ',()=>{lead=days;update()},'lead17');c.dataset.days=days;chips.append(c);
+ }
+ d.oninput=update;title.oninput=()=>{err.textContent=''};update();
+ const submit=btn('บันทึกวันสอบ',ev=>{
+  if(!title.value.trim()){title.focus();err.textContent='กรุณาใส่ชื่อการสอบ';return}
+  if(!d.reportValidity())return;
+  if(index<0&&plan.exams.length>=25){err.textContent='บันทึกได้สูงสุด 25 รายการ ลบวันสอบเก่าก่อนเพิ่มรายการใหม่';return}
+  const exams=plan.exams.slice(),entry={title:title.value.trim(),date:d.value,lead:String(lead)};
+  if(exams.some((x,i)=>i!==index&&x.title===entry.title&&x.date===entry.date)){err.textContent='มีการสอบนี้ในวันเดียวกันแล้ว';return}
+  exams[index<0?exams.length:index]=entry;
+  save({goal:goal.value.trim(),exams},ev.currentTarget);
+ },'go16 save17');
+ submit.prepend(ico('check'));
+ const cancel=btn('ยกเลิก',()=>{index=-1;caption.textContent='เพิ่มวันสอบ';cancel.hidden=true;title.value=d.value='';lead=7;update()},'cancel17');cancel.hidden=true;head.append(cancel);
+ form.append(head,field('ชื่อการสอบ',title),field('วันที่สอบ',d),remind,chips,hint,err,submit);b.append(form);
+ for(const {x,i} of plan.exams.map((x,i)=>({x,i})).sort((a,b)=>a.x.date.localeCompare(b.x.date))){
+  const r=el('div','examRow17'),when=el('div','date17'),copy=el('div','examCopy17');
+  when.append(el('b','',Number(x.date.slice(-2))),el('small','',new Date(x.date).toLocaleDateString('th-TH',{month:'short',timeZone:'Asia/Bangkok'})));
+  copy.append(el('b','',x.title),el('small','',date(x.date)+' · '+(x.date<today()?'สอบแล้ว':+x.lead?'เตือนก่อน '+x.lead+' วัน':'เตือนวันสอบ')));
+  const edit=btn('',()=>{index=i;caption.textContent='แก้ไขวันสอบ';cancel.hidden=false;title.value=x.title;d.value=x.date;lead=+x.lead;update();form.scrollIntoView({block:'nearest'});title.focus({preventScroll:true})},'edit17');
+  const del=btn('',ev=>{if(confirm('ลบวันสอบ '+x.title+' ออกจากแผน?'))save({exams:plan.exams.filter((_,j)=>i!==j)},ev.currentTarget)},'edit17');
+  edit.append(ico('pen'));del.append(ico('trash-can'));edit.setAttribute('aria-label','แก้ไข '+x.title);del.setAttribute('aria-label','ลบ '+x.title);
+  r.append(when,copy,edit,del);list.append(r)
+ }
+}
+async function pay(x){
+ const b=show('ชำระค่าเรียน');b.append(el('h3','',x.title),row('เลขใบสมัคร',x.number));
+ const fallback=()=>{const a=el('a','go16','ตรวจสอบใบสมัครและยอดชำระ →');a.href='enroll.html?service=status';b.append(a)};
+ const args={p_phone:String(x.phone||'').replace(/\D/g,''),p_receipt_no:x.number};
+ if(!demo&&(!args.p_phone||!x.number))return fallback();
+ try{
+  const v=demo?{...x,ok:true,can_pay:!x.sent,is_late:true,slip_submitted:x.sent}:await rpc('public_v266_late_payment_info',args);
+  if(!v?.ok||!v.is_late||!demo&&v.receipt_no!==x.number||!(+v.amount>0)||!Number.isFinite(+v.amount))return fallback();
+  b.append(row('ยอดชำระ',n(v.amount)+' บาท'));
+  if(v.paid||v.payment_status==='paid')return b.append(el('p','','รับชำระแล้ว กรุณารีเฟรชข้อมูล'));
+  if(!v.can_pay||(v.slip_submitted&&v.payment_status==='pending'))return b.append(el('p','',v.slip_submitted?'รอตรวจสลิป':'โปรดติดต่อทีมงานก่อนชำระ'));
+  if(v.rejection_reason)b.append(el('p','',v.rejection_reason));
+  if(demo)b.append(el('p','group16','โหมดทดลอง · ซ่อน QR จริง เลือกภาพเพื่อทดลองส่งสลิปในเครื่อง'));
+  else{
+   const id=String(v.promptpay_id||'').replace(/[- ]/g,'');
+   if(!/^(?:\d{10}|\d{13}|\d{15})$/.test(id))return fallback();
+   const qr=el('img','qr16');qr.alt='QR พร้อมเพย์';qr.referrerPolicy='no-referrer';qr.src='https://promptpay.io/'+id+'/'+Number(v.amount).toFixed(2);
+   qr.onerror=fallback;b.append(qr,el('p','','สแกนด้วยแอปธนาคาร ตรวจสอบชื่อผู้รับและยอดก่อนโอน'));
+  }
+  const file=el('input');file.type='file';file.accept='image/jpeg,image/png,image/webp';file.required=true;
+  const status=el('p');status.role='status';
+  const send=btn('ส่งสลิปให้ตรวจสอบ',async()=>{
+   if(!file.reportValidity())return;
+   const f=file.files[0];if(!/^image\/(png|jpeg|webp)$/.test(f.type)||!f.size||f.size>5*1024*1024){status.textContent='ใช้รูป JPG PNG หรือ WebP ขนาดไม่เกิน 5 MB';return}
+   send.disabled=true;status.textContent='กำลังส่งสลิป…';
+   try{
+    if(!demo){
+     const start=await rpc('public_v267_start_late_slip_upload',{...args,p_file_name:f.name,p_mime_type:f.type,p_file_size:f.size});
+     if(!start?.ok||!start.upload_token||!start.object_path)throw Error();
+     const {error}=await db().storage.from('payment-slips').upload(start.object_path,f,{contentType:f.type,cacheControl:'3600',upsert:false});if(error)throw error;
+     const done=await rpc('public_v267_finalize_late_slip_upload',{...args,p_upload_token:String(start.upload_token),p_slip_path:String(start.object_path)});if(!done?.ok&&!done?.success)throw Error();
+    }
+    x.sent=true;send.hidden=true;file.disabled=true;status.textContent='ส่งแล้ว · รอตรวจสลิป';mount(ctx);
+   }catch{send.disabled=false;status.textContent='ยังยืนยันการส่งไม่ได้ ตรวจสอบสถานะก่อนลองอีกครั้ง'}
+  });
+  b.append(field('รูปสลิปโอนเงิน',file),send,status);
+ }catch{fallback()}
+}
+function mount(value){
+ ctx=value;const {data,user}=ctx;
+ profile={...data.student,...data.home16?.profile};
+ plan=Array.isArray(data.plan16?.exams)?data.plan16:{exams:[]};
+ const info=$('identity16');info.replaceChildren();
+ info.append(el('b','',profile.name||profile.display_name||user?.user_metadata?.full_name||''),el('span','',[profile.grade||data.student?.grade||'ยังไม่ระบุระดับชั้น',profile.school||data.student?.school||'ยังไม่ระบุโรงเรียน'].join(' · ')));
+ const target=plan.goal??profile.goal;info.append(btn(target?'◎ เป้าหมาย · '+target:'＋ เพิ่มคณะที่ใฝ่ฝัน',planner,'plain16'));
+ const events=$('extras16');events.replaceChildren();
+ if(!ctx.enrollments?.length&&!demo&&user?.id){
+  const code=$('code').textContent,help=el('div','group16'),copy=btn('คัดลอกรหัส',async ev=>{const b=ev.currentTarget;try{await navigator.clipboard.writeText(code);b.textContent='คัดลอกแล้ว'}catch{b.textContent='เลือกรหัสด้านบนเพื่อคัดลอก'}},'soft16');
+  help.append(el('strong','','เคยเรียนกับพี่อาร์แล้ว?'),el('p','','ส่งรหัสนี้ให้ครูทางแชตส่วนตัวเพื่อเชื่อมประวัติเดิม ไม่ต้องสมัครหรือจ่ายซ้ำ'),row('รหัสบนบัตร',code),copy);
+  events.append(help)
+ }
+ for(const x of data.home16?.late||[]){
+  const line=el('div','alert16');line.append(el('b','',x.sent?'รอตรวจสลิป':(x.date&&x.date<today()?'เลยกำหนดชำระ':'นัดชำระค่าเรียน')+(x.date?' · '+date(x.date):'')),el('p','',x.title+' · '+n(x.amount)+' บาท'),btn(x.sent?'ดูสถานะ':'ตรวจยอดและส่งสลิป',()=>pay(x)));events.append(line)
+ }
+ const exam=btn('วันสอบของฉัน',planner,'exam16');exam.prepend(el('i','fa-regular fa-calendar-days'));exam.append(el('span','','จัดการ  ›'));events.append(exam);
+ if(data.unavailable16)events.append(el('small','','โหลดข้อมูลเสริมไม่ครบ กรุณารีเฟรชหรือติดต่อทีมงาน'));
+ for(const x of [...plan.exams].sort((a,b)=>a.date.localeCompare(b.date))){
+  const days=(Date.parse(x.date)-Date.parse(today()))/86400000;if(days<0)continue;
+  const line=row(x.title,days===0?'สอบวันนี้':date(x.date)+' · อีก '+days+' วัน');if(days<=+x.lead)line.classList.add('alert16');events.append(line)
+ }
+}
+function jump(id){pop.close();$(id)?.scrollIntoView({block:'start',behavior:'smooth'})}
+const nav=$('dock16');
+for(const b of nav.querySelectorAll('button')){
+ if(b.dataset.go)b.onclick=()=>{for(const item of nav.children)item.removeAttribute('aria-current');b.setAttribute('aria-current','page');jump(b.dataset.go)};
+ else if(demo)b.onclick=()=>{show('น้อง Mito · โหมดทดลอง').append(el('p','','โหมดนี้ยังไม่ส่งข้อความไปยัง AI'),btn('คอร์สของฉัน',()=>jump('dashboard')),btn('บันทึกเวลาเรียน',()=>jump('timeLog')),btn('ตั้งเตือนวันสอบ',planner))};
+}
+window.Hub16={prepare,card,mount};
+})();

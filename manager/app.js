@@ -516,6 +516,7 @@ async function closeTutorWeek(){
 if($('scheduleCloseWeekBtn')) $('scheduleCloseWeekBtn').onclick=closeTutorWeek;
 
 function renderScheduleCalendar(){
+  window.Studio16?.draw();
   const el=$('scheduleCalendar');if(!el)return;
   const templates=state.scheduleTemplates.filter(t=>t.active).sort((a,b)=>timeShort(a.start_time).localeCompare(timeShort(b.start_time))||timeShort(a.end_time).localeCompare(timeShort(b.end_time)));
   const count=(id,n)=>{if($(id))$(id).textContent=String(n)};

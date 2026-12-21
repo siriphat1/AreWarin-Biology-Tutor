@@ -32,6 +32,8 @@
  async function select(raw,btn){
    const row={...raw};const date=day.value;student=row;form.hidden=true;get('Message').textContent='กำลังตรวจสอบทะเบียน…';
    try{await ClubManager.enrich(row,date)}catch{get('Message').textContent='ตรวจทะเบียนไม่ได้ กรุณาตรวจสอบ SQL 07';return}
+   if(student!==row||date!==day.value)return;
+   await window.Studio16?.billing(row,get('History'),()=>select(raw,btn),()=>student===row&&date===day.value);
    if(student!==row||date!==day.value)return;get('Message').textContent='';
    student=row;form.hidden=false;get('Welcome').hidden=true;
    roster.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===btn));

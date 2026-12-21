@@ -132,7 +132,7 @@
      const fallback='../website/assets/'+(/NETSAT/i.test(c.title)?'exam':/เคมี/.test(c.title)?'dna':'welcome')+'.webp';
      art.onerror=()=>{art.onerror=null;art.src=fallback};
      art.src=/^https:\/\//i.test(c.cover_url)?c.cover_url:fallback;
-     text.append(make('span','state',({active:'กำลังเรียน',completed:'เรียนจบแล้ว',paused:'พักการเรียน',pending:'รอตรวจสอบ',pending_payment_verification:'รอตรวจสอบ'})[e.status]||'กำลังดำเนินการ'),make('h3','',c.title||e.course_label||'คอร์สของฉัน'));
+     text.append(make('span','state',({active:'กำลังเรียน',completed:'เรียนจบแล้ว',paused:'พักการเรียน',pending:'รอตรวจสอบ',pending_payment_verification:'รอตรวจสอบ'})[e.status]||'กำลังดำเนินการ'),make('h3','',e.info16?.name||e.course_label||c.title||'คอร์สของฉัน'));
      top.append(art,text);card.append(top);
      const used=Number(e.hours_used||0),total=Number(e.hours_total||0);
      if(total>0&&!e.hours_unlimited&&!e.hourly){
@@ -153,7 +153,7 @@
      if(['active','completed'].includes(e.status)){
        const enter=make('a','open-room','เข้าห้องเรียน →');enter.href='#class';enter.onclick=ev=>{ev.preventDefault();Campus.openRoom(e.id||e.course_id)};foot.append(enter);
      }
-     card.append(foot);box.append(card);
+     card.append(foot);window.Hub16?.card(e,card,art,text.querySelector('h3').textContent);box.append(card);
    }
  }
  window.renderClub=(data,items,pending)=>{

@@ -69,6 +69,11 @@
   const titles={privacy:'นโยบายความเป็นส่วนตัว',refund:'นโยบายการคืนเงิน',about:'เกี่ยวกับ BioAre'};
   $$('[data-topic]').forEach(b=>b.onclick=()=>{
     modal('BioAre',titles[b.dataset.topic],'<div class="mito-paper"></div><a class="primary paper-contact" href="#contact">ติดต่อทีมงาน BioAre →</a>');
+    if(b.dataset.topic==='refund'){
+      const notice=document.createElement('strong');notice.textContent='เมื่อเริ่มคอร์สแล้ว ไม่คืนเงินทุกกรณี แต่สามารถโอนสิทธิ์ได้';
+      notice.style.cssText='display:block;background:#f1eaff;border-radius:18px;padding:16px;color:#4b2f86;line-height:1.65;margin-bottom:16px';
+      $('.mito-paper').append(notice);
+    }
     for(const line of String(data[b.dataset.topic]||'').split(/\n+/).filter(Boolean)){
       const p=document.createElement('p'),match=line.match(/^\s*•\s*(.+?)\s*(คืน\s*\d+%)\s*$/);
       if(match){p.className='refund-row';p.textContent=match[1];const pct=document.createElement('b');pct.textContent=match[2];p.append(pct)}

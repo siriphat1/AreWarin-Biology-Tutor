@@ -59,6 +59,10 @@ const memberCheckout = {
       this.fail();return Swal.fire('โหลดประวัติไม่ได้','กลับหน้าสมาชิกแล้วลองอีกครั้ง','warning');
     }
     this.profile=profile.data?.student;
+    try{
+      const {data}=await db.rpc('bioare_plan16');
+      for(const id of ['dreamFaculty','oldDreamFaculty']){const input=document.getElementById(id);if(input&&!input.value&&data?.goal)input.value=data.goal}
+    }catch{}
     this.active=true;
     this.selection=window.AW_PRESELECTED_COURSE;
     if(query.get('course')&&!this.selection){
@@ -128,6 +132,8 @@ const memberCheckout = {
       if(!token)throw Error();
       const {data,error}=await AreWarinAPI.sb.rpc('bioare_sync_membership',{p_receipt:token});
       if(error||!data?.recorded)throw Error();
+      const goal=document.getElementById(studentType==='old'?'oldDreamFaculty':'dreamFaculty')?.value.trim();
+      if(goal)try{await AreWarinAPI.sb.rpc('bioare_plan16',{p_goal:goal})}catch{}
       status.textContent=data.review?'ได้รับใบสมัครแล้ว ทีมงานจะตรวจทะเบียนให้':data.pending?'ส่งใบสมัครแล้ว ดูความคืบหน้าได้ที่คอร์สของฉัน':'เปิดดูคอร์สได้ในหน้าสมาชิก';
     }catch{
       status.textContent='ได้รับใบสมัครแล้ว แต่ยังยืนยันการเชื่อมบัญชีไม่ได้ โปรดเก็บเลขใบสมัครให้ทีมงานตรวจสอบ ไม่ต้องสมัครหรือชำระซ้ำ';

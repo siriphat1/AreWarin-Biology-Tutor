@@ -44,7 +44,7 @@ function summary(e,full){
  dialog.append(identity(e),box);
  if(full)dialog.append(line('wallet','ยอดตามใบสมัคร',e.amount_quoted==null?'รอตรวจสอบ':money(e.amount_quoted)));
 }
-const button=(name,fn,cls='bd-secondary',ico)=>{const b=el('button',cls,name);b.type='button';b.onclick=fn;ico=ico||({'รายละเอียด':'details','เชื่อมคอร์ส':'link','ดูสลิป':'image','ใบเสร็จ':'file-invoice','ไม่ผ่าน':'xmark','ตรวจยอดและอนุมัติ':'check','ตัวเลือกเพิ่มเติม':'plus','ยืนยันและเปิดคอร์ส':'check','ยืนยันการเชื่อมบัญชี':'link','ยืนยันไม่อนุมัติ':'xmark'})[name];if(ico)b.prepend(icon(ico));return b};
+const button=(name,fn,cls='bd-secondary',ico)=>{const b=el('button',cls,name);b.type='button';b.onclick=fn;ico=ico||({'รายละเอียด':'details','เชื่อมคอร์ส':'link','ดูสลิป':'image','ใบเสร็จ':'file-invoice','ไม่ผ่าน':'xmark','ตรวจยอดและอนุมัติ':'check','ตัวเลือกเพิ่มเติม':'plus','อนุมัติและเปิดคอร์ส':'check','ยืนยันการเชื่อมบัญชี':'link','ยืนยันไม่อนุมัติ':'xmark'})[name];if(ico)b.prepend(icon(ico));return b};
 const money=x=>Number(x||0).toLocaleString('th-TH',{maximumFractionDigits:2})+' บาท';
 const payment=e=>model().payments.find(x=>x.enrollment_id===e.id&&['pending','paid'].includes(x.status))||model().payments.find(x=>x.enrollment_id===e.id);
 const pending=e=>e.status==='pending_payment_verification';
@@ -87,17 +87,17 @@ function review(e,mode){
    dialog.append(el('p','bd-muted','เมื่อได้รับเงินจริงแล้ว กดยืนยันเพื่อบันทึกยอด ยืนยันตาราง และเปิดคอร์สในครั้งเดียว'));
  }
  const field=el('input','bd-input');
- if(repair||reject){
-   const label=el('label','bd-label',repair?'อีเมลบัญชีนักเรียนตามใบสมัคร':'เหตุผลที่ไม่อนุมัติ');
-   field.type=repair?'email':'text';field.placeholder=repair?'กรอกหลังตรวจตัวตนนักเรียนแล้ว':'เช่น ยอดไม่ตรงกับใบสมัคร';field.required=true;
+ if(repair)dialog.append(el('p','bd-muted','ตรวจบัญชีที่ส่งใบสมัครอีกครั้ง หากข้อมูลขัดกันระบบจะไม่ย้ายสิทธิ์'));
+ if(reject){
+   const label=el('label','bd-label','เหตุผลที่ไม่อนุมัติ');
+   field.type='text';field.placeholder='เช่น ยอดไม่ตรงกับใบสมัคร';field.value='ยังยืนยันข้อมูลการสมัครไม่ได้ กรุณาติดต่อทีมงาน';field.required=true;
    label.append(field);dialog.append(label);
-   if(repair)dialog.append(el('p','bd-muted','ยืนยันตัวตนกับนักเรียนก่อนเชื่อม ระบบจะตรวจอีเมลกับใบสมัครและบัญชีเดิม โดยไม่เรียกเก็บเงินซ้ำ'+(demo?' · ทดลองกรอก '+e.email:'')));
  }
  const err=el('p','bd-error');err.setAttribute('role','alert');
  const send=button(repair?'ยืนยันการเชื่อมบัญชี':reject?'ยืนยันไม่อนุมัติ':'ยืนยันและเปิดคอร์ส',async()=>{
-   if(busy)return;if((repair||reject)&&(!field.reportValidity()||!field.value.trim()))return;
+   if(busy)return;if(reject&&(!field.reportValidity()||!field.value.trim()))return;
    busy=true;err.textContent='';send.disabled=true;
-   const args={p_eid:e.id,p_action:mode,p_amount:approve?Number(p.amount_submitted):null,p_email:repair?field.value.trim():null,p_reason:reject?field.value.trim():null};
+   const args={p_eid:e.id,p_action:mode,p_amount:approve?Number(p.amount_submitted):null,p_email:null,p_reason:reject?field.value.trim():null};
    try{
      const {data,error}=demo?demo.review(args):await window.AreWarinAPI.sb.rpc('bioare_review_payment',args);
      if(error||!data?.link)throw error||Error();
@@ -105,7 +105,7 @@ function review(e,mode){
      if(!reject)links[e.id]=ok?'linked':'review';
      if(reject)message('บันทึกแล้ว','ใบสมัครไม่ผ่านการตรวจสอบ');
      else if(ok)message('เชื่อมคอร์สเรียบร้อย',e.fullname+' · '+e.course_text+' เปิดดูได้ที่คอร์สของฉัน',demo?button('ดูหน้าของนักเรียน',()=>{dialog.close();demo.student=e.id;go('student')},'bd-primary bd-full','graduation-cap'):null);
-     else message(data.changed?'ยืนยันยอดแล้ว · ยังไม่เชื่อมบัญชี':'ยังเชื่อมไม่ได้',({conflict:'ทะเบียนนี้มีบัญชีอื่นอยู่ หรือข้อมูลไม่ตรงกัน ระบบไม่ได้ย้ายสิทธิ์',no_student:'ยังไม่พบทะเบียนนักเรียนที่อ้างอิงใบสมัครนี้',no_course:'ไม่พบรายการคอร์สที่พร้อมเปิด ตรวจรายละเอียดคอร์สและรายการชำระเงิน'})[data.link]||'ตรวจสอบอีเมลและตัวตนของนักเรียน แล้วกดเชื่อมคอร์ส ไม่ต้องอนุมัติยอดอีกครั้ง',!repair?button('เชื่อมคอร์ส',()=>review(e,'repair'),'bd-primary bd-full'):null);
+     else message(data.changed?'ยืนยันยอดแล้ว · ยังไม่เชื่อมบัญชี':'ยังเชื่อมไม่ได้',({conflict:'ทะเบียนนี้มีบัญชีอื่นอยู่ หรือข้อมูลไม่ตรงกัน ระบบไม่ได้ย้ายสิทธิ์',no_student:'ยังไม่พบทะเบียนนักเรียนที่อ้างอิงใบสมัครนี้',no_course:'ไม่พบรายการคอร์สที่พร้อมเปิด ตรวจรายละเอียดคอร์สและรายการชำระเงิน'})[data.link]||'ยังระบุเจ้าของทะเบียนไม่ได้ กรุณาตรวจข้อมูลสมาชิก ไม่ต้องอนุมัติยอดซ้ำ',!repair?button('เชื่อมคอร์ส',()=>review(e,'repair'),'bd-primary bd-full'):null);
      if(!demo){try{await loadAll()}catch{dialog.append(el('p','bd-error','บันทึกแล้ว แต่โหลดรายการใหม่ไม่ได้ กรุณารีเฟรช'))}}
      render();
    }catch(ex){err.textContent=ex?.code==='PGRST202'?'ยังไม่ได้ติดตั้ง 01_LINK.sql':ex?.message||'ยังยืนยันผลไม่ได้ กรุณารีเฟรชก่อนทำรายการซ้ำ'}
