@@ -3,7 +3,7 @@
 ตรงตาม rule ใหม่:
 
 **เลือกหมวดไหน -> แสดงเฉพาะคอร์สที่ผูกกับหมวดนั้น**
-
+เเก้อะไรดี
 ตัวอย่าง:
 - Biochemistry -> `medical-biochemistry`
 - A-Level Biology -> `biology`
