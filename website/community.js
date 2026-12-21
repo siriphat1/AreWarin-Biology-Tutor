@@ -79,6 +79,41 @@
   function renderSite(settings){
     data={...window.bioareSiteDefaults,...settings};
     schools(data.schools);
+    const copy=data.copy||{};
+    function set(node,key){
+      if(node&&typeof copy[key]==='string'&&copy[key].trim())node.textContent=copy[key];
+    }
+    const headline=$('#welcome h1'),title=$('.hero .copy h2');
+    if(headline&&copy.welcomeTitle)headline.firstChild.textContent=copy.welcomeTitle;
+    if(title&&copy.heroTitle)title.firstChild.textContent=copy.heroTitle;
+    if(copy.welcomeText&&headline){
+      const text=headline.nextElementSibling;
+      text.replaceChildren();
+      String(copy.welcomeText).split('\n').forEach((s,i)=>{if(i)text.append(document.createElement('br'));text.append(s)});
+    }
+    set(title?.querySelector('em'),'heroAccent');
+    set(title?.nextElementSibling,'heroText');
+    set($('#courses h2 + p'),'courseNote');
+    const tutor=$('#teachers .ar-bio');
+    if(tutor){
+      set(tutor.querySelector('small'),'role');set(tutor.querySelector('strong'),'fullName');
+      const facts=tutor.querySelectorAll('.ar-facts b,.ar-facts span');
+      ['degree','school','experience','award'].forEach((key,i)=>set(facts[i],key));
+      const video=tutor.querySelector('.ar-links a[target="_blank"]');
+      if(video&&/^https:\/\//i.test(copy.video))video.href=copy.video;
+    }
+    for(const key of ['why','journey','schools','faq']){
+      const section=$('#'+key);
+      if(section){const hide=data.sections?.[key]===false||(key==='schools'&&!data.schools.length);section.hidden=hide;section.style.display=hide?'none':''}
+    }
+    $$('#faq [data-extra]').forEach(el=>el.remove());
+    if(Array.isArray(data.faqExtra))for(const pair of data.faqExtra){
+      if(!pair?.q||!pair.a)continue;
+      const details=document.createElement('details'),summary=document.createElement('summary'),answer=document.createElement('p');
+      details.dataset.extra='true';summary.textContent=pair.q;answer.textContent=pair.a;
+      details.append(summary,answer);$('#faq').append(details);
+    }
+
     document.dispatchEvent(new CustomEvent('bio-course-links',{detail:data.courseLinks}));
     for(const key of ['institution','address','phone','email']){
       const el=$('#'+key);
@@ -106,6 +141,13 @@
   }
   renderSite({});
   const cfg=window.AREWARIN_CONFIG;
-  if(cfg?.SUPABASE_URL)fetch(cfg.SUPABASE_URL+'/rest/v1/bioare_site?select=content&id=eq.1',{headers:{apikey:cfg.SUPABASE_ANON_KEY},signal:AbortSignal.timeout(6000)})
+  if(window.parent!==window&&new URLSearchParams(location.search).get('studioPreview')==='1'){
+    window.addEventListener('message',event=>{
+      if(event.origin!==location.origin||event.source!==window.parent||event.data?.type!=='bioare-draft'||!event.data.content)return;
+      renderSite(event.data.content);
+      const section=document.getElementById(event.data.focus);
+      if(section&&!section.hidden)requestAnimationFrame(()=>section.scrollIntoView({block:'start',behavior:'instant'}));
+    });
+  }else if(cfg?.SUPABASE_URL)fetch(cfg.SUPABASE_URL+'/rest/v1/bioare_site?select=content&id=eq.1',{cache:'no-store',headers:{apikey:cfg.SUPABASE_ANON_KEY},signal:AbortSignal.timeout(6000)})
     .then(r=>r.ok?r.json():[]).then(rows=>{if(rows?.[0]?.content)renderSite(rows[0].content)}).catch(()=>{});
 })();

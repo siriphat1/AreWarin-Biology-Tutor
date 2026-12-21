@@ -113,3 +113,76 @@ html body{background:#f8f7ff!important;color:#312953}
 .notify-admin{margin:14px 0}.notify-admin h2{font-size:22px;font-weight:750;margin:0 0 12px}#mitoBudget{width:95px;border:1px solid #d3cbeb;border-radius:12px;padding:9px 10px;margin-left:6px}
 
 .feedback-links{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.feedback-links a{display:inline-flex;align-items:center;padding:10px 15px;border-radius:16px;font-size:14px;font-weight:650;color:#5e439c;background:#eee9ff;text-decoration:none}.feedback-links a:first-child{background:#6845bd;color:#fff}
+
+/* Website editor */
+.bd-desk .bd-head .web-control{margin-right:8px;background:#704aca;color:#fff}
+.web-head{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.web-head p{color:#665887}.web-head a,.web-head button{position:static;background:white;color:#633cb4;font:650 14px Anuphan;padding:11px 15px;border-radius:16px;text-decoration:none}
+#section-bioare{min-width:0;container-type:inline-size}
+#studioEditor{--studio:#6745be;padding:clamp(14px,2.6cqi,28px)}
+#studioEditor button,.web-modal button{cursor:pointer}
+#studioEditor [hidden]{display:none!important}
+#studioEditor #studioTabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:9px}
+#studioEditor #studioTabs button{display:flex;align-items:center;gap:9px;justify-content:flex-start;padding:12px 10px;border:1px solid #ebe4fc;background:#faf9ff;font:640 14px Anuphan;color:#514375;border-radius:15px}
+#studioEditor #studioTabs button[aria-pressed=true],#studioEditor #studioSave{background:linear-gradient(120deg,#8761e6,#6342bc);color:white;box-shadow:0 6px 14px #6444b820}
+#studioEditor #studioTabs button[aria-pressed=false] .bd-icon{color:#8154d7}
+#studioNotice{font:550 14px Anuphan;line-height:1.6}
+.web-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(270px,1fr);gap:24px;align-items:start}
+#webAside{min-width:0;position:sticky;top:100px;background:#faf9ff;border:1px solid #ede7fc;padding:15px;border-radius:21px}
+.web-title{font:680 15px Anuphan;color:#54497b;margin-bottom:12px}
+#webSample,.web-offline{display:grid;gap:12px;overflow:auto;max-height:51vh;scrollbar-width:thin}
+.web-visual{position:relative;isolation:isolate;overflow:hidden;border-radius:17px;background:linear-gradient(125deg,#ece6ff,#f9eeff 70%,#dcefff);display:grid;align-items:center;aspect-ratio:1.95;container-type:inline-size}
+.web-visual>div{max-width:66%;padding:15px;overflow-wrap:anywhere}
+.web-visual.home{background:linear-gradient(125deg,#dfedff,#f4e8ff)}
+.web-visual:after{content:"";z-index:-1;position:absolute;inset:4% -3% -3% 58%;background:url(../website/assets/welcome.webp) center/contain no-repeat}
+.web-visual.home:after{background-image:url(../website/assets/course.webp)}
+.web-visual.has-image:after{display:none}
+.web-visual img{width:100%;height:100%;object-fit:cover;position:absolute}
+.web-visual strong{display:block;font-size:clamp(16px,6cqi,30px);line-height:1.3;color:#35295a}
+.web-visual small{font:800 10px Jakarta;letter-spacing:.15em;color:#7448bf}
+.web-visual p,.web-mini p{font-size:13px;line-height:1.5;color:#6d638c;white-space:pre-line;margin:5px 0 0;overflow-wrap:anywhere}
+.web-mini{border-radius:17px;background:white;padding:14px;border:1px solid #eee9fb;overflow-wrap:anywhere}
+.web-mini strong{font-size:15px;color:#59479a}
+#studioEditor #webPreview{width:100%;margin-top:12px;background:#ece6fe}
+#studioEditor #studioFields{margin-top:0;min-width:0}
+#studioFields label{font-size:14px}
+#studioEditor .web-switch{display:flex;align-items:center;justify-content:space-between;background:#faf9ff;border:1px solid #efebfa;border-radius:14px;padding:12px 16px}
+.web-switch input[type=checkbox]{appearance:none;cursor:pointer;flex:none;width:44px;height:26px;border:0;padding:3px;border-radius:20px;background:#d8d5e5}
+.web-switch input:checked{background:#7950cf}
+.web-switch input:before{display:block;content:'';background:white;box-shadow:0 1px 4px #24124a26;width:20px;height:20px;border-radius:15px}
+.web-switch input:checked:before{transform:translateX(18px)}
+#studioFields .web-slide{display:grid;gap:12px;min-width:0;border-radius:16px;border:1px solid #ede8fa;padding:14px}
+.web-buttons,.web-related{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.web-related{margin-top:16px}
+#studioEditor .web-buttons button,#studioEditor .web-related button{font-size:13px;padding:8px 12px}
+#studioEditor .web-buttons button:last-child{color:#ae3874;background:#fff0f6}
+#studioEditor .studio-actions{margin-top:16px}
+#studioEditor .studio-actions button{flex:auto}
+.web-modal{width:min(1240px,96vw);height:92dvh;max-width:96vw;max-height:92dvh;padding:0;border:0;border-radius:22px;margin:auto;background:#faf9ff;font:500 16px Anuphan;color:#302850}
+.web-modal::backdrop{background:#24174277;backdrop-filter:blur(5px)}
+.web-modal[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+.web-modal>div:first-child{display:flex;justify-content:space-between;align-items:center;background:white;padding:12px 18px}
+.web-modal button{font:620 15px Anuphan;border:0;background:#eee9ff;color:#5d3d9b;border-radius:12px;padding:8px 16px}
+.web-modal iframe{display:block;width:100%;height:100%;border:0}
+.web-modal .web-offline{max-height:none;padding:18px;width:min(690px,100%);margin-inline:auto;box-sizing:border-box}
+.bd-demo>nav button:last-child{grid-column:auto}
+.bd-demo .studio-box button,.bd-demo .web-head button{background:#f1edff;color:#6742ad;border-radius:14px;padding:10px 14px;font:630 14px Anuphan}
+@container(max-width:720px){
+ .web-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+ #webAside{position:static}
+ #studioEditor #studioTabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #studioEditor #studioTabs button{flex-direction:column;gap:6px;justify-content:center;font-size:13px;padding:10px 3px}
+ .web-head{padding:18px}.web-head h1{font-size:24px}
+ #studioEditor .studio-actions #studioSave{flex:1 1 100%}
+ #studioEditor .studio-actions button{font-size:13px;padding-inline:9px}
+ #studioFields .studio-row label{flex:1 1 100%}
+ #studioFields .studio-row img{width:100%}
+ #studioFields .studio-row{gap:6px}
+}
+@container(max-width:510px){
+ .bd-desk .bd-head .web-control,.bd-desk .bd-head button.bd-secondary{font-size:12px;padding:8px}
+ .bd-desk .bd-head .web-control{margin-right:4px}
+ .bd-desk .bd-head:after{bottom:18%}
+}
+
+@container(min-width:721px){#studioEditor #studioTabs{grid-template-columns:repeat(5,minmax(0,1fr))}}

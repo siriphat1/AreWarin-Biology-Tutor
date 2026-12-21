@@ -25,18 +25,37 @@
       const {data,error}=await db.rpc('bioare_mito_admin',{p_enabled,p_limit});
       if(error||!data)throw Error();
       ai=data.enabled;
-      const storage=await cloud().catch(()=>({failed:true}));
-      if(storage.enabled)data.used=storage.used;
-      get('cloudState').textContent=storage.failed?'เชื่อม Cloudflare ไม่สำเร็จ':(storage.enabled?'ตัวนับ AI บน Cloudflare D1':'ตัวนับ AI บน Supabase')+' · ภาพใหม่ที่ '+(storage.r2?'Cloudflare R2':'Supabase Storage');
-      get('mitoUsage').textContent=(ai?'เปิดใช้งาน':'ปิดอยู่')+' · วันนี้ใช้ '+data.used+' / '+data.limit+' คำขอ · ต้องตั้งค่า Gemini บน Vercel';
+      get('cloudState').textContent='น้อง Mito · Gemini ผ่าน Supabase Edge Functions';
+      get('mitoUsage').textContent=(ai?'เปิดใช้งาน':'ปิดอยู่')+' · วันนี้ใช้ '+data.used+' / '+data.limit+' คำขอ';
       get('mitoBudget').value=data.limit;
       get('switchMito').textContent=ai?'พักน้อง Mito':'เปิดน้อง Mito';
       get('saveBudget').disabled=get('switchMito').disabled=false;
-    }catch{get('mitoUsage').textContent='ตรวจสิทธิ์และการติดตั้ง BIOARE_MITO.sql'}
+    }catch{get('mitoUsage').textContent='ตรวจสิทธิ์และการติดตั้ง 07_GEMINI.sql'}
   }
+  get('geminiProbe').onclick=async()=>{
+    const button=get('geminiProbe'),output=get('geminiResult');
+    button.disabled=true;output.textContent='กำลังทดสอบคำตอบจาก Gemini…';
+    try{
+      const {data,error}=await db.functions.invoke('bioare-mito',{body:{action:'diagnostics'}});
+      if(error||typeof data?.ok!=='boolean')throw Error();
+      const reasons={missing_key:'ยังไม่ได้ใส่ GEMINI_API_KEY',model:'ตรวจชื่อโมเดลใน MITO_MODEL หรือ SERINE_AI_MODEL',quota:'โควตา Gemini ไม่พอ',access:'ตรวจสิทธิ์คีย์และโมเดลที่ Google AI Studio',limit:'ระบบพักอยู่หรือถึงจำนวนคำขอที่กำหนด',database:'ตรวจการติดตั้ง 07_GEMINI.sql'};
+      output.textContent=data.ok?'Gemini ตอบสำเร็จ · '+data.model:reasons[data.reason]||'Gemini ยังไม่พร้อม ลองอีกครั้ง';
+      await aiState();
+    }catch{output.textContent='ตรวจสิทธิ์ Manager และการติดตั้งฟังก์ชัน bioare-mito'}
+    finally{button.disabled=false}
+  };
   get('saveBudget').onclick=()=>{if(get('mitoBudget').reportValidity())aiState(null,Number(get('mitoBudget').value))};
   get('switchMito').onclick=()=>aiState(!ai);
 
+  get('lineProbe').onclick=async()=>{
+    const probe=get('lineProbe'),out=get('lineProbeResult');probe.disabled=true;out.textContent='กำลังตรวจสอบ…';
+    try{
+      const {data,error}=await db.functions.invoke('bioare-notify',{body:{action:'diagnostics'}});
+      if(error||typeof data?.bot!=='boolean')throw Error();
+      out.textContent=[data.liff?'รหัส LIFF ตรงกับ Channel ID':'ตรวจ LIFF ID กับ Channel ID',data.bot?'เชื่อมบัญชี OA สำเร็จ':'ตรวจโทเคน Messaging API',data.cronKey?'ตั้งคีย์ Cron แล้ว':'ยังไม่มีคีย์ Cron'].join(' · ')+' · ตรวจเวลารันล่าสุดที่ Supabase Cron';
+    }catch{out.textContent='ตรวจสอบไม่ได้ กรุณาตรวจสิทธิ์ Manager และ Edge Function bioare-notify'}
+    finally{probe.disabled=false}
+  };
   async function refresh(value=null){
     toggle.disabled=true;
     status.textContent='กำลังตรวจสอบ…';
@@ -52,7 +71,7 @@
       status.textContent=enabled?'เปิดใช้งานคิวส่ง LINE · การส่งจริงต้องตั้งค่าเซิร์ฟเวอร์และงานตามเวลาแล้ว':'พักคิวส่ง LINE อยู่';
       toggle.textContent=enabled?'พักการส่งอัตโนมัติ':'เปิดคิวส่งอัตโนมัติ';
       toggle.disabled=false;
-    }catch{stats.replaceChildren();status.textContent='ยังโหลดข้อมูลไม่ได้ ตรวจสิทธิ์ Manager และการติดตั้ง BIOARE_NOTIFY.sql'}
+    }catch{stats.replaceChildren();status.textContent='ยังโหลดข้อมูลไม่ได้ ตรวจสิทธิ์ Manager และการติดตั้ง 04_LINE.sql'}
   }
   toggle.onclick=()=>{
     if(confirm(enabled?'พักการส่ง LINE อัตโนมัติหรือไม่?':'เปิดคิวส่งแจ้งเตือน LINE อัตโนมัติสำหรับผู้ที่ผูกบัญชีแล้วหรือไม่?'))refresh(!enabled);

@@ -58,7 +58,7 @@ document.querySelectorAll('.nav[data-section]').forEach(b => b.onclick = () => {
   document.querySelectorAll('.nav[data-section]').forEach(x=>x.classList.remove('active')); b.classList.add('active');
   document.querySelectorAll('.section').forEach(x=>x.classList.remove('active')); $('section-'+b.dataset.section).classList.add('active');
   const url=new URL(location.href);
-  if(['feedback','classtime','campus'].includes(b.dataset.section)||['feedback','classtime','campus'].includes(url.searchParams.get('section'))){
+  if(['feedback','classtime','campus','bioare','courses','enrollments'].includes(b.dataset.section)||['feedback','classtime','campus','bioare','courses','enrollments'].includes(url.searchParams.get('section'))){
     url.searchParams.set('section',b.dataset.section);
     if(location.protocol!=='file:')history.replaceState(null,'',url);
   }

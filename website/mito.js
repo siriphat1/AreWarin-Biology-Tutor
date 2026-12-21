@@ -19,7 +19,7 @@
   ui.querySelectorAll('img').forEach(img=>img.src=url('website/assets/welcome.webp'));
   const links={
     calendar:['ดูตารางว่าง','index.html#calendar'],register:['สมัครเรียน','register/index.html'],courses:['สำรวจคอร์ส','index.html#courses'],
-    student:['ไปห้องเรียน','student/index.html'],quiz:['ลอง Bio Quiz','index.html#quiz'],planner:['แผนอ่านหนังสือ','index.html#planner'],
+    student:['ไปห้องเรียน','register/index.html#dashboard'],quiz:['ลอง Bio Quiz','index.html#quiz'],planner:['แผนอ่านหนังสือ','index.html#planner'],
     contact:['ติดต่อทีมงาน','index.html#contact'],notify:['ตั้งค่า LINE','Notify/index.html'],form:['แบบประเมิน','Form/index.html']
   };
   const isApply=/สมัคร|สมาชิก/.test(area);
@@ -78,9 +78,11 @@
     const wait=say('กำลังคิดคำตอบ…');
     try{
       if(location.protocol==='file:')throw Error();
-      const endpoint=new URL('api/mito',root);
+      const cfg=window.AREWARIN_CONFIG;
+      if(!cfg?.SUPABASE_URL||!cfg.SUPABASE_ANON_KEY)throw Error();
+      const endpoint=new URL('/functions/v1/bioare-mito',cfg.SUPABASE_URL);
       const topic=main?location.hash.slice(1,48).replace(/[^a-z-]/gi,''):new URLSearchParams(location.search).get('title')||'';
-      const res=await fetch(endpoint,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,history,page:area,topic}),signal:AbortSignal.timeout(30000)});
+      const res=await fetch(endpoint,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json',apikey:cfg.SUPABASE_ANON_KEY},body:JSON.stringify({question,history,page:area,topic}),signal:AbortSignal.timeout(30000)});
       if(res.status===429){wait.textContent='ขณะนี้ถึงโควตาการใช้งานแล้ว ลองอีกครั้งภายหลังนะครับ';return}
       if(!res.ok)throw Error();
       const data=await res.json();

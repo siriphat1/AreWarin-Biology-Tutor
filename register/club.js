@@ -119,6 +119,12 @@ window.BioClub=(()=>{
     el('classroom').href='#dashboard';
     el('classroom').lastChild.textContent=ctx.linked?'ห้องเรียน':'คอร์สของฉัน';
     el('lineState').textContent='เชื่อม LINE เพื่อรับข่าวจากห้องเรียน';
+    if(ctx.db.functions?.invoke){
+      ctx.db.functions.invoke('bioare-notify',{body:{action:'status'}}).then(({data,error})=>{
+        if(revision!==rev||error||!data)return;
+        if(data.linked)el('lineState').textContent=data.pushConfigured===false?'เชื่อมบัญชี LINE แล้ว · รอเปิดระบบส่งข้อความ':'เชื่อมบัญชี LINE แล้ว';
+      }).catch(()=>{});
+    }
     const merge=rows=>[...(rows||[]).filter(x=>!ctx.data?.maps?.some(m=>m.course===x.course_id)),...(ctx.data?.notifySchedule||[])];
     agenda(ctx,merge(ctx.data?.v16_schedule));
     inbox(ctx,[],false);

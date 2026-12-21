@@ -4,23 +4,20 @@
   // Leave the LINE redirect query for LIFF. Reuse the existing Supabase session.
   const db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY,{auth:{detectSessionInUrl:false}}),btn=document.getElementById('action'),msg=document.getElementById('msg');
   const request=async(action,idToken)=>{
-    if(location.protocol!=='file:'){
-      const token=(await db.auth.getSession()).data.session?.access_token;
-      const response=await fetch('/api/bioare-notify',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({action,idToken})});
-      if(response.status!==404){
-        if(!response.ok)throw Error();
-        return response.json();
-      }
-    }
+    if((action==='link'||action==='login')&&!idToken)throw Error('openid');
     const {data,error}=await db.functions.invoke('bioare-notify',{body:{action,idToken}});
-    if(error||data?.error)throw Error();
+    if(error||data?.error){
+      let reason=data?.error;
+      try{reason=(await error.context.json()).error}catch{}
+      throw Error(reason||'connection');
+    }
     return data;
   };
   const control=(text,fn)=>{
     btn.hidden=false;btn.textContent=text;
     btn.onclick=async()=>{
       btn.disabled=true;
-      try{await fn()}catch{msg.textContent='ดำเนินการไม่ได้ ตรวจสอบบัญชี LINE และลองอีกครั้ง'}
+      try{await fn()}catch(e){msg.textContent=({openid:'อ่านบัญชี LINE ไม่ได้ ตรวจสิทธิ์ openid ใน LIFF',link_conflict:'บัญชี LINE นี้เชื่อมกับสมาชิกอื่นแล้ว',staff:'บัญชีทีมงานกรุณาเข้าสู่ระบบด้วยอีเมล',login:'กรุณาเข้าสู่ระบบสมาชิกใหม่',setup:'ตรวจ LINE_LIFF_ID และ LINE_LOGIN_CHANNEL_ID ใน Supabase',not_available:'ตรวจสอบบัญชี LINE ไม่ผ่าน กรุณาเข้าสู่ระบบอีกครั้ง'})[e.message]||'ดำเนินการไม่ได้ ตรวจสอบบัญชี LINE และลองอีกครั้ง'}
       finally{btn.disabled=false}
     };
   };
@@ -31,10 +28,11 @@
     for(const key of ['course','title','return'])if(params.has(key))dest.searchParams.set(key,params.get(key));
     sessionStorage.setItem('bioare-login-target',dest.pathname+dest.search);
   }
+  if(!params.has('login')&&!params.has('code')&&!params.has('liff.state'))sessionStorage.removeItem('bioare-login-target');
   const loginTarget=sessionStorage.getItem('bioare-login-target');
   const login=!!loginTarget&&(params.get('login')==='1'||params.has('code')||params.has('liff.state'));
   const finish=()=>{
-    sessionStorage.removeItem('bioare-login-target');
+    sessionStorage.removeItem('bioare-login-target');sessionStorage.removeItem('bioare-line-return');
     const target=new URL(loginTarget,location.href);
     location.replace(target.origin===location.origin?target.href:'../register/index.html');
   };
@@ -50,6 +48,7 @@
       return window.liff.login({redirectUri:location.origin+location.pathname});
     }
     const person=await window.liff.getProfile();
+    if(!window.liff.getIDToken())throw Error('openid');
     msg.textContent='บัญชี LINE ที่เลือก · '+person.displayName;
     if(login){
       control('เข้าสู่ระบบด้วยบัญชีนี้',async()=>{
@@ -72,7 +71,7 @@
   }
   function render(data){
     if(data.linked){
-      msg.textContent=data.delivered===false?'เชื่อมแล้ว แต่ยังส่งการ์ดไม่ได้ กรุณาตรวจว่าได้เพิ่มเพื่อนแล้ว':'เชื่อม LINE แล้ว';
+      msg.textContent=data.pushConfigured===false?'ผูกบัญชีเพื่อเข้าเรียนแล้ว รอเปิดระบบส่งข้อความ':data.delivered===false?'เชื่อมแล้ว แต่ยังส่งการ์ดไม่ได้ กรุณาตรวจว่าได้เพิ่มเพื่อนแล้ว':'เชื่อม LINE แล้ว';
       control('ยกเลิกการเชื่อมต่อ',async()=>{
         if(!confirm('หยุดแจ้งเตือนและลบรหัส LINE ที่เชื่อมไว้หรือไม่?'))return;
         await request('unlink');location.reload();
@@ -102,8 +101,8 @@
       control('เข้าสู่ระบบ',()=>location.assign('../register/index.html?view=login'));return;
     }
     render(await request('status'));
-  }catch{
-    msg.textContent=login?'LINE ยังไม่พร้อม กรุณาเข้าสู่ระบบด้วยอีเมล':'ยังเชื่อม LINE ไม่ได้ตอนนี้ คุณยังอ่านประกาศได้ในกล่องข้อความสมาชิก';
+  }catch(e){
+    msg.textContent=e.message==='openid'?'ไม่มีสิทธิ์ openid โปรดติดต่อทีมงาน':login?'LINE ยังไม่พร้อม กรุณาเข้าสู่ระบบด้วยอีเมล':'ยังเชื่อม LINE ไม่ได้ตอนนี้ คุณยังอ่านประกาศได้ในกล่องข้อความสมาชิก';
     if(login)control('เข้าสู่ระบบด้วยอีเมล',finish);else control('ลองอีกครั้ง',()=>location.reload());
   }
 })();

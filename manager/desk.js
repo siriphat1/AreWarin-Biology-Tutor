@@ -5,6 +5,7 @@ const demo=window.BioDemo||null;
 const model=()=>demo||window.state;
 const el=(tag,cls='',text='')=>{const n=document.createElement(tag);n.className=cls;if(text!==null)n.textContent=text;return n};
 const paths={
+ web:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M3 12h18M12 3q-8 9 0 18 8-9 0-18Z',
 dashboard:'M3 4h7v9H3zM14 4h7v5h-7zM3 17h7v4H3zM14 13h7v8h-7z',
 'file-invoice':'M5 21V3h14v18l-3.5-2-3.5 2-3.5-2zM9 8h6M9 12h4',
 'circle-check':'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6',
@@ -170,7 +171,7 @@ function setup(){
  for(const [id,name,ico,action] of [['bdWaiting','รอตรวจยอด','file-invoice','pending'],['bdActive','ยืนยันแล้ว','circle-check','active'],['bdRepair','รอเชื่อมบัญชี','link','repair'],['bdTime','ลงเวลาเรียน','clock','time']]){
   const b=button('',()=>action==='time'?go('classtime'):jump(action),'bd-kpi',ico);const d=el('div');d.append(el('small','',name),el('b','',action==='time'?'เช็กชื่อ →':'0'));d.lastChild.id=id;b.append(d);desk.querySelector('.bd-kpis').append(b);
  }
- desk.querySelector('.bd-head').append(button('จัดการคอร์ส',()=>go('courses'),'bd-secondary','book'));by('section-dashboard').prepend(desk);
+ desk.querySelector('.bd-head').append(button('ควบคุมเว็บไซต์',()=>go('bioare'),'bd-secondary web-control','web'),button('จัดการคอร์ส',()=>go('courses'),'bd-secondary','book'));by('section-dashboard').prepend(desk);
  const area=el('div','bd-desk');area.innerHTML='<div class="bd-panel"><div class="bd-between"><h2>ใบสมัครเรียน</h2><button id="bdRefresh" type="button">รีเฟรช ↻</button></div><input id="deskSearch" class="bd-input" type="search" placeholder="ค้นหาชื่อ เบอร์โทร วิชา หรือเลขใบสมัคร" aria-label="ค้นหาใบสมัคร"><div class="bd-filters"></div><div id="bdList"></div><div id="bdPager" hidden><button id="bdBack">‹ ก่อนหน้า</button><span id="bdPage"></span><button id="bdMore">ถัดไป ›</button></div></div>';
  by('section-enrollments').prepend(area);
  for(const [key,name] of [['all','ทั้งหมด'],['pending','รอตรวจยอด'],['active','ยืนยันแล้ว'],['repair','รอเชื่อมบัญชี']]){
