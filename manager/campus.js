@@ -89,8 +89,8 @@
      row.slots=v.slots.filter(s=>day(s.starts_at)===date).map(x=>({id:x.id,start:time(x.starts_at),end:time(x.ends_at),title:x.topic})).concat(row.saved);
      btn(panel,'ยกเลิกการเชื่อม',async()=>{if(confirm('กลับไปใช้ประวัติท้องถิ่นของคอร์สนี้?')){await api({action:'unlink',id:row.id});$('ctDay').dispatchEvent(new Event('change'))}});
    }else{
-     txt(panel,'ยังไม่ได้เชื่อม Notify · ลงเวลาใน Classphere');
-     btn(panel,'ค้นหาทะเบียน Notify',async()=>{
+     txt(panel,'บันทึกเข้าห้องเรียน BioAre');
+     if(window.AREWARIN_CONFIG?.USE_NOTIFY_D1===true)btn(panel,'ค้นหาทะเบียน Notify',async()=>{
        const query=prompt('ชื่อหรือรหัสนักเรียนใน Notify',row.code||row.name);if(!query)return;
        const matches=await api({action:'search',query});
        if(current!==row)return;

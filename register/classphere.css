@@ -135,3 +135,10 @@
 @media print{.signed main #intro{display:block!important}}
 
 .pending-course{overflow-wrap:anywhere;color:#5a3da6;background:#f3edff}
+
+.my-class .bio-balance{margin-left:auto;flex:0 0 82px;width:82px;aspect-ratio:1;padding:6px;display:grid;background:conic-gradient(#8457de var(--left),#e5dff8 0);border-radius:50%}
+.bio-balance>div{display:grid;place-content:center;text-align:center;border-radius:50%;background:#fff;color:#4c3598;line-height:1.25}
+.bio-balance b{font-size:21px;overflow-wrap:anywhere}.bio-balance small{font-size:10px}
+.my-class .course-top:has(.bio-balance){display:flex;gap:12px;align-items:center}.my-class .course-copy{min-width:0;overflow-wrap:anywhere}
+@media(max-width:520px){.my-class .course-top:has(.bio-balance) .cover{width:54px;height:54px}.my-class .bio-balance{flex-basis:71px;width:71px;padding:5px}.bio-balance b{font-size:17px}.my-class .course-top:has(.bio-balance){gap:8px}}
+@media(max-width:369px){.my-class .course-top:has(.bio-balance) .cover{display:none}}

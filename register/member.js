@@ -105,15 +105,33 @@ async function dashboard(data,pending=false){
   byId('enroll').href=target.href;
   renderClub(data,enrollments,pending);
   Campus.mount({data,db,linked,enrollments});
-  if(chosen)byId('account').scrollIntoView({block:'center'});
+
 }
-async function boot(){
+let lastDashboard='',checking=false;
+const fingerprint=(mine,requests)=>JSON.stringify([mine?.student?.id,mine?.enrollments,requests]);
+async function readMember(){
+  const sync=await db.rpc('bioare_sync_membership');
+  const [mine,requests]=await Promise.all([db.rpc('bioare_member_courses'),db.rpc('bioare_my_applications')]);
+  return {sync,mine,requests};
+}
+async function checkChanges(){
+  if(checking||document.hidden||!lastDashboard||!user||document.querySelector('dialog[open]')||document.querySelector('#nameForm:focus-within'))return;
+  checking=true;
+  try{
+    const {mine,requests}=await readMember();
+    if(!mine.error&&!requests.error&&lastDashboard!==fingerprint(mine.data,requests.data))await boot(true);
+  }catch{}finally{checking=false}
+}
+document.addEventListener('visibilitychange',checkChanges);
+window.addEventListener('pageshow',ev=>{if(ev.persisted)checkChanges()});
+setInterval(checkChanges,30000);
+async function boot(quiet=false){
   note('');
   try{
     if(!db)throw Error();
-    const {data,error}=await db.auth.getSession();
+    const {data:sessionData,error}=await db.auth.getSession();
     if(error)throw error;
-    if(!data.session)return showAuth(startLogin?'login':'signup');
+    if(!sessionData.session)return showAuth(startLogin?'login':'signup');
     const result=await db.auth.getUser();
     if(result.error||!result.data.user)throw Error();
     user=result.data.user;
@@ -126,22 +144,34 @@ async function boot(){
     }
     if(params.get('return')==='library'){location.replace('../library/index.html?section='+encodeURIComponent(params.get('section')||''));return}
     byId('logout').hidden=false;
-    const pending=await db.rpc('bioare_sync_membership');
-    const [profile,requests]=await Promise.all([db.rpc('student_v11_bootstrap'),db.rpc('bioare_my_applications')]);
-    if(profile.error&&!/not linked/i.test(profile.error.message))throw profile.error;
+    const {sync:pending,mine,requests}=await readMember();
+    const profile=await db.rpc('student_v11_bootstrap');
+    if(profile.error&&!mine.data&&!/not linked/i.test(profile.error.message))throw profile.error;
     const waiting=Array.isArray(requests.data)&&requests.data.length?requests.data:!!pending.data?.pending;
-    const account=await Campus.prepare(db,profile.data||{});
+    const data=profile.data||{};
+    if(mine.data?.student){
+      data.student={...data.student,...mine.data.student};
+      const rows=mine.data.enrollments||[];
+      const more=(data.enrollments||[]).filter(e=>!rows.some(r=>r.id===e.id)&&!['cancelled','rejected','inactive'].includes(e.status)&&!e.source_enrollment_id);
+      data.enrollments=[...rows,...more];
+      data.courses=[...(data.courses||[])];
+      for(const e of rows)if(e.course_id&&!data.courses.some(c=>c.id===e.course_id))data.courses.push({id:e.course_id,title:e.course_label,cover_url:e.cover_url});
+    }
+    const account=await Campus.prepare(db,data);
+    lastDashboard=fingerprint(mine.data,requests.data);
     await dashboard(account,waiting);
-    if(location.hash==='#pass'&&!byId('intro').classList.contains('expanded'))byId('showCard').click();
-    if(['#inbox','#timeLog','#dashboard','#account'].includes(location.hash))byId(location.hash.slice(1)).scrollIntoView();
+    if(!quiet&&chosen)byId('account').scrollIntoView({block:'center'});
+    if(!quiet&&location.hash==='#pass'&&!byId('intro').classList.contains('expanded'))byId('showCard').click();
+    if(!quiet&&['#inbox','#timeLog','#dashboard','#account'].includes(location.hash))byId(location.hash.slice(1)).scrollIntoView();
     byId('applicationStatus').hidden=!waiting&&!enrollments.some(e=>e.status==='pending');
-    if(pending.error&&!student)note('ยังตรวจสถานะการเชื่อมบัญชีไม่ได้ หากสมัครไว้แล้ว ให้ติดต่อทีมงานก่อนสมัครซ้ำ');
+    if(mine.error||requests.error||pending.error)note('ยังเชื่อมข้อมูลใบสมัครไม่ครบ กรุณาติดต่อทีมงานพร้อมเลขใบสมัคร ไม่ต้องสมัครซ้ำ');
+
   }catch{
     body.innerHTML='<h2>โหลดบัญชีไม่สำเร็จ</h2><p>ตรวจสอบอินเทอร์เน็ต แล้วลองใหม่อีกครั้ง</p><button class="primary" id="retry">ลองอีกครั้ง</button>';
     byId('retry').onclick=boot;
   }
 }
-byId('refresh').onclick=boot;
+byId('refresh').onclick=()=>boot(true);
 byId('print').onclick=()=>window.print();
 byId('logout').onclick=async()=>{
   const result=await db.auth.signOut({scope:'local'});

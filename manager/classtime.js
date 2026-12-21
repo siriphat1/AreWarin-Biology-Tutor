@@ -8,7 +8,10 @@
  function clear(){
    student=null;form.hidden=true;get('Welcome').hidden=false;roster.replaceChildren();get('Result').textContent='';
  }
+ const states=[...form.querySelectorAll('[data-check]')];
+ states.forEach(b=>b.onclick=()=>{get('State').value=b.dataset.check;check()});
  function check(){
+   states.forEach(b=>b.setAttribute('aria-pressed',b.dataset.check===get('State').value));
    const start=get('From').value,end=get('To').value,state=get('State').value;
    const toDate=t=>Date.parse(day.value+'T'+t+':00+07:00');
    const minutes=(toDate(end)-toDate(start))/60000;

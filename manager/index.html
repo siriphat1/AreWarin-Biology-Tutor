@@ -31782,7 +31782,7 @@ html,body{max-width:100%;overflow-x:clip}
     <label>รอบเรียน<select id="ctSlot"></select></label>
     <label>หัวข้อที่สอน<input id="ctTopic" maxlength="160" placeholder="ใช้ชื่อคอร์สหากเว้นว่าง"></label>
     <div class="ct-times"><label>เวลาเข้า<input type="time" id="ctFrom" required></label><label>เวลาออก<input type="time" id="ctTo" required></label></div>
-    <label>สถานะ<select id="ctState" required><option value="">เลือกสถานะ</option><option value="present">มาเรียน</option><option value="late">มาสาย</option><option value="leave">ลา</option><option value="absent">ขาดเรียน</option></select></label>
+    <div role="group" aria-label="สถานะเข้าเรียน"><strong>การเข้าเรียน</strong><div class="bd-attend"><button type="button" data-check="present">มาเรียน</button><button type="button" data-check="late">มาสาย</button><button type="button" data-check="leave">ลา</button><button type="button" data-check="absent">ขาดเรียน</button></div><select id="ctState" style="display:none" aria-hidden="true"><option value="">เลือกสถานะ</option><option value="present">มาเรียน</option><option value="late">มาสาย</option><option value="leave">ลา</option><option value="absent">ขาดเรียน</option></select></div>
     <p id="ctSummary" aria-live="polite"></p>
     <button id="ctSave" type="submit">บันทึกเวลาและปิดคาบ</button>
    </form>
@@ -32679,7 +32679,7 @@ html,body{max-width:100%;overflow-x:clip}
       </main>
     </div>
   </div>
-  <script src="./app.js?v=journal"></script>
+  <script src="./app.js?v=desk11"></script>
   <script src="./v17-control.js?v=17.0-20260916-3"></script>
 
   <!-- AW COURSE CATEGORY READY v2 -->
@@ -33263,13 +33263,7 @@ html,body{max-width:100%;overflow-x:clip}
       S.prices=new Map((pr.data||[]).map(x=>[x.tier+':'+x.package_code,Number(x.amount||0)]));
       S.rules=new Map();
 
-      const rulesReady =
-        !flagRes.error &&
-        (
-          flagRes.data?.value === true ||
-          flagRes.data?.value === 'true' ||
-          flagRes.data?.value === 'READY'
-        );
+      const rulesReady = !flagRes.error && [true,'true','READY'].includes(flagRes.data?.value?.value??flagRes.data?.value);
 
       S.rulesReady = !!rulesReady;
 
@@ -33279,7 +33273,7 @@ html,body{max-width:100%;overflow-x:clip}
           .select('course_id,package_code,enabled,custom_price');
 
         if(rr.error){
-          console.warn('[AW v5] course_package_rules:',rr.error.message);
+          S.ready=false; S.rulesReady=false; throw rr.error;
         }else{
           (rr.data||[]).forEach(x=>{
             const k=String(x.course_id);
@@ -33339,6 +33333,7 @@ html,body{max-width:100%;overflow-x:clip}
   }
 
   function decorate(){
+    window.dispatchEvent(new Event('bio-price-change'));
     const list=$('courseList');
     if(!list || !S.ready) return;
 
@@ -33448,6 +33443,7 @@ html,body{max-width:100%;overflow-x:clip}
   }
 
   function openDialog(courseId){
+    if(!S.ready)return toast('ยังโหลดข้อมูลราคาไม่ได้ กรุณารีเฟรช','warning');
     const course=S.courseMap.get(String(courseId));
     if(!course) return toast('ไม่พบข้อมูลคอร์ส','error');
 
@@ -33525,7 +33521,7 @@ html,body{max-width:100%;overflow-x:clip}
     const c=db(); if(!c) return;
 
     if(!S.rulesReady){
-      return toast('กรุณารัน AREWARIN_V5_RECOVERY.sql ใน Supabase ก่อนใช้ราคาเฉพาะคอร์ส','warning');
+      return toast('ยังไม่เปิดราคาเฉพาะคอร์ส ตรวจ COURSE_RULES_READY ก่อนบันทึก','warning');
     }
 
     const btn=m.querySelector('[data-save]');
@@ -33716,6 +33712,11 @@ html,body{max-width:100%;overflow-x:clip}
   else boot();
 
   window.AWCoursePackageManager={
+    prices:openDialog,
+    summary:course=>S.ready?D.map(([code,label])=>({
+       label,enabled:rule(course.id,code).enabled!==false,
+       amount:rule(course.id,code).custom_price??S.prices.get((course.is_university?'university':'standard')+':'+code)
+    })):null,
     reload:load,
     filter:applyFilters,
     deleteCourse:deleteCourse,
@@ -39103,6 +39104,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 
-<script src="../website/content.js"></script><script src="../website/site-data.js"></script><script src="studio.js?v=feedback-20261220-2"></script><link rel="stylesheet" href="classtime.css?v=journal"><script src="campus.js?v=journal"></script><script src="classtime.js?v=journal"></script><script src="operations.js?v=feedback-20261220-2"></script>
-</body>
-</html>
+<script src="../website/content.js"></script><script src="../website/site-data.js"></script><script src="studio.js?v=feedback-20261220-2"></script><link rel="stylesheet" href="classtime.css?v=journal"><script src="campus.js?v=desk10"></script><script src="classtime.js?v=desk10"></script><script src="operations.js?v=feedback-20261220-2"></script>
+<link rel="stylesheet" href="desk.css?v=11"><script src="desk.js?v=11"></script>
+</body></html>

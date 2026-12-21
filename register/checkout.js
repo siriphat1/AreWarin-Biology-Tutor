@@ -69,60 +69,7 @@ const memberCheckout = {
     const email=document.getElementById('email');
     email.value=this.user.email;
     email.readOnly=true;
-    this.setupCatalog();
     showStep('step2');
-  },
-  setupCatalog(){
-    const el=id=>document.getElementById(id);
-    const box=el('openCourses'),input=el('findLive'),grid=el('liveResults');
-    const options=Object.entries(coursesByTutor||{}).flatMap(([tutor,rows])=>
-      rows.filter(course=>course.id&&course.offeringId).map(course=>({course,tutor})));
-    if(!options.length)return;
-    let page=0;
-    const size=4;
-    const normalize=text=>text.toLowerCase().replace(/[\s.\-–]/g,'');
-    const select=item=>{
-      this.selection=item;
-      const url=new URL(location.href);
-      for(const key of ['course','title'])url.searchParams.delete(key);
-      if(item){url.searchParams.set('course',item.course.id);url.searchParams.set('title',item.course.name)}
-      if(location.protocol!=='file:')history.replaceState(history.state,'',url);
-      paint();
-    };
-    const draw=()=>{
-      const q=normalize(input.value);
-      const matches=options.filter(x=>normalize(x.course.name+' '+x.tutor).includes(q));
-      const pages=Math.max(1,Math.ceil(matches.length/size));
-      el('livePager').hidden=pages<=1;
-      el('livePrev').disabled=page===0;
-      el('liveNext').disabled=page+1>=pages;
-      el('livePage').textContent=(page+1)+' / '+pages;
-      el('liveCount').textContent=matches.length+' คอร์ส';
-      grid.replaceChildren(...matches.slice(page*size,(page+1)*size).map(item=>{
-        const btn=document.createElement('button'),title=document.createElement('strong'),detail=document.createElement('small');
-        btn.type='button';btn.className='live-option';
-        btn.setAttribute('aria-pressed',item.course.id===this.selection?.course.id);
-        title.textContent=item.course.name;detail.textContent=item.tutor;
-        btn.append(title,detail);btn.onclick=()=>select(item);
-        return btn;
-      }));
-      if(!matches.length)grid.textContent='ไม่พบคอร์ส ลองค้นหาด้วยชื่อวิชาหรือชื่อผู้สอน';
-    };
-    const paint=()=>{
-      const name=this.selection?.course.name;
-      el('memberCourse').textContent=name||'สมัครเรียน';
-      el('liveChosen').hidden=!name;el('liveCount').hidden=!!name;
-      el('liveCourseName').textContent=name?name+' · '+this.selection.tutor:'';
-      el('liveBrowse').hidden=!!name;
-      if(!name)draw();
-    };
-    el('liveChange').onclick=()=>{el('liveBrowse').hidden=false;el('liveCount').hidden=false;draw();input.focus()};
-    el('liveClear').onclick=()=>{page=0;input.value='';select(null)};
-    input.oninput=()=>{page=0;draw()};
-    input.onkeydown=e=>{if(e.key==='Enter')e.preventDefault()};
-    el('livePrev').onclick=()=>{if(page>0)page--;draw()};
-    el('liveNext').onclick=()=>{page++;draw()};
-    box.hidden=false;paint();
   },
   async continue(){
     if(!this.profile?.phone) return selectStudentType('new');
@@ -171,24 +118,16 @@ const memberCheckout = {
     return true;
   },
   async record(result){
-    if(!this.active||!result.receiptToken)return;
-    if(this.profile){
-      const msg=document.getElementById('syncStatus');
-      try{
-        const res=await AreWarinAPI.sb.rpc('bioare_my_applications',{p_receipt:result.receiptToken});
-        if(res.error||!res.data?.length)throw Error();
-        if(msg)msg.textContent='ส่งใบสมัครแล้ว ดูรายการรอตรวจสอบในหน้าสมาชิก';
-      }catch{if(msg)msg.textContent='ส่งใบสมัครแล้ว โปรดเก็บเลขใบสมัครเพื่อติดตามสถานะ ไม่ต้องสมัครซ้ำ'}
-      return;
-    }
-    const status=document.getElementById('syncStatus');
+    const status=document.getElementById('syncStatus'),token=result?.receiptToken||result?.receipt_token;
+    if(!this.active||!status)return;
     status.textContent='กำลังเชื่อมใบสมัครกับบัญชี…';
     try{
-      const {data,error}=await AreWarinAPI.sb.rpc('bioare_sync_membership',{p_receipt:result.receiptToken});
-      if(error||!data?.pending&&!data?.linked)throw Error();
-      status.textContent=data.linked?'เชื่อมบัตรนักเรียนแล้ว':'ส่งใบสมัครแล้ว รอทีมงานตรวจสอบก่อนเปิดสิทธิ์เรียน';
+      if(!token)throw Error();
+      const {data,error}=await AreWarinAPI.sb.rpc('bioare_sync_membership',{p_receipt:token});
+      if(error||!data?.recorded)throw Error();
+      status.textContent=data.review?'ได้รับใบสมัครแล้ว ทีมงานจะตรวจทะเบียนให้':data.pending?'ส่งใบสมัครแล้ว ดูความคืบหน้าได้ที่คอร์สของฉัน':'เปิดดูคอร์สได้ในหน้าสมาชิก';
     }catch{
-      status.textContent='ได้รับใบสมัครแล้ว แต่ยังไม่เชื่อมบัตร โปรดเก็บเลขใบสมัครและติดต่อทีมงาน ไม่ต้องสมัครซ้ำ';
+      status.textContent='ได้รับใบสมัครแล้ว แต่ยังยืนยันการเชื่อมบัญชีไม่ได้ โปรดเก็บเลขใบสมัครให้ทีมงานตรวจสอบ ไม่ต้องสมัครหรือชำระซ้ำ';
     }
   }
 };

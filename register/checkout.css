@@ -120,26 +120,3 @@ body .swal2-popup{border-radius:26px;color:var(--ink)}
 #successView #receiptBoxPrint{border-radius:22px;box-shadow:0 12px 42px #50378914;border:1px solid #ded8fa;border-top:6px solid #8968d6}
 #receiptBoxPrint h3,#receiptBoxPrint #receiptTotal{color:#6646b3}
 
-#openCourses,#openCourses *{box-sizing:border-box}
-#openCourses[hidden],#openCourses [hidden]{display:none!important}
-#openCourses{margin:0 0 20px;padding:clamp(16px,3vw,28px);background:linear-gradient(120deg,#f1ebff,#eaf3ff);border-radius:25px;color:#35295c;text-align:left}
-#openCourses .live-top,#livePager,#liveChosen div{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-#openCourses .live-top{justify-content:space-between;margin-bottom:14px}
-#liveHeading{font-size:clamp(19px,3vw,25px);font-weight:800;margin:0}
-#liveCount,#livePage,#liveBrowse p{color:#625782;font-size:13px}
-#mainForm #openCourses .live-option strong,#mainForm #liveCourseName{font-size:15px;line-height:1.45}
-#mainForm #openCourses .live-option small{font-size:13px}
-#openCourses button{cursor:pointer;font-weight:650;color:#6042b7;font-size:14px}
-#liveChosen{background:#ffffffd6;padding:14px;border-radius:16px;overflow-wrap:anywhere}
-#liveChosen div{margin-top:6px}#liveChosen button{padding:5px 0}
-#liveChosen #liveClear{color:#716886}
-#findLive{width:100%;padding:12px 15px;background:white;border:1px solid #ded6f5;border-radius:14px;font-size:16px}
-#liveResults{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
-#openCourses .live-option{display:grid;align-content:center;gap:3px;padding:13px 28px 13px 14px;text-align:left;position:relative;border-radius:16px;border:1px solid #fff;background:#ffffffdc;overflow-wrap:anywhere;color:#392864;font-size:15px}
-#openCourses .live-option:after{content:'›';position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:23px;color:#8063cf}
-#openCourses .live-option[aria-pressed=true],#openCourses .live-option:hover{border-color:#9979e8;background:#fbf8ff}
-.live-option small{color:#77699b;font-size:13px}
-#livePager{justify-content:center;margin-bottom:12px}
-#livePager button{background:#fff;border-radius:13px;width:40px;height:40px;font-size:22px}
-#liveBrowse p{margin:0;line-height:1.65}
-@media(max-width:560px){#liveResults{grid-template-columns:1fr;gap:7px}#openCourses .live-option{padding-block:10px}}

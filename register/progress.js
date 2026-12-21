@@ -69,12 +69,12 @@
    if(pending){
      for(const request of Array.isArray(pending)?pending:[{}]){
        const node=make('div','pending-course');
-       node.append(make('b','',request.course||'ได้รับใบสมัครแล้ว'),make('p','','รอทีมงานตรวจสอบการชำระเงิน'));
+       node.append(make('b','',request.course||'ได้รับใบสมัครแล้ว'),make('p','',(request.status==='confirmed'?'ยืนยันแล้ว · รอทีมงานเชื่อมทะเบียน':'รอตรวจสอบการชำระเงิน')+(request.number?' · '+request.number:'')));
        box.append(node);
      }
      if(!items.length){
-       $('lessonName').textContent='ส่งใบสมัครแล้ว';
-       $('lessonTime').textContent='เมื่อยืนยันการชำระเงินแล้ว ดูคอร์สและตารางเรียนได้ที่นี่';
+       $('lessonName').textContent=pending[0]?.status==='confirmed'?'ยืนยันใบสมัครแล้ว':'ส่งใบสมัครแล้ว';
+       $('lessonTime').textContent=pending[0]?.status==='confirmed'?'กำลังตรวจทะเบียน ไม่ต้องสมัครหรือชำระซ้ำ':'เมื่อยืนยันการชำระเงินแล้ว ดูคอร์สและตารางเรียนได้ที่นี่';
      }
    }
    if(!items.length&&!pending){
@@ -94,6 +94,12 @@
      text.append(make('span','state',({active:'กำลังเรียน',completed:'เรียนจบแล้ว',paused:'พักการเรียน',pending:'รอตรวจสอบ',pending_payment_verification:'รอตรวจสอบ'})[e.status]||'กำลังดำเนินการ'),make('h3','',c.title||e.course_label||'คอร์สของฉัน'));
      top.append(art,text);card.append(top);
      const used=Number(e.hours_used||0),total=Number(e.hours_total||0);
+     if(total>0&&!e.hours_unlimited&&!e.hourly){
+       const remaining=Math.max(0,total-used),meter=make('div','bio-balance');
+       meter.style.setProperty('--left',Math.min(100,remaining/total*100)+'%');
+       const face=make('div','');face.append(make('b','',num(remaining)),make('small','','ชม. คงเหลือ'));meter.append(face);
+       meter.setAttribute('aria-hidden','true');top.append(meter);
+     }
      const info=make('div','hour-pair');
      info.append(make('span','','เรียนแล้ว '+num(used)+(total&&!e.hours_unlimited?' / '+num(total):'')+' ชม.'),make('b','',e.hours_unlimited?'ไม่จำกัดชั่วโมง':e.hours_total==null?'':'เหลือ '+num(Math.max(total-used,0))+' ชม.'));
      if(e.hourly){info.firstChild.textContent='เรียนสะสม '+num(e.lifetime)+' ชม.';info.lastChild.textContent='รอชำระ '+num(used)+' ชม.'}
