@@ -401,10 +401,7 @@ async function loadReviews() {
   const { SUPABASE_URL: url, SUPABASE_ANON_KEY: apikey } = window.AREWARIN_CONFIG || {};
   if (!url || !apikey) return;
   try {
-    const response = await fetch(url + '/rest/v1/reviews?select=review_text,course_name&active=eq.true&order=featured.desc,sort_order.asc,created_at.desc&limit=100',
-      { headers:{apikey}, signal: AbortSignal.timeout(7000) });
-    if (!response.ok) return;
-    const reviews = (await response.json()).filter(item => item.review_text);
+    const reviews=await BioVoices.load();
     if (!reviews.length) return;
     const filter = $('#reviewCourse');
     $('#courseLabel').hidden = false;
@@ -421,7 +418,7 @@ async function loadReviews() {
       const paragraph=document.createElement('p');
       const course=document.createElement('small');
       paragraph.textContent=current.review_text;
-      course.textContent=current.course_name||'นักเรียน BioAre';
+      course.textContent=[current.school,current.course_name].filter(Boolean).join(' · ')||'นักเรียน BioAre';
       quotes.append(paragraph,course);
       if(!matchMedia('(prefers-reduced-motion: reduce)').matches && !document.body.classList.contains('still')){
         quotes.animate([{opacity:.25,transform:'translateX(8px)'},{opacity:1,transform:'none'}],{duration:260});
@@ -436,7 +433,7 @@ async function loadReviews() {
       };
     }
     filter.onchange=()=>{
-      results=reviews.filter(r=>!filter.value||r.course_name===filter.value);
+      results=BioVoices.mix(reviews.filter(r=>!filter.value||r.course_name===filter.value),results[index]);
       index=0;display();
       $('.story-actions a').href='./reviews/index.html'+(filter.value?'?course='+encodeURIComponent(filter.value):'');
     };
