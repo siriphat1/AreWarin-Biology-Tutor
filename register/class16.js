@@ -505,7 +505,7 @@ function mount(value){
   events.append(card);
  }
  // 1. Group-class 2-installment plans (bioare_installments20)
- for(const inst of (data.installments20||[]).filter(i=>i.second_status!=='paid')){
+ for(const inst of (data.installments20||[]).filter(i=>i.second_status!=='paid'&&i.second_status!=='cancelled'&&i.first_status!=='rejected'&&i.first_status!=='cancelled'&&!['cancelled','rejected'].includes(i.enrollment_status))){
   if(inst.receipt_no)shownReceipts.add(inst.receipt_no);
   const p1=Math.max(1,Math.min(99,Math.round(Number(inst.first_pct||60))));
   const p2=100-p1;
@@ -528,7 +528,7 @@ function mount(value){
   });
  }
  // 2. V26 Payment Terms (tuition orders: installment 2–3 / late payment)
- const v26Orders=(data.v26Tuition?.orders||[]).filter(o=>!['paid','cancelled'].includes(o.status));
+ const v26Orders=(data.v26Tuition?.orders||[]).filter(o=>!['paid','cancelled'].includes(o.status)&&Number(o.remaining_amount??(Number(o.total_amount||0)-Number(o.paid_amount||0)))>0);
  const v26Insts=data.v26Tuition?.installments||[];
  for(const o of v26Orders){
   if(o.receipt_no)shownReceipts.add(o.receipt_no);
@@ -536,6 +536,7 @@ function mount(value){
   const next=items.find(i=>!['paid','cancelled'].includes(i.status));
   if(!next)continue;
   const remain=Math.max(0,Number(next.amount_due||0)-Number(next.amount_paid||0));
+  if(remain<=0)continue;
   const isWait=next.status==='pending_verification';
   const isRej=next.status==='rejected';
   const past=next.due_date&&String(next.due_date)<today();
