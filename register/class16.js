@@ -433,9 +433,14 @@ async function openNotice20(){
   if(v.kind==='late'){
    const item=ctx.data.home16?.late?.find(x=>x.number&&x.number===v.number);
    if(item)return pay(item,id);
+   const v26Ord=(ctx.data.v26Tuition?.orders||[]).find(o=>v.number&&(o.order_no===v.number||o.receipt_no===v.number));
+   if(v26Ord){
+    const nextInst=(ctx.data.v26Tuition?.installments||[]).filter(i=>String(i.order_id)===String(v26Ord.id)).sort((a,b)=>Number(a.installment_no)-Number(b.installment_no)).find(i=>!['paid','cancelled'].includes(i.status));
+    if(nextInst)return payV26Installment(v26Ord,nextInst);
+   }
    b.append(el('p','','ไม่พบยอดค้างของรายการนี้ โปรดตรวจสถานะก่อนโอน'));
   }else if(v.kind==='paid'){
-   const doc=ctx.data.receipts?.find(x=>x.number&&x.number===v.receipt&&+x.amount===+v.amount);
+   const doc=ctx.data.receipts?.find(x=>x.number&&x.number===v.receipt&&+x.amount===+v.amount)||ctx.data.receipts?.find(x=>x.number&&x.number===v.receipt);
    b.append(row('ยอดชำระแล้ว',n(v.amount)+' บาท'));
    if(v.date)b.append(row('วันที่ชำระ',date(v.date)));
    if(v.hours)b.append(row('จำนวนชั่วโมง',n(v.hours)+' ชม.'));
