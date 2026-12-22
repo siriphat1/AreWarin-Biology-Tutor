@@ -103,30 +103,41 @@
   const payment = (e) =>
     model().payments.find((x) => x.enrollment_id === e.id && ['pending', 'paid'].includes(x.status)) ||
     model().payments.find((x) => x.enrollment_id === e.id);
+  let v26InstReqs = new Map(),
+    v26LateReqs = new Map();
   function planInfo(e, p) {
     const raw = (e && typeof e.raw_payload === 'object' && e.raw_payload) || {};
     const modeStr = String(e?.mode_text || '');
-    const total = Number(raw.totalAmount ?? e?.amount_quoted ?? 0);
+    const eid = String(e?.id || '');
+    const v26Inst = v26InstReqs.get(eid) || null;
+    const v26Late = v26LateReqs.get(eid) || null;
+    const total = Number(raw.totalAmount ?? v26Inst?.amount_quoted ?? v26Late?.amount_quoted ?? e?.amount_quoted ?? 0);
     const isInst =
+      Boolean(v26Inst) ||
       raw.paymentPlanMode === 'installment' ||
       raw.installmentRequested === true ||
       raw.registrationPath === 'bio_group' ||
       /แบ่งชำระ/.test(modeStr);
     if (isInst) {
-      const firstAmt = Number(raw.firstAmount ?? (p?.amount_submitted != null && Number(p.amount_submitted) < total ? p.amount_submitted : 0) ?? 0);
+      const count = Number(v26Inst?.requested_installment_count || raw.installmentCount || 2);
+      const firstAmt = v26Inst
+        ? Number(v26Inst.first_payment_amount || p?.amount_submitted || Math.round((total / count) * 100) / 100)
+        : Number(raw.firstAmount ?? (p?.amount_submitted != null && Number(p.amount_submitted) < total ? p.amount_submitted : 0) ?? 0);
       const pctMatch = modeStr.match(/(\d+(?:\.\d+)?)\s*%/);
-      const firstPct = Number(raw.installmentFirstPct || (pctMatch ? Number(pctMatch[1]) : total > 0 && firstAmt > 0 ? Math.round((firstAmt / total) * 100) : 60));
+      const firstPct = Number(
+        raw.installmentFirstPct ||
+          (pctMatch ? Number(pctMatch[1]) : total > 0 && firstAmt > 0 ? Math.round((firstAmt / total) * 100) : Math.round(100 / count))
+      );
       const calcFirst = firstAmt > 0 ? firstAmt : Math.round((total * firstPct) / 100);
-      const secondAmt = Number(raw.secondAmount ?? Math.max(0, total - calcFirst));
+      const secondAmt = Number(raw.secondAmount ?? Math.max(0, Math.round((total - calcFirst) * 100) / 100));
       const dueDate = raw.secondDueDate || raw.installmentSecondDueDate || '';
-      const count = Number(raw.installmentCount || 2);
-      return { type: 'installment', total, firstPct, firstAmt: calcFirst, secondAmt, dueDate, count };
+      return { type: 'installment', engine: v26Inst ? 'v26' : 'group20', v26Req: v26Inst, total, firstPct, firstAmt: calcFirst, secondAmt, dueDate, count };
     }
-    const isLate = raw.paymentPlanMode === 'late' || raw.paymentDeferred === true || /ชำระล่าช้า/.test(modeStr);
+    const isLate = Boolean(v26Late) || raw.paymentPlanMode === 'late' || raw.paymentDeferred === true || /ชำระล่าช้า/.test(modeStr);
     if (isLate) {
-      return { type: 'late', total, expectedDate: raw.expectedPaymentDate || '' };
+      return { type: 'late', engine: v26Late ? 'v26' : 'legacy', v26Req: v26Late, total, expectedDate: v26Late?.expected_payment_date || raw.expectedPaymentDate || '' };
     }
-    return { type: 'full', total };
+    return { type: 'full', engine: 'full', v26Req: null, total };
   }
   const pending = (e) => e.status === 'pending_payment_verification';
   const booked = (e) => e.status === 'confirmed';
@@ -226,28 +237,28 @@
     if (plan.type === 'installment') {
       const b = el('div', 'bd-plan-banner inst');
       b.innerHTML =
-        `<div class="bd-pb-head"><b>◫ รายการนี้เป็นการแบ่งชำระ ${plan.count} งวด (งวดแรก ${plan.firstPct}%)</b><span>0% ดอกเบี้ย</span></div>` +
+        `<div class="bd-pb-head"><b>◫ รายการนี้เป็นการแบ่งชำระ ${plan.count} งวด (งวดแรก ${plan.firstPct}%)</b><span>${plan.engine === 'v26' ? 'แผนผ่อน V26 · 0%' : 'คลาสกลุ่ม 2 งวด · 0%'}</span></div>` +
         `<div class="bd-pb-grid">` +
         `<div><small>ราคาเต็มคอร์ส</small><b>${money(plan.total)}</b></div>` +
         `<div class="hl"><small>ต้องชำระงวดที่ 1 (${plan.firstPct}%)</small><b>${money(plan.firstAmt)}</b></div>` +
-        `<div><small>งวดที่ 2 คงเหลือ</small><b>${money(plan.secondAmt)}</b>${plan.dueDate ? `<em>นัด ${fmtDueDate(plan.dueDate)}</em>` : ''}</div>` +
+        `<div><small>${plan.count > 2 ? `คงเหลืออีก ${plan.count - 1} งวด` : 'งวดที่ 2 คงเหลือ'}</small><b>${money(plan.secondAmt)}</b>${plan.dueDate ? `<em>นัด ${fmtDueDate(plan.dueDate)}</em>` : ''}</div>` +
         `</div>` +
-        `<div class="bd-pb-note">✓ กดอนุมัติที่นี่ครั้งเดียว = ยืนยันงวดที่ 1 + เปิดคอร์สเรียน + ส่งการ์ด LINE ยืนยันงวด 1 และนัดชำระงวด 2 ให้อัตโนมัติ (ไม่ต้องข้ามไปกดหน้าอื่น)</div>`;
+        `<div class="bd-pb-note">✓ กดอนุมัติที่นี่ครั้งเดียว = ยืนยันงวดที่ 1 + เปิดคอร์สเรียน + สร้างรายการค้างงวดถัดไปขึ้นหน้าสมาชิกนักเรียน + ส่งแจ้งเตือนเข้า LINE อัตโนมัติ</div>`;
       dialog.append(b);
     } else if (plan.type === 'late') {
       const b = el('div', 'bd-plan-banner late');
       b.innerHTML =
-        `<div class="bd-pb-head"><b>🕒 รายการนี้ขอชำระล่าช้า</b>${plan.expectedDate ? `<span>นัดชำระ ${fmtDueDate(plan.expectedDate)}</span>` : ''}</div>` +
-        `<div class="bd-pb-note">นักเรียนยังไม่ได้โอนเงินตอนนี้ ยอดเต็ม ${money(plan.total)} — สามารถติดตามยอดค้างได้ในหน้า "การชำระเงิน"</div>`;
+        `<div class="bd-pb-head"><b>🕒 รายการนี้ขอชำระล่าช้า (ยังไม่มีการโอนเงิน)</b>${plan.expectedDate ? `<span>นัดชำระ ${fmtDueDate(plan.expectedDate)}</span>` : ''}</div>` +
+        `<div class="bd-pb-note">ยอดเต็ม ${money(plan.total)} — ${plan.v26Req ? 'เมื่อกดยืนยัน ระบบจะเปิดเป็นรายการค้างชำระในหน้า "การชำระเงิน" และแจ้งขึ้นหน้านักเรียน (ยังไม่ลงรับเงินจนกว่าน้องจะแนบสลิป)' : 'สามารถติดตามยอดค้างและตรวจสลิปภายหลังได้ในหน้า "การชำระเงิน"'}</div>`;
       dialog.append(b);
     }
 
-    // Slip & editable amount box for approval
+    // Slip & editable amount box for approval (hidden for V26 unpaid late payment so admin never marks unpaid as paid)
     const amountInput = el('input', 'bd-input');
-    if (approve) {
+    if (approve && !(plan.type === 'late' && plan.v26Req)) {
       const payBox = el('div', 'bd-pay-card');
       const expectedNow = plan.type === 'installment' ? plan.firstAmt : (e.amount_quoted ?? 0);
-      const suggested = p?.amount_submitted != null ? Number(p.amount_submitted) : expectedNow;
+      const suggested = plan.type === 'installment' && plan.v26Req ? plan.firstAmt : (p?.amount_submitted != null ? Number(p.amount_submitted) : expectedNow);
       const topRow = el('div', 'bd-between');
       topRow.append(
         el(
@@ -416,6 +427,8 @@
       ? 'ยืนยันไม่อนุมัติ'
       : plan.type === 'installment'
       ? `อนุมัติงวดที่ 1 (${money(plan.firstAmt)}) และเปิดคอร์สทันที`
+      : plan.type === 'late' && plan.v26Req
+      ? 'เปิดรายการค้างชำระ (ยังไม่ลงรับเงิน)'
       : 'อนุมัติและเปิดคอร์สทันที';
     const send = button(
       btnText,
@@ -438,8 +451,58 @@
             });
             if (res.error) throw res.error;
             data = res.data;
+          } else if (plan.type === 'installment' && plan.v26Req && (approve || reject)) {
+            // Unified V26.3 Installment: create V26 installment schedule (nguat 2/3) + ensure course opened & member linked!
+            const v26Res = await window.AreWarinAPI.sb.rpc('manager_v263_review_first_installment', {
+              p_request_id: plan.v26Req.id,
+              p_approved: approve,
+              p_note: reject ? reasonInput.value.trim() : ''
+            });
+            if (v26Res.error) throw v26Res.error;
+            if (approve) {
+              const linkRes = await window.AreWarinAPI.sb.rpc('bioare_confirm_enrollment19', {
+                p_eid: e.id,
+                p_action: 'link',
+                p_amount: null,
+                p_reason: null,
+                p_student_id: studentSelect.value || null,
+                p_user_id: userSelect.value || null
+              });
+              data = !linkRes.error && linkRes.data ? linkRes.data : { ok: true, link: 'opened', student_name: e.fullname };
+            } else {
+              await window.AreWarinAPI.sb.rpc('bioare_confirm_enrollment19', {
+                p_eid: e.id,
+                p_action: 'reject',
+                p_reason: reasonInput.value.trim()
+              }).catch(() => {});
+              data = { ok: true, link: 'rejected' };
+            }
+          } else if (plan.type === 'late' && plan.v26Req && (approve || reject)) {
+            // Unified V26.2 Late Payment: convert to unpaid tuition order WITHOUT marking payment as paid!
+            if (approve) {
+              const lRes = await window.AreWarinAPI.sb.rpc('manager_v261_convert_registration_payment_request', {
+                p_request_id: plan.v26Req.id,
+                p_installment_count: null,
+                p_due_dates: [],
+                p_note: ''
+              });
+              if (lRes.error) throw lRes.error;
+              data = { ok: true, link: 'opened', late_opened: true, student_name: e.fullname };
+            } else {
+              const dRes = await window.AreWarinAPI.sb.rpc('manager_v261_decline_registration_payment_request', {
+                p_request_id: plan.v26Req.id,
+                p_note: reasonInput.value.trim()
+              });
+              if (dRes.error) throw dRes.error;
+              await window.AreWarinAPI.sb.rpc('bioare_confirm_enrollment19', {
+                p_eid: e.id,
+                p_action: 'reject',
+                p_reason: reasonInput.value.trim()
+              }).catch(() => {});
+              data = { ok: true, link: 'rejected' };
+            }
           } else {
-            // Try upgraded 19.2 RPC first
+            // Try upgraded 19.2 RPC first (handles Full Payment + Group Class 2-Installment + Repair/Link)
             const primary = await window.AreWarinAPI.sb.rpc('bioare_confirm_enrollment19', {
               p_eid: e.id,
               p_action: repair ? 'link' : mode,
@@ -449,7 +512,6 @@
               p_user_id: userSelect.value || null
             });
             if (primary.error?.code === 'PGRST202') {
-              // Fallback to legacy bioare_review_payment if SQL 19.2 hasn't been installed yet
               const fb = await window.AreWarinAPI.sb.rpc('bioare_review_payment', {
                 p_eid: e.id,
                 p_action: mode,
@@ -471,8 +533,17 @@
           if (!reject && !demo && window.AreWarinAPI?.sb?.functions?.invoke) {
             window.AreWarinAPI.sb.functions.invoke('bioare-notify', { body: { action: 'dispatch-now' } }).catch(() => {});
           }
+          if (!demo) {
+            try { window.__AWV26_PAYMENT_MANAGER_REFRESH__?.(); } catch {}
+          }
           if (reject) {
             message('บันทึกไม่อนุมัติแล้ว', 'ใบสมัครถูกเปลี่ยนสถานะเป็นไม่ผ่าน และคืนรอบเวลาเรียนที่จองไว้เรียบร้อย');
+          } else if (data?.late_opened) {
+            message(
+              'เปิดรายการค้างชำระแล้ว ✓',
+              `${e.fullname} · ${e.course_text || 'คอร์สเรียน'}\nสร้างแผนค้างชำระยอด ${money(plan.total)} แล้ว (ยังไม่ลงรับเงิน) · ระบบแจ้งเตือนขึ้นหน้าสมาชิกนักเรียนและ LINE อัตโนมัติ`,
+              button('💳 ดูในหน้าการชำระเงิน →', () => { dialog.close(); go('payments'); }, 'bd-primary bd-full', 'wallet')
+            );
           } else if (data?.link === 'linked' || data?.link === 'opened' || data?.ok) {
             const detailMsg = [
               `${data.student_name || e.fullname} · ${e.course_text || 'คอร์สเรียน'}`,
@@ -639,7 +710,7 @@
     }
     const act = el('div', 'bd-actions');
     act.append(button('รายละเอียด', () => details(e)));
-    if (pending(e)) act.append(button(plan.type === 'installment' ? 'อนุมัติงวด 1' : 'อนุมัติ', () => review(e, 'approve'), 'bd-primary', 'check'));
+    if (pending(e)) act.append(button(plan.type === 'installment' ? 'อนุมัติงวด 1' : plan.type === 'late' && plan.v26Req ? 'เปิดค้างชำระ' : 'อนุมัติ', () => review(e, 'approve'), 'bd-primary', 'check'));
     else if (needsOpen(e)) act.append(button('เปิดคอร์ส', () => review(e, 'repair'), 'bd-primary', 'check'));
     else if (isOpenedOnly(e)) act.append(button('เชื่อมบัญชี', () => review(e, 'repair'), 'bd-secondary', 'link'));
     row.append(person, course, cost, act);
@@ -683,11 +754,19 @@
     if (demo) return;
     try {
       const ids = model().enrollments.filter(booked).map((e) => e.id);
-      if (!ids.length) return;
-      const { data, error } = await window.AreWarinAPI.sb.rpc('bioare_desk_links', { p_ids: ids });
+      const [linkRes, v26Res] = await Promise.all([
+        ids.length ? window.AreWarinAPI.sb.rpc('bioare_desk_links', { p_ids: ids }) : Promise.resolve({ data: {}, error: null }),
+        window.AreWarinAPI.sb.rpc('manager_v263_registration_payment_requests').then((r) => r, () => ({ data: null, error: null }))
+      ]);
       if (current !== epoch) return;
-      if (error || !data) throw Error();
-      links = data;
+      if (v26Res?.data) {
+        v26InstReqs = new Map((v26Res.data.installment_requests || []).map((r) => [String(r.core_enrollment_id), r]));
+        v26LateReqs = new Map((v26Res.data.late_requests || []).map((r) => [String(r.core_enrollment_id), r]));
+      }
+      if (ids.length) {
+        if (linkRes.error || !linkRes.data) throw Error();
+        links = linkRes.data;
+      }
       if (by('bdWarning')) by('bdWarning').hidden = true;
       render();
     } catch {
@@ -730,7 +809,17 @@
 
     const area = el('div', 'bd-desk');
     area.innerHTML =
+      '<div class="bd-flow-strip">' +
+        '<div class="bd-fs-step active"><span>1</span><div><b>รับใบสมัคร &amp; ตรวจแผนการเงิน</b><small>เต็มจำนวน / แบ่งชำระ / ชำระล่าช้า</small></div></div>' +
+        '<div class="bd-fs-arrow">→</div>' +
+        '<div class="bd-fs-step active"><span>2</span><div><b>อนุมัติปุ่มเดียวจบที่นี่</b><small>เปิดคอร์ส + แจ้ง LINE อัตโนมัติ</small></div></div>' +
+        '<div class="bd-fs-arrow">→</div>' +
+        '<button type="button" class="bd-fs-step link" data-flow-go="payments"><span>3</span><div><b>ติดตามงวด 2 / ยอดค้าง ↗</b><small>ตรวจสลิปงวดถัดไป &amp; รายรับ</small></div></button>' +
+        '<div class="bd-fs-arrow">→</div>' +
+        '<button type="button" class="bd-fs-step link" data-flow-go="classtime"><span>4</span><div><b>ลงเวลาเรียน &amp; ดูแลน้อง ↗</b><small>หักชั่วโมง + เตือนต่อคอร์ส</small></div></button>' +
+      '</div>' +
       '<div class="bd-panel"><div class="bd-between"><h2>ใบสมัครเรียน &amp; เปิดคอร์ส</h2><button id="bdRefresh" type="button">รีเฟรช ↻</button></div><input id="deskSearch" class="bd-input" type="search" placeholder="ค้นหาชื่อ เบอร์โทร วิชา หรือเลขใบสมัคร" aria-label="ค้นหาใบสมัคร"><div class="bd-filters"></div><div id="bdList"></div><div id="bdPager" hidden><button id="bdBack">‹ ก่อนหน้า</button><span id="bdPage"></span><button id="bdMore">ถัดไป ›</button></div></div>';
+    area.querySelectorAll('[data-flow-go]').forEach((b) => (b.onclick = () => go(b.dataset.flowGo)));
     by('section-enrollments').prepend(area);
     for (const [key, name] of [
       ['all', 'ทั้งหมด'],

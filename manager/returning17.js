@@ -182,7 +182,8 @@ function draw(u,key){
   try{
    const data=await rpc('bioare_transfer17',{p_code:key,p_uid:u.uid,p_mode:mode.value,p_info:info});
    if(!data?.ok)throw Error('ยังไม่ยืนยัน กรุณาตรวจทะเบียนก่อนทำซ้ำ');
-   msg.textContent='เชื่อมสำเร็จ · '+data.name+(data.course?' · '+data.course:'')+(data.schedule?' ('+data.schedule+')':'')+' ให้นักเรียนกดรีเฟรชคอร์สของฉัน';
+   window.AreWarinAPI?.sb?.functions?.invoke('bioare-notify',{body:{action:'dispatch-now'}}).catch(()=>{});
+   msg.textContent='เชื่อมสำเร็จและส่งแจ้งเตือนเข้า LINE แล้ว · '+data.name+(data.course?' · '+data.course:'')+(data.schedule?' ('+data.schedule+')':'')+' ให้นักเรียนกดรีเฟรชคอร์สของฉัน';
    details.replaceChildren();
    try{
     const fresh=await rpc('bioare_lookup17',{p_code:key});

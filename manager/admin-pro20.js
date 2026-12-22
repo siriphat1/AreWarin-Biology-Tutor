@@ -278,8 +278,9 @@
             p_note: f.note.value.trim() || null
           });
           if (error) throw error;
+          db()?.functions?.invoke('bioare-notify', { body: { action: 'dispatch-now' } }).catch(() => {});
           close();
-          toast('เพิ่มคอร์สเรียบร้อยแล้ว');
+          toast('เพิ่มคอร์สและส่งแจ้งเตือนเข้า LINE แล้ว ✓');
           await loadTab();
         } catch (err) { body.querySelector('#bpErr').textContent = err?.message || 'เพิ่มคอร์สไม่สำเร็จ'; }
       };
@@ -376,8 +377,9 @@
             }
           });
           if (error) throw error;
+          db()?.functions?.invoke('bioare-notify', { body: { action: 'dispatch-now' } }).catch(() => {});
           close();
-          toast('โอนสิทธิ์คอร์สเรียบร้อยแล้ว');
+          toast('โอนสิทธิ์คอร์สและส่งแจ้งเตือนเข้า LINE แล้ว ✓');
           await loadTab();
         } catch (err) { body.querySelector('#bpErr').textContent = err?.message || 'โอนสิทธิ์ไม่สำเร็จ'; }
       };
@@ -717,7 +719,8 @@
           try {
             const { error } = await db().rpc('bioare_mgr_course_action20', { p_enrollment_id: cid, p_action: act, p_payload: {} });
             if (error) throw error;
-            toast(act === 'pause' ? 'พักคอร์สแล้ว' : 'เปิดเรียนต่อแล้ว');
+            if (act === 'resume') db()?.functions?.invoke('bioare-notify', { body: { action: 'dispatch-now' } }).catch(() => {});
+            toast(act === 'pause' ? 'พักคอร์สแล้ว' : 'เปิดเรียนต่อและแจ้งเตือน LINE แล้ว ✓');
             await loadTab();
           } catch (e) { toast(e?.message || 'ไม่สำเร็จ', 'error'); }
         };
@@ -755,6 +758,9 @@
   }
 
   function boot() {
+    window.BioAutoNotify = {
+      dispatch: () => db()?.functions?.invoke('bioare-notify', { body: { action: 'dispatch-now' } }).catch(() => {})
+    };
     if (!mountShell()) return;
     window.BioAdminPro = {
       open: (tab = 'students') => {

@@ -371,8 +371,12 @@
         if (!confirm(`ยืนยันรับชำระงวดที่ 2 (${money(b.dataset.instAmt)}) ครบ 100% และแจ้งเตือนเข้า LINE นักเรียนหรือไม่?`)) return;
         b.disabled = true;
         const { error: err } = await db.rpc('bioare_verify_installment2_20', { p_installment_id: b.dataset.instOk, p_action: 'approve' });
-        if (err) alert(err.message);
-        else renderInstallmentsPanel();
+        if (err) { alert(err.message); b.disabled = false; }
+        else {
+          db.functions?.invoke('bioare-notify', { body: { action: 'dispatch-now' } }).catch(() => {});
+          if (window.Swal?.fire) Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: '✓ ยืนยันงวดที่ 2 และส่งแจ้งเตือน LINE อัตโนมัติแล้ว', showConfirmButton: false, timer: 2600 });
+          renderInstallmentsPanel();
+        }
       };
     });
     host.querySelectorAll('[data-inst-no]').forEach((b) => {
@@ -381,8 +385,12 @@
         if (!reason) return;
         b.disabled = true;
         const { error: err } = await db.rpc('bioare_verify_installment2_20', { p_installment_id: b.dataset.instNo, p_action: 'reject', p_reason: reason });
-        if (err) alert(err.message);
-        else renderInstallmentsPanel();
+        if (err) { alert(err.message); b.disabled = false; }
+        else {
+          db.functions?.invoke('bioare-notify', { body: { action: 'dispatch-now' } }).catch(() => {});
+          if (window.Swal?.fire) Swal.fire({ toast: true, position: 'top-end', icon: 'info', title: 'ส่งแจ้งผลให้แก้ไขสลิปเข้า LINE แล้ว', showConfirmButton: false, timer: 2400 });
+          renderInstallmentsPanel();
+        }
       };
     });
   }
