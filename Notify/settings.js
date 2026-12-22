@@ -245,7 +245,6 @@
       save('bioare-line-return', '1');
       const uri = new URL(endpoint);
       uri.searchParams.set(login ? 'login' : 'link', '1');
-      if (isBioGroup) uri.searchParams.set('return', 'biogroup');
       for (const [k, v] of dest.searchParams) uri.searchParams.set(k, v);
       return window.liff.login({ redirectUri: uri.href });
     }
@@ -253,13 +252,9 @@
     if (login) return signIn();
     const person = await window.liff.getProfile();
     msg.textContent = 'บัญชี LINE ที่เลือก · ' + person.displayName;
-    control(isBioGroup ? 'ยืนยันเชื่อม LINE และกลับไปสมัคร BiO Group' : 'ยืนยันรับแจ้งเตือนผ่าน LINE', async () => {
+    control('ยืนยันรับแจ้งเตือนผ่าน LINE', async () => {
       const data = await lineRequest('link');
       save('bioare-line-return', null);
-      if (isBioGroup && data?.linked) {
-        location.replace(dest.href);
-        return;
-      }
       render(data);
     });
   }
@@ -270,11 +265,7 @@
       const enabled = data.notifications !== false;
       msg.textContent = 'ใช้ LINE เข้าสู่ระบบอยู่ · ' + (enabled ? 'เปิดรับการแจ้งเตือนแล้ว' : 'พักการแจ้งเตือนอยู่');
       document.querySelector('#account p+p').textContent = 'บัญชีนี้ใช้ LINE เข้าสู่ระบบ คุณเปิดหรือพักการแจ้งเตือนได้โดยไม่เสียสิทธิ์เข้าเรียน';
-      if (isBioGroup) {
-        control('กลับไปสมัครเรียน BiO Group →', () => location.replace(dest.href));
-      } else {
-        control(enabled ? 'พักการแจ้งเตือน' : 'เปิดรับการแจ้งเตือน', async () => render(await request('preferences', undefined, { notifications: !enabled })));
-      }
+      control(enabled ? 'พักการแจ้งเตือน' : 'เปิดรับการแจ้งเตือน', async () => render(await request('preferences', undefined, { notifications: !enabled })));
       return;
     }
     if (data.linked) {
@@ -284,15 +275,11 @@
           : data.delivered === false
           ? 'เชื่อมแล้ว แต่ยังส่งการ์ดไม่ได้ กรุณาตรวจว่าได้เพิ่มเพื่อน LINE OA แล้ว'
           : 'เชื่อม LINE แล้ว ✓';
-      if (isBioGroup) {
-        control('กลับไปสมัครเรียน BiO Group →', () => location.replace(dest.href));
-      } else {
-        control('ยกเลิกการเชื่อมต่อ', async () => {
-          if (!confirm('หยุดแจ้งเตือนและลบรหัส LINE ที่เชื่อมไว้หรือไม่?')) return;
-          await request('unlink');
-          location.reload();
-        });
-      }
+      control('ยกเลิกการเชื่อมต่อ', async () => {
+        if (!confirm('หยุดแจ้งเตือนและลบรหัส LINE ที่เชื่อมไว้หรือไม่?')) return;
+        await request('unlink');
+        location.reload();
+      });
     } else if (data.liffId) {
       msg.textContent = 'ยังไม่ได้เชื่อม LINE';
       control('เลือกบัญชี LINE', () => connect(data.liffId));
@@ -306,11 +293,9 @@
   try {
     if (login) {
       document.body.classList.add('login18');
-      document.querySelector('#intro h1').innerHTML = isBioGroup ? 'สมัครเรียนกลุ่ม<br><em>BiO Group</em>' : 'เข้าเรียนกับ <em>BioAre</em>';
-      document.querySelector('#account h2').textContent = isBioGroup ? 'เข้าสู่ระบบ BiO Group ด้วย LINE' : 'เข้าสู่ระบบด้วย LINE';
-      document.querySelector('#account p').textContent = isBioGroup
-        ? 'ใช้บัญชี LINE เพื่อสมัคร BiO Group และรับแจ้งเตือนกำหนดชำระงวดที่ 2 อัตโนมัติ'
-        : 'ใช้บัญชี LINE เพื่อเข้าห้องเรียนหรือสมัครสมาชิกใหม่';
+      document.querySelector('#intro h1').innerHTML = 'เข้าเรียนกับ <em>BioAre</em>';
+      document.querySelector('#account h2').textContent = 'เข้าสู่ระบบด้วย LINE';
+      document.querySelector('#account p').textContent = 'ใช้บัญชี LINE เพื่อเข้าห้องเรียนหรือสมัครสมาชิกใหม่';
       document.querySelector('#account p+p').textContent = '';
       const emailLink = document.querySelector('#account a:last-child');
       emailLink.textContent = 'ใช้อีเมลแทน →';
@@ -328,7 +313,7 @@
     }
     if (!(await db.auth.getSession()).data.session) {
       msg.textContent = 'เข้าเรียนด้วย LINE ได้เลย หากมีบัญชีอีเมลอยู่แล้ว ให้เข้าด้วยอีเมลเดิมแล้วเชื่อม LINE';
-      control('เข้าสู่ระบบหรือสมัครด้วย LINE', () => location.assign(endpoint + '?login=1' + (isBioGroup ? '&return=biogroup' : '')));
+      control('เข้าสู่ระบบหรือสมัครด้วย LINE', () => location.assign(endpoint + '?login=1'));
       return;
     }
     render(await request('status'));
