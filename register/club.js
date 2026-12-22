@@ -44,9 +44,11 @@ window.BioClub=(()=>{
         if(res.error||!res.data?.user)throw Error();
         ctx.user=res.data.user;
         if(ctx.linked&&(grade||school||nickname)){
-          await ctx.db.rpc('bioare_update_student_profile19',{
-            p_grade:grade||null,p_school:school||null,p_nickname:nickname||null
-          }).catch(()=>null);
+          try{
+            await ctx.db.rpc('bioare_update_student_profile19',{
+              p_grade:grade||null,p_school:school||null,p_nickname:nickname||null
+            });
+          }catch{}
           if(ctx.data?.student){
             if(grade)ctx.data.student.grade=grade;
             if(school)ctx.data.student.school=school;

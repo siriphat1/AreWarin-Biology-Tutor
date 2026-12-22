@@ -82,8 +82,8 @@ function card(e,c,art,title){
  foot.prepend(btn('รายละเอียด',open,'soft16'));
 }
 async function prepare(db,data){
- const [a,b,c]=await Promise.all(['bioare_course16','bioare_plan16','bioare_home16'].map(async k=>{try{return await db.rpc(k)}catch(error){return {error}}}));
- data.plan16=b.data;data.home16=c.data;data.unavailable16=!!(a.error||b.error||c.error);
+ const [a,b,c,inst]=await Promise.all(['bioare_course16','bioare_plan16','bioare_home16','bioare_my_installments20'].map(async k=>{try{return await db.rpc(k)}catch(error){return {error}}}));
+ data.plan16=b.data;data.home16=c.data;data.installments20=Array.isArray(inst?.data)?inst.data:[];data.unavailable16=!!(a.error||b.error||c.error);
  for(const e of data.enrollments||[]){
   const v=Array.isArray(a.data)&&a.data.find(v=>v.id===e.id);if(!v)continue;e.info16=v;
   if(v.local_hourly&&v.rate!=null&&!v.shared)Object.assign(e,{hourly:true,lifetime:+v.used,hours_used:+v.due,hours_unlimited:true});
@@ -232,6 +232,50 @@ function returningStudent(code){
  help.append(heading,el('p','','ส่งรหัสนี้ให้พี่อาร์ในแชตส่วนตัวเพื่อเชื่อมประวัติการเรียนเดิม ไม่ต้องสมัครหรือจ่ายซ้ำ'),ticket,status);
  return help;
 }
+async function payInstallment2(inst){
+ const p1=Math.max(1,Math.min(99,Math.round(Number(inst.first_pct||60))));
+ const p2=100-p1;
+ const b=show('ชำระผ่อนงวดที่ 2 ('+p2+'%)');b.classList.add('pay-sheet');
+ const summary=el('div','fee-summary');
+ summary.append(
+  el('span','',inst.course_name||'คลาสกลุ่ม'),
+  el('small','','เลขที่ · '+(inst.receipt_no||'—')+' · งวดที่ 1 ('+p1+'%) ชำระแล้ว '+n(inst.first_amount)+' บ.'),
+  el('strong','',n(inst.second_amount)+' บาท'),
+  el('small','','กำหนดชำระงวดที่ 2: '+date(inst.second_due_date))
+ );
+ b.append(summary);
+ if(inst.second_status==='paid')return b.append(el('p','','✓ ชำระครบทั้ง 2 งวดเรียบร้อยแล้ว ขอบคุณครับ!'));
+ if(inst.second_status==='pending')return b.append(el('p','','ส่งสลิปงวดที่ 2 แล้ว อยู่ระหว่างรอพี่อาร์ตรวจสอบ'));
+ if(inst.second_rejection_reason)b.append(el('p','',inst.second_rejection_reason));
+ const qr=el('img','qr16');qr.alt='QR พร้อมเพย์งวดที่ 2';qr.referrerPolicy='no-referrer';
+ qr.src='https://promptpay.io/1901001151577/'+Number(inst.second_amount||0).toFixed(2)+'.png';
+ b.append(qr,el('p','','สแกนจ่ายงวดที่ 2 ('+n(inst.second_amount)+' บาท) ผ่านพร้อมเพย์ 1901001151577 แล้วแนบสลิปด้านล่าง'));
+ const file=el('input');file.type='file';file.accept='image/jpeg,image/png,image/webp';file.required=true;
+ const status=el('p');status.role='status';
+ let slipB64='';
+ const picker=el('label','slip-pick'),filename=el('b','','เลือกรูปสลิปงวดที่ 2'),preview=el('img');
+ preview.alt='ตัวอย่างสลิปงวดที่ 2';preview.hidden=true;
+ picker.append(el('i','fa-solid fa-cloud-arrow-up'),filename,el('small','','JPG, PNG หรือ WebP ไม่เกิน 5 MB'),file,preview);
+ file.onchange=()=>{
+  const f=file.files[0];status.textContent='';preview.hidden=true;slipB64='';filename.textContent=f?.name||'เลือกรูปสลิปงวดที่ 2';
+  if(!f)return;
+  if(!['image/jpeg','image/png','image/webp'].includes(f.type)||!f.size||f.size>5242880){file.value='';status.textContent='ใช้รูป JPG, PNG หรือ WebP ไม่เกิน 5 MB';return}
+  const reader=new FileReader();reader.onload=()=>{if(file.files[0]===f){preview.src=reader.result;preview.hidden=false;slipB64=String(reader.result||'').split(',')[1]||''}};reader.readAsDataURL(f);
+ };
+ const send=btn('ส่งสลิปงวดที่ 2 ให้ตรวจสอบ',async()=>{
+  if(!file.files[0]||!slipB64){status.textContent='กรุณาแนบรูปสลิปงวดที่ 2 ก่อนส่ง';return}
+  send.disabled=true;status.textContent='กำลังอัปโหลดสลิปงวดที่ 2…';
+  try{
+   const f=file.files[0];
+   const {data,error}=await db().functions.invoke('create-enrollment',{body:{action:'pay_installment_second',installmentId:inst.id,fileData:slipB64,fileName:f.name,mimeType:f.type||'image/jpeg'}});
+   if(error){let m=error.message;try{const j=await error.context?.clone?.().json();if(j?.message)m=j.message}catch{}throw new Error(m)}
+   if(!data?.success)throw new Error(data?.message||'ส่งไม่สำเร็จ');
+   inst.second_status='pending';send.hidden=true;file.disabled=true;status.textContent='✓ ส่งสลิปงวดที่ 2 แล้ว · รอพี่อาร์ตรวจสอบ';mount(ctx);
+  }catch(err){send.disabled=false;status.textContent='ส่งไม่สำเร็จ: '+(err?.message||'ลองใหม่อีกครั้ง')}
+ });
+ send.prepend(el('i','fa-solid fa-paper-plane'));
+ b.append(picker,send,status);
+}
 let openedNotice='';
 async function openNotice20(){
  const key=new URLSearchParams(location.search).get('section')||'';
@@ -284,6 +328,20 @@ async function openNotice20(){
    b.append(btn(v.course?'ต่อคอร์สนี้เลย →':'เลือกคอร์สเรียนต่อ →',()=>location.assign(url.href)));
   }else if(v.kind==='holiday'){
    b.append(row('วันหยุด',date(v.starts)+(v.ends===v.starts?'':' – '+date(v.ends))),el('p','',v.note||'งดเรียนในช่วงนี้ พักผ่อนให้เต็มที่นะ'));
+  }else if(v.kind==='inst1'||v.kind==='inst2'||v.kind==='instpaid'){
+   const inst=ctx.data.installments20?.find(x=>x.id===v.installment_id);
+   if(v.kind==='inst2'&&inst)return payInstallment2(inst);
+   const p1=Math.max(1,Math.min(99,Math.round(Number(v.first_pct||60))));
+   const p2=100-p1;
+   b.append(row('ยอดรวมคอร์ส',n(v.total_amount)+' บาท'),row('งวดที่ 1 ('+p1+'%)','✓ ชำระแล้ว '+n(v.first_amount)+' บาท'));
+   if(v.kind==='instpaid'){
+    b.append(row('งวดที่ 2 ('+p2+'%)','✓ ชำระแล้ว '+n(v.second_amount)+' บาท'));
+    const doc=ctx.data.receipts?.find(x=>x.number&&x.number===v.receipt);
+    if(doc?.token)b.append(btn('เปิดใบเสร็จ PDF →',async ev=>{const t=ev.currentTarget;t.disabled=true;try{await window.AreWarinReceipt.download(doc.token)}finally{t.disabled=false}}));
+   }else{
+    b.append(row('งวดที่ 2 ('+p2+'%)',n(v.second_amount)+' บาท'),row('กำหนดชำระงวดที่ 2',date(v.due_date)));
+    if(inst&&inst.second_status!=='paid')b.append(btn('ชำระงวดที่ 2 & แนบสลิป →',()=>payInstallment2(inst)));
+   }
   }
  }catch{
   openedNotice='';
@@ -312,6 +370,16 @@ function mount(value){
   line.append(top,el('p','',x.title),el('strong','',n(x.amount)+' บาท'),btn(x.sent?'ดูสถานะ':'ตรวจยอดและส่งสลิป →',()=>pay(x)));
   if(x.sent)line.classList.add('sent');
   events.append(line)
+ }
+ for(const inst of (data.installments20||[]).filter(i=>i.second_status!=='paid')){
+  const p1=Math.max(1,Math.min(99,Math.round(Number(inst.first_pct||60))));
+  const p2=100-p1;
+  const line=el('div','fee-reminder'),top=el('div','fee-date'),past=inst.second_due_date&&inst.second_due_date<today();
+  const label=inst.second_status==='pending'?'งวดที่ 2 รอตรวจสลิป':inst.first_status!=='paid'?'แบ่งชำระ · รอตรวจงวดที่ 1':past?'แบ่งชำระ · เลยกำหนดงวดที่ 2':'แบ่งชำระ · งวดที่ 2 ('+p2+'%)';
+  top.append(el('i','fa-solid fa-layer-group'),el('b','',label),el('span','',date(inst.second_due_date)));
+  line.append(top,el('p','',(inst.course_name||'คลาสกลุ่ม')+' (งวด 1 · '+p1+'% จ่ายแล้ว '+n(inst.first_amount)+' บ.)'),el('strong','',n(inst.second_amount)+' บาท'),btn(inst.second_status==='pending'?'ดูสถานะงวดที่ 2':'สแกน QR / แนบสลิปงวดที่ 2 →',()=>payInstallment2(inst)));
+  if(inst.second_status==='pending')line.classList.add('sent');
+  events.append(line);
  }
  const exam=btn('วันสอบของฉัน',planner,'exam16');exam.prepend(el('i','fa-regular fa-calendar-days'));exam.append(el('span','','จัดการ  ›'));events.append(exam);
  if(data.unavailable16)events.append(el('small','','โหลดข้อมูลเสริมไม่ครบ กรุณารีเฟรชหรือติดต่อทีมงาน'));

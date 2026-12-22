@@ -6,6 +6,7 @@
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const nav = (sec) => document.querySelector(`.nav[data-section="${sec}"]`)?.click();
   const money = (v) =>
     new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB', maximumFractionDigits: 0 }).format(Number(v || 0));
@@ -144,16 +145,262 @@
     if (hBtn) hBtn.onclick = () => window.openHolidayStudio?.();
   }
 
+  const DAY_TH = { 1: 'จ.', 2: 'อ.', 3: 'พ.', 4: 'พฤ.', 5: 'ศ.', 6: 'ส.', 7: 'อา.' };
+  const WEBHOOK_URL = 'https://ihmiqtwclnqrezsnswfz.supabase.co/functions/v1/bioare-notify';
+
+  async function renderLineGroupsPanel() {
+    const gc = $('section-groupclasses');
+    const db = window.AreWarinAPI?.sb;
+    if (!gc || !db) return;
+    let host = $('bioLineGroupBotPanel');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'bioLineGroupBotPanel';
+      host.style.cssText = 'margin:0 0 16px;background:#fff;border:1.5px solid #dbe8ff;border-radius:20px;padding:16px 18px;box-shadow:0 8px 22px rgba(45,86,196,.06)';
+      const head = gc.querySelector('.page-head') || gc.firstElementChild;
+      if (head) head.after(host);
+      else gc.prepend(host);
+    }
+
+    const { data, error } = await db.rpc('bioare_manager_line_groups20');
+    const groups = Array.isArray(data?.groups) ? data.groups : Array.isArray(data) ? data : [];
+    const classes = Array.isArray(data?.classes) ? data.classes : [];
+
+    const clsLabel = (c) => {
+      const sch = Array.isArray(c.schedules) && c.schedules.length
+        ? ' · ' + c.schedules.map((s) => `${DAY_TH[s.weekday] || ''} ${s.start_time}`).join(', ')
+        : '';
+      return `${c.name}${c.group_code ? ` (${c.group_code})` : ''}${sch}`;
+    };
+
+    host.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+        <div>
+          <b style="font-size:15px;color:#273469">🤖 บอทกลุ่ม LINE — แจ้งเตือนคลาสกลุ่มก่อนเริ่มเรียน 30 นาทีอัตโนมัติ</b>
+          <div style="font-size:12px;color:#5a658f;margin-top:2px">เชิญบอท LINE OA เข้ากลุ่มเรียน (หรือพิมพ์ <code>เช็กกลุ่ม</code> ในกลุ่ม) → กลุ่มจะขึ้นด้านล่างอัตโนมัติ → ผูกกับคลาสกลุ่มได้เลย (งดส่งอัตโนมัติในวันหยุด)</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" id="bioCopyWebhookBtn" style="border:1px solid #c7d7fc;background:#eef4ff;color:#2d56c4;border-radius:10px;padding:6px 11px;font-weight:700;font-size:12px;cursor:pointer">📋 คัดลอก Webhook URL</button>
+          <button type="button" id="bioReloadLineGroups" style="border:1px solid #dcd2f8;background:#f7f4ff;color:#5535b0;border-radius:10px;padding:6px 11px;font-weight:700;font-size:12px;cursor:pointer">↻ รีเฟรชกลุ่ม LINE</button>
+        </div>
+      </div>
+      ${
+        error
+          ? `<div style="font-size:12.5px;color:#746897">รัน <b>BIOARE_19.sql รุ่น 20.4</b> และ Deploy <b>bioare-notify</b> + ตั้ง <code>LINE_CHANNEL_SECRET</code> ใน Supabase เพื่อเปิดใช้บอทกลุ่ม LINE</div>`
+          : groups.length
+          ? `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px">
+              <thead><tr style="text-align:left;border-bottom:1px solid #e6eeff;color:#5a658f"><th style="padding:7px">กลุ่ม LINE</th><th style="padding:7px">ผูกกับคลาสกลุ่ม</th><th style="padding:7px">แจ้งเตือน 30 นาที</th><th style="padding:7px">จัดการ</th></tr></thead>
+              <tbody>${groups
+                .map((g) => {
+                  const left = Boolean(g.left_at);
+                  const opts = ['<option value="">— ยังไม่ผูกคลาส —</option>']
+                    .concat(
+                      classes.map(
+                        (c) => `<option value="${esc(c.id)}" ${g.group_class_id === c.id ? 'selected' : ''}>${esc(clsLabel(c))}</option>`
+                      )
+                    )
+                    .join('');
+                  return `<tr data-lg-row="${esc(g.line_group_id)}" style="border-bottom:1px solid #f1f5ff;${left ? 'opacity:.55' : ''}">
+                    <td style="padding:8px 7px"><b>${esc(g.group_name)}</b><div style="font-size:11px;color:#6c779e">${left ? 'บอทออกจากกลุ่มแล้ว' : g.source_type === 'room' ? 'ห้องแชตกลุ่ม' : 'กลุ่ม LINE ✓'}</div></td>
+                    <td style="padding:8px 7px;min-width:220px"><select data-lg-class style="width:100%;padding:6px 9px;border-radius:9px;border:1px solid #d5dff7;background:#fbfdff;font-size:12px">${opts}</select></td>
+                    <td style="padding:8px 7px"><label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:700;color:#273469"><input type="checkbox" data-lg-on ${g.notify_enabled && !left ? 'checked' : ''} ${left ? 'disabled' : ''}> เปิดเตือน</label></td>
+                    <td style="padding:8px 7px;white-space:nowrap">
+                      <button type="button" data-lg-save="${esc(g.line_group_id)}" ${left ? 'disabled' : ''} style="border:0;background:#2d56c4;color:#fff;border-radius:8px;padding:5px 10px;font-size:11.5px;font-weight:700;cursor:pointer;margin-right:4px">💾 บันทึก</button>
+                      <button type="button" data-lg-test="${esc(g.line_group_id)}" ${left ? 'disabled' : ''} style="border:1px solid #bbf7d0;background:#ecfdf5;color:#047857;border-radius:8px;padding:5px 10px;font-size:11.5px;font-weight:700;cursor:pointer">🧪 ทดสอบส่ง</button>
+                    </td>
+                  </tr>`;
+                })
+                .join('')}</tbody></table></div>`
+          : `<div style="font-size:12.5px;color:#5a658f;background:#f5f8ff;border:1px dashed #c7d7fc;border-radius:12px;padding:10px 12px">ยังไม่พบกลุ่ม LINE ที่เชิญบอทเข้า — เปิด <b>Allow bot to join group chats</b> ใน LINE OA Manager, ตั้ง Webhook URL เป็น <code>${WEBHOOK_URL}</code> แล้วเชิญบอทเข้ากลุ่มเรียนได้เลยครับ</div>`
+      }
+      <div id="bioLineGroupStatus" role="status" style="margin-top:8px;font-size:12px;font-weight:700;color:#2d56c4"></div>
+    `;
+
+    host.querySelector('#bioReloadLineGroups').onclick = renderLineGroupsPanel;
+    host.querySelector('#bioCopyWebhookBtn').onclick = async (ev) => {
+      const b = ev.currentTarget;
+      try {
+        await navigator.clipboard.writeText(WEBHOOK_URL);
+        b.textContent = '✓ คัดลอก Webhook แล้ว!';
+        setTimeout(() => (b.textContent = '📋 คัดลอก Webhook URL'), 1800);
+      } catch {
+        prompt('Webhook URL สำหรับ LINE Developers:', WEBHOOK_URL);
+      }
+    };
+
+    const statusEl = host.querySelector('#bioLineGroupStatus');
+    host.querySelectorAll('[data-lg-save]').forEach((b) => {
+      b.onclick = async () => {
+        const gid = b.dataset.lgSave;
+        const tr = b.closest('tr');
+        const classId = tr.querySelector('[data-lg-class]')?.value || null;
+        const on = Boolean(tr.querySelector('[data-lg-on]')?.checked);
+        b.disabled = true;
+        statusEl.textContent = 'กำลังบันทึกการผูกกลุ่ม LINE…';
+        try {
+          const { error: e } = await db.rpc('bioare_bind_line_group20', {
+            p_line_group_id: gid,
+            p_group_class_id: classId,
+            p_notify_enabled: on
+          });
+          if (e) throw e;
+          statusEl.style.color = '#097361';
+          statusEl.textContent = '✓ บันทึกการผูกกลุ่ม LINE เรียบร้อยแล้ว! ระบบจะแจ้งเตือนก่อนเริ่มเรียน 30 นาทีอัตโนมัติ';
+          await renderLineGroupsPanel();
+        } catch (err) {
+          statusEl.style.color = '#b91c1c';
+          statusEl.textContent = 'บันทึกไม่สำเร็จ: ' + (err?.message || 'ลองใหม่อีกครั้ง');
+          b.disabled = false;
+        }
+      };
+    });
+
+    host.querySelectorAll('[data-lg-test]').forEach((b) => {
+      b.onclick = async () => {
+        const gid = b.dataset.lgTest;
+        const tr = b.closest('tr');
+        const classId = tr.querySelector('[data-lg-class]')?.value || '';
+        const cls = classes.find((c) => c.id === classId);
+        const sch = cls?.schedules?.[0];
+        b.disabled = true;
+        statusEl.style.color = '#2d56c4';
+        statusEl.textContent = 'กำลังส่งการ์ดทดสอบเตือนก่อนเรียน 30 นาทีเข้ากลุ่ม LINE…';
+        try {
+          const { data: res, error: err } = await db.functions.invoke('bioare-notify', {
+            body: {
+              action: 'test-group-push',
+              lineGroupId: gid,
+              className: cls?.name || 'คลาสกลุ่ม BioAre (ทดสอบ)',
+              tutorName: cls?.tutor_name || 'พี่อาร์',
+              mode: cls?.mode || 'online',
+              location: cls?.location || '',
+              startTime: sch?.start_time || '19:00',
+              endTime: sch?.end_time || '21:00'
+            }
+          });
+          if (err) {
+            let m = err.message;
+            try { const j = await err.context?.clone?.().json(); if (j?.message) m = j.message; } catch {}
+            throw new Error(m);
+          }
+          if (!res?.ok) throw new Error(res?.message || res?.error || 'ส่งไม่สำเร็จ');
+          statusEl.style.color = '#097361';
+          statusEl.textContent = '✓ ส่งการ์ดเตือนคลาสกลุ่มทดสอบเข้ากลุ่ม LINE เรียบร้อยแล้ว!';
+        } catch (err) {
+          statusEl.style.color = '#b91c1c';
+          statusEl.textContent = 'ส่งไม่สำเร็จ: ' + (err?.message || 'ตรวจการตั้งค่าบอท LINE');
+        } finally {
+          b.disabled = false;
+        }
+      };
+    });
+  }
+
+  async function renderInstallmentsPanel() {
+    const paySec = $('section-payments');
+    const db = window.AreWarinAPI?.sb;
+    if (!paySec || !db) return;
+    let host = $('bioInstallmentsHub');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'bioInstallmentsHub';
+      host.style.cssText = 'margin:14px 0 18px;background:#fff;border:1.5px solid #e4dbfa;border-radius:20px;padding:16px 18px;box-shadow:0 8px 22px rgba(72,50,136,.05)';
+      const finHost = $('bioUnifiedFinanceStrip');
+      if (finHost) finHost.after(host);
+      else paySec.prepend(host);
+    }
+    const { data, error } = await db.rpc('bioare_manager_installments20');
+    if (error || !Array.isArray(data)) {
+      host.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="color:#4a3586">📋 รายการแบ่งชำระคลาสกลุ่ม (2 งวด)</b></div><div style="font-size:12.5px;color:#746897;margin-top:6px">รัน BIOARE_19.sql รุ่น 20.4 เพื่อเปิดระบบติดตามและตรวจสลิปงวดที่ 2 อัตโนมัติ</div>`;
+      return;
+    }
+    const pending2 = data.filter((x) => x.second_status === 'pending').length;
+    const unpaid2 = data.filter((x) => ['unpaid', 'rejected'].includes(x.second_status)).length;
+    host.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <div>
+          <b style="font-size:15px;color:#2e2054">📋 แผนแบ่งชำระคลาสกลุ่ม (2 งวด · กำหนด % ตามคลาส)</b>
+          <div style="font-size:12px;color:#6b5e94">ทั้งหมด ${data.length} รายการ · รอตรวจสลิปงวด 2: <b style="color:#b34633">${pending2}</b> · รอน้องโอนงวด 2: <b>${unpaid2}</b></div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button type="button" id="bioReloadInst2" style="border:1px solid #dcd2f8;background:#f7f4ff;color:#5535b0;border-radius:10px;padding:6px 12px;font-weight:700;font-size:12px;cursor:pointer">↻ รีเฟรช</button>
+        </div>
+      </div>
+      ${
+        data.length
+          ? `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px">
+              <thead><tr style="text-align:left;border-bottom:1px solid #ede7fb;color:#6b5e94"><th style="padding:7px">นักเรียน / คลาส</th><th style="padding:7px">งวด 1</th><th style="padding:7px">งวด 2</th><th style="padding:7px">กำหนดชำระงวด 2</th><th style="padding:7px">จัดการงวด 2</th></tr></thead>
+              <tbody>${data
+                .map((r) => {
+                  const p1 = Math.max(1, Math.min(99, Math.round(Number(r.first_pct || 60))));
+                  const p2 = 100 - p1;
+                  const s2Label =
+                    r.second_status === 'paid'
+                      ? `<span style="color:#097361;font-weight:800">✓ ชำระครบ (${money(r.second_amount)})</span>`
+                      : r.second_status === 'pending'
+                      ? `<span style="color:#b45309;font-weight:800">⏳ แนบสลิปแล้ว (${p2}% · ${money(r.second_amount)})</span>`
+                      : r.second_status === 'rejected'
+                      ? `<span style="color:#b91c1c;font-weight:800">✕ สลิปไม่ผ่าน (${money(r.second_amount)})</span>`
+                      : `<span style="color:#6b5e94">รอโอน ${p2}% (${money(r.second_amount)})</span>`;
+                  return `<tr style="border-bottom:1px solid #f4effd">
+                    <td style="padding:8px 7px"><b>${esc(r.fullname)}</b>${r.nickname ? ` (${esc(r.nickname)})` : ''}<div style="font-size:11px;color:#6b5e94">${esc(r.course_name)} · ${esc(r.receipt_no || '')}</div></td>
+                    <td style="padding:8px 7px">${r.first_status === 'paid' ? `<b style="color:#097361">✓ ${p1}% (${money(r.first_amount)})</b>` : `<span>รอตรวจงวด 1 (${money(r.first_amount)})</span>`}</td>
+                    <td style="padding:8px 7px">${s2Label}</td>
+                    <td style="padding:8px 7px;white-space:nowrap;font-weight:700">${esc(r.second_due_date || '—')}</td>
+                    <td style="padding:8px 7px;white-space:nowrap">
+                      ${r.second_slip_path ? `<button type="button" data-inst-slip="${esc(r.second_slip_path)}" style="border:1px solid #dcd2f8;background:#fff;border-radius:8px;padding:4px 9px;font-size:11.5px;font-weight:700;cursor:pointer;margin-right:4px">ดูสลิป</button>` : ''}
+                      ${r.second_status !== 'paid' ? `<button type="button" data-inst-ok="${esc(r.id)}" data-inst-amt="${esc(r.second_amount)}" style="border:0;background:#097361;color:#fff;border-radius:8px;padding:5px 10px;font-size:11.5px;font-weight:700;cursor:pointer;margin-right:4px">✓ ยืนยันงวด 2</button>` : ''}
+                      ${r.second_status === 'pending' ? `<button type="button" data-inst-no="${esc(r.id)}" style="border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:8px;padding:4px 9px;font-size:11.5px;font-weight:700;cursor:pointer">ปฏิเสธ</button>` : ''}
+                    </td>
+                  </tr>`;
+                })
+                .join('')}</tbody></table></div>`
+          : '<div style="font-size:12.5px;color:#746897">ยังไม่มีรายการแบ่งชำระ 2 งวด</div>'
+      }`;
+
+    host.querySelector('#bioReloadInst2').onclick = renderInstallmentsPanel;
+    host.querySelectorAll('[data-inst-slip]').forEach((b) => {
+      b.onclick = async () => {
+        const { data: s } = await db.storage.from('payment-slips').createSignedUrl(b.dataset.instSlip, 300);
+        if (s?.signedUrl) window.open(s.signedUrl, '_blank', 'noopener');
+        else alert('เปิดรูปสลิปไม่ได้');
+      };
+    });
+    host.querySelectorAll('[data-inst-ok]').forEach((b) => {
+      b.onclick = async () => {
+        if (!confirm(`ยืนยันรับชำระงวดที่ 2 (${money(b.dataset.instAmt)}) ครบ 100% และแจ้งเตือนเข้า LINE นักเรียนหรือไม่?`)) return;
+        b.disabled = true;
+        const { error: err } = await db.rpc('bioare_verify_installment2_20', { p_installment_id: b.dataset.instOk, p_action: 'approve' });
+        if (err) alert(err.message);
+        else renderInstallmentsPanel();
+      };
+    });
+    host.querySelectorAll('[data-inst-no]').forEach((b) => {
+      b.onclick = async () => {
+        const reason = prompt('ระบุเหตุผลที่ปฏิเสธสลิปงวดที่ 2:', 'ยอดไม่ตรงหรือไม่ชัดเจน กรุณาแนบใหม่');
+        if (!reason) return;
+        b.disabled = true;
+        const { error: err } = await db.rpc('bioare_verify_installment2_20', { p_installment_id: b.dataset.instNo, p_action: 'reject', p_reason: reason });
+        if (err) alert(err.message);
+        else renderInstallmentsPanel();
+      };
+    });
+  }
+
   function refreshAll(detail = {}) {
     renderStudentHubBars();
+    renderLineGroupsPanel();
     const st = detail.action ? detail : window.BioV17?.getState?.() || {};
     renderFinanceHubSummary(st.aging || {});
     renderDashboardOpsStrip(st.action || {}, detail.studentsCount || st.students?.length || 0);
+    renderInstallmentsPanel();
   }
 
   function boot() {
     refreshAll();
     window.addEventListener('bioare-v17-updated', (e) => refreshAll(e.detail || {}));
+    document.querySelector('.nav[data-section="groupclasses"]')?.addEventListener('click', () => renderLineGroupsPanel());
+    document.querySelector('.nav[data-section="payments"]')?.addEventListener('click', () => renderInstallmentsPanel());
     // Keep student hub badges synchronized when legacy intake or services badges update
     for (const id of ['legacyIntakeNavBadge', 'v24ServiceBadge']) {
       const node = $(id);

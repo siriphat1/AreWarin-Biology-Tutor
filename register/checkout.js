@@ -57,11 +57,12 @@ const memberCheckout = {
     const query=new URLSearchParams(location.search);
     this.action=query.get('action')||'';
     this.returningIntent=query.get('returning')==='1';
+    const safeRpc=async(fn,args)=>{try{return await db.rpc(fn,args)}catch{return {data:null,error:null}}};
     const [profile,mine]=await Promise.all([
-      db.rpc('student_v11_bootstrap'),
-      db.rpc('bioare_member_courses').catch(()=>({data:null}))
+      safeRpc('student_v11_bootstrap'),
+      safeRpc('bioare_member_courses')
     ]);
-    if(profile.error&&!mine.data&&!/not linked/i.test(profile.error.message)){
+    if(profile.error&&!mine.data&&!/not linked|ยังไม่ได้เชื่อม/i.test(String(profile.error.message||''))){
       this.fail();return Swal.fire('โหลดประวัติไม่ได้','กลับหน้าสมาชิกแล้วลองอีกครั้ง','warning');
     }
     this.profile={...(profile.data?.student||{}),...(mine.data?.student||{})};
@@ -110,9 +111,9 @@ const memberCheckout = {
           const nickname=document.getElementById('oldNickname')?.value?.trim()||null;
           const faculty=document.getElementById('oldFaculty')?.value?.trim()||null;
           const province=document.getElementById('oldProvince')?.value?.trim()||null;
-          window.AreWarinAPI.sb.rpc('bioare_update_student_profile19',{
+          Promise.resolve(window.AreWarinAPI.sb.rpc('bioare_update_student_profile19',{
             p_grade:grade,p_school:school,p_nickname:nickname,p_faculty:faculty,p_province:province
-          }).catch(()=>null);
+          })).catch(()=>null);
         }
         return orig();
       };

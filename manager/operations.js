@@ -114,10 +114,11 @@
       if (error || typeof data?.bot !== 'boolean') throw Error();
       out.textContent =
         [
-          data.liff ? 'รหัส LIFF ตรงกับ Channel ID ✓' : 'ตรวจ LIFF ID กับ Channel ID',
-          data.bot ? 'เชื่อม LINE OA สำเร็จ ✓' : 'ตรวจโทเคน Messaging API',
+          data.liff ? `รหัส LIFF ตรงกับ Channel ${data.loginChannelId || ''} ✓` : 'ตรวจ LIFF ID กับ Channel ID',
+          data.bot ? `เชื่อม LINE OA "${data.botName || 'OK'}"${data.botBasicId ? ' (' + data.botBasicId + ')' : ''} สำเร็จ ✓` : 'ตรวจโทเคน Messaging API',
           data.cronKey ? 'ตั้งคีย์ Cron แล้ว ✓' : 'ยังไม่พบ BIOARE_CRON_SECRET ใน Edge Functions → Secrets',
-          data.promptpay ? 'ตั้ง PromptPay QR แล้ว ✓' : 'ยังไม่พบ BIOARE_PROMPTPAY_ID (สำหรับ QR อัตโนมัติในการ์ดแจ้งยอด)'
+          data.promptpay ? 'ตั้ง PromptPay QR แล้ว ✓' : 'ยังไม่พบ BIOARE_PROMPTPAY_ID (สำหรับ QR อัตโนมัติในการ์ดแจ้งยอด)',
+          data.webhookSecret ? 'ตั้ง LINE_CHANNEL_SECRET (บอทกลุ่ม) แล้ว ✓' : 'ยังไม่พบ LINE_CHANNEL_SECRET (สำหรับเชิญบอทเข้ากลุ่ม LINE)'
         ].join(' · ');
     } catch {
       out.textContent = 'ตรวจสอบไม่ได้ กรุณาตรวจสิทธิ์ Manager และ Edge Function bioare-notify';
@@ -150,6 +151,11 @@
             <option value="low">🔥 การ์ดคอร์สใกล้หมด (Progress + ปุ่มต่อคอร์ส)</option>
             <option value="end">🎓 การ์ดเรียนครบ 100% (วงกลมสถานะ + ต่อคอร์ส)</option>
             <option value="holiday">📅 การ์ดประกาศวันหยุด BioAre</option>
+            <option value="remind">⏰ การ์ดเตือนก่อนเริ่มเรียน 30 นาที (คลาสปกติ)</option>
+            <option value="group_remind">👥 การ์ดเตือนคลาสกลุ่มก่อนเรียน 30 นาที (บอทกลุ่ม LINE)</option>
+            <option value="inst1">🟣 การ์ดแบ่งชำระงวดที่ 1 เสร็จสิ้น</option>
+            <option value="inst2">🔔 การ์ดแจ้งเตือนชำระผ่อนงวดที่ 2 (+ QR)</option>
+            <option value="instpaid">🎉 การ์ดชำระผ่อนครบทั้ง 2 งวดแล้ว (100%)</option>
             <option value="course">📚 การ์ดเปิดคอร์สเรียนแล้ว</option>
             <option value="test">✅ การ์ดทดสอบเชื่อมต่อ LINE</option>
           </select>
@@ -164,6 +170,26 @@
       <p id="ntTestResult" role="status" style="margin-top:10px;font-weight:700"></p>
     `;
     sec.append(box);
+
+    const readInvokeErr = async (error) => {
+      const res = error?.context;
+      const status = res?.status;
+      let payload = null;
+      let rawText = '';
+      if (res) {
+        try { payload = await res.clone().json(); } catch {
+          try { rawText = (await res.clone().text()).slice(0, 200); } catch {}
+        }
+      }
+      if (payload?.message) return payload.message;
+      const code = payload?.error || '';
+      if (code === 'setup' && status === 400) return 'Edge Function bioare-notify บน Supabase ยังเป็นเวอร์ชันเก่า (ยังไม่ได้ Deploy รุ่น 20.2 ที่รองรับปุ่มทดสอบ)';
+      if (code === 'not_linked' || status === 404) return 'บัญชีที่เลือกยังไม่ได้เชื่อม LINE OA (ให้เลือกผู้รับคนอื่นที่เชื่อมแล้ว หรือเชื่อมที่ bioare.online/Notify ก่อน)';
+      if (code === 'forbidden' || status === 403) return 'บัญชีนี้ไม่มีสิทธิ์ Manager';
+      if (code === 'login' || status === 401) return 'เซสชันหมดอายุ กรุณารีเฟรชหน้าแล้วเข้าสู่ระบบ Manager ใหม่';
+      if (status >= 500) return `bioare-notify มีปัญหา (HTTP ${status}${code ? ' · ' + code : ''}${payload?.detail ? ' · ' + payload.detail : rawText ? ' · ' + rawText : ''}) — ตรวจว่าอัปครบ 5 ไฟล์ (รวม qr20.js) และตั้ง LINE_CHANNEL_ACCESS_TOKEN แล้ว`;
+      return `${error?.message || 'ติดต่อ bioare-notify ไม่สำเร็จ'}${status ? ' (HTTP ' + status + (code ? ' · ' + code : '') + ')' : ''}`;
+    };
 
     get('ntOpenHolidayBtn').onclick = () => window.openHolidayStudio?.();
     get('ntReloadRecipients').onclick = loadLineRecipients;
@@ -184,7 +210,7 @@
             cardType: kind
           }
         });
-        if (error) throw new Error(error.message || 'ติดต่อ bioare-notify ไม่สำเร็จ');
+        if (error) throw new Error(await readInvokeErr(error));
         if (!data?.ok) throw new Error(data?.message || data?.error || 'ส่งไม่สำเร็จ');
         out.textContent = `✓ ส่งการ์ดทดสอบถึง "${data.recipientName}" เข้า LINE เรียบร้อยแล้ว!`;
       } catch (err) {
@@ -201,8 +227,9 @@
       out.textContent = 'กำลังส่งคิวแจ้งเตือนที่ค้างอยู่…';
       try {
         const { data, error } = await db.functions.invoke('bioare-notify', { body: { action: 'dispatch-now' } });
-        if (error || !data?.ok) throw new Error(data?.error || error?.message || 'ส่งคิวไม่สำเร็จ');
-        out.textContent = `✓ ประมวลผลคิวแล้ว ${data.processed || 0} รายการ · ส่งเข้า LINE สำเร็จ ${data.sent || 0} ข้อความ`;
+        if (error) throw new Error(await readInvokeErr(error));
+        if (!data?.ok) throw new Error(data?.error || 'ส่งคิวไม่สำเร็จ');
+        out.textContent = `✓ ประมวลผลคิวแล้ว ${data.processed || 0} รายการ · ส่งเข้า LINE สำเร็จ ${data.sent || 0} ข้อความ${data.groupSent ? ` (เตือนกลุ่ม LINE ${data.groupSent} กลุ่ม)` : ''}`;
         refresh();
       } catch (err) {
         out.textContent = `ส่งคิวไม่สำเร็จ: ${err?.message || 'ตรวจการตั้งค่า LINE'}`;

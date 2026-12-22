@@ -130,7 +130,12 @@
             holidayNote:note.value.trim()||'กลับมาเรียนตามปกติหลังวันหยุด พักผ่อนให้เต็มที่นะ'
           }
         });
-        if(error||!data?.ok)throw new Error(data?.message||error?.message||'ส่งไม่สำเร็จ');
+        if(error){
+          let detail='';
+          try{const j=await error.context?.clone?.().json();detail=j?.message||j?.error||'';}catch{}
+          throw new Error(detail||(error.context?.status===400?'bioare-notify บน Supabase ยังเป็นเวอร์ชันเก่า กรุณา Deploy รุ่น 20.2 ก่อน':error.message)||'ส่งไม่สำเร็จ');
+        }
+        if(!data?.ok)throw new Error(data?.message||data?.error||'ส่งไม่สำเร็จ');
         feedback.textContent='✓ ส่งการ์ดวันหยุดทดสอบถึง "'+data.recipientName+'" เข้า LINE แล้ว! (ไม่แจ้งนักเรียน)';
       }catch(err){feedback.textContent='ส่งทดสอบไม่สำเร็จ: '+(err?.message||'ตรวจการผูก LINE และ bioare-notify')}
       finally{testBtn.disabled=false}

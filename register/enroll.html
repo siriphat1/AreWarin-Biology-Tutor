@@ -3002,14 +3002,20 @@ html,body{max-width:100%;overflow-x:clip}
                     <div id="awv261LateBox" class="hidden mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-3.5"><label class="block text-[10px] font-extrabold text-amber-800 mb-1.5">วันที่คาดว่าจะชำระ <span class="text-red-500">*</span></label><input id="awv261ExpectedDate" type="date" class="w-full rounded-xl border border-amber-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-amber-200"><p class="mt-2 text-[8.5px] leading-5 text-amber-700">หลังสมัคร สถานะจะเป็น “ค้างชำระ” และสามารถชำระภายหลังจาก Student Portal</p></div>
                     <div id="awv261InstallmentBox" class="hidden mt-3 rounded-2xl border border-violet-200 bg-violet-50 p-3.5">
                         <div class="flex items-start justify-between gap-3">
-                            <div class="flex gap-2.5 min-w-0"><i class="fas fa-layer-group text-violet-500 mt-0.5"></i><div><p class="text-[10px] font-extrabold text-violet-900">แบ่งชำระ 0% · <span id="awv263InstallmentCountLabel">2 งวด</span></p><p class="text-[8.5px] leading-5 text-violet-700 mt-1">จำนวนงวดถูกกำหนดโดยแอดมินสำหรับผู้สมัครใหม่</p></div></div>
+                            <div class="flex gap-2.5 min-w-0"><i class="fas fa-layer-group text-violet-500 mt-0.5"></i><div><p class="text-[10px] font-extrabold text-violet-900">แบ่งชำระ 0% · <span id="awv263InstallmentCountLabel">2 งวด</span></p><p id="awv263InstallmentSub" class="text-[8.5px] leading-5 text-violet-700 mt-1">ชำระงวดแรกทันที พร้อมแนบสลิป แล้วชำระงวดที่ 2 ตามวันที่เลือก</p></div></div>
                             <span class="shrink-0 rounded-full border border-violet-200 bg-white px-2 py-1 text-[8px] font-extrabold text-violet-700">0% INTEREST</span>
                         </div>
-                        <div class="grid grid-cols-2 gap-2 mt-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3">
                             <div class="rounded-xl border border-violet-100 bg-white p-3"><p class="text-[8px] font-bold text-slate-400">ยอดค่าเรียนทั้งหมด</p><p id="awv263InstallmentTotal" class="mt-1 text-[13px] font-extrabold text-slate-800">-</p></div>
-                            <div class="rounded-xl border border-violet-200 bg-white p-3 ring-2 ring-violet-100"><p class="text-[8px] font-bold text-violet-500">ต้องชำระตอนนี้ · งวดแรก</p><p id="awv263FirstAmount" class="mt-1 text-[15px] font-extrabold text-violet-700">-</p></div>
+                            <div class="rounded-xl border border-violet-200 bg-white p-3 ring-2 ring-violet-100"><p class="text-[8px] font-bold text-violet-500">ต้องชำระตอนนี้ · งวดแรก <span id="awv263FirstPctLabel"></span></p><p id="awv263FirstAmount" class="mt-1 text-[15px] font-extrabold text-violet-700">-</p></div>
+                            <div class="rounded-xl border border-amber-100 bg-white p-3"><p class="text-[8px] font-bold text-amber-600">งวดที่ 2 คงเหลือ <span id="awv263SecondPctLabel"></span></p><p id="awv263SecondAmount" class="mt-1 text-[13px] font-extrabold text-amber-700">-</p></div>
                         </div>
-                        <div class="mt-3 rounded-xl border border-rose-100 bg-rose-50 px-3 py-2.5 text-[8.5px] leading-5 text-rose-700"><i class="fas fa-circle-exclamation mr-1"></i><b>ต้องชำระงวดแรกก่อนเสมอ</b> · กรุณาสแกน QR และแนบสลิปงวดแรกก่อนกด “ชำระงวดแรกและยืนยันสมัคร” หลังส่งสลิปจะรอแอดมินตรวจสอบก่อนเปิดสิทธิ์เรียน</div>
+                        <div id="bioInst2DueDateWrap" class="hidden mt-3 rounded-xl border border-violet-200 bg-white p-3">
+                            <label for="bioInst2DueDate" class="block text-[10px] font-extrabold text-violet-900 mb-1.5">วันที่คาดว่าจะชำระงวดที่ 2 <span class="text-red-500">*</span> <span id="bioInst2MaxHint" class="text-rose-600 font-bold"></span></label>
+                            <input id="bioInst2DueDate" type="date" class="w-full rounded-xl border border-violet-200 bg-violet-50/40 px-3 py-2.5 text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-violet-200">
+                            <p class="mt-1.5 text-[8.5px] leading-5 text-violet-700"><i class="fab fa-line text-emerald-500 mr-1"></i>หลังยืนยันงวดแรก ระบบจะแจ้งเตือนผ่าน LINE ว่าชำระงวดแรกเสร็จสิ้น และส่ง QR แจ้งเตือนชำระงวดที่ 2 ตามวันที่เลือกไว้</p>
+                        </div>
+                        <div class="mt-3 rounded-xl border border-rose-100 bg-rose-50 px-3 py-2.5 text-[8.5px] leading-5 text-rose-700"><i class="fas fa-circle-exclamation mr-1"></i><b>ต้องชำระงวดแรกก่อนเสมอ</b> · กรุณาสแกน QR ด้านล่าง (ยอดงวดแรกอัตโนมัติ) และแนบสลิปงวดแรกก่อนกด “ชำระงวดแรกและยืนยันสมัคร”</div>
                     </div>
                 </div>
 
@@ -3520,7 +3526,7 @@ html,body{max-width:100%;overflow-x:clip}
     <script src="../config.js"></script>
     <script src="./prices.js?v=15"></script><script src="../js/supabase-bridge.js?v=rates8"></script>
     <script src="../js/receipt.js?v=16"></script>
-    <script src="./checkout.js?v=20.2"></script>
+    <script src="./checkout.js?v=20.4"></script>
 
     <script>
         // --- UTILITY FUNCTIONS ---
@@ -5234,7 +5240,7 @@ html,body{max-width:100%;overflow-x:clip}
             if(!root)return;
             root.innerHTML=groupClassOptions.length?groupClassOptions.map(g=>{
                 g=normalizeGroupClassRow(g); const left=Math.max(0,Number(g.remaining_seats||0)), full=left<=0;
-                return '<article class="gcv24-card"><div class="gcv24-cover">'+(g.image_url?'<img src="'+escapeSummaryHtml(g.image_url)+'" alt="">':'<div class="fallback"><i class="fas fa-users-rectangle"></i></div>')+'<span class="gcv24-seat '+(full?'full':'')+'">'+(full?'เต็มแล้ว':'เหลือ '+left+' ที่')+'</span><span class="gcv24-code">'+escapeSummaryHtml(g.group_code||'GROUP')+'</span></div><div class="gcv24-body"><div class="gcv24-name">'+escapeSummaryHtml(g.name||'คลาสกลุ่ม')+'</div><div class="gcv24-parent">'+escapeSummaryHtml(g.course_name||courseCart[0]?.course||'')+'</div><div class="gcv24-meta"><div><small>ผู้สอน</small><b>'+escapeSummaryHtml(g.tutor_name||'—')+'</b></div><div><small>ตาราง</small><b>'+escapeSummaryHtml(groupScheduleText(g))+'</b></div><div><small>สถานที่</small><b>'+escapeSummaryHtml(g.mode==='online'?'Online':g.location||'—')+'</b></div><div><small>จำนวน</small><b>'+Number(g.seats_taken||0)+' / '+Number(g.capacity||0)+' คน</b></div></div><div class="gcv24-policy">'+(g.absence_deduct_hours?'<span class="deduct"><i class="fas fa-clock"></i> ขาดเรียนตัดชั่วโมง</span>':'')+(g.recording_on_absence?'<span class="video"><i class="fas fa-video"></i> มีวิดีโอย้อนหลัง</span>':'')+'<span>'+escapeSummaryHtml(String(g.included_hours||'—'))+' ชม.</span><span>'+escapeSummaryHtml(String(g.included_sessions||'—'))+' ครั้ง</span></div><div class="gcv24-bottom"><div class="gcv24-price"><small>ราคา / คน</small><b>฿'+Number(g.price_amount||0).toLocaleString('th-TH')+'</b></div><button type="button" '+(full?'disabled':'')+' onclick="selectExistingGroupClass(\''+g.id+'\')">'+(full?'ปิดรับสมัครอัตโนมัติ':'สมัครคลาสนี้ <i class="fas fa-arrow-right ml-1"></i>')+'</button></div></div></article>';
+                return '<article class="gcv24-card"><div class="gcv24-cover">'+(g.image_url?'<img src="'+escapeSummaryHtml(g.image_url)+'" alt="">':'<div class="fallback"><i class="fas fa-users-rectangle"></i></div>')+'<span class="gcv24-seat '+(full?'full':'')+'">'+(full?'เต็มแล้ว':'เหลือ '+left+' ที่')+'</span><span class="gcv24-code">'+escapeSummaryHtml(g.group_code||'GROUP')+'</span></div><div class="gcv24-body"><div class="gcv24-name">'+escapeSummaryHtml(g.name||'คลาสกลุ่ม')+'</div><div class="gcv24-parent">'+escapeSummaryHtml(g.course_name||courseCart[0]?.course||'')+'</div><div class="gcv24-meta"><div><small>ผู้สอน</small><b>'+escapeSummaryHtml(g.tutor_name||'—')+'</b></div><div><small>ตาราง</small><b>'+escapeSummaryHtml(groupScheduleText(g))+'</b></div><div><small>สถานที่</small><b>'+escapeSummaryHtml(g.mode==='online'?'Online':g.location||'—')+'</b></div><div><small>จำนวน</small><b>'+Number(g.seats_taken||0)+' / '+Number(g.capacity||0)+' คน</b></div></div><div class="gcv24-policy">'+(g.installment_enabled?'<span style="background:#f3e8ff;color:#6b21a8"><i class="fas fa-layer-group"></i> แบ่งชำระ 2 งวดได้ (งวดแรก '+Number(g.installment_first_pct||60)+'%)</span>':'')+(g.absence_deduct_hours?'<span class="deduct"><i class="fas fa-clock"></i> ขาดเรียนตัดชั่วโมง</span>':'')+(g.recording_on_absence?'<span class="video"><i class="fas fa-video"></i> มีวิดีโอย้อนหลัง</span>':'')+'<span>'+escapeSummaryHtml(String(g.included_hours||'—'))+' ชม.</span><span>'+escapeSummaryHtml(String(g.included_sessions||'—'))+' ครั้ง</span></div><div class="gcv24-bottom"><div class="gcv24-price"><small>ราคา / คน</small><b>฿'+Number(g.price_amount||0).toLocaleString('th-TH')+'</b></div><button type="button" '+(full?'disabled':'')+' onclick="selectExistingGroupClass(\''+g.id+'\')">'+(full?'ปิดรับสมัครอัตโนมัติ':'สมัครคลาสนี้ <i class="fas fa-arrow-right ml-1"></i>')+'</button></div></div></article>';
             }).join(''):'<div class="col-span-full py-10 px-5 text-center bg-white border border-dashed border-slate-200 rounded-[1.5rem]"><div class="w-12 h-12 rounded-2xl bg-slate-50 text-slate-300 grid place-items-center mx-auto mb-3"><i class="fas fa-users-slash"></i></div><b class="block text-[11px] text-slate-600">ยังไม่มีคลาสกลุ่มที่เปิดรับในขณะนี้</b><span class="block text-[8px] text-slate-400 mt-1">ลองเปลี่ยนเป็นจับกลุ่มมาเอง หรือกลับมาดูใหม่ภายหลัง</span><button type="button" onclick="switchGroupRegistrationPath(\'self\')" class="mt-4 px-4 py-2 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100 text-[8px] font-bold"><i class="fas fa-user-group mr-1"></i>จับกลุ่มมาเอง</button></div>';
         }
         function continueAfterGroupChoice(){
@@ -5268,6 +5274,7 @@ html,body{max-width:100%;overflow-x:clip}
             const groupRadio=document.querySelector('input[name="studyTypeRadio"][value="group"]');
             if(groupRadio)groupRadio.checked=true;
             renderAdditionalStudentsInputs();
+            if(typeof window.awSyncGroupInstallmentUI==='function') window.awSyncGroupInstallmentUI();
             continueAfterGroupChoice();
         }
 
@@ -5311,7 +5318,9 @@ html,body{max-width:100%;overflow-x:clip}
             if(!selectedGroupClass){locked.classList.add('hidden');standard.classList.remove('hidden');schedule.classList.remove('hidden');return}
             const g=selectedGroupClass;selectedMode='group_class';groupSize=1;selectedTimes=(g.schedules||[]).map(x=>groupDayName(x.weekday)+' '+String(x.start_time||'').slice(0,5)+'–'+String(x.end_time||'').slice(0,5));
             standard.classList.add('hidden');schedule.classList.add('hidden');locked.classList.remove('hidden');
-            locked.innerHTML='<div class="gclock-head"><div class="gclock-icon"><i class="fas fa-users-rectangle"></i></div><div><h3>'+escapeSummaryHtml(g.name||'คลาสกลุ่ม')+'</h3><p>ราคาและตารางล็อกตามคลาสที่เลือก ไม่ต้องเลือกแพ็กเกจหรือเวลาซ้ำ</p></div></div><div class="gclock-grid"><div><small>ผู้สอน</small><b>'+escapeSummaryHtml(g.tutor_name||'—')+'</b></div><div><small>ราคา / คน</small><b>฿'+Number(g.price_amount||0).toLocaleString('th-TH')+'</b></div><div><small>ตาราง</small><b>'+escapeSummaryHtml(groupScheduleText(g))+'</b></div><div><small>สถานที่</small><b>'+escapeSummaryHtml(g.mode==='online'?'Online':g.location||'—')+'</b></div></div><div class="gclock-policy"><label><input id="groupPolicyCheck" type="checkbox"><span>ฉันเข้าใจเงื่อนไขของคลาสนี้: '+(g.absence_deduct_hours?'<strong>หากไม่เข้าเรียน ระบบยังตัดชั่วโมงตามคาบปกติ</strong>':'การตัดชั่วโมงเป็นไปตาม Attendance ของคลาส')+(g.recording_on_absence?' และผู้ขาดเรียนจะได้รับวิดีโอย้อนหลังเมื่อผู้สอนเผยแพร่ Recording':'')+'</span></label></div><button type="button" class="gclock-change" onclick="selectedGroupClass=null;groupChoiceResolved=false;proceedToModeTime()"><i class="fas fa-arrow-left mr-1"></i>เปลี่ยนคลาสกลุ่ม</button>';
+            const instPill=g.installment_enabled?'<div style="margin-top:8px;padding:8px 12px;border-radius:12px;background:#f5f3ff;border:1px solid #ddd6fe;color:#5b21b6;font-size:11px;font-weight:700"><i class="fas fa-layer-group mr-1"></i>คลาสนี้รองรับการแบ่งชำระ 2 งวด (งวดแรก '+Number(g.installment_first_pct||60)+'% · งวดที่ 2 อีก '+(100-Number(g.installment_first_pct||60))+'% — เลือกได้ในขั้นตอนชำระเงิน)</div>':'';
+            locked.innerHTML='<div class="gclock-head"><div class="gclock-icon"><i class="fas fa-users-rectangle"></i></div><div><h3>'+escapeSummaryHtml(g.name||'คลาสกลุ่ม')+'</h3><p>ราคาและตารางล็อกตามคลาสที่เลือก ไม่ต้องเลือกแพ็กเกจหรือเวลาซ้ำ</p></div></div><div class="gclock-grid"><div><small>ผู้สอน</small><b>'+escapeSummaryHtml(g.tutor_name||'—')+'</b></div><div><small>ราคา / คน</small><b>฿'+Number(g.price_amount||0).toLocaleString('th-TH')+'</b></div><div><small>ตาราง</small><b>'+escapeSummaryHtml(groupScheduleText(g))+'</b></div><div><small>สถานที่</small><b>'+escapeSummaryHtml(g.mode==='online'?'Online':g.location||'—')+'</b></div></div>'+instPill+'<div class="gclock-policy"><label><input id="groupPolicyCheck" type="checkbox"><span>ฉันเข้าใจเงื่อนไขของคลาสนี้: '+(g.absence_deduct_hours?'<strong>หากไม่เข้าเรียน ระบบยังตัดชั่วโมงตามคาบปกติ</strong>':'การตัดชั่วโมงเป็นไปตาม Attendance ของคลาส')+(g.recording_on_absence?' และผู้ขาดเรียนจะได้รับวิดีโอย้อนหลังเมื่อผู้สอนเผยแพร่ Recording':'')+'</span></label></div><button type="button" class="gclock-change" onclick="selectedGroupClass=null;groupChoiceResolved=false;window.awSyncGroupInstallmentUI?.();proceedToModeTime()"><i class="fas fa-arrow-left mr-1"></i>เปลี่ยนคลาสกลุ่ม</button>';
+            if(typeof window.awSyncGroupInstallmentUI==='function') window.awSyncGroupInstallmentUI();
             calcPriceNew();
         }
         window.selectPrivateCoursePath=selectPrivateCoursePath;
@@ -6094,18 +6103,33 @@ html,body{max-width:100%;overflow-x:clip}
             const display = document.getElementById('displayPrice');
             const qr = document.getElementById('qrImage');
             const planMode = window.awv261PaymentPlanMode || 'full';
-            const installmentCount = Number(window.awv263InstallmentCount || 2) === 3 ? 3 : 2;
-            const payableNow = planMode === 'installment'
-                ? Math.round((Number(finalPrice || 0) / installmentCount) * 100) / 100
-                : Number(finalPrice || 0);
+            const total = Number(finalPrice || 0);
+            const isGroupInst = Boolean(typeof selectedGroupClass !== 'undefined' && selectedGroupClass && selectedGroupClass.installment_enabled);
+            const installmentCount = isGroupInst ? 2 : (Number(window.awv263InstallmentCount || 2) === 3 ? 3 : 2);
+            const firstPct = isGroupInst
+                ? Math.max(1, Math.min(99, Number(selectedGroupClass.installment_first_pct || 60)))
+                : Math.round((100 / installmentCount) * 100) / 100;
+            const secondPct = Math.round((100 - firstPct) * 100) / 100;
+            const firstAmt = isGroupInst
+                ? Math.round((total * firstPct / 100) * 100) / 100
+                : Math.round((total / installmentCount) * 100) / 100;
+            const secondAmt = Math.max(0, Math.round((total - firstAmt) * 100) / 100);
+            const payableNow = planMode === 'installment' ? firstAmt : total;
+
             if(display) display.innerText = payableNow.toLocaleString('th-TH',{maximumFractionDigits:2});
             if(qr) qr.src = "https://promptpay.io/" + PROMPTPAY + "/" + payableNow.toFixed(2);
             const totalEl=document.getElementById('awv263InstallmentTotal');
             const firstEl=document.getElementById('awv263FirstAmount');
+            const secondEl=document.getElementById('awv263SecondAmount');
+            const p1El=document.getElementById('awv263FirstPctLabel');
+            const p2El=document.getElementById('awv263SecondPctLabel');
             const countEl=document.getElementById('awv263InstallmentCountLabel');
-            if(totalEl) totalEl.textContent = Number(finalPrice||0).toLocaleString('th-TH',{maximumFractionDigits:2})+' บาท';
-            if(firstEl) firstEl.textContent = payableNow.toLocaleString('th-TH',{maximumFractionDigits:2})+' บาท';
-            if(countEl) countEl.textContent = installmentCount+' งวด';
+            if(totalEl) totalEl.textContent = total.toLocaleString('th-TH',{maximumFractionDigits:2})+' บาท';
+            if(firstEl) firstEl.textContent = firstAmt.toLocaleString('th-TH',{maximumFractionDigits:2})+' บาท';
+            if(secondEl) secondEl.textContent = secondAmt.toLocaleString('th-TH',{maximumFractionDigits:2})+' บาท';
+            if(p1El) p1El.textContent = isGroupInst ? '('+firstPct+'%)' : '';
+            if(p2El) p2El.textContent = isGroupInst ? '('+secondPct+'%)' : '';
+            if(countEl) countEl.textContent = isGroupInst ? ('2 งวด ('+firstPct+'% / '+secondPct+'%)') : (installmentCount+' งวด');
             if(currentDiscountMeta) {
                 currentDiscountMeta.original = currentPrice;
                 currentDiscountMeta.final = finalPrice;
@@ -7228,7 +7252,16 @@ html,body{max-width:100%;overflow-x:clip}
                 var expected = document.getElementById('awv261ExpectedDate')?.value;
                 if(!expected){ Swal.fire('กรุณาระบุวันที่','กรอกวันที่คาดว่าจะชำระก่อนส่งใบสมัคร','warning'); return; }
             }else if(planMode === 'installment'){
-                if(!window.awv261InstallmentEnabled){ Swal.fire('ยังไม่เปิดแบ่งชำระ','ขณะนี้แอดมินยังไม่ได้เปิดระบบแบ่งชำระ','warning'); return; }
+                const isGroupInst = Boolean(selectedGroupClass && selectedGroupClass.installment_enabled);
+                if(!window.awv261InstallmentEnabled && !isGroupInst){ Swal.fire('ยังไม่เปิดแบ่งชำระ','ขณะนี้แอดมินยังไม่ได้เปิดระบบแบ่งชำระ','warning'); return; }
+                if(isGroupInst){
+                    var d2 = document.getElementById('bioInst2DueDate')?.value || '';
+                    var todayIso = new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'});
+                    var maxDue = selectedGroupClass.installment_max_due_date ? String(selectedGroupClass.installment_max_due_date).slice(0,10) : '';
+                    if(!d2){ Swal.fire('กรุณาเลือกวันที่ชำระงวดที่ 2','เลือกวันที่คาดว่าจะชำระงวดที่ 2 ก่อนยืนยันสมัคร','warning'); return; }
+                    if(d2 < todayIso){ Swal.fire('วันที่ไม่ถูกต้อง','วันที่ชำระงวดที่ 2 ต้องไม่ย้อนหลัง','warning'); return; }
+                    if(maxDue && d2 > maxDue){ Swal.fire('เกินกำหนดชำระ','วันที่ชำระงวดที่ 2 ต้องไม่เกิน '+awv266FormatDate(maxDue),'warning'); return; }
+                }
                 paymentMethod='transfer';
                 var firstSlip = document.getElementById('slipFile')?.files?.[0];
                 if(!firstSlip){ Swal.fire('ต้องชำระงวดแรกก่อน','กรุณาสแกน QR และแนบสลิปงวดแรกก่อนยืนยันสมัคร','warning'); return; }
@@ -7475,6 +7508,21 @@ html,body{max-width:100%;overflow-x:clip}
                     (async()=>{
                         try{
                             if(!fd.fileData) throw new Error('กรุณาแนบสลิปงวดแรก');
+                            // Per-class configurable % 2-installment for Group Classes -> direct create-enrollment
+                            if(selectedGroupClass && selectedGroupClass.installment_enabled && fd.groupClassId){
+                                const secondDueDate = document.getElementById('bioInst2DueDate')?.value || '';
+                                const submitFd = { ...fd, action: 'group_class_installment', paymentMethod: 'transfer', paymentDeferred: false, secondDueDate };
+                                const created = await window.AreWarinAPI.sb.functions.invoke('create-enrollment', { body: submitFd });
+                                if(created.error){
+                                    let msg = created.error.message || 'ส่งใบสมัครไม่สำเร็จ';
+                                    try{ const j = await created.error.context?.clone?.().json(); if(j?.message) msg = j.message; }catch{}
+                                    throw new Error(msg);
+                                }
+                                if(!created.data?.success) throw new Error(created.data?.message||'สร้างใบสมัครแบ่งชำระไม่สำเร็จ');
+                                callback && callback({...created.data, success:true, paymentDeferred:false, paymentPlanMode:'installment', amount:created.data.amount!==undefined?created.data.amount:fd.price, receiptToken:created.data.receiptToken, receiptNo:created.data.receiptNo});
+                                return;
+                            }
+
                             const submitFd={...fd,paymentMethod:'transfer',paymentDeferred:false};
                             let upstream='create-enrollment';
                             if(submitFd.groupClassId) upstream='create-group-class-enrollment-proxy';
@@ -8456,19 +8504,58 @@ window.AWV9DebugCategory = function() {
 (()=>{
 'use strict';
 if(window.__AREWARIN_REGISTER_V263__)return;window.__AREWARIN_REGISTER_V263__=true;
-window.awv261PaymentPlanMode='full';window.awv261InstallmentEnabled=false;window.awv263InstallmentCount=2;
+window.awv261PaymentPlanMode='full';window.awv261InstallmentEnabled=false;window._awGlobalInstallmentEnabled=false;window.awv263InstallmentCount=2;
 const $=id=>document.getElementById(id);
 function refreshPayable(){try{if(typeof updatePriceUI==='function')updatePriceUI()}catch(_){}}
+window.awSyncGroupInstallmentUI=function(){
+  const radio=$('awv261InstallmentRadio'),label=$('awv261InstallmentOption'),hint=$('awv261InstallmentHint');
+  const dueWrap=$('bioInst2DueDateWrap'),dueInput=$('bioInst2DueDate'),maxHint=$('bioInst2MaxHint');
+  const g=(typeof selectedGroupClass!=='undefined')?selectedGroupClass:null;
+  const isGroupInst=Boolean(g && g.installment_enabled);
+  const enabled=isGroupInst || !!window._awGlobalInstallmentEnabled;
+  window.awv261InstallmentEnabled=enabled;
+  if(radio)radio.disabled=!enabled;
+  if(label)label.classList.toggle('opacity-50',!enabled);
+  if(isGroupInst){
+    const pct=Math.max(1,Math.min(99,Number(g.installment_first_pct||60)));
+    const p2=Math.round((100-pct)*100)/100;
+    const maxDue=g.installment_max_due_date?String(g.installment_max_due_date).slice(0,10):'';
+    if(hint)hint.textContent=`แบ่ง 2 งวด · งวดแรก ${pct}% · งวด 2 อีก ${p2}%`;
+    if(dueWrap)dueWrap.classList.remove('hidden');
+    if(dueInput){
+      const todayIso=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'});
+      dueInput.min=todayIso;
+      if(maxDue)dueInput.max=maxDue;else dueInput.removeAttribute('max');
+      if(!dueInput.value || dueInput.value<todayIso || (maxDue && dueInput.value>maxDue)){
+        const def=new Date();def.setDate(def.getDate()+14);
+        let defIso=def.toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'});
+        if(maxDue && defIso>maxDue)defIso=maxDue;
+        if(defIso<todayIso)defIso=todayIso;
+        dueInput.value=defIso;
+      }
+    }
+    if(maxHint){
+      maxHint.textContent=maxDue&&typeof awv266FormatDate==='function'?`(ไม่เกิน ${awv266FormatDate(maxDue)})`:maxDue?`(ไม่เกิน ${maxDue})`:'';
+    }
+  }else{
+    if(dueWrap)dueWrap.classList.add('hidden');
+    if(hint)hint.textContent=window._awGlobalInstallmentEnabled?`เปิดใช้งาน · ${window.awv263InstallmentCount} งวด · ต้องจ่ายงวดแรกก่อน`:'ขณะนี้ยังไม่เปิดใช้งาน';
+    if(!enabled && window.awv261PaymentPlanMode==='installment'){
+      window.awv261SelectPaymentPlan('full');
+      document.querySelector('input[name="paymentPlanMode"][value="full"]')?.click();
+    }
+  }
+  refreshPayable();
+};
 window.awv261SelectPaymentPlan=function(mode){
-  if(mode==='installment'&&!window.awv261InstallmentEnabled){
+  const isGroupInst=Boolean(typeof selectedGroupClass!=='undefined' && selectedGroupClass && selectedGroupClass.installment_enabled);
+  if(mode==='installment'&&!window.awv261InstallmentEnabled&&!isGroupInst){
     document.querySelector('input[name="paymentPlanMode"][value="full"]')?.click();
     Swal.fire('ยังไม่เปิดแบ่งชำระ','ขณะนี้แอดมินยังไม่ได้เปิดระบบแบ่งชำระ 0%','info');return;
   }
   window.awv261PaymentPlanMode=mode;
   $('awv261LateBox')?.classList.toggle('hidden',mode!=='late');
   $('awv261InstallmentBox')?.classList.toggle('hidden',mode!=='installment');
-  // Full payment keeps the original transfer/cash chooser. Installment always
-  // uses QR transfer because the first installment + slip is mandatory.
   $('awv261ImmediatePaymentMethods')?.classList.toggle('hidden',mode!=='full');
   if(mode==='installment'){
     paymentMethod='transfer';
@@ -8489,7 +8576,6 @@ window.awv261SelectPaymentPlan=function(mode){
   refreshPayable();
 };
 async function loadOptions(){
-  const radio=$('awv261InstallmentRadio'),label=$('awv261InstallmentOption'),hint=$('awv261InstallmentHint');
   try{
     const c=window.AreWarinAPI?.sb;if(!c?.rpc)throw new Error('Supabase not ready');
     let {data,error}=await c.rpc('public_v263_payment_options');
@@ -8497,19 +8583,21 @@ async function loadOptions(){
       const fallback=await c.rpc('public_v261_payment_options');data=fallback.data;error=fallback.error;
     }
     if(error)throw error;
-    window.awv261InstallmentEnabled=!!data?.installment_enabled;
+    window._awGlobalInstallmentEnabled=!!data?.installment_enabled;
     window.awv263InstallmentCount=Number(data?.installment_count)===3?3:2;
-  }catch(e){window.awv261InstallmentEnabled=false;window.awv263InstallmentCount=2;console.warn('[Register V26.3] payment options',e?.message||e)}
-  if(radio)radio.disabled=!window.awv261InstallmentEnabled;
-  if(label)label.classList.toggle('opacity-50',!window.awv261InstallmentEnabled);
-  if(hint)hint.textContent=window.awv261InstallmentEnabled?`เปิดใช้งาน · ${window.awv263InstallmentCount} งวด · ต้องจ่ายงวดแรกก่อน`:'ขณะนี้ยังไม่เปิดใช้งาน';
-  refreshPayable();
+  }catch(e){window._awGlobalInstallmentEnabled=false;window.awv263InstallmentCount=2;console.warn('[Register V26.3] payment options',e?.message||e)}
+  window.awSyncGroupInstallmentUI();
 }
 function boot(){
   const d=$('awv261ExpectedDate');if(d){const today=new Date();const localISO=x=>[x.getFullYear(),String(x.getMonth()+1).padStart(2,'0'),String(x.getDate()).padStart(2,'0')].join('-');d.min=localISO(today);if(!d.value){today.setDate(today.getDate()+3);d.value=localISO(today)}}
   loadOptions();window.awv261SelectPaymentPlan('full');
-  const oldReset=window.resetForm;if(typeof oldReset==='function'&&!oldReset.__v263){const wrapped=function(){const out=oldReset.apply(this,arguments);setTimeout(()=>{window.awv261PaymentPlanMode='full';document.querySelector('input[name="paymentPlanMode"][value="full"]')?.click();window.awv261SelectPaymentPlan('full')},0);return out};wrapped.__v263=true;window.resetForm=wrapped}
-  console.info('[AreWarin Register] V26.5 Group Class Late No-Edge loaded');
+  const oldShowStep=window.showStep;
+  if(typeof oldShowStep==='function'&&!oldShowStep.__bioInstHook){
+    const w=function(stepId){const out=oldShowStep.apply(this,arguments);if(stepId==='step7')try{window.awSyncGroupInstallmentUI()}catch{}return out};
+    w.__bioInstHook=true;window.showStep=w;
+  }
+  const oldReset=window.resetForm;if(typeof oldReset==='function'&&!oldReset.__v263){const wrapped=function(){const out=oldReset.apply(this,arguments);setTimeout(()=>{window.awv261PaymentPlanMode='full';document.querySelector('input[name="paymentPlanMode"][value="full"]')?.click();window.awSyncGroupInstallmentUI();window.awv261SelectPaymentPlan('full')},0);return out};wrapped.__v263=true;window.resetForm=wrapped}
+  console.info('[AreWarin Register] V20.4 Per-Class Installment % + Group Class loaded');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else setTimeout(boot,50);
 })();

@@ -597,6 +597,11 @@
                   <option value="low">🔥 การ์ดคอร์สใกล้หมด (Progress + ปุ่มต่อคอร์ส)</option>
                   <option value="end">🎓 การ์ดเรียนครบ 100% (วงกลมสถานะ + ต่อคอร์ส)</option>
                   <option value="holiday">📅 การ์ดประกาศวันหยุด BioAre</option>
+                  <option value="remind">⏰ การ์ดเตือนก่อนเริ่มเรียน 30 นาที (คลาสปกติ)</option>
+                  <option value="group_remind">👥 การ์ดเตือนคลาสกลุ่มก่อนเรียน 30 นาที (บอทกลุ่ม LINE)</option>
+                  <option value="inst1">🟣 การ์ดแบ่งชำระงวดที่ 1 เสร็จสิ้น</option>
+                  <option value="inst2">🔔 การ์ดแจ้งเตือนชำระผ่อนงวดที่ 2 (+ QR)</option>
+                  <option value="instpaid">🎉 การ์ดชำระผ่อนครบทั้ง 2 งวดแล้ว (100%)</option>
                   <option value="course">📚 การ์ดเปิดคอร์สเรียนแล้ว</option>
                   <option value="test">✅ การ์ดทดสอบเชื่อมต่อ LINE</option>
                 </select>
@@ -621,6 +626,28 @@
     testDlg.querySelector('#ctCloseTest').onclick = () => testDlg.close();
     testDlg.querySelector('#ctCancelTest').onclick = () => testDlg.close();
 
+    const readInvokeErr = async (error) => {
+      const res = error?.context;
+      const status = res?.status;
+      let payload = null;
+      let rawText = '';
+      if (res) {
+        try { payload = await res.clone().json(); } catch {
+          try { rawText = (await res.clone().text()).slice(0, 200); } catch {}
+        }
+      }
+      if (payload?.message) return payload.message;
+      const code = payload?.error || '';
+      if (code === 'setup' && status === 400) return 'Edge Function bioare-notify บน Supabase ยังเป็นเวอร์ชันเก่า (ยังไม่ได้ Deploy รุ่น 20.2 ที่รองรับปุ่มทดสอบ)';
+      if (code === 'not_linked' || status === 404) return 'บัญชีที่เลือกยังไม่ได้เชื่อม LINE OA (ให้เลือกผู้รับคนอื่นที่เชื่อมแล้ว หรือเชื่อมที่ bioare.online/Notify ก่อน)';
+      if (code === 'forbidden' || status === 403) return 'บัญชีนี้ไม่มีสิทธิ์ Manager';
+      if (code === 'login' || status === 401) return 'เซสชันหมดอายุ กรุณารีเฟรชหน้าแล้วเข้าสู่ระบบ Manager ใหม่';
+      if (status === 500 || status === 502 || status === 503) {
+        return `เซิร์ฟเวอร์ bioare-notify มีปัญหา (HTTP ${status}${code ? ' · ' + code : ''}${payload?.detail ? ' · ' + payload.detail : rawText ? ' · ' + rawText : ''}) — ตรวจว่าอัปครบทั้ง 5 ไฟล์ (index.ts, events.js, qr20.js, flex.js, identity.js) และตั้ง LINE_CHANNEL_ACCESS_TOKEN แล้ว`;
+      }
+      return `${error?.message || 'ติดต่อ bioare-notify ไม่สำเร็จ'}${status ? ' (HTTP ' + status + (code ? ' · ' + code : '') + ')' : ''}`;
+    };
+
     const doSend = async (body, btn) => {
       const out = testDlg.querySelector('#ctTestLineResult');
       btn.disabled = true;
@@ -628,7 +655,7 @@
       out.textContent = 'กำลังส่งการ์ดทดสอบไปยัง LINE…';
       try {
         const { data, error } = await db.functions.invoke('bioare-notify', { body: { action: 'test-push', ...body } });
-        if (error) throw new Error(error.message || 'ติดต่อ Edge Function bioare-notify ไม่สำเร็จ (ตรวจการ Deploy ล่าสุด)');
+        if (error) throw new Error(await readInvokeErr(error));
         if (!data?.ok) throw new Error(data?.message || data?.error || 'ส่งไม่สำเร็จ');
         out.className = 'ct-msg ok';
         out.textContent = `✓ ส่งการ์ดทดสอบถึง "${data.recipientName}" เข้า LINE เรียบร้อยแล้ว! (ไม่หักชั่วโมงจริง)`;

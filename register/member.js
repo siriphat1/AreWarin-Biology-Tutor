@@ -201,7 +201,8 @@ async function boot(quiet=false){
     user=result.data.user;
     if(params.get('connect_line')==='1'){location.replace('https://bioare.online/Notify/index.html');return}
     if(params.get('return')==='enroll'){
-      const synced=await db.rpc('bioare_sync_membership').catch(()=>({data:null}));
+      let synced={data:null};
+      try{synced=await db.rpc('bioare_sync_membership')}catch{}
       const target=new URL('enroll.html',location.href);
       target.searchParams.set('source','bioare');
       if(synced?.data?.linked||params.get('returning')==='1')target.searchParams.set('returning','1');
