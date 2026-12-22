@@ -42,7 +42,19 @@
     el('calendar').classList.toggle('no-slots',!slots.length);
     el('pickedDay').textContent=format(selected,{weekday:'long',day:'numeric',month:'short'});
     el('slotStatus').textContent=state==='loading'?'กำลังโหลดตาราง…':state==='error'?'โหลดตารางไม่ได้ กรุณาลองอัปเดตอีกครั้ง':
-      slots.length?'ว่าง '+slots.length+' รอบ':'ไม่มีรอบว่างในวันนี้ ลองเลือกวันอื่น';
+      slots.length?'ว่าง '+slots.length+' รอบ':records.length?'ไม่มีรอบว่างในวันที่เลือก':'ยังไม่มีรอบว่างในตาราง';
+    const nextOpen=el('nextOpen');
+    nextOpen.hidden=true;
+    if(!slots.length&&state==='ready'&&records.length){
+      for(let i=1;i<=7;i++){
+        const next=new Date(+selected+day*i);
+        if(!available(next).length)continue;
+        nextOpen.textContent='ดูรอบว่าง '+format(next,{day:'numeric',month:'short'})+' →';
+        nextOpen.hidden=false;
+        nextOpen.onclick=()=>{selected=next;render();el('pickedDay').tabIndex=-1;el('pickedDay').focus({preventScroll:true})};
+        break;
+      }
+    }
     el('slotList').replaceChildren(...slots.map(slot=>{
       const li=document.createElement('li');
       li.textContent=slot;

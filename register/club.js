@@ -11,8 +11,8 @@ window.BioClub=(()=>{
   }
   function draw(person,linked){
     const {name,nickname}=person;
-    el('hello').dataset.initial=Array.from(nickname||name||'B')[0];
-    el('myName').textContent=name?'สวัสดี '+(nickname||name.split(' ')[0]):'ยินดีต้อนรับ';
+    const preferred=nickname||name.split(/\s+/)[0];
+    el('myName').textContent=preferred?'สวัสดี '+preferred:'ยินดีต้อนรับ';
     document.querySelector('#intro>p').textContent=name?(linked?'บัตรนักเรียนของฉัน':'บัตรสมาชิกของฉัน'):'เพิ่มชื่อเพื่อให้บัตรและใบสมัครแสดงชื่อของเรา';
     el('holder').textContent=name||'เพิ่มชื่อบนบัตร';
     el('holder').style.fontSize=name.length>38?'3.3cqw':name.length>23?'4.55cqw':'';
@@ -52,7 +52,7 @@ window.BioClub=(()=>{
     const reminders=el('reminders');
     el('calendarPick')?.remove();reminders.replaceChildren();
     if(!next){
-      el('lessonName').textContent=ctx.linked?'ยังไม่มีคาบเรียนที่กำลังจะถึง':'เริ่มต้นเรียนสดกับพี่อาร์';
+      el('lessonName').textContent=ctx.linked?'ยังไม่มีคาบถัดไป':'เริ่มเรียนกับพี่อาร์';
       el('lessonTime').textContent=ctx.linked?'ดูตารางทั้งหมดได้ในห้องเรียน':'เลือกคอร์สและเวลาที่สะดวก เมื่อยืนยันการสมัครแล้ว ตารางจะปรากฏที่นี่';
       return;
     }
@@ -84,6 +84,7 @@ window.BioClub=(()=>{
     const filter=el('readFilter');
     function render(){
       const unread=messages.filter(x=>!x.is_read);
+      filter.textContent='ยังไม่อ่าน '+unread.length;
       el('unread').textContent=unread.length;el('unread').hidden=!unread.length;
       const visible=filter.getAttribute('aria-pressed')==='true'?unread:messages;
       const box=el('messages');box.replaceChildren();
@@ -91,10 +92,23 @@ window.BioClub=(()=>{
       if(!visible.length){const empty=make('p',messages.length?'อ่านครบแล้ว':'ยังไม่มีข้อความใหม่');empty.className='no-data';box.append(empty)}
       for(const m of visible){
         const item=make('article','');
-        item.append(make('strong',m.title||'ประกาศ'),make('p',m.body||m.message||''),make('small',new Date(m.created_at).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'})));
+        const [kind,icon,section]=/ค้าง|รอชำระ|นัดชำระ/.test(m.title)?['due','wallet','รอชำระ']:
+          /ชำระแล้ว|รับชำระ|รับเงิน/.test(m.title)?['paid','circle-check','ชำระแล้ว']:
+          /ใกล้หมด|ครบแล้ว/.test(m.title)?['low','hourglass-half','ชั่วโมงเรียน']:
+          /สอบ/.test(m.title)?['exam','calendar-days','กำหนดสอบ']:
+          /คอร์ส/.test(m.title)?['course','graduation-cap','คอร์สเรียน']:['lesson','book-open','ห้องเรียน'];
+        item.dataset.kind=kind;
+        const top=make('div',''),symbol=make('i',''),status=make('span',m.is_read?'อ่านแล้ว ✓':'ใหม่');
+        top.className='message-top';symbol.className='fa-solid fa-'+icon;symbol.setAttribute('aria-hidden','true');
+        top.append(symbol,make('b',section),status);
+        const foot=make('div','');foot.className='message-foot';
+        const stamp=new Date(m.created_at);
+        foot.append(make('small',Number.isFinite(+stamp)?stamp.toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'})+' น.':''));
+        item.append(top,make('strong',m.title||'ประกาศ'),make('p',m.body||m.message||''),foot);
         if(!m.is_read){
           item.className='new';
-          const mark=make('button','อ่านแล้ว ✓');
+          const mark=make('button','ทำเครื่องหมายว่าอ่านแล้ว');
+          mark.setAttribute('aria-label','ทำเครื่องหมายว่าอ่านแล้ว '+(m.title||'ประกาศ'));
           mark.onclick=async()=>{
             mark.disabled=true;
             try{
@@ -103,7 +117,7 @@ window.BioClub=(()=>{
               m.is_read=true;render();
             }catch{mark.disabled=false;mark.textContent='ลองอีกครั้ง'}
           };
-          item.append(mark);
+          foot.append(mark);
         }
         box.append(item);
       }

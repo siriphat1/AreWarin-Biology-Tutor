@@ -1,0 +1,19 @@
+.mito-news{min-width:0;color:#392959;text-align:left}
+.mito-news[hidden]{display:none!important}
+.news-title{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.news-title>img{width:78px;height:78px;object-fit:contain;filter:drop-shadow(0 6px 9px #553e9122)}
+.news-title small{font:800 12px/1.4 Jakarta,sans-serif;letter-spacing:.14em;color:#8050c4}
+.news-title h2{font:700 clamp(23px,3.4vw,38px)/1.35 Anuphan,sans-serif;margin:0}
+.news-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:20px}
+.news-list a{display:flex;flex-direction:column;background:white;border:1px solid #eee6ff;border-radius:24px;overflow:hidden;box-shadow:0 12px 35px #5628740d;transition:box-shadow .2s;color:#352958;text-decoration:none}
+.news-list a:hover{box-shadow:0 12px 38px #56287425}
+.news-cover{position:relative;background:radial-gradient(circle at 15% 50%,#fff6ff,transparent 60%),linear-gradient(120deg,#ffd3eb,#ccceff);aspect-ratio:1.35;max-height:340px;width:100%;overflow:hidden}
+.news-cover:before{content:"✦";font-size:110px;position:absolute;inset:0;display:grid;place-items:center;color:#fff9;text-shadow:56px -28px #ffffff54}
+.news-cover img{width:100%;height:100%;object-fit:cover;position:relative}
+.news-cover span{position:absolute;top:15px;left:15px;display:inline-flex;background:#fffffff2;border-radius:30px;padding:6px 13px;font:750 12px/1.4 Jakarta,sans-serif;color:#883777}
+.news-list a>div:last-child{flex:1;display:flex;flex-direction:column;align-items:start;padding:18px 20px;gap:8px}
+.news-list strong{font:700 19px/1.45 Anuphan,sans-serif;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.news-list small{font-size:13px;color:#756c8e}
+.news-list b{margin-top:auto;padding-top:6px;font:650 14px Anuphan,sans-serif;color:#6742be}
+@media(min-width:760px){.news-list>a:only-child{display:grid;grid-template-columns:42% minmax(0,1fr);align-items:center}.news-list>a:only-child .news-cover{max-height:290px}.news-list>a:only-child strong{font-size:24px}}
+#webSample .news-list a{display:flex}

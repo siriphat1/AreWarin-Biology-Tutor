@@ -32,7 +32,11 @@ function draw(u,key){
  if(demo){mode.value=u.student?'linked':'create';grade.value='ม.6';phone.value='0000000000';school.value='โรงเรียนตัวอย่าง'}
  catalog.add(new Option('เชื่อมทะเบียนอย่างเดียว',''));
  const choices=demo?window.BioDemo.courses:state.courses;
- for(const c of choices)catalog.add(new Option(c.name+(c.active===false?' (ปิดรับสมัคร)':''),c.id));
+ for(const c of choices){
+  const already=u.course_ids?.includes(c.id)||(!u.course_ids&&u.courses.includes(c.name)&&choices.filter(v=>v.name===c.name).length===1);
+  const option=new Option(c.name+(already?' · มีแล้ว':c.active===false?' (ปิดรับสมัคร)':''),c.id);
+  option.disabled=!!already;catalog.add(option);
+ }
  kind.add(new Option('แบบแพ็กเกจ','package'));kind.add(new Option('รายชั่วโมง','hourly'));
  const qty=value=>Object.assign(input('','number'),{step:'.01',min:0,max:10000,value});
  const total=qty(demo?10:''),used=qty(demo?4:0),rate=qty(200);
@@ -48,15 +52,24 @@ function draw(u,key){
   if(save.disabled||!checked.checked)return;
   const info={student_code:old.value.trim(),name:name.value.trim(),phone:phone.value.trim(),grade:grade.value.trim(),school:school.value.trim(),course:catalog.value,type:kind.value,total:+total.value,used:+used.value,rate:+rate.value,verified:verified.checked,checked:true};
   if(!confirm('บันทึกให้ '+u.name+' · '+catalog.selectedOptions[0].text+'\n'+summary.textContent+'\nไม่มีการรับเงินหรือออกใบเสร็จใหม่'))return;
-  details.inert=true;save.disabled=true;
+  details.inert=true;save.disabled=true;code.disabled=find.disabled=true;
   try{
    const data=await rpc('bioare_transfer17',{p_code:key,p_uid:u.uid,p_mode:mode.value,p_info:info});
    if(!data?.ok)throw Error('ยังไม่ยืนยัน กรุณาตรวจทะเบียนก่อนทำซ้ำ');
    msg.textContent='เชื่อมสำเร็จ · '+data.name+(data.course?' · '+data.course:'')+' ให้นักเรียนกดรีเฟรชคอร์สของฉัน';
-   details.replaceChildren();if(demo)details.append(action('ดูฝั่งนักเรียน',()=>window.BioDemo.go('student')))
-  }catch(e){feedback.textContent=e.message;save.disabled=false}finally{details.inert=false}
+   details.replaceChildren();
+   try{
+    const fresh=await rpc('bioare_lookup17',{p_code:key});
+    if(fresh?.uid!==u.uid||!fresh.student)throw Error();
+    draw(fresh,key);
+    msg.textContent+=' · เลือกวิชาถัดไปในบัญชีนี้ได้เลย';
+   }catch{msg.textContent+=' · ค้นบัญชีอีกครั้งก่อนเพิ่มวิชาถัดไป'}
+   if(demo)details.prepend(action('ดูฝั่งนักเรียน',()=>window.BioDemo.go('student')));
+   msg.scrollIntoView({block:'nearest'});
+  }catch(e){feedback.textContent=e.message;save.disabled=false}finally{details.inert=false;code.disabled=find.disabled=false}
  });
  function update(){
+  save.textContent=u.student?'เพิ่มคอร์สในบัญชีนี้':'ยืนยันการเชื่อม';
   const create=mode.value==='create',existing=mode.value==='existing',hourly=kind.value==='hourly';
   oldBox.hidden=!existing;nm.hidden=!!u.student;tel.hidden=level.hidden=sch.hidden=!create;
   catalog.options[0].text=existing?'เชื่อมทะเบียนอย่างเดียว':'เลือกวิชา';

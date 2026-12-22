@@ -179,3 +179,71 @@ main .dream-title:before{content:"";position:absolute;left:0;top:-.04em;width:1.
 
 
 .buddy:after{content:"AI";position:absolute;bottom:-2px;right:-2px;font-size:12px;background:#6e46bf;color:white;border-radius:14px;padding:1px 7px;font-weight:750}.ar-links .clip img{border-radius:0}.ar-links .clip{isolation:isolate}
+
+/* Weekly timetable */
+#calendar .heading{align-items:center;gap:12px;flex-wrap:nowrap}
+.schedule-label,.agenda-kicker{font:800 12px/1.5 Jakarta,Anuphan,sans-serif;letter-spacing:.15em;color:#7550cc}
+#calendar .heading h2{margin:5px 0;color:#302551;letter-spacing:-.025em}
+#calendar .heading p{color:#6a6187}
+#calendar #reloadSlots{position:static;flex:none;min-height:44px;background:#f1edff;color:#5a40a9;padding:10px 16px;border-radius:16px;font-weight:650}
+#calendar .live-calendar{padding:10px;border:1px solid #e7dffa;border-radius:33px;box-shadow:0 16px 48px #49299410;align-items:stretch}
+#calendar .month{padding:22px 28px 18px 18px}
+.month-nav strong{font-weight:700;color:#32275b}
+.month-nav button{background:#f7f5ff;border:0;border-radius:14px}
+#dayGrid button{height:48px;padding-bottom:0;font-variant-numeric:tabular-nums}
+#dayGrid button.has-slots{background:#e8faf5;color:#176655;padding-bottom:6px}
+#dayGrid .has-slots:after,#calendar .key span:first-child:before{background:#29ac8b}
+#dayGrid button[aria-pressed=true]{background:linear-gradient(135deg,#916bed,#6640c8);color:white;box-shadow:0 4px 10px #603ab62e}
+#dayGrid .has-slots[aria-pressed=true]:after{background:white}
+#dayGrid button:enabled:hover:not([aria-pressed=true]){box-shadow:inset 0 0 0 2px #a493e1}
+#calendar .week-labels{background:#faf9ff;border-radius:14px;padding:9px 0;font-weight:650;color:#746596}
+#calendar .day-agenda{position:relative;border-radius:25px;background:radial-gradient(circle at 100% 0,#ffdeef,transparent 50%),linear-gradient(140deg,#f0ebff,#e6edff);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;overflow:hidden}
+#calendar .calendar-art{position:absolute;top:4%;right:3%;width:26%;max-width:126px;filter:drop-shadow(0 7px 9px #62449320)}
+.agenda-kicker{font-size:14px;letter-spacing:0;display:flex;align-items:center;gap:8px}
+.agenda-kicker:before{content:"";width:9px;height:9px;background:#1bb08b;border-radius:50%;box-shadow:0 0 0 4px #29cda428}
+#calendar #pickedDay{font-size:clamp(22px,2vw,30px);margin:9px 0 4px;color:#362361;max-width:78%}
+#calendar #slotStatus{max-width:78%;color:#604996;font-weight:600}
+#calendar #slotList{width:100%;gap:9px;grid-template-columns:repeat(2,minmax(0,1fr));margin:16px 0 0;padding:0}
+#calendar #slotList li{border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;min-height:46px;padding:9px 5px;box-shadow:0 4px 12px #6645a30b}
+#calendar #slotList li:before{content:"";width:7px;height:7px;border-radius:50%;background:#29ae88}
+#nextOpen{background:white;padding:10px 16px;margin-top:16px;font-size:15px;color:#6545c4;font-weight:650;border-radius:15px}
+#calendar .live-note{font-size:14px;color:#615878;line-height:1.65;margin:18px 0}
+#calendar .day-agenda .primary{width:100%;justify-content:center;font-size:16px;min-height:48px}
+#calendar #reloadSlots{height:auto;line-height:1.4}
+#biocourse{overflow:hidden;gap:10px;padding:15px 15px 28px;border-radius:30px;background:#fff;border:1px solid #e7e0fa;box-shadow:0 12px 36px #51318310;justify-content:flex-start}
+.course-film{position:relative;width:100%;height:clamp(168px,17vw,225px);background:linear-gradient(117deg,#d3c8ff65,#eab3fc65),url(assets/sky.webp) center 60%/cover;isolation:isolate;overflow:hidden;border-radius:21px}
+.course-film:before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 68%,#41247394)}
+.course-film:after{content:"✦";font-size:32px;color:white;position:absolute;top:16%;left:18%;text-shadow:20px 42px #febddc,14vw 20px #cdabff}
+.course-film img{height:96%;width:90%;position:absolute;object-fit:contain;top:-4%;left:5%;filter:drop-shadow(0 10px 14px #67459a42)}
+.film-progress{position:absolute;bottom:12px;left:6%;right:6%;display:flex;align-items:center;gap:15px;color:white;font-size:14px}
+.film-progress i{height:5px;flex:1;background:linear-gradient(90deg,white 28%,#ffffff75 28%);border-radius:8px}
+.film-progress svg{width:17px;height:17px}
+#biocourse .course-name{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:8px 12px 0}
+#biocourse h2{font:800 clamp(28px,3vw,38px)/1.2 Jakarta,sans-serif;letter-spacing:-.055em;color:#34285b}
+#biocourse .eyebrow{background:#f1eaff;color:#6640be;font-size:13px;letter-spacing:0;padding:6px 12px;border:none}
+#biocourse p{margin:0 12px;color:#5d5578;line-height:1.6}
+#biocourse .link{padding:10px 17px;color:#603aad;background:#f1ecff;border-radius:15px;margin:6px 12px 0;gap:12px}
+@media(max-width:880px){
+ #calendar .month{padding:16px 14px 20px}
+ #calendar .day-agenda{padding:23px}
+ #calendar .calendar-art{width:22%;top:6px;max-width:94px}
+}
+@media(max-width:580px){
+ #calendar .heading{gap:6px;align-items:start;position:relative}
+ #calendar .heading h2{font-size:clamp(21px,5.9vw,28px)}
+ #calendar .heading p{font-size:13px}
+ #calendar #reloadSlots{position:absolute;top:16px;right:0;padding:8px 10px;font-size:12px;min-height:40px}
+ .schedule-label{font-size:10px}
+ #calendar .live-calendar{padding:7px;border-radius:25px}
+ #calendar .month{padding:10px 5px 16px}
+ #calendar .week-labels{margin:14px 0 7px;padding:7px 0}
+ #calendar .month-nav button{height:38px;min-width:36px}
+ #dayGrid button{height:41px}
+ #calendar .day-agenda{border-radius:19px;padding:18px 15px}
+ #calendar #slotList li{font-size:14px;min-height:40px}
+ #calendar .live-note{margin:12px 0;font-size:13px}
+ #calendar #pickedDay{font-size:21px;margin:5px 0}
+ #biocourse{padding:10px 10px 22px;border-radius:25px}
+ #biocourse p{font-size:15px}
+}
+@media(max-width:355px){#calendar #reloadSlots{position:static}#calendar .heading{flex-wrap:wrap}#calendar #slotList li{font-size:13px}}

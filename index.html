@@ -7,7 +7,10 @@
   <script>
     // Honor old course links shared before registration moved into register/.
     const incoming=new URLSearchParams(location.search);
-    if (incoming.get('source')==='student-portal'||incoming.has('student')||incoming.has('course')){
+    const authReturn=new URLSearchParams(location.hash.slice(1));
+    if ((authReturn.has('access_token')&&['signup','recovery'].includes(authReturn.get('type')))||authReturn.get('error_code')==='otp_expired'){
+      location.replace('register/index.html'+location.hash);
+    }else if (incoming.get('source')==='student-portal'||incoming.has('student')||incoming.has('course')){
       location.replace('register/enroll.html'+location.search+location.hash);
     }
   </script>
@@ -19,10 +22,10 @@
   <link rel="stylesheet" href="website/dream.css">
   <link rel="stylesheet" href="website/learning-preview.css">
   <link rel="stylesheet" href="website/plus.css?v=rates9">
-  <link rel="stylesheet" href="website/calendar.css">
+  <link rel="stylesheet" href="website/calendar.css?v=19">
   <link rel="stylesheet" href="website/stories.css">
   <link rel="stylesheet" href="website/community.css?v=rates9">
-  <link rel="stylesheet" href="website/footer.css">
+  <link rel="stylesheet" href="website/footer.css?v=19">
   <script src="website/site-data.js?v=16" defer></script>
   <script src="website/preferences.js" defer></script>
   <script src="./config.js" defer></script>
@@ -32,8 +35,12 @@
   <script defer src="register/supabase.min.js"></script><script defer src="supabase-bridge.js?v=rates9"></script>
 <script src="register/prices.js?v=15" defer></script><script src="website/plus.js?v=15" defer></script>
   <link rel="stylesheet" href="website/nav-account.css"><script defer src="website/nav-account.js"></script>
-  <script src="website/calendar.js" defer></script>
-  <script src="website/community.js?v=16" defer></script>
+  <script src="website/calendar.js?v=19" defer></script>
+  <link rel="stylesheet" href="website/gifts.css?v=19">
+  <script src="website/gifts.js?v=19" defer></script>
+  <link rel="stylesheet" href="website/news.css?v=19">
+  <script src="website/news.js?v=19" defer></script>
+  <script src="website/community.js?v=19" defer></script>
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -176,6 +183,7 @@
     </div>
   </section>
 
+  <section class="block mito-news" id="mitoNews" hidden></section>
   <section class="block" id="why">
     <h2 class="dream-title">ทำไมต้อง <em>BioAre?</em></h2>
     <div class="cards">
@@ -227,6 +235,7 @@
     </div>
   </section>
 
+  <section id="gifts" class="block bio-gifts" hidden></section>
   <section id="journey" class="block">
     <h2 class="dream-title">เส้นทางการเรียนกับ BioAre</h2>
     <div class="journey panel">
@@ -254,7 +263,7 @@
   </section>
   <section class="block" id="calendar" aria-labelledby="availabilityTitle">
     <div class="heading">
-      <div><h2 class="dream-title" id="availabilityTitle">ตารางว่างของพี่อาร์</h2><p>รอบเรียนสดประจำสัปดาห์ · เวลาไทย</p></div>
+      <div><span class="schedule-label">BIOARE LIVE</span><h2 id="availabilityTitle">ตารางว่างของพี่อาร์</h2><p>เลือกวันที่เพื่อดูรอบเรียนสด · เวลาไทย</p></div>
       <button class="link" id="reloadSlots">อัปเดตตาราง ↻</button>
     </div>
     <div class="live-calendar">
@@ -271,10 +280,12 @@
       </div>
       <div class="day-agenda">
         <div class="calendar-art" aria-hidden="true"></div>
+        <div class="agenda-kicker">รอบเรียนสด</div>
         <h3 id="pickedDay"></h3>
         <p id="slotStatus" role="status">กำลังโหลดตาราง…</p>
         <ul id="slotList" aria-labelledby="pickedDay"></ul>
-        <p class="live-note">รอบเหล่านี้เปิดเป็นประจำทุกสัปดาห์ กรุณายืนยันวันและเวลาอีกครั้งตอนสมัครเรียน</p>
+        <button id="nextOpen" type="button" hidden>ดูวันถัดไปที่ว่าง →</button>
+        <p class="live-note">ตารางเรียนซ้ำทุกสัปดาห์ ยืนยันวันและเวลาอีกครั้งตอนสมัครเรียน</p>
         <a class="primary" href="./register/index.html">สมัครเรียนสด <svg><use href="#arrow"/></svg></a>
       </div>
     </div>
@@ -282,10 +293,13 @@
 
   <div class="block duo">
     <section class="panel" id="biocourse">
-      <span class="eyebrow"><svg><use href="#spark"/></svg> เปิดเร็ว ๆ นี้</span>
-      <h2>BioCourse</h2>
-      <p>วิดีโอคอร์สชีววิทยาออนไลน์สำหรับน้อง ๆ ที่อยากเรียนตามจังหวะของตัวเอง</p>
-      <p>ตอนนี้พี่อาร์เปิดสอนสด ถามตอบกันได้ระหว่างเรียน</p>
+      <div class="course-film" aria-hidden="true">
+        <img src="website/assets/course.webp" alt="" loading="lazy">
+        <div class="film-progress"><span>▶</span><i></i><svg><use href="#spark"/></svg></div>
+      </div>
+      <div class="course-name"><h2>BioCourse</h2><span class="eyebrow"><svg><use href="#spark"/></svg> เร็ว ๆ นี้</span></div>
+      <p>วิดีโอชีววิทยาที่หยุดจดและย้อนดูได้ตามจังหวะของตัวเอง</p>
+      <p>ระหว่างนี้ มาเรียนสดและถามพี่อาร์ได้ทุกคาบ</p>
       <a class="link" href="#courses">ดูคอร์สเรียนสด <svg><use href="#arrow"/></svg></a>
     </section>
     <section class="panel" id="planner"><h2 class="dream-title">แผนอ่านหนังสือ</h2>
@@ -346,15 +360,21 @@
   </div>
 
   <section class="block faq" id="faq">
-    <h2 class="dream-title">คำถามที่พบบ่อย</h2>
+    <div class="faq-intro">
+      <span>FAQ</span>
+      <h2>คำถามที่พบบ่อย</h2>
+      <a href="#contact">ถามพี่อาร์เพิ่มเติม ↗</a>
+    </div>
+    <div id="faqList">
     <details><summary>เพิ่งเริ่มเรียนชีวะ เลือกคอร์สไหนดี?</summary><p>เริ่มจากคอร์สเนื้อหาตามระดับชั้นก่อนฝึกโจทย์จับเวลา ลอง <button class="link" data-action="finder">ให้น้องไมโทช่วยแนะนำ</button> ได้เลย</p></details>
     <details><summary>สมัครเรียนและดูค่าเรียนได้ที่ไหน?</summary><p>เข้า <a href="./register/index.html">หน้าสมัครเรียน</a> สมัครสมาชิกหรือเข้าสู่ระบบ กดสมัครคอร์สแรกหรือลงเรียนเพิ่ม แล้วตรวจสอบค่าเรียนกับตารางก่อนยืนยัน</p></details>
     <details><summary>มีบัญชีแล้ว เข้าไปดูตารางเรียนอย่างไร?</summary><p>กดเมนู <a href="./register/index.html?view=login">เข้าสู่ระบบ</a> แล้วเข้าสู่ระบบด้วยบัญชีของตัวเองเพื่อดูตารางเรียน</p></details>
     <details><summary>เปิดตำราและชีทสรุปอย่างไร?</summary><p>เลือกหมวดจากเมนู <a href="./library/index.html">ห้องสมุด</a> แล้วเข้าสู่ระบบเพื่อดูรายการที่บัญชีของคุณเข้าถึงได้</p></details>
+    </div>
   </section>
 
   <section class="block cta panel">
-    <div><h2>พร้อมเริ่มเรียนไปด้วยกันไหม?</h2>
+    <div><h2>พร้อมเริ่มเรียน<br>ไปด้วยกันไหม?</h2>
     <a href="./register/index.html" class="primary">สมัครเรียน <svg><use href="#arrow"/></svg></a></div>
     <img src="website/assets/exam.webp" loading="lazy" alt="น้องไมโทฉลองความสำเร็จ">
   </section>

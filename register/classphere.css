@@ -2,8 +2,23 @@
 .signed header,.signed main,.signed footer{width:min(92%,1130px)}
 .signed header{padding:20px 0}
 .signed main{display:grid;align-items:start;gap:20px;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-areas:"hello hello" "hub intro" "courses time" "account time" "resources inbox" "install inbox";padding:12px 0 50px}
-#hello{grid-area:hello;display:flex;align-items:center;gap:12px;padding:6px 0 3px}
-.identity{flex:1;min-width:0;overflow-wrap:anywhere}
+#hello{grid-area:hello;display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"brand coins bell" "person coins bell" "actions coins bell";align-items:center;gap:3px 14px;padding:22px 30px;border-radius:28px;border:1px solid white;background:radial-gradient(ellipse at 0 100%,#fcecff,transparent 55%),linear-gradient(110deg,#ffffffed,#f2f1ff);box-shadow:0 10px 30px #4d3c9610}
+#hello .mini{grid-area:brand;margin:0 0 0 106px;letter-spacing:.13em}
+#hello .coins{grid-area:coins}
+#bell{grid-area:bell}
+.identity{grid-area:person;display:flex;align-items:center;gap:18px;overflow-wrap:anywhere}
+.profile-name{min-width:0}
+.profile-art{flex:none;width:88px;aspect-ratio:1;position:relative;border-radius:50%;border:3px solid white;background:linear-gradient(145deg,#ded6ff,#ffe0f0);box-shadow:0 6px 15px #6043b121}
+.profile-art img{width:112%;height:112%;object-fit:contain;position:absolute;left:-6%;bottom:-4%;filter:drop-shadow(0 4px 3px #55428722)}
+.profile-art:after{content:"✦";color:#9362ed;position:absolute;right:-4px;top:-7px;font-size:20px;text-shadow:0 0 3px white}
+.profile-actions{grid-area:actions;display:flex;gap:10px;margin-left:106px;align-items:center}
+#goalAction{min-width:0}
+.profile-goal,#hello #showCard{border-radius:15px;padding:10px 15px;min-height:44px;font-size:14px;font-weight:650;margin:0;line-height:1.45}
+.profile-goal{background:#eee7ff;color:#5c399f;display:flex;align-items:center;gap:9px;text-align:left;max-width:100%;overflow-wrap:anywhere}
+.profile-goal i:first-child{font-size:17px}.profile-goal i:last-child{font-size:11px}
+#hello #showCard{white-space:nowrap;flex:none;background:white;border:1px solid #e7dffd}
+#showCard[aria-expanded=true] i:last-child{transform:rotate(180deg)}
+.profile-goal:hover,#hello #showCard:hover{background:#e6ddff}
 .mini{display:block;color:#7654c1;font:800 11px/1.5 Jakarta;letter-spacing:.15em;margin-bottom:4px}
 #myName{font-size:clamp(27px,3vw,39px);margin:0;letter-spacing:-.035em}
 #myName:after{content:" ✦";color:#ae83f8;font-size:.7em}
@@ -96,7 +111,17 @@
  .signed header{gap:4px;padding:15px 0 18px}
  .signed header nav{font-size:12px;gap:4px}
  .signed header nav>*{padding:8px}
- #hello{gap:8px;padding:0}
+ #hello{grid-template-areas:"brand coins bell" "person person person" "actions actions actions";gap:11px 8px;padding:14px 16px 16px;border-radius:24px}
+ #hello .mini{margin:0;font-size:10px;letter-spacing:.08em}
+ .identity{gap:14px}
+ .profile-art{width:65px}
+ .profile-actions{margin:3px 0 0;gap:8px}
+ #goalAction{flex:1}.profile-goal{width:100%;justify-content:center}
+ .profile-goal,#hello #showCard{padding:9px 11px;font-size:13px}
+ #hello .coins{display:flex;align-items:center;gap:6px;padding:7px 10px 7px 7px;min-height:42px}
+ #hello .coins span{display:grid;width:24px;height:24px}
+ #hello .coins b{font-size:14px}
+ #hello .coins small{font-size:10px}
  #myName{font-size:clamp(22px,6.4vw,29px)}
  .mini{font-size:10px;letter-spacing:.12em;margin-bottom:3px}
  .coins{padding:6px 11px 6px 6px;column-gap:6px}.coins span{height:27px;width:27px;font-size:14px}.coins b{font-size:15px}.coins small{font-size:10px}
@@ -127,11 +152,9 @@
 @media print{.signed main{display:block}.signed main>:not(#intro),#bioare-mito{display:none!important}.signed #intro:not(.expanded){display:block}}
 
 #inbox{grid-area:inbox}
-#hello:before{content:attr(data-initial);width:64px;height:64px;display:grid;place-items:center;flex:none;border-radius:50%;background:linear-gradient(135deg,#dad4ff,#facdea);border:3px solid #fff;box-shadow:0 4px 15px #482d8d17;color:#5a3c9c;font-size:28px;font-weight:750}
 #hello .identity h1{line-height:1.4}
-#hello .identity h1:after{margin-left:3px}
-@media(max-width:850px){#hello:before{width:42px;height:42px;border-width:2px;font-size:21px}#hello .mini{font-size:9px;letter-spacing:.08em}}
-@media(max-width:405px){#hello:before{display:none}}
+#hello .identity h1:after{content:none}
+@media(max-width:380px){#hello{padding:12px}#hello .mini{font-size:9px}#hello .coins small{display:none}.profile-goal,#hello #showCard{font-size:12px;padding:8px}.profile-goal{gap:5px}.profile-art{width:52px}}
 @media print{.signed main #intro{display:block!important}}
 
 .pending-course{overflow-wrap:anywhere;color:#5a3da6;background:#f3edff}

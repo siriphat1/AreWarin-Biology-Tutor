@@ -83,6 +83,10 @@
   });
   function renderSite(settings){
     data={...window.bioareSiteDefaults,...settings};
+    const copyright=document.querySelector('.foot-base span');
+    if(copyright)copyright.textContent='© '+new Date().getFullYear()+' BioAre';
+    window.BioGifts.render(document.getElementById('gifts'),Array.isArray(data.gifts)?data.gifts.filter(g=>g.place!=='member'):[]);
+    window.MitoNews.render(document.getElementById('mitoNews'),data);
     schools(data.schools);
     const copy=data.copy||{};
     function set(node,key){
@@ -116,7 +120,7 @@
       if(!pair?.q||!pair.a)continue;
       const details=document.createElement('details'),summary=document.createElement('summary'),answer=document.createElement('p');
       details.dataset.extra='true';summary.textContent=pair.q;answer.textContent=pair.a;
-      details.append(summary,answer);$('#faq').append(details);
+      details.append(summary,answer);$('#faqList').append(details);
     }
 
     document.dispatchEvent(new CustomEvent('bio-course-links',{detail:data.courseLinks}));

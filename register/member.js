@@ -9,7 +9,7 @@ const info=byId('msg');
 const tabs=document.querySelector('.switch');
 let user,student,enrollments=[],linked=false;
 const note=text=>{info.textContent=text};
-const redirect=()=>location.protocol==='https:'||location.hostname==='localhost' ? location.origin+location.pathname : undefined;
+const redirect=()=>location.protocol==='https:'||location.hostname==='localhost' ? new URL('index.html',location.href).href : undefined;
 if(chosen){
   byId('selection').hidden=false;
   byId('selection').textContent='คอร์สที่สนใจ · '+chosen;
@@ -19,7 +19,7 @@ function showAuth(view){
   tabs.hidden=recover;
   tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view));
   const heading=signup?'สมัครสมาชิก':reset?'ลืมรหัสผ่าน':recover?'ตั้งรหัสผ่านใหม่':'ยินดีต้อนรับกลับมา';
-  const copy=signup?'ยังไม่มีคอร์สก็สมัครได้ ใช้อีเมลสำหรับเข้าระบบครั้งต่อไป':reset?'กรอกอีเมลที่ใช้สมัคร เพื่อรับลิงก์ตั้งรหัสผ่านใหม่':recover?'ตั้งรหัสผ่านสำหรับการเข้าระบบครั้งต่อไป':'ใช้บัญชีเดียวกับระบบนักเรียน BioAre';
+  const copy=signup?'ใช้อีเมลที่เปิดอ่านได้ เพื่อรับลิงก์ยืนยันหลังสมัครสมาชิก':reset?'กรอกอีเมลที่ใช้สมัคร เพื่อรับลิงก์ตั้งรหัสผ่านใหม่':recover?'ตั้งรหัสผ่านสำหรับการเข้าระบบครั้งต่อไป':'ใช้บัญชีเดียวกับระบบนักเรียน BioAre';
   const submit=signup?'สร้างบัญชีของฉัน':reset?'ส่งลิงก์ตั้งรหัสผ่าน':recover?'บันทึกรหัสผ่าน':'เข้าสู่ระบบ';
   note('');
   body.innerHTML='<h2>'+heading+'</h2><p>'+copy+'</p><form id="auth">'+
@@ -28,7 +28,7 @@ function showAuth(view){
     (!reset?'<label>รหัสผ่าน<input name="password" type="password" autocomplete="'+(signup||recover?'new-password':'current-password')+'" placeholder="'+(signup||recover?'อย่างน้อย 8 ตัว มีตัวอักษรและตัวเลข':'กรอกรหัสผ่าน')+'" required></label>':'')+
     (recover||signup?'<label>ยืนยันรหัสผ่าน<input name="confirm" type="password" autocomplete="new-password" placeholder="กรอกรหัสผ่านอีกครั้ง" required></label>':'')+
     '<button class="primary" type="submit">'+submit+' →</button></form>'+
-    (view==='login'?'<button id="forgot" class="link">ลืมรหัสผ่าน?</button>':'')+
+    (view==='login'?'<button id="forgot" class="link">ลืมรหัสผ่าน?</button> <button id="pendingEmail" class="link">ขอลิงก์ยืนยันอีเมลใหม่</button>':'')+
     (signup?'<a class="link" href="index.html?link=1&view=login">เคยเรียนแล้วแต่ยังไม่มีบัญชี? เชื่อมประวัติเดิม ↗</a>':'');
   if(view==='login'||signup){
     const line=document.createElement('a');
@@ -41,6 +41,10 @@ function showAuth(view){
     const sep=document.createElement('small');sep.className='separate';sep.textContent='หรือใช้อีเมล';line.after(sep);
   }
   if(byId('forgot'))byId('forgot').onclick=()=>showAuth('reset');
+  if(byId('pendingEmail'))byId('pendingEmail').onclick=()=>{
+    const field=byId('auth').elements.email;
+    if(field.reportValidity())confirmEmail(field.value.trim().toLowerCase());
+  };
   byId('auth').onsubmit=async e=>{
     e.preventDefault();
     const data=new FormData(e.currentTarget);
@@ -65,16 +69,63 @@ function showAuth(view){
       const result=signup ? await db.auth.signUp({email,password,options:{emailRedirectTo:redirect(),data:{full_name:name,account_type:'bioare_member'}}})
         : recover ? await db.auth.updateUser({password}) : await db.auth.signInWithPassword({email,password});
       if(result.error)throw result.error;
-      if(signup&&!result.data.session){
-        showAuth('login');
-        byId('auth').elements.email.value=email;
-        return note('ระบบยังไม่ได้เปิดให้เข้าใช้งานทันที กรุณาติดต่อทีมงานก่อนสมัครซ้ำ');
-      }
+      if(signup&&!result.data.session)return confirmEmail(email,true);
       await boot();
     }catch(err){
-      const message=String(err.message||'');
-      note(/invalid login/i.test(message)?'อีเมลหรือรหัสผ่านไม่ถูกต้อง':/confirmed/i.test(message)?'บัญชีนี้ยังไม่พร้อมใช้งาน กรุณาติดต่อทีมงาน':/already/i.test(message)?'อีเมลนี้มีบัญชีแล้ว ลองเข้าสู่ระบบ':/rate limit/i.test(message)?'ส่งคำขอถี่เกินไป โปรดรอสักครู่':/password/i.test(message)?'รหัสผ่านไม่ตรงตามเงื่อนไขของระบบ':'เชื่อมต่อระบบสมาชิกไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง');
+      if(!button.isConnected)return;
+      if(err.code==='email_not_confirmed'||/email not confirmed/i.test(err.message))return confirmEmail(email);
+      note(authError(err,signup||reset));
     }finally{button.disabled=false}
+  };
+}
+function authError(err,mail=false){
+  const reason=[err.code,err.message].join(' ');
+  if(err.status===429||/rate.limit|security purposes/i.test(reason))return 'ส่งคำขอถี่เกินไป กรุณารอสักครู่แล้วลองใหม่';
+  if(/email_address_not_authorized|sending (confirmation|recovery) email|smtp/i.test(reason))return 'ระบบส่งอีเมลไม่ได้ กรุณาแจ้งทีมงาน BioAre ให้ตรวจการส่งอีเมล หรือใช้ LINE';
+  if(/signup_disabled|email_provider_disabled|signups not allowed/i.test(reason))return 'ระบบปิดรับสมัครผ่านอีเมลชั่วคราว กรุณาใช้ LINE หรือติดต่อทีมงาน';
+  if(/invalid login|invalid_credentials/i.test(reason))return 'อีเมลหรือรหัสผ่านไม่ถูกต้อง';
+  if(/already|user_exists/i.test(reason))return 'อีเมลนี้มีบัญชีแล้ว ลองเข้าสู่ระบบ';
+  if(/invalid.*email|email_address_invalid/i.test(reason))return 'กรุณาตรวจสอบที่อยู่อีเมล';
+  if(/password/i.test(reason))return 'รหัสผ่านไม่ตรงตามเงื่อนไขของระบบ';
+  if(/database error/i.test(reason))return 'ระบบบันทึกบัญชีไม่ได้ กรุณาแจ้งทีมงาน BioAre';
+  if(err.status>=500)return mail?'เซิร์ฟเวอร์ยังยืนยันการส่งอีเมลไม่ได้ กรุณาตรวจกล่องจดหมายก่อนลองใหม่ หากยังไม่ได้รับให้แจ้งทีมงาน BioAre':'เซิร์ฟเวอร์บัญชีขัดข้อง กรุณาลองใหม่ภายหลัง';
+  return 'เชื่อมต่อระบบสมาชิกไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง';
+}
+function confirmEmail(email,justSent=false){
+  tabs.hidden=true;note('');
+  body.innerHTML='<h2 tabindex="-1">ยืนยันอีเมลของคุณ</h2><p>เปิดลิงก์ยืนยันในอีเมลที่ส่งถึง</p><div class="notice"></div>'+
+    '<p>หากยังไม่พบ ลองดูในจดหมายขยะหรือขอลิงก์ใหม่ ถ้ามีบัญชีอยู่แล้วให้เข้าสู่ระบบได้เลย</p>'+
+    '<button class="primary" id="emailLogin">เข้าสู่ระบบหลังยืนยัน</button><button id="resend" class="link">ส่งลิงก์ยืนยันอีกครั้ง</button> <button class="link" id="fixEmail">แก้อีเมล</button>';
+  body.querySelector('.notice').textContent=email;
+  body.querySelector('h2').focus();
+  const resend=byId('resend');
+  const back=view=>{showAuth(view);byId('auth').elements.email.value=email};
+  byId('emailLogin').onclick=async()=>{
+    const session=await db.auth.getSession();
+    if(!resend.isConnected)return;
+    if(session.data?.session)await boot();else back('login');
+  };
+  byId('fixEmail').onclick=()=>back('signup');
+  function cooldown(){
+    resend.disabled=true;
+    const until=Date.now()+60000;
+    function tick(){
+      if(!resend.isConnected)return;
+      const seconds=Math.ceil((until-Date.now())/1000);
+      resend.disabled=seconds>0;
+      resend.textContent=seconds>0?'ส่งอีกครั้งได้ใน '+seconds+' วินาที':'ส่งลิงก์ยืนยันอีกครั้ง';
+      if(seconds>0)setTimeout(tick,1000);
+    }
+    tick();
+  }
+  if(justSent)cooldown();
+  resend.onclick=async()=>{
+    resend.disabled=true;note('กำลังขอลิงก์ใหม่…');
+    try{
+      const {error}=await db.auth.resend({type:'signup',email,options:{emailRedirectTo:redirect()}});
+      if(error)throw error;
+      if(resend.isConnected){note('ส่งคำขอแล้ว กรุณาเปิดลิงก์ในอีเมลฉบับล่าสุด');cooldown()}
+    }catch(err){if(resend.isConnected){note(authError(err,true));resend.disabled=false}}
   };
 }
 tabs.querySelectorAll('button').forEach(button=>button.onclick=()=>showAuth(button.dataset.view));
@@ -93,6 +144,7 @@ async function dashboard(data,pending=false){
   byId('code').textContent=student?.student_code||'BA-'+user.id.replaceAll('-','').slice(0,12).toUpperCase();
   document.querySelector('.pass-tools').hidden=false;
   byId('dashboard').hidden=false;
+  window.BioGifts?.personal(db).catch(()=>{});
   BioClub.populate({db,user,data,linked,enrollments});
   const selected=params.get('course');
   const title=enrollments.length||pending?'ลงเรียนเพิ่ม':'สมัครคอร์สแรก';
@@ -170,7 +222,7 @@ async function boot(quiet=false){
     await dashboard(account,waiting);
     if(!quiet&&chosen)byId('account').scrollIntoView({block:'center'});
     if(!quiet&&location.hash==='#pass'&&!byId('intro').classList.contains('expanded'))byId('showCard').click();
-    if(!quiet&&['#inbox','#timeLog','#dashboard','#account'].includes(location.hash))byId(location.hash.slice(1)).scrollIntoView();
+    if(!quiet&&['#inbox','#timeLog','#dashboard','#account','#hub'].includes(location.hash))byId(location.hash.slice(1)).scrollIntoView();
     byId('applicationStatus').hidden=!waiting&&!enrollments.some(e=>e.status==='pending');
     if(mine.error||requests.error||pending.error)note('ยังเชื่อมข้อมูลใบสมัครไม่ครบ กรุณาติดต่อทีมงานพร้อมเลขใบสมัคร ไม่ต้องสมัครซ้ำ');
 
@@ -186,8 +238,15 @@ byId('logout').onclick=async()=>{
   if(result.error)return note('ออกจากระบบไม่สำเร็จ กรุณาลองใหม่');
   location.replace('index.html?view=login');
 };
-if(db)db.auth.onAuthStateChange(event=>{
+if(db)db.auth.onAuthStateChange((event,session)=>{
+  if(event==='SIGNED_IN'&&session&&byId('resend'))setTimeout(()=>{if(byId('resend'))boot()},0);
   if(event==='SIGNED_OUT'&&user)location.replace('index.html?view=login');
 });
-if(location.hash.includes('type=recovery'))showAuth('recover');
+const authHash=new URLSearchParams(location.hash.slice(1));
+if(authHash.has('error')||params.has('error_code')){
+  const expired=(authHash.get('error_code')||params.get('error_code'))==='otp_expired';
+  history.replaceState(null,'',location.pathname);
+  showAuth('login');
+  note((expired?'ลิงก์หมดอายุหรือถูกใช้แล้ว':'เปิดลิงก์ไม่สำเร็จ')+' ลองเข้าสู่ระบบ หรือกรอกอีเมลแล้วขอลิงก์ยืนยันใหม่');
+}else if(authHash.get('type')==='recovery')showAuth('recover');
 else boot();

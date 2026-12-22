@@ -27,8 +27,17 @@ function teacher(v){
  t.append(pic,el('span','',v.teacher||'รอระบุผู้สอน'));return t
 }
 function group(g){
- const box=el('div','group16');box.append(el('strong','',g.name||'เรียนกลุ่ม'),el('div','',[g.code,g.members?g.members+(g.capacity?' / '+g.capacity:'')+' คน':'',({online:'ออนไลน์',onsite:'ที่สถาบัน',hybrid:'ผสมผสาน'})[g.mode]].filter(Boolean).join(' · ')));
- for(const x of g.slots||[])box.append(el('div','',['','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์','อาทิตย์'][x.day]+' '+x.start+' – '+x.end+' น.'));
+ const box=el('div','class-group');
+ const head=el('div','group-heading'),icon=el('i','fa-solid fa-user-group'),copy=el('div');
+ copy.append(el('strong','',g.name||'เรียนกลุ่ม'),el('small','',[g.code,({online:'ออนไลน์',onsite:'ที่สถาบัน',hybrid:'ผสมผสาน'})[g.mode]].filter(Boolean).join(' · ')));
+ head.append(icon,copy);
+ if(g.members!=null)head.append(el('span','',g.members+(g.capacity?' / '+g.capacity:'')+' คน'));
+ box.append(head);
+ for(const x of g.slots||[]){
+  const line=el('div','group-slot');
+  line.append(el('i','fa-regular fa-calendar-days'),el('span','',['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์','อาทิตย์'][x.day]),el('b','',x.start+' – '+x.end+' น.'));
+  box.append(line)
+ }
  return box;
 }
 function settle(e){
@@ -103,7 +112,7 @@ function planner(){
  }
  const form=el('div','new17'),head=el('div','pTitle17'),caption=el('b','','เพิ่มวันสอบ');
  head.append(ico('calendar-plus'),caption);
- const title=Object.assign(el('input'),{maxLength:80,required:true,placeholder:'เช่น A-Level ชีววิทยา'}),d=Object.assign(el('input'),{type:'date',min:today(),required:true});
+ const title=Object.assign(el('input'),{maxLength:80,placeholder:'เช่น A-Level ชีววิทยา'}),d=Object.assign(el('input'),{type:'date',min:today()});
  const remind=el('div','remind17',' เตือนล่วงหน้า'),chips=el('div','leads17'),hint=el('div','hint17'),err=el('div','error17');
  remind.prepend(ico('bell'));err.role='alert';hint.setAttribute('aria-live','polite');
  chips.setAttribute('role','group');chips.setAttribute('aria-label','เริ่มเตือนล่วงหน้า');
@@ -111,7 +120,8 @@ function planner(){
  function update(){
   err.textContent='';
   for(const c of chips.children)c.setAttribute('aria-pressed',String(+c.dataset.days===lead));
-  if(!d.value||!d.validity.valid){hint.textContent='';return}
+  remind.hidden=chips.hidden=!d.value;
+  if(!d.value||!d.validity.valid){hint.textContent='เพิ่มวันที่ภายหลังได้ ระบบจะเตือนเมื่อระบุวันสอบ';return}
   const first=new Date(Math.max(Date.parse(today()),Date.parse(d.value)-lead*86400000));
   hint.textContent='เริ่มเตือนในหน้าสมาชิก '+date(first);hint.prepend(ico('circle-check'));
  }
@@ -120,21 +130,23 @@ function planner(){
  }
  d.oninput=update;title.oninput=()=>{err.textContent=''};update();
  const submit=btn('บันทึกวันสอบ',ev=>{
-  if(!title.value.trim()){title.focus();err.textContent='กรุณาใส่ชื่อการสอบ';return}
+  if(!title.value.trim()&&!d.value)return save({goal:goal.value.trim()},ev.currentTarget);
   if(!d.reportValidity())return;
   if(index<0&&plan.exams.length>=25){err.textContent='บันทึกได้สูงสุด 25 รายการ ลบวันสอบเก่าก่อนเพิ่มรายการใหม่';return}
-  const exams=plan.exams.slice(),entry={title:title.value.trim(),date:d.value,lead:String(lead)};
+  const exams=plan.exams.slice(),entry={title:title.value.trim()||'วันสอบของฉัน',date:d.value||null,lead:String(lead)};
   if(exams.some((x,i)=>i!==index&&x.title===entry.title&&x.date===entry.date)){err.textContent='มีการสอบนี้ในวันเดียวกันแล้ว';return}
   exams[index<0?exams.length:index]=entry;
   save({goal:goal.value.trim(),exams},ev.currentTarget);
  },'go16 save17');
  submit.prepend(ico('check'));
  const cancel=btn('ยกเลิก',()=>{index=-1;caption.textContent='เพิ่มวันสอบ';cancel.hidden=true;title.value=d.value='';lead=7;update()},'cancel17');cancel.hidden=true;head.append(cancel);
- form.append(head,field('ชื่อการสอบ',title),field('วันที่สอบ',d),remind,chips,hint,err,submit);b.append(form);
- for(const {x,i} of plan.exams.map((x,i)=>({x,i})).sort((a,b)=>a.x.date.localeCompare(b.x.date))){
+ submit.lastChild.textContent='บันทึกแผน';
+ form.append(head,field('ชื่อการสอบ (ไม่บังคับ)',title),field('วันที่สอบ (ไม่บังคับ)',d),remind,chips,hint,err,submit);b.append(form);
+ for(const {x,i} of plan.exams.map((x,i)=>({x,i})).sort((a,b)=>(a.x.date||'z').localeCompare(b.x.date||'z'))){
   const r=el('div','examRow17'),when=el('div','date17'),copy=el('div','examCopy17');
-  when.append(el('b','',Number(x.date.slice(-2))),el('small','',new Date(x.date).toLocaleDateString('th-TH',{month:'short',timeZone:'Asia/Bangkok'})));
-  copy.append(el('b','',x.title),el('small','',date(x.date)+' · '+(x.date<today()?'สอบแล้ว':+x.lead?'เตือนก่อน '+x.lead+' วัน':'เตือนวันสอบ')));
+  if(x.date)when.append(el('b','',Number(x.date.slice(-2))),el('small','',new Date(x.date).toLocaleDateString('th-TH',{month:'short',timeZone:'Asia/Bangkok'})));
+  else when.append(ico('calendar-days'));
+  copy.append(el('b','',x.title),el('small','',x.date?date(x.date)+' · '+(x.date<today()?'สอบแล้ว':+x.lead?'เตือนก่อน '+x.lead+' วัน':'เตือนวันสอบ'):'รอกำหนดวันสอบ'));
   const edit=btn('',()=>{index=i;caption.textContent='แก้ไขวันสอบ';cancel.hidden=false;title.value=x.title;d.value=x.date;lead=+x.lead;update();form.scrollIntoView({block:'nearest'});title.focus({preventScroll:true})},'edit17');
   const del=btn('',ev=>{if(confirm('ลบวันสอบ '+x.title+' ออกจากแผน?'))save({exams:plan.exams.filter((_,j)=>i!==j)},ev.currentTarget)},'edit17');
   edit.append(ico('pen'));del.append(ico('trash-can'));edit.setAttribute('aria-label','แก้ไข '+x.title);del.setAttribute('aria-label','ลบ '+x.title);
@@ -142,18 +154,21 @@ function planner(){
  }
 }
 async function pay(x){
- const b=show('ชำระค่าเรียน');b.append(el('h3','',x.title),row('เลขใบสมัคร',x.number));
+ const b=show('ชำระค่าเรียน');b.classList.add('pay-sheet');
+ const summary=el('div','fee-summary');
+ summary.append(el('span','',x.title),el('small','','เลขใบสมัคร · '+x.number));
+ b.append(summary);
  const fallback=()=>{const a=el('a','go16','ตรวจสอบใบสมัครและยอดชำระ →');a.href='enroll.html?service=status';b.append(a)};
  const args={p_phone:String(x.phone||'').replace(/\D/g,''),p_receipt_no:x.number};
  if(!demo&&(!args.p_phone||!x.number))return fallback();
  try{
   const v=demo?{...x,ok:true,can_pay:!x.sent,is_late:true,slip_submitted:x.sent}:await rpc('public_v266_late_payment_info',args);
   if(!v?.ok||!v.is_late||!demo&&v.receipt_no!==x.number||!(+v.amount>0)||!Number.isFinite(+v.amount))return fallback();
-  b.append(row('ยอดชำระ',n(v.amount)+' บาท'));
+  summary.append(el('strong','',n(v.amount)+' บาท'),el('small','',x.date?'นัดชำระ '+date(x.date):'ยอดชำระ'));
   if(v.paid||v.payment_status==='paid')return b.append(el('p','','รับชำระแล้ว กรุณารีเฟรชข้อมูล'));
   if(!v.can_pay||(v.slip_submitted&&v.payment_status==='pending'))return b.append(el('p','',v.slip_submitted?'รอตรวจสลิป':'โปรดติดต่อทีมงานก่อนชำระ'));
   if(v.rejection_reason)b.append(el('p','',v.rejection_reason));
-  if(demo)b.append(el('p','group16','โหมดทดลอง · ซ่อน QR จริง เลือกภาพเพื่อทดลองส่งสลิปในเครื่อง'));
+  if(demo)b.append(el('p','slip-demo','โหมดทดลอง · เลือกรูปตัวอย่างได้เลย ไม่ต้องโอนเงินจริง'));
   else{
    const id=String(v.promptpay_id||'').replace(/[- ]/g,'');
    if(!/^(?:\d{10}|\d{13}|\d{15})$/.test(id))return fallback();
@@ -176,28 +191,67 @@ async function pay(x){
     x.sent=true;send.hidden=true;file.disabled=true;status.textContent='ส่งแล้ว · รอตรวจสลิป';mount(ctx);
    }catch{send.disabled=false;status.textContent='ยังยืนยันการส่งไม่ได้ ตรวจสอบสถานะก่อนลองอีกครั้ง'}
   });
-  b.append(field('รูปสลิปโอนเงิน',file),send,status);
+  const picker=el('label','slip-pick'),filename=el('b','','เลือกรูปสลิปโอนเงิน'),preview=el('img');
+  preview.alt='ตัวอย่างสลิปที่เลือก';preview.hidden=true;
+  picker.append(el('i','fa-solid fa-cloud-arrow-up'),filename,el('small','','JPG, PNG หรือ WebP ไม่เกิน 5 MB'),file,preview);
+  file.onchange=()=>{
+   const f=file.files[0];status.textContent='';preview.hidden=true;filename.textContent=f?.name||'เลือกรูปสลิปโอนเงิน';
+   if(!f)return;
+   if(!['image/jpeg','image/png','image/webp'].includes(f.type)||!f.size||f.size>5242880){file.value='';status.textContent='ตรวจชนิดและขนาดรูปอีกครั้ง';return}
+   const reader=new FileReader();reader.onload=()=>{if(file.files[0]===f){preview.src=reader.result;preview.hidden=false}};reader.readAsDataURL(f);
+  };
+  send.prepend(el('i','fa-solid fa-paper-plane'));
+  b.append(picker,send,status);
  }catch{fallback()}
+}
+function returningStudent(code){
+ const help=el('section','returning-student'),heading=el('h3','','เคยเรียนกับพี่อาร์แล้ว?');
+ heading.prepend(el('i','fa-solid fa-link'));
+ const ticket=el('div','member-ticket'),label=el('div'),number=el('code','',code);
+ label.append(el('small','','รหัสสมาชิก'),number);
+ const status=el('small','copy-status');
+ status.setAttribute('role','status');
+ const copy=btn('คัดลอก',async()=>{
+  try{
+   await navigator.clipboard.writeText(code);
+   copy.replaceChildren(el('i','fa-solid fa-check'),'คัดลอกแล้ว');
+   status.textContent='คัดลอกรหัสแล้ว ส่งให้พี่อาร์ในแชตส่วนตัวได้เลย';
+  }catch{
+   const range=document.createRange();range.selectNodeContents(number);
+   const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
+   status.textContent='แตะรหัสค้างไว้ แล้วเลือกคัดลอก';
+  }
+ },'copy-member');
+ copy.prepend(el('i','fa-regular fa-copy'));
+ ticket.append(label,copy);
+ help.append(heading,el('p','','ส่งรหัสนี้ให้พี่อาร์ในแชตส่วนตัวเพื่อเชื่อมประวัติการเรียนเดิม ไม่ต้องสมัครหรือจ่ายซ้ำ'),ticket,status);
+ return help;
 }
 function mount(value){
  ctx=value;const {data,user}=ctx;
  profile={...data.student,...data.home16?.profile};
  plan=Array.isArray(data.plan16?.exams)?data.plan16:{exams:[]};
  const info=$('identity16');info.replaceChildren();
- info.append(el('b','',profile.name||profile.display_name||user?.user_metadata?.full_name||''),el('span','',[profile.grade||data.student?.grade||'ยังไม่ระบุระดับชั้น',profile.school||data.student?.school||'ยังไม่ระบุโรงเรียน'].join(' · ')));
- const target=plan.goal??profile.goal;info.append(btn(target?'◎ เป้าหมาย · '+target:'＋ เพิ่มคณะที่ใฝ่ฝัน',planner,'plain16'));
+ const school=[profile.grade||data.student?.grade,profile.school||data.student?.school].filter(Boolean);
+ if(school.length)info.append(el('i','fa-solid fa-graduation-cap'),el('span','',school.join(' · ')));
+ const target=plan.goal??profile.goal;
+ const goal=btn('',planner,'profile-goal');
+ goal.append(el('i','fa-solid fa-bullseye'),el('span','',target||'เพิ่มคณะที่ใฝ่ฝัน'),el('i','fa-solid fa-'+(target?'pen':'plus')));
+ goal.setAttribute('aria-label',target?'แก้ไขเป้าหมาย '+target:'เพิ่มคณะที่ใฝ่ฝัน');
+ $('goalAction').replaceChildren(goal);
  const events=$('extras16');events.replaceChildren();
- if(!ctx.enrollments?.length&&!demo&&user?.id){
-  const code=$('code').textContent,help=el('div','group16'),copy=btn('คัดลอกรหัส',async ev=>{const b=ev.currentTarget;try{await navigator.clipboard.writeText(code);b.textContent='คัดลอกแล้ว'}catch{b.textContent='เลือกรหัสด้านบนเพื่อคัดลอก'}},'soft16');
-  help.append(el('strong','','เคยเรียนกับพี่อาร์แล้ว?'),el('p','','ส่งรหัสนี้ให้ครูทางแชตส่วนตัวเพื่อเชื่อมประวัติเดิม ไม่ต้องสมัครหรือจ่ายซ้ำ'),row('รหัสบนบัตร',code),copy);
-  events.append(help)
- }
+ if(!ctx.linked&&!ctx.enrollments?.length&&user?.id)events.append(returningStudent($('code').textContent));
  for(const x of data.home16?.late||[]){
-  const line=el('div','alert16');line.append(el('b','',x.sent?'รอตรวจสลิป':(x.date&&x.date<today()?'เลยกำหนดชำระ':'นัดชำระค่าเรียน')+(x.date?' · '+date(x.date):'')),el('p','',x.title+' · '+n(x.amount)+' บาท'),btn(x.sent?'ดูสถานะ':'ตรวจยอดและส่งสลิป',()=>pay(x)));events.append(line)
+  const line=el('div','fee-reminder'),top=el('div','fee-date'),past=x.date&&x.date<today();
+  top.append(el('i','fa-regular fa-calendar-days'),el('b','',x.sent?'รอตรวจสลิป':past?'เลยกำหนดชำระ':'นัดชำระค่าเรียน'));
+  if(x.date)top.append(el('span','',date(x.date)));
+  line.append(top,el('p','',x.title),el('strong','',n(x.amount)+' บาท'),btn(x.sent?'ดูสถานะ':'ตรวจยอดและส่งสลิป →',()=>pay(x)));
+  if(x.sent)line.classList.add('sent');
+  events.append(line)
  }
  const exam=btn('วันสอบของฉัน',planner,'exam16');exam.prepend(el('i','fa-regular fa-calendar-days'));exam.append(el('span','','จัดการ  ›'));events.append(exam);
  if(data.unavailable16)events.append(el('small','','โหลดข้อมูลเสริมไม่ครบ กรุณารีเฟรชหรือติดต่อทีมงาน'));
- for(const x of [...plan.exams].sort((a,b)=>a.date.localeCompare(b.date))){
+ for(const x of plan.exams.filter(x=>x.date).sort((a,b)=>a.date.localeCompare(b.date))){
   const days=(Date.parse(x.date)-Date.parse(today()))/86400000;if(days<0)continue;
   const line=row(x.title,days===0?'สอบวันนี้':date(x.date)+' · อีก '+days+' วัน');if(days<=+x.lead)line.classList.add('alert16');events.append(line)
  }

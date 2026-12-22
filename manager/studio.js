@@ -18,6 +18,11 @@
     return el;
   };
   const demo=window.BioDemo;
+  const giftsTab=action('ของแจก',()=>{});
+  giftsTab.dataset.pane='gifts';
+  const newsTab=action('ข่าว Instagram',()=>{});
+  newsTab.dataset.pane='mitoNews';
+  byId('studioTabs').append(giftsTab,newsTab);
   const defaults={
     welcomeTitle:'ชีวะเข้าใจง่าย',welcomeText:'เรียนชีววิทยาให้เข้าใจตั้งแต่พื้นฐาน\nจนพร้อมลุยทุกสนามสอบกับครูพี่อาร์',
     heroTitle:'คอร์สไหน',heroAccent:'เหมาะกับเรา?',heroText:'ตอบ 3 คำถาม ให้น้องไมโทช่วยเลือกคอร์ส',
@@ -44,6 +49,18 @@
     if(!d)return;
     root.replaceChildren();
     const show=key=>all||pane===key;
+    if(show('mitoNews')){
+      const news=node('div',undefined,'mito-news');
+      window.MitoNews.render(news,d,false);root.append(news);
+      if(!all&&news.hidden)root.append(node('p','วางลิงก์โพสต์หรือ Reel เพื่อดูตัวอย่าง'));
+      if(d.igAuto)root.append(node('p','เปิดดึงโพสต์ #BioAreNews เมื่อเชื่อม Instagram แล้ว'));
+    }
+    if(show('gifts')){
+      const group=node('div',undefined,'bio-gifts');
+      window.BioGifts.render(group,d.gifts);
+      root.append(group);
+      if(!all&&group.hidden)root.append(node('p','ยังไม่มีของแจกที่เปิดแสดงและมีลิงก์ดาวน์โหลด'));
+    }
     if(show('intro')||show('banners')){
       for(const key of ['welcome','home']){
         const first=key==='welcome';
@@ -71,7 +88,7 @@
     document.body.append(modal);modal.onclose=()=>modal.remove();modal.showModal();
     if(demo||location.protocol==='file:'){body.className='web-offline';sample(body,true,d);return}
     const frame=node('iframe');frame.title='ตัวอย่างเว็บไซต์ BioAre';
-    const focus=({intro:'welcome',banners:'welcome',covers:'courses',tutor:'team',tour:'schools',why:'why',faq:'faq',contact:'contact',policy:'contact'})[pane]||'home';
+    const focus=({intro:'welcome',banners:'welcome',covers:'courses',gifts:'gifts',mitoNews:'mitoNews',tutor:'team',tour:'schools',why:'why',faq:'faq',contact:'contact',policy:'contact'})[pane]||'home';
     frame.src='../index.html?studioPreview=1#'+focus;
     frame.onload=()=>frame.contentWindow.postMessage({type:'bioare-draft',content:d,focus},location.origin);
     body.append(frame);
@@ -139,11 +156,91 @@
     box.append(el);root.append(box);
     return el;
   }
+  function attachGift(box,gift,key,fieldInput){
+    const file=node('input'),cover=key==='image',result=node('p');
+    const formats={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+    if(!cover)formats['application/pdf']='pdf';
+    file.type='file';file.accept=Object.keys(formats).join(',');file.hidden=true;result.role='status';
+    const pick=action(cover?'เลือกรูปปกจากเครื่อง':'เลือกไฟล์ PDF หรือรูปภาพ',()=>file.click());
+    file.onchange=async()=>{
+      const f=file.files[0];file.value='';if(!f||loading)return;
+      const ext=formats[f.type],max=cover?4:15;
+      if(!ext||!f.size||f.size>max*1024*1024){result.textContent='ตรวจประเภทไฟล์และขนาดไม่เกิน '+max+' MB';return}
+      const source=draft;
+      loading=true;save.disabled=true;editor.inert=true;result.textContent='กำลังเตรียมไฟล์…';
+      try{
+        if(ext==='pdf'){
+          if(!(await f.slice(0,5).text()).startsWith('%PDF-'))throw Error();
+        }else{
+          const bitmap=await createImageBitmap(f);bitmap.close();
+        }
+        const url=demo?URL.createObjectURL(f):await window.uploadPublic('site-assets',new File([f],'gift.'+ext,{type:f.type}),'gifts');
+        if(!window.BioGifts.safe(url))throw Error();
+        if(source!==draft)return;
+        fieldInput.value=gift[key]=url;
+        if(!cover&&!gift.title.trim())box.querySelector('input[type=text]').value=gift.title=f.name.replace(/\.[^.]+$/,'').slice(0,100);
+        result.textContent=demo?'ไฟล์ทดลองในเครื่อง · '+f.name:'อัปโหลดแล้ว · '+f.name;
+        change();
+      }catch{result.textContent='อ่านหรืออัปโหลดไฟล์ไม่ได้ ตรวจชนิดไฟล์และสิทธิ์ site-assets หรือใส่ลิงก์แทน'}
+      finally{loading=false;editor.inert=false;save.disabled=!changed||revision===null}
+    };
+    box.append(pick,file,result);
+  }
   function paint(){
     if(!draft)return;
     editor.replaceChildren();sample();
     document.querySelectorAll('[data-pane]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pane===pane)));
     if(copyFields[pane])drawCopy();
+    else if(pane==='mitoNews'){
+      editor.append(node('h2','น้องไมโทชวนอ่าน'),node('p','ปักหมุดข่าวจากโพสต์หรือ Reel สาธารณะบนหน้าแรก ลิงก์รูปปกใช้ภาพที่เปิดดูได้โดยไม่ต้องล็อกอิน'));
+      const toggle=node('label','แสดงโพสต์ #BioAreNews อัตโนมัติ','web-switch'),box=node('input');
+      box.type='checkbox';box.checked=draft.igAuto===true;
+      box.onchange=()=>{draft.igAuto=box.checked;change()};toggle.append(box);
+      const result=node('p');result.role='status';
+      const check=action('ตรวจการเชื่อมต่อ Instagram',async()=>{
+        if(demo){result.textContent='โหมดทดลองใช้การปักหมุดเองเท่านั้น';return}
+        check.disabled=true;result.textContent='กำลังตรวจสอบ…';
+        try{
+          const posts=await window.MitoNews.latest();
+          result.textContent=posts.length?'พบ '+posts.length+' โพสต์ล่าสุดที่ติด #BioAreNews':'เชื่อมแล้ว แต่ยังไม่พบ #BioAreNews ใน 25 โพสต์ล่าสุด';
+          if(posts.length&&pane==='mitoNews')window.MitoNews.render(byId('webSample').querySelector('.mito-news'),{...draft,igAuto:true});
+        }catch{result.textContent='ยังดึงโพสต์ไม่ได้ ตรวจฟังก์ชัน bioare-instagram และสิทธิ์บัญชี ห้ามวางโทเคนในหน้านี้'}
+        finally{check.disabled=false}
+      });
+      editor.append(toggle,node('p','แสดงได้ 3 ข่าวล่าสุดจาก 25 โพสต์ ต้องเชื่อมบัญชีที่เซิร์ฟเวอร์ก่อน ปิดสวิตช์เพื่อแสดงเฉพาะข่าวปักหมุด'),check,result);
+      draft.igPosts.forEach((post,i)=>{
+        const group=node('div',undefined,'web-slide');
+        field('ลิงก์ Instagram '+(i+1),post,'url','url',group).placeholder='https://www.instagram.com/p/…/';
+        field('พาดหัวข่าว',post,'title','text',group).maxLength=140;
+        field('ลิงก์รูปปก HTTPS (ถ้ามี)',post,'image','url',group);
+        group.append(action(post.active?'ซ่อนโพสต์':'เปิดแสดง',()=>{post.active=!post.active;paint();change()}),
+          action('ลบโพสต์',()=>{draft.igPosts.splice(i,1);paint();change()}));
+        editor.append(group);
+      });
+      editor.append(action('+ ปักหมุดโพสต์',()=>{draft.igPosts.push({url:'',title:'',image:'',active:true});paint();change()}));
+    }
+    else if(pane==='gifts'){
+      window.GiftDesk.mount(editor,client,demo);
+      editor.append(node('h2','แจกทุกคน'),node('p','เลือกตำแหน่งแสดงได้ ใช้เฉพาะไฟล์สาธารณะ แม้ซ่อนรายการแล้วลิงก์ยังอยู่ในข้อมูลเว็บไซต์'));
+      editor.append(node('p',demo?'เลือก PDF หรือรูปเพื่อทดลองบนเครื่อง ไฟล์จะหายเมื่อรีเฟรช':'ไฟล์แจกไม่เกิน 15 MB รูปปกไม่เกิน 4 MB เมื่อเลือก ไฟล์จะอัปโหลดสู่พื้นที่สาธารณะทันที ลบรายการที่นี่จะไม่ลบไฟล์ต้นฉบับ'));
+      draft.gifts.forEach((gift,i)=>{
+        const box=node('div',undefined,'web-slide');
+        field('ชื่อของแจก '+(i+1),gift,'title','text',box).maxLength=100;
+        for(const [key,options] of [['kind',{file:'ไฟล์ดาวน์โหลด',folder:'โฟลเดอร์',link:'ลิงก์'}],['place',{both:'เว็บและหน้าสมาชิก',home:'หน้าเว็บหลัก',member:'หน้าสมาชิก'}]]){
+          const select=node('select');
+          for(const [v,label] of Object.entries(options))select.add(new Option(label,v));
+          select.value=gift[key]||Object.keys(options)[0];select.onchange=()=>{gift[key]=select.value;paint();change()};
+          box.append(select);
+        }
+        const url=field(gift.kind==='folder'?'ลิงก์โฟลเดอร์ HTTPS':'ลิงก์ HTTPS',gift,'url','url',box);
+        if(!gift.kind||gift.kind==='file')attachGift(box,gift,'url',url);
+        attachGift(box,gift,'image',field('ลิงก์ภาพตัวอย่าง HTTPS (ถ้ามี)',gift,'image','url',box));
+        box.append(action(gift.active?'ซ่อนรายการ':'เปิดแสดง',()=>{gift.active=!gift.active;paint();change()}),
+          action('ลบรายการ',()=>{draft.gifts.splice(i,1);paint();change()}));
+        editor.append(box);
+      });
+      editor.append(action('+ เพิ่มของแจก',()=>{draft.gifts.push({title:'',url:'',image:'',active:true});paint();change();editor.querySelector('.web-slide:last-of-type input')?.focus()}));
+    }
     else if(pane==='faq'){
       editor.append(node('h2','คำถามเพิ่มเติม'),node('p','เพิ่มต่อจากคำถามหลัก 4 ข้อ โดยยังเก็บลิงก์แนะนำการใช้งานเดิมไว้'));
       draft.faqExtra.forEach((item,i)=>{
@@ -215,6 +312,8 @@
   const invalid=()=>{
     const d=draft;
     if(!d)return 'กรุณาโหลดข้อมูลก่อน';
+    if(d.igPosts.some(p=>!window.MitoNews.permalink(p.url)||p.image&&!window.BioGifts.safe(p.image)))return 'ตรวจลิงก์โพสต์หรือ Reel บน Instagram และรูปปก HTTPS';
+    if(d.gifts.some(g=>!g.title.trim()||!window.BioGifts.safe(g.url)||g.image&&!window.BioGifts.safe(g.image)))return 'กรอกชื่อของแจกและตรวจลิงก์ดาวน์โหลดกับรูปภาพให้เป็น HTTPS';
     if(Object.keys(defaults).some(k=>!String(d.copy[k]||'').trim())||!safeURL(d.copy.video))return 'กรอกข้อความหน้าแรก ข้อมูลผู้สอน และลิงก์วิดีโอ HTTPS ให้ครบ';
     if(d.faqExtra.some(x=>!x.q.trim()||!x.a.trim()))return 'กรอกคำถามและคำตอบให้ครบ';
     if(d.schools.some(s=>!s.trim())||new Set(d.schools.map(s=>s.trim())).size!==d.schools.length)return 'ตรวจสอบชื่อโรงเรียนที่ว่างหรือซ้ำกัน';
@@ -240,6 +339,8 @@
     }
     const base=window.bioareSiteDefaults;
     draft=structuredClone({...base,...remote,copy:{...defaults,...base.copy,...remote.copy},sections:{...base.sections,...remote.sections},faqExtra:remote.faqExtra||base.faqExtra||[]});
+    if(!Array.isArray(draft.gifts))draft.gifts=[];
+    if(!Array.isArray(draft.igPosts))draft.igPosts=[];
     if(demo&&!savedDemo){
       draft.courseLinks=Object.fromEntries(window.bioAreContent.programs.slice(0,4).map((p,i)=>[p.course,demo.courses[i]?.id]));
       savedDemo=structuredClone(draft);
@@ -253,6 +354,7 @@
     if(revision===null||loading||!changed)return;
     if(demo){
       savedDemo=structuredClone(draft);demo.revision=++revision;changed=false;save.disabled=true;
+      demo.gifts=savedDemo.gifts;
       status.textContent='บันทึกฉบับทดลองแล้ว · รุ่น '+revision+' · เว็บไซต์จริงยังเหมือนเดิม';status.scrollIntoView({block:'center'});return;
     }
     if(!confirm('เผยแพร่การเปลี่ยนแปลงทั้งหมดบนหน้าเว็บไซต์ BioAre ตอนนี้หรือไม่?'))return;
@@ -277,7 +379,7 @@
   byId('webPreview').onclick=()=>preview();
   window.openSiteEditor=()=>draft?paint():load();
   const decorate=()=>{
-    const icons={intro:'web',banners:'image',covers:'book',tutor:'user',why:'star',tour:'graduation-cap',faq:'file-invoice',contact:'phone',policy:'check'};
+    const icons={intro:'web',banners:'image',covers:'book',gifts:'star',mitoNews:'image',tutor:'user',why:'star',tour:'graduation-cap',faq:'file-invoice',contact:'phone',policy:'check'};
     document.querySelectorAll('[data-pane]').forEach(el=>el.prepend(window.BioDesk.icon(icons[el.dataset.pane])));
   };
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',decorate);else decorate();

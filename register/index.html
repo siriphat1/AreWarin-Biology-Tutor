@@ -4,12 +4,16 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BioAre • สมาชิกและสมัครเรียน</title><meta name="theme-color" content="#f3efff">
 <link rel="icon" href="../website/assets/mito.svg">
+<meta name="bioare-release" content="19.0.1">
+<link rel="stylesheet" href="../website/gifts.css?v=19">
+<script src="release.js?v=19" defer></script>
 <link rel="stylesheet" href="../website/dream.css"><link rel="stylesheet" href="member.css">
 <script src="../config.js" defer></script><script src="supabase.min.js" defer></script>
 <script src="../supabase-bridge.js" defer></script>
+<script src="../website/gifts.js?v=19" defer></script>
 <link rel="stylesheet" href="icons/css/all.min.css"><link rel="stylesheet" href="club.css">
-<script src="../Notify/calendar.js" defer></script><script src="club.js?v=line12" defer></script>
-<link rel="stylesheet" href="classphere.css?v=11"><link rel="stylesheet" href="campus.css?v=journal"><script src="../js/receipt.js?v=16" defer></script><script src="campus.js?v=journal" defer></script><script src="class16.js?v=17" defer></script><script src="progress.js?v=study16" defer></script><script src="member.js?v=login16" defer></script><link rel="manifest" href="../student/manifest.webmanifest"><link rel="apple-touch-icon" href="../student/mito-180.png"><meta name="apple-mobile-web-app-title" content="BioAre Classphere"><link rel="stylesheet" href="../student/install.css"><script defer src="../student/install.js"></script><link rel="stylesheet" href="my-courses.css?v=15"><link rel="stylesheet" href="class16.css?v=17">
+<script src="../Notify/calendar.js" defer></script><script src="club.js?v=19" defer></script>
+<link rel="stylesheet" href="classphere.css?v=19"><link rel="stylesheet" href="campus.css?v=journal"><script src="../js/receipt.js?v=16" defer></script><script src="campus.js?v=journal" defer></script><script src="class16.js?v=19" defer></script><script src="progress.js?v=study16" defer></script><script src="member.js?v=19" defer></script><link rel="manifest" href="../student/manifest.webmanifest"><link rel="apple-touch-icon" href="../student/mito-180.png"><meta name="apple-mobile-web-app-title" content="BioAre Classphere"><link rel="stylesheet" href="../student/install.css"><script defer src="../student/install.js"></script><link rel="stylesheet" href="my-courses.css?v=15"><link rel="stylesheet" href="class16.css?v=19">
 </head>
 <body>
 <header><a class="brand" href="../index.html#home"><img src="../website/assets/mito.svg" alt="">BioAre</a>
@@ -29,7 +33,15 @@
  <div class="pass-tools" hidden><button id="editName"><i class="fa-solid fa-pen"></i> แก้ไขโปรไฟล์</button><button id="print"><i class="fa-solid fa-print"></i> พิมพ์บัตร / PDF</button></div>
 </section>
 <div id="hello" hidden>
- <div class="identity"><span class="mini">BIOARE CLASSPHERE</span><h1 id="myName"></h1><div id="identity16"></div><button id="showCard" aria-expanded="false" aria-controls="intro"><i class="fa-regular fa-id-card"></i> บัตรของฉัน <i class="fa-solid fa-chevron-down"></i></button></div>
+ <span class="mini">BIOARE CLASSPHERE</span>
+ <div class="identity">
+  <div class="profile-art" aria-hidden="true"><img src="../website/assets/welcome.webp" alt=""></div>
+  <div class="profile-name"><h1 id="myName"></h1><div id="identity16"></div></div>
+ </div>
+ <div class="profile-actions">
+  <div id="goalAction"></div>
+  <button id="showCard" aria-expanded="false" aria-controls="intro"><i class="fa-regular fa-id-card"></i> บัตรของฉัน <i class="fa-solid fa-chevron-down"></i></button>
+ </div>
  <a class="coins" id="walletButton" href="#wallet"><span>★</span><b id="balance">0</b><small>Mito Coin</small></a>
  <a id="bell" href="#inbox" aria-label="การแจ้งเตือน"><i class="fa-regular fa-bell"></i><b id="unread" hidden></b></a>
 </div>
@@ -72,6 +84,8 @@
 <section id="dashboard" hidden>
  <div class="hub-top"><div><span class="mini">MY COURSES</span><h2>คอร์สของฉัน</h2></div><button id="refresh" aria-label="อัปเดตข้อมูล"><i class="fa-solid fa-rotate"></i> รีเฟรช</button></div>
  <div id="mine"></div>
+ <section id="memberGifts" class="bio-gifts" hidden></section>
+ <section id="personalGifts" class="bio-gifts" hidden></section>
 <div id="studyTools" hidden><button id="sheetLibrary"><i class="fa-solid fa-file-arrow-down"></i>โหลดชีทเรียน</button><button id="billButton"><i class="fa-solid fa-receipt"></i>ใบเสร็จ</button><button id="oldTools"><i class="fa-solid fa-list-check"></i>การบ้าน</button><button onclick="document.getElementById('walletButton').click()"><i class="fa-solid fa-coins"></i>แลกรางวัล</button></div>
 
 </section>
