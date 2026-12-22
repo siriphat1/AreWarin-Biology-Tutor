@@ -104,12 +104,76 @@ function wallet(){
 }
 function bills(){
  show('ค่าเรียนและใบเสร็จ');
- if(!context.receipts?.length)content.append(el('p','ใบเสร็จจะแสดงเมื่อยืนยันยอดชำระแล้ว','no-data'));
- for(const r of context.receipts||[])content.append(act('↓  '+r.number+' · '+r.course+' · '+n(r.amount)+' บาท',async e=>{
-   const b=e.currentTarget;b.disabled=true;
-   try{await window.AreWarinReceipt.download(r.token)}catch{b.textContent='เปิดเอกสารไม่ได้ · ลองใหม่'}finally{b.disabled=false}
- },'room-entry'));
- if(!demo&&context.linked)content.append(act('ดูรายการชำระเงิน',()=>advanced('payments')));
+ const list=context.receipts||[];
+ const wrap=el('div',null,'rc-wrap20');
+ if(list.length){
+   const totalPaid=list.reduce((s,r)=>s+Number(r.amount||0),0);
+   const hero=el('div',null,'rc-hero20');
+   const heroLeft=el('div');
+   heroLeft.append(el('small','RECEIPTS & PAYMENTS'),el('strong','฿'+n(totalPaid)),el('span','ยอดชำระที่ออกใบเสร็จแล้วทั้งหมด'));
+   const heroBadge=el('div',list.length+' ใบเสร็จ','rc-count20');
+   hero.append(heroLeft,heroBadge);
+   wrap.append(hero);
+ }else{
+   const empty=el('div',null,'rc-empty20');
+   const ico=el('i',null,'fa-solid fa-receipt');ico.setAttribute('aria-hidden','true');
+   empty.append(ico,el('strong','ยังไม่มีใบเสร็จในระบบ'),el('p','ใบเสร็จ PDF จะปรากฏที่นี่ทันทีเมื่อทีมงานยืนยันยอดชำระของคุณแล้ว'));
+   wrap.append(empty);
+ }
+ for(const r of list){
+   const card=el('article',null,'rc-card20');
+   const top=el('div',null,'rc-top20');
+   const num=el('span',null,'rc-no20');
+   const ico=el('i',null,'fa-solid fa-file-invoice');ico.setAttribute('aria-hidden','true');
+   num.append(ico,' '+(r.number||'ใบเสร็จ'));
+   const ok=el('span','✓ ชำระแล้ว','rc-paid20');
+   top.append(num,ok);
+
+   const rawCourse=String(r.course||'คอร์สเรียน BioAre');
+   const tutorMatch=rawCourse.match(/\(([^()]+)\)\s*$/);
+   const courseTitle=tutorMatch?rawCourse.replace(/\s*\([^()]+\)\s*$/,'').trim():rawCourse;
+   const tutorTag=tutorMatch?tutorMatch[1]:'';
+   const title=el('h4',courseTitle,'rc-title20');
+   const meta=el('div',null,'rc-meta20');
+   if(tutorTag){
+     const tSpan=el('span');const ti=el('i',null,'fa-solid fa-chalkboard-user');ti.setAttribute('aria-hidden','true');
+     tSpan.append(ti,' '+tutorTag);meta.append(tSpan);
+   }
+   if(r.date||r.paid_at||r.created_at){
+     const dVal=new Date(r.date||r.paid_at||r.created_at);
+     if(Number.isFinite(+dVal)){
+       const dSpan=el('span');const di=el('i',null,'fa-regular fa-calendar');di.setAttribute('aria-hidden','true');
+       dSpan.append(di,' '+dVal.toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'2-digit'}));
+       meta.append(dSpan);
+     }
+   }
+
+   const foot=el('div',null,'rc-foot20');
+   const amtBox=el('div',null,'rc-amt20');
+   amtBox.append(el('small','ยอดชำระสุทธิ'),el('b','฿'+n(r.amount)));
+   const dl=el('button',null,'rc-dl20');dl.type='button';
+   const setIdle=()=>{dl.replaceChildren();const di=el('i',null,'fa-solid fa-file-arrow-down');di.setAttribute('aria-hidden','true');dl.append(di,' โหลด PDF')};
+   setIdle();
+   dl.onclick=async()=>{
+     dl.disabled=true;dl.textContent='กำลังสร้าง PDF…';
+     try{await window.AreWarinReceipt.download(r.token);setIdle();}
+     catch{dl.textContent='ลองอีกครั้ง';}
+     finally{dl.disabled=false}
+   };
+   foot.append(amtBox,dl);
+   card.append(top,title);
+   if(meta.childElementCount)card.append(meta);
+   card.append(foot);
+   wrap.append(card);
+ }
+ if(!demo&&context.linked){
+   const more=el('button',null,'rc-all20');more.type='button';
+   const mi=el('i',null,'fa-solid fa-wallet');mi.setAttribute('aria-hidden','true');
+   more.append(mi,' ดูประวัติการชำระเงินทั้งหมด →');
+   more.onclick=()=>advanced('payments');
+   wrap.append(more);
+ }
+ content.append(wrap);
 }
 function schedule(list){
  rows=(list||[]).slice();

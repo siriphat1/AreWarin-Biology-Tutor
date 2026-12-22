@@ -4,10 +4,28 @@
 #action{margin:18px auto}
 @media(max-width:850px){#intro img{max-width:380px}header>a:last-child{font-size:14px}}
 
-#msg .join-line{display:grid;gap:15px;color:#39295c;text-align:left;font-size:15px}
-.join-line label{display:grid;gap:7px;font-weight:600}
-.join-line input[type=text]{padding:13px 14px;border-radius:14px;border:1px solid #d7cef3;font:inherit;font-weight:450;min-width:0;width:100%;background:white}
+#msg .join-line{display:grid;gap:14px;color:#39295c;text-align:left;font-size:15px}
+.join-line .line-chosen{padding:11px 14px;border-radius:14px;background:#eefcf5;border:1px solid #ccefd9;color:#146847;font-size:14px;font-weight:600}
+.join-line .join-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.join-line label{display:grid;gap:6px;font-weight:600;min-width:0}
+.join-line .req{color:#d9466e;font-weight:700}
+.join-line :is(input[type=text],input[type=tel],select){padding:12px 14px;border-radius:14px;border:1px solid #d7cef3;font:inherit;font-size:16px;font-weight:450;min-width:0;width:100%;box-sizing:border-box;background:white;min-height:46px}
+.join-line :is(input[type=text],input[type=tel],select):focus{outline:none;border-color:#8b5cf6;box-shadow:0 0 0 3px #8b5cf61f}
 #msg .join-line .join-option{display:flex;align-items:flex-start;font-weight:500;font-size:14px;line-height:1.6}
-.join-option input{accent-color:#7650c8;margin:3px 3px 0 0;flex:none;width:18px;height:18px}
-#account .join-line [role=alert]{margin:0;color:#aa3459}
+.join-option input{accent-color:#7650c8;margin:3px 8px 0 0;flex:none;width:18px;height:18px}
+#account .join-line [role=alert]{margin:0;color:#aa3459;font-size:14px;font-weight:600}
 .join-line [role=alert]:empty{display:none}.join-line .link{margin:0 auto}
+
+.login18 #account{display:flex;flex-direction:column;align-items:stretch;gap:14px}
+.login18 #account [hidden],.login18 #account p:empty,.login18 #msg:empty{display:none!important}
+.login18 #account h2{font-size:clamp(24px,4vw,32px);line-height:1.3;margin:0}
+.login18 #account p{margin:0;font-size:16px;line-height:1.65}
+.login18 #msg{font-size:15px;line-height:1.65}
+.login18 #msg[data-error]{border:1px solid #e6dcff;background:#f6f3ff;color:#503780}
+.login18 #action{margin:0;width:100%;padding:15px 10px;font-size:16px;min-height:54px}
+.login18 #account>a{align-self:center;text-align:center;font-size:14px}
+.login18 #account>a:first-of-type{order:5;color:#675d85;font-size:13px}
+.login18 #msg:has(form){padding:0;background:none}
+.login18 main{padding-bottom:100px}
+@media(max-width:850px){.login18 #intro img{max-height:112px;object-fit:cover}.login18 #intro h1{font-size:30px;margin:0 0 12px}.login18 main{gap:18px;padding-top:14px}.login18 #account{padding:23px 20px}.login18 #account p{font-size:15px}.login18 #account .join-line p{font-size:14px}}
+@media(max-width:540px){.join-line .join-row{grid-template-columns:1fr}}

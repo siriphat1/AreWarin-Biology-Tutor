@@ -443,6 +443,53 @@
     dialog.append(err, send);
   }
 
+  function openRevokeDialog(e) {
+    open('ยกเลิกการเปิดคอร์ส / จัดการใบสมัคร');
+    summary(e, false);
+    const note = el('p', 'bd-muted', 'ระบบจะปิด/ลบคอร์สที่เปิดจากใบสมัครนี้ คืนที่นั่งคลาสกลุ่ม และยกเลิกรายการผ่อนชำระที่เกี่ยวข้องให้อัตโนมัติ');
+    const reasonWrap = el('label', 'bd-field', null);
+    reasonWrap.style.display = 'grid';
+    reasonWrap.style.gap = '6px';
+    const reasonInput = el('input', '', null);
+    reasonInput.type = 'text';
+    reasonInput.placeholder = 'เหตุผล (เช่น กดอนุมัติผิด / บัญชีทดสอบ / น้องยกเลิก)';
+    reasonInput.style.cssText = 'width:100%;padding:10px 12px;border:1px solid #dcd4f5;border-radius:12px;font:inherit';
+    reasonWrap.append(el('small', '', 'เหตุผล (บันทึกใน Audit Log)'), reasonInput);
+    const err = el('p', 'bd-error', '');
+    const run = async (mode) => {
+      if (mode === 'delete_test' && !confirm(`ยืนยัน "ลบใบสมัครถาวร" ของ ${e.fullname} ? (ใช้กับข้อมูลทดสอบ)`)) return;
+      if (mode !== 'delete_test' && !confirm(`ยืนยันยกเลิกการเปิดคอร์สของ ${e.fullname}?`)) return;
+      busy = true;
+      err.textContent = '';
+      try {
+        const res = await window.AreWarinAPI.sb.rpc('bioare_mgr_enrollment_revoke20', {
+          p_enrollment_id: e.id,
+          p_mode: mode,
+          p_reason: reasonInput.value.trim() || null
+        });
+        if (res.error) throw res.error;
+        delete links[e.id];
+        message(
+          mode === 'delete_test' ? 'ลบใบสมัครทดสอบแล้ว ✓' : mode === 'reopen_pending' ? 'ถอยกลับเป็นรอตรวจแล้ว ✓' : 'ยกเลิกการเปิดคอร์สแล้ว ✓',
+          `ดำเนินการกับรายการของ ${e.fullname} เรียบร้อย (ลบคอร์สที่เปิด ${res.data?.removed_courses || 0} รายการ)`
+        );
+        try { await loadAll(); } catch {}
+        update();
+      } catch (ex) {
+        err.textContent = ex?.message || 'ดำเนินการไม่สำเร็จ (ตรวจว่าได้รัน BIOARE_20_5_BACKOFFICE.sql แล้ว)';
+      } finally {
+        busy = false;
+      }
+    };
+    const acts = el('div', 'bd-actions');
+    if (booked(e)) {
+      acts.append(button('ถอยกลับไปเป็นรอตรวจ', () => run('reopen_pending'), 'bd-secondary', 'refresh'));
+      acts.append(button('ยกเลิกเปิดคอร์ส & ยกเลิกใบสมัคร', () => run('cancel'), 'bd-danger', 'xmark'));
+    }
+    acts.append(button('🗑 ลบใบสมัครนี้ถาวร (ข้อมูลทดสอบ)', () => run('delete_test'), 'bd-danger'));
+    dialog.append(note, reasonWrap, err, acts);
+  }
+
   function details(e) {
     open('รายละเอียดใบสมัคร');
     const p = payment(e);
@@ -456,6 +503,11 @@
     }
     if (booked(e) && links[e.id] !== 'linked') {
       actions.append(button(needsOpen(e) ? 'เปิดคอร์ส' : 'เชื่อมบัญชี', () => review(e, 'repair'), needsOpen(e) ? 'bd-primary' : 'bd-secondary'));
+    }
+    if (!demo && booked(e)) {
+      actions.append(button('↩️ ยกเลิกการเปิดคอร์ส', () => openRevokeDialog(e), 'bd-danger'));
+    } else if (!demo && !pending(e)) {
+      actions.append(button('🗑 ลบใบสมัครทดสอบ', () => openRevokeDialog(e), 'bd-danger'));
     }
     if (!demo) actions.append(button('ตัวเลือกเพิ่มเติม', () => { dialog.close(); window.legacyEnrollment(e.id); }, 'bd-secondary'));
     if (demo && links[e.id] === 'linked')

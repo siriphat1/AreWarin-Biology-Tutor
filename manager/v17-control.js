@@ -228,11 +228,14 @@
         if (error) {
           // Direct update fallback if SQL 19.2 isn't installed yet
           if (error.code === 'PGRST202' && s.id) {
-            const { error: uErr } = await sb.from('os_students').update({
+            const digits = String(fd.phone || '').replace(/\D/g, '');
+            const patch = {
               display_name: fd.display_name, nickname: fd.nickname || null, grade: fd.grade || null,
               school: fd.school || null, phone: fd.phone || null, email: fd.email || null,
               line_id: fd.line_id || null, status: fd.status || 'active', updated_at: new Date().toISOString()
-            }).eq('id', s.id);
+            };
+            if (digits.length >= 9 && digits.length <= 10) patch.phone_key = digits;
+            const { error: uErr } = await sb.from('os_students').update(patch).eq('id', s.id);
             if (uErr) throw uErr;
           } else {
             throw error;
@@ -299,7 +302,7 @@
       parent: 'ผู้ปกครอง',
       timeline: 'ไทม์ไลน์'
     };
-    d.innerHTML = `<article class="v17-360hero"><div><small>STUDENT 360°</small><h2>${esc(s.display_name || `${s.first_name || ''} ${s.last_name || ''}`)}${s.nickname ? ` (${esc(s.nickname)})` : ''}</h2><p>${esc([s.student_code, s.grade, s.school, s.phone].filter(Boolean).join(' · '))}</p></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" id="v17EditStudentBtn" style="padding:8px 14px;border-radius:12px;background:#fff;color:#4f31a3;font-weight:700;font-size:13px;border:0;cursor:pointer">✏️ แก้ข้อมูล / ระดับชั้น</button><button type="button" id="v17LogTimeBtn" style="padding:8px 14px;border-radius:12px;background:#06c755;color:#fff;font-weight:700;font-size:13px;border:0;cursor:pointer">⏱ ลงเวลาให้คนนี้</button><span>${esc(s.status || 'active')}</span></div></article><div class="v17-metrics">${metric('▤', 'คอร์ส', courses.length, 'ประวัติทั้งหมด', 'sky')}${metric('◷', 'ชั่วโมงคงเหลือ', pools.some((p) => p.unlimited) ? '∞' : pools.reduce((a, p) => a + Math.max(0, Number(p.total_hours || 0) - Number(p.used_hours || 0)), 0).toFixed(1), 'Hour Wallet', 'emerald')}${metric('✓', 'ลงเวลาเรียน', (x.attendance || []).length, 'ครั้ง', 'indigo')}${metric('?', 'Tickets', (x.tickets || []).filter((t) => !['resolved', 'closed'].includes(t.status)).length, 'เปิดอยู่', 'amber')}</div><div class="v17-360tabs">${Object.entries(tabLabels).map(([k, lbl]) => `<button data-360="${k}">${lbl}</button>`).join('')}</div><div id="v17_360body"></div>`;
+    d.innerHTML = `<article class="v17-360hero"><div><small>STUDENT 360°</small><h2>${esc(s.display_name || `${s.first_name || ''} ${s.last_name || ''}`)}${s.nickname ? ` (${esc(s.nickname)})` : ''}</h2><p>${esc([s.student_code, s.grade, s.school, s.phone].filter(Boolean).join(' · '))}</p></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" id="v17EditStudentBtn" style="padding:8px 14px;border-radius:12px;background:#fff;color:#4f31a3;font-weight:700;font-size:13px;border:0;cursor:pointer">✏️ แก้ข้อมูล / เบอร์ / ระดับชั้น</button><button type="button" id="v17LogTimeBtn" style="padding:8px 14px;border-radius:12px;background:#06c755;color:#fff;font-weight:700;font-size:13px;border:0;cursor:pointer">⏱ ลงเวลาให้คนนี้</button><span>${esc(s.status || 'active')}</span></div></article><div class="v17-metrics">${metric('▤', 'คอร์ส', courses.length, 'ประวัติทั้งหมด', 'sky')}${metric('◷', 'ชั่วโมงคงเหลือ', pools.some((p) => p.unlimited) ? '∞' : pools.reduce((a, p) => a + Math.max(0, Number(p.total_hours || 0) - Number(p.used_hours || 0)), 0).toFixed(1), 'Hour Wallet', 'emerald')}${metric('✓', 'ลงเวลาเรียน', (x.attendance || []).length, 'ครั้ง', 'indigo')}${metric('?', 'Tickets', (x.tickets || []).filter((t) => !['resolved', 'closed'].includes(t.status)).length, 'เปิดอยู่', 'amber')}</div><div class="v17-360tabs">${Object.entries(tabLabels).map(([k, lbl]) => `<button data-360="${k}">${lbl}</button>`).join('')}</div><div id="v17_360body"></div>`;
     d.querySelector('#v17EditStudentBtn').onclick = () => openStudentEditor(s);
     d.querySelector('#v17LogTimeBtn').onclick = () => {
       if (window.BioClassTime?.openStudent) window.BioClassTime.openStudent(s.id);

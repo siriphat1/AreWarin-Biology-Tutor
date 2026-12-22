@@ -1,0 +1,77 @@
+/* BioAre Manager v20.5 — Unified Back-Office Pro Styles */
+#section-students20 .bp-hero{background:linear-gradient(125deg,#f3ecff,#ebf3ff 65%,#fff1f8);border:1px solid #e4dcfb;border-radius:24px;padding:22px 24px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+#section-students20 .bp-hero small{font-size:11px;font-weight:800;letter-spacing:.12em;color:#6d44cf;text-transform:uppercase}
+#section-students20 .bp-hero h1{margin:2px 0 4px;font-size:clamp(20px,2.4vw,26px);font-weight:800;color:#271d4d}
+#section-students20 .bp-hero p{margin:0;font-size:13.5px;color:#5f5382}
+#section-students20 .bp-tabs{display:flex;flex-wrap:wrap;gap:8px}
+#section-students20 .bp-tab{border:1px solid #e4dcfb;background:#fff;color:#5a4d82;border-radius:14px;padding:9px 15px;font-size:13.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+#section-students20 .bp-tab.active{background:linear-gradient(110deg,#7c4fe0,#5e35c4);color:#fff;border-color:transparent;box-shadow:0 6px 18px #6d44cf2e}
+#section-students20 .bp-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#fff;border:1px solid #ece7fb;border-radius:18px;padding:12px 14px}
+#section-students20 .bp-search{flex:1 1 240px;min-height:42px;border:1px solid #dfd7f7;border-radius:12px;padding:0 13px;font-size:14px;background:#faf8ff;color:#2c2150;outline:none}
+#section-students20 .bp-search:focus{border-color:#7c4fe0;background:#fff}
+#section-students20 .bp-chips{display:flex;flex-wrap:wrap;gap:6px}
+#section-students20 .bp-chip{border:1px solid #e5ddfb;background:#faf8ff;color:#5f4d8e;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:700;cursor:pointer}
+#section-students20 .bp-chip.active{background:#ede7ff;border-color:#8b5cf6;color:#4c1d95}
+#section-students20 .bp-grid{display:grid;gap:12px}
+#section-students20 .bp-card{background:#fff;border:1px solid #eae4fb;border-radius:20px;padding:16px 18px;box-shadow:0 6px 20px #4b319108;transition:border-color .15s}
+#section-students20 .bp-card.archived{opacity:.78;background:#f8fafc;border-style:dashed}
+#section-students20 .bp-card-top{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px}
+#section-students20 .bp-who{display:flex;gap:12px;align-items:center;min-width:0}
+#section-students20 .bp-av{width:44px;height:44px;border-radius:15px;background:linear-gradient(135deg,#ede7ff,#dfe9ff);color:#5c35be;display:grid;place-items:center;font-weight:800;font-size:17px;flex:none}
+#section-students20 .bp-who b{font-size:16px;color:#271d4d;display:block}
+#section-students20 .bp-who small{font-size:12.5px;color:#685b8c;display:block;margin-top:2px;overflow-wrap:anywhere}
+#section-students20 .bp-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#section-students20 .bp-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:#f4f0ff;color:#5b37ba}
+#section-students20 .bp-badge.line{background:#e7fbf0;color:#087f47}
+#section-students20 .bp-badge.warn{background:#fff4e5;color:#b45309}
+#section-students20 .bp-badge.red{background:#fff1f2;color:#be123c}
+#section-students20 .bp-badge.grey{background:#f1f5f9;color:#475569}
+#section-students20 .bp-actions{display:flex;flex-wrap:wrap;gap:6px}
+.bp-btn{border:1px solid #e2daf8;background:#fff;color:#4e3499;border-radius:11px;padding:7px 11px;font-size:12.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.bp-btn:hover{background:#f5f1ff}
+.bp-btn.primary{background:linear-gradient(110deg,#7c4fe0,#5e35c4);color:#fff;border-color:transparent}
+.bp-btn.green{background:#059669;color:#fff;border-color:transparent}
+.bp-btn.amber{background:#fffbeb;border-color:#fcd34d;color:#92400e}
+.bp-btn.danger{background:#fff1f2;border-color:#fecdd3;color:#be123c}
+.bp-btn.danger:hover{background:#ffe4e6}
+.bp-btn.sm{padding:5px 9px;font-size:11.5px;border-radius:9px}
+#section-students20 .bp-courses{margin-top:12px;padding-top:12px;border-top:1px dashed #e7e1fa;display:grid;gap:8px}
+#section-students20 .bp-course{background:#faf8ff;border:1px solid #ece6fb;border-radius:14px;padding:11px 13px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+#section-students20 .bp-course.paused{background:#fffbeb;border-color:#fde68a}
+#section-students20 .bp-course.cancelled,#section-students20 .bp-course.transferred{background:#f8fafc;border-color:#e2e8f0;opacity:.75}
+#section-students20 .bp-course-info b{font-size:14px;color:#2b2152;display:block}
+#section-students20 .bp-course-info small{font-size:12px;color:#665a8a;display:block;margin-top:2px}
+#section-students20 .bp-sched-pill{display:inline-flex;align-items:center;gap:5px;margin-top:5px;padding:3px 9px;border-radius:999px;background:#eef2ff;color:#3730a3;font-size:11.5px;font-weight:700}
+
+/* Modal */
+dialog.bp-modal{padding:0;border:0;border-radius:24px;width:min(540px,94vw);max-height:88dvh;overflow:auto;box-shadow:0 24px 80px #1e124438;margin:auto;color:#271d4d}
+dialog.bp-modal::backdrop{background:#1c143866;backdrop-filter:blur(5px)}
+dialog.bp-modal .bp-mhead{position:sticky;top:0;background:#fff;padding:16px 20px;border-bottom:1px solid #eee8fb;display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:2}
+dialog.bp-modal .bp-mhead h3{margin:0;font-size:18px;font-weight:800}
+dialog.bp-modal .bp-mx{width:34px;height:34px;border-radius:50%;border:0;background:#f3effe;color:#5a37b5;font-size:18px;cursor:pointer}
+dialog.bp-modal .bp-mbody{padding:18px 20px;display:grid;gap:12px}
+dialog.bp-modal label{display:grid;gap:5px;font-size:13px;font-weight:700;color:#473a6e}
+dialog.bp-modal :is(input:not([type=checkbox]),select,textarea){width:100%;min-height:42px;border:1px solid #dcd4f5;border-radius:12px;padding:8px 12px;font:inherit;font-weight:500;background:#fcfbff;color:#271d4d;box-sizing:border-box}
+dialog.bp-modal .bp-2col{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+dialog.bp-modal .bp-mfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:6px;flex-wrap:wrap}
+dialog.bp-modal .bp-err{color:#be123c;font-size:13px;font-weight:700;margin:0}
+
+/* Finance & Digest Cards */
+.bp-kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px}
+.bp-kpi{background:#fff;border:1px solid #ebe5fb;border-radius:18px;padding:14px 16px}
+.bp-kpi small{font-size:11.5px;color:#6e6196;font-weight:700;display:block}
+.bp-kpi b{font-size:22px;font-weight:800;color:#2a1f52;display:block;margin-top:4px}
+.bp-kpi span{font-size:11.5px;color:#7c6fa3}
+.bp-kpi.green b{color:#047857}
+.bp-kpi.amber b{color:#b45309}
+.bp-kpi.rose b{color:#be123c}
+.bp-table-wrap{overflow:auto;border:1px solid #ece7fb;border-radius:16px;background:#fff}
+.bp-table{width:100%;border-collapse:collapse;font-size:13px}
+.bp-table th,.bp-table td{padding:10px 12px;border-bottom:1px solid #f2eefc;text-align:left;vertical-align:top}
+.bp-table th{background:#faf8ff;color:#5a4b84;font-weight:800;font-size:12px;white-space:nowrap}
+
+/* Compact Sidebar Legacy Toggle */
+.bp-legacy-hidden{display:none!important}
+.bp-legacy-toggle{width:100%;margin-top:8px;padding:8px 12px;border-radius:12px;border:1px dashed #cbd5e1;background:#f8fafc;color:#64748b;font-size:11.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:space-between}
+.bp-legacy-toggle:hover{background:#f1f5f9;color:#334155}
+@media(max-width:640px){dialog.bp-modal .bp-2col{grid-template-columns:1fr}}

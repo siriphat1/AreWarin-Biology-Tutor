@@ -26,6 +26,7 @@ window.BioClub=(()=>{
       const st=ctx.data?.student||{},hp=ctx.data?.home16?.profile||{},m=ctx.user?.user_metadata||{};
       form.elements.full_name.value=p.name;
       form.elements.nickname.value=p.nickname;
+      if(form.elements.phone)form.elements.phone.value=st.phone||hp.phone||m.phone||'';
       if(form.elements.grade)form.elements.grade.value=st.grade||hp.grade||m.grade||'';
       if(form.elements.school)form.elements.school.value=st.school||hp.school||m.school||'';
       el('saveMsg').textContent='';
@@ -35,28 +36,42 @@ window.BioClub=(()=>{
     form.onsubmit=async ev=>{
       ev.preventDefault();
       const name=form.elements.full_name.value.trim(),nickname=form.elements.nickname.value.trim();
+      const rawPhone=form.elements.phone?form.elements.phone.value.trim():'';
+      const phoneDigits=rawPhone.replace(/\D/g,'');
+      const phone=phoneDigits.length>6?phoneDigits.slice(0,3)+'-'+phoneDigits.slice(3,6)+'-'+phoneDigits.slice(6,10):rawPhone;
       const grade=form.elements.grade?form.elements.grade.value.trim():'';
       const school=form.elements.school?form.elements.school.value.trim():'';
       if(!pick(name))return el('saveMsg').textContent='กรุณาใส่ชื่อของคุณ';
+      if(rawPhone&&(phoneDigits.length<9||phoneDigits.length>10))return el('saveMsg').textContent='กรุณากรอกเบอร์โทรศัพท์ 9–10 หลักให้ถูกต้อง';
       const btn=form.querySelector('.primary');btn.disabled=true;
       try{
-        const res=await ctx.db.auth.updateUser({data:{full_name:name,card_name:name,nickname,grade,school}});
+        const res=await ctx.db.auth.updateUser({data:{full_name:name,card_name:name,nickname,phone,grade,school}});
         if(res.error||!res.data?.user)throw Error();
         ctx.user=res.data.user;
-        if(ctx.linked&&(grade||school||nickname)){
+        if(ctx.linked&&(grade||school||nickname||phone)){
           try{
-            await ctx.db.rpc('bioare_update_student_profile19',{
-              p_grade:grade||null,p_school:school||null,p_nickname:nickname||null
+            const r=await ctx.db.rpc('bioare_update_student_profile19',{
+              p_grade:grade||null,p_school:school||null,p_nickname:nickname||null,p_phone:phone||null
             });
+            if(r.error&&/Could not find the function|schema cache/i.test(String(r.error.message||''))){
+              await ctx.db.rpc('bioare_update_student_profile19',{
+                p_grade:grade||null,p_school:school||null,p_nickname:nickname||null
+              });
+            }else if(r.error){
+              el('saveMsg').textContent=r.error.message||'บันทึกเบอร์โทรไม่สำเร็จ';
+              return;
+            }
           }catch{}
           if(ctx.data?.student){
             if(grade)ctx.data.student.grade=grade;
             if(school)ctx.data.student.school=school;
             if(nickname)ctx.data.student.nickname=nickname;
+            if(phone)ctx.data.student.phone=phone;
           }
           if(ctx.data?.home16?.profile){
             if(grade)ctx.data.home16.profile.grade=grade;
             if(school)ctx.data.home16.profile.school=school;
+            if(phone)ctx.data.home16.profile.phone=phone;
           }
           window.Hub16?.mount(ctx);
         }
@@ -104,15 +119,18 @@ window.BioClub=(()=>{
   function inbox(ctx,more,partial){
     let messages=[...(ctx.data?.notifications||[]),...more.map(x=>({...x,v24:true,is_read:!!(x.is_read||x.read_at)}))].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
     const filter=el('readFilter');
+    const PAGE_FIRST=3,PAGE_STEP=10;
+    let limit=PAGE_FIRST;
     function render(){
       const unread=messages.filter(x=>!x.is_read);
       filter.textContent='ยังไม่อ่าน '+unread.length;
       el('unread').textContent=unread.length;el('unread').hidden=!unread.length;
       const visible=filter.getAttribute('aria-pressed')==='true'?unread:messages;
+      const shown=visible.slice(0,limit);
       const box=el('messages');box.replaceChildren();
       if(partial)box.append(make('p','โหลดประกาศเสริมไม่สำเร็จ กดอัปเดตข้อมูลเพื่อลองใหม่'));
       if(!visible.length){const empty=make('p',messages.length?'อ่านครบแล้ว':'ยังไม่มีข้อความใหม่');empty.className='no-data';box.append(empty)}
-      for(const m of visible){
+      for(const m of shown){
         const item=make('article','');
         const [kind,icon,section]=/ค้าง|รอชำระ|นัดชำระ/.test(m.title)?['due','wallet','รอชำระ']:
           /ชำระแล้ว|รับชำระ|รับเงิน/.test(m.title)?['paid','circle-check','ชำระแล้ว']:
@@ -143,8 +161,29 @@ window.BioClub=(()=>{
         }
         box.append(item);
       }
+      if(visible.length>PAGE_FIRST){
+        const moreWrap=make('div','');moreWrap.className='inbox-more-wrap';
+        const remain=visible.length-shown.length;
+        if(remain>0){
+          const moreBtn=make('button','ดูเพิ่มเติม (อีก '+remain+' รายการ) ');
+          moreBtn.type='button';moreBtn.className='inbox-more';
+          const down=make('i','');down.className='fa-solid fa-chevron-down';down.setAttribute('aria-hidden','true');
+          moreBtn.append(down);
+          moreBtn.onclick=()=>{limit+=PAGE_STEP;render()};
+          moreWrap.append(moreBtn);
+        }
+        if(shown.length>PAGE_FIRST){
+          const lessBtn=make('button','ย่อรายการ ');
+          lessBtn.type='button';lessBtn.className='inbox-less';
+          const up=make('i','');up.className='fa-solid fa-chevron-up';up.setAttribute('aria-hidden','true');
+          lessBtn.append(up);
+          lessBtn.onclick=()=>{limit=PAGE_FIRST;render()};
+          moreWrap.append(lessBtn);
+        }
+        box.append(moreWrap);
+      }
     }
-    filter.onclick=()=>{filter.setAttribute('aria-pressed',String(filter.getAttribute('aria-pressed')!=='true'));render()};
+    filter.onclick=()=>{filter.setAttribute('aria-pressed',String(filter.getAttribute('aria-pressed')!=='true'));limit=PAGE_FIRST;render()};
     render();
   }
   let revision=0;

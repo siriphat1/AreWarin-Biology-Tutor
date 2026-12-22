@@ -1192,7 +1192,7 @@
         </div>
         <div class="meet-table-wrap">
           <table class="meet-table">
-            <thead><tr><th>วันที่เรียน</th><th>นักเรียน</th><th>คอร์ส / หัวข้อ</th><th>เวลาเข้า–ออก</th><th>ชั่วโมง</th><th>สถานะ</th><th>ช่องทาง</th></tr></thead>
+            <thead><tr><th>วันที่เรียน</th><th>นักเรียน</th><th>คอร์ส / หัวข้อ</th><th>เวลาเข้า–ออก</th><th>ชั่วโมง</th><th>สถานะ</th><th>ช่องทาง</th><th>จัดการ</th></tr></thead>
             <tbody>
               ${
                 rows.length
@@ -1207,10 +1207,13 @@
                           <td style="font-weight:800;color:#5a37b3">${fmt(r.hours)} ชม.</td>
                           <td><span class="ct-pill ${r.status === 'present' ? 'ok' : r.status === 'late' ? 'warn' : 'grey'}">${esc(STATUS_TH[r.status] || r.status)}</span></td>
                           <td><span class="ct-pill ${r.duration_source === 'meet' ? 'info' : 'grey'}">${r.duration_source === 'meet' ? '📥 Meet' : '⚡ กรอกเอง'}</span></td>
+                          <td style="white-space:nowrap">
+                            ${r.session_id && r.student_id ? `<button type="button" class="ct-btn small" data-hist-edit="${esc(r.session_id)}|${esc(r.student_id)}|${esc(r.hours)}" title="แก้ชั่วโมง">✏️</button> <button type="button" class="ct-btn small" style="color:#be123c;border-color:#fecdd3;background:#fff1f2" data-hist-del="${esc(r.session_id)}|${esc(r.student_id)}|${esc(r.hours)}|${esc(r.student_name)}" title="ลบคาบและคืนชั่วโมง">🗑</button>` : '—'}
+                          </td>
                         </tr>`
                       )
                       .join('')
-                  : `<tr><td colspan="7" style="text-align:center;padding:24px;color:#736599">${S.legacyMode ? 'กรุณารัน BIOARE_19.sql เพื่อดูประวัติลงเวลารวมทั้งหมด' : 'ยังไม่มีประวัติลงเวลาในตัวกรองนี้'}</td></tr>`
+                  : `<tr><td colspan="8" style="text-align:center;padding:24px;color:#736599">${S.legacyMode ? 'กรุณารัน BIOARE_19.sql เพื่อดูประวัติลงเวลารวมทั้งหมด' : 'ยังไม่มีประวัติลงเวลาในตัวกรองนี้'}</td></tr>`
               }
             </tbody>
           </table>
@@ -1464,6 +1467,38 @@
       }
       root.querySelectorAll('[data-hist-filter]').forEach((b) => {
         b.onclick = () => { S.histFilter = b.dataset.histFilter; render(); };
+      });
+      root.querySelectorAll('[data-hist-edit]').forEach((b) => {
+        b.onclick = async () => {
+          const [sid, stid, oldH] = b.dataset.histEdit.split('|');
+          const next = prompt(`แก้จำนวนชั่วโมงที่บันทึก (เดิม ${oldH} ชม.):`, oldH);
+          if (next === null) return;
+          const num = Number(next);
+          if (!Number.isFinite(num) || num < 0 || num > 24) return alert('กรุณากรอกชั่วโมงระหว่าง 0 ถึง 24');
+          const reason = prompt('เหตุผลที่แก้ชั่วโมง (ไม่บังคับ):', 'ลงเวลาผิด') || '';
+          try {
+            const { error } = await db.rpc('bioare_mgr_attendance_action20', {
+              p_session_id: sid, p_student_id: stid, p_action: 'update_hours', p_hours: num, p_reason: reason
+            });
+            if (error) throw error;
+            if (window.Swal?.fire) Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: `แก้เป็น ${num} ชม. และปรับยอดคืนแล้ว`, showConfirmButton: false, timer: 2400 });
+            await loadData(true);
+          } catch (e) { alert(e?.message || 'แก้ชั่วโมงไม่สำเร็จ (กรุณารัน BIOARE_20_5_BACKOFFICE.sql)'); }
+        };
+      });
+      root.querySelectorAll('[data-hist-del]').forEach((b) => {
+        b.onclick = async () => {
+          const [sid, stid, oldH, sname] = b.dataset.histDel.split('|');
+          if (!confirm(`ยืนยันลบรายการลงเวลาของ ${sname}?\nระบบจะคืนชั่วโมง +${oldH} ชม. กลับเข้าคอร์สให้อัตโนมัติ`)) return;
+          try {
+            const { error } = await db.rpc('bioare_mgr_attendance_action20', {
+              p_session_id: sid, p_student_id: stid, p_action: 'delete', p_reason: 'ลบคาบลงเวลาผิด'
+            });
+            if (error) throw error;
+            if (window.Swal?.fire) Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: `ลบคาบและคืน +${oldH} ชม. แล้ว`, showConfirmButton: false, timer: 2400 });
+            await loadData(true);
+          } catch (e) { alert(e?.message || 'ลบไม่สำเร็จ (กรุณารัน BIOARE_20_5_BACKOFFICE.sql)'); }
+        };
       });
     }
   }

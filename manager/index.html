@@ -32686,7 +32686,7 @@ html,body{max-width:100%;overflow-x:clip}
     </div>
   </div>
   <link rel="stylesheet" href="studio16.css?v=17"><script src="studio16.js?v=16"></script><script src="./app.js?v=16"></script>
-  <script src="./v17-control.js?v=20.3"></script>
+  <script src="./v17-control.js?v=20.5"></script>
 
   <!-- AW COURSE CATEGORY READY v2 -->
   <script>
@@ -37506,7 +37506,7 @@ function render(){
   const received=orders.reduce((a,o)=>a+num(o.paid_amount),0);
   root.innerHTML=`
     <div class="awv26p-head"><div><div class="awv26p-kicker">PAYMENT TERMS · V26</div><h2>ชำระล่าช้า / แบ่งชำระ 0%</h2><p>กำหนดวันคาดว่าจะชำระ หรือแบ่ง 2–3 งวด · นักเรียนส่งสลิปและต้องรอแอดมินยืนยันทุกงวด</p></div>
-      <div class="awv26p-head-actions"><label class="awv26p-toggle"><input id="awv26p-enabled" type="checkbox" ${D.settings?.installment_enabled?'checked':''}><span>เปิดระบบแบ่งชำระ</span></label><label class="awv26p-policy"><span>ผู้สมัครใหม่</span><select id="awv263-default-count"><option value="2" ${Number(D.settings?.installment_count||2)===2?'selected':''}>2 งวด</option><option value="3" ${Number(D.settings?.installment_count||2)===3?'selected':''}>3 งวด</option></select></label><button class="awv26p-btn blue" id="awv26p-create"><i class="fas fa-plus"></i> สร้างแผนชำระ</button><button class="awv26p-btn soft" id="awv26p-refresh"><i class="fas fa-rotate"></i></button></div></div>
+      <div class="awv26p-head-actions"><label class="awv26p-toggle"><input id="awv26p-late-enabled" type="checkbox" ${D.settings?.late_payment_enabled!==false?'checked':''}><span>เปิดระบบชำระล่าช้า</span></label><label class="awv26p-toggle"><input id="awv26p-enabled" type="checkbox" ${D.settings?.installment_enabled?'checked':''}><span>เปิดระบบแบ่งชำระ</span></label><label class="awv26p-policy"><span>ผู้สมัครใหม่</span><select id="awv263-default-count"><option value="2" ${Number(D.settings?.installment_count||2)===2?'selected':''}>2 งวด</option><option value="3" ${Number(D.settings?.installment_count||2)===3?'selected':''}>3 งวด</option></select></label><button class="awv26p-btn blue" id="awv26p-create"><i class="fas fa-plus"></i> สร้างแผนชำระ</button><button class="awv26p-btn soft" id="awv26p-refresh"><i class="fas fa-rotate"></i></button></div></div>
     <div class="awv26p-stats"><div class="awv26p-stat"><small>แผนค้างชำระ</small><b>${live.length}</b></div><div class="awv26p-stat"><small>สลิปรอตรวจ</small><b>${slips.length}</b></div><div class="awv26p-stat"><small>เกินกำหนด</small><b>${overdue.length}</b></div><div class="awv26p-stat"><small>รับชำระแล้ว</small><b>${money(received)}</b></div></div>
     <div class="awv26p-grid"><div class="awv26p-card"><div class="awv26p-cardhead"><div><strong>แผนชำระของนักเรียน</strong><br><span>ชำระงวดแรกผ่านแล้วจึงเปิดสิทธิ์และไปงวดถัดไป</span></div></div><div class="awv26p-list">${orders.length?orders.map(o=>orderRow(o,inst.filter(i=>i.order_id===o.id))).join(''):'<div class="awv26p-empty">ยังไม่มีแผนชำระล่าช้าหรือแบ่งชำระ</div>'}</div></div>
     <div class="awv26p-card"><div class="awv26p-cardhead"><div><strong>สลิปรอแอดมินตรวจ</strong><br><span>ยืนยันแล้วจึงนับว่างวดนั้นชำระสมบูรณ์</span></div><span>${slips.length} รายการ</span></div><div class="awv26p-list">${slips.length?slips.map(s=>slipRow(s)).join(''):'<div class="awv26p-empty">ไม่มีสลิปรอตรวจ</div>'}</div></div></div>`;
@@ -37517,6 +37517,7 @@ function slipRow(s){return `<div class="awv26p-row"><div class="awv26p-rowtop"><
 function bind(){
   document.getElementById('awv26p-refresh')?.addEventListener('click',()=>load(true));
   document.getElementById('awv26p-create')?.addEventListener('click',openCreate);
+  document.getElementById('awv26p-late-enabled')?.addEventListener('change',async e=>{const on=e.currentTarget.checked;try{const {error}=await db().from('app_settings').upsert({key:'LATE_PAYMENT_ENABLED',value:on?'OPEN':'CLOSE',updated_at:new Date().toISOString()},{onConflict:'key'});if(error)throw error;if(State.data){State.data.settings={...(State.data.settings||{}),late_payment_enabled:on};}toast(on?'เปิดระบบชำระล่าช้าแล้ว':'ปิดระบบชำระล่าช้าแล้ว (ซ่อนจากหน้าสมัครเรียนทันที)')}catch(err){e.currentTarget.checked=!on;toast(err.message||'บันทึกไม่สำเร็จ','error')}});
   document.getElementById('awv26p-enabled')?.addEventListener('change',async e=>{const on=e.currentTarget.checked,count=Number(document.getElementById('awv263-default-count')?.value||2);try{try{await rpc('manager_v263_set_installment_policy',{p_enabled:on,p_installment_count:count})}catch(x){await rpc('manager_v26_set_installment_enabled',{p_enabled:on})}toast(on?`เปิดระบบแบ่งชำระ ${count} งวดแล้ว`:'ปิดการสร้างแผนแบ่งชำระใหม่แล้ว');await load(false)}catch(err){e.currentTarget.checked=!on;toast(err.message,'error')}});
   document.getElementById('awv263-default-count')?.addEventListener('change',async e=>{const count=Number(e.currentTarget.value||2),on=!!document.getElementById('awv26p-enabled')?.checked;try{await rpc('manager_v263_set_installment_policy',{p_enabled:on,p_installment_count:count});toast(`ผู้สมัครใหม่จะแบ่งชำระ ${count} งวด`);await load(false)}catch(err){toast(err.message,'error')}});
   rootAll('[data-slip-view]').forEach(b=>b.onclick=()=>viewSlip(b.dataset.slipView));
@@ -37525,7 +37526,7 @@ function bind(){
   rootAll('[data-cancel-plan]').forEach(b=>b.onclick=()=>cancelPlan(b.dataset.cancelPlan));
 }
 function rootAll(sel){return [...(document.getElementById('awv26pay-admin')?.querySelectorAll(sel)||[])]}
-async function load(show=true){if(State.loading)return;State.loading=true;if(show&&!State.data)render();try{State.data=await rpc('manager_v26_payment_terms_bootstrap');try{const p=await rpc('public_v263_payment_options');State.data.settings={...(State.data.settings||{}),installment_enabled:!!p?.installment_enabled,installment_count:Number(p?.installment_count||2)}}catch(_){}}catch(e){State.data={error:e.message||String(e)}}finally{State.loading=false;render()}}
+async function load(show=true){if(State.loading)return;State.loading=true;if(show&&!State.data)render();try{State.data=await rpc('manager_v26_payment_terms_bootstrap');let lateOn=true;try{const {data:lp}=await db().from('app_settings').select('value').eq('key','LATE_PAYMENT_ENABLED').maybeSingle();const lv=lp?.value?.value??lp?.value;if(lv===false||String(lv||'').toUpperCase()==='CLOSE'||String(lv||'').toLowerCase()==='false')lateOn=false;}catch(_){}try{const p=await rpc('public_v263_payment_options');State.data.settings={...(State.data.settings||{}),installment_enabled:!!p?.installment_enabled,installment_count:Number(p?.installment_count||2),late_payment_enabled:lateOn}}catch(_){State.data.settings={...(State.data.settings||{}),late_payment_enabled:lateOn}}}catch(e){State.data={error:e.message||String(e)}}finally{State.loading=false;render()}}
 async function viewSlip(path){try{const c=db();const{data,error}=await c.storage.from('portal-slips').createSignedUrl(path,600);if(error)throw error;window.open(data.signedUrl,'_blank','noopener')}catch(e){toast(e.message,'error')}}
 async function reviewSlip(id,ok){let note='';if(ok){if(!confirm('ยืนยันสลิปนี้? เมื่อตรวจผ่าน ระบบจะนับงวดนี้ว่าชำระแล้ว'))return}else{note=prompt('เหตุผลที่ให้นักเรียนแก้ไขสลิป','กรุณาตรวจสอบสลิปและส่งใหม่อีกครั้ง')||'';if(note===null)return}try{await rpc('manager_v26_review_tuition_slip',{p_slip_id:id,p_approved:ok,p_note:note});toast(ok?'ยืนยันการชำระแล้ว':'ส่งกลับให้นักเรียนแก้ไขแล้ว');await load(false)}catch(e){toast(e.message,'error')}}
 async function cancelPlan(id){const note=prompt('เหตุผลการยกเลิกแผน','ยกเลิกโดยแอดมิน');if(note===null)return;if(!confirm('ยืนยันยกเลิกแผนนี้?'))return;try{await rpc('manager_v26_cancel_tuition_terms',{p_order_id:id,p_note:note});toast('ยกเลิกแผนแล้ว');await load(false)}catch(e){toast(e.message,'error')}}
@@ -39127,7 +39128,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <link rel="stylesheet" href="../website/news.css?v=20.4"><script src="../website/news.js?v=20.4"></script>
 <script src="gifts19.js?v=20.4"></script>
 <script src="../website/content.js"></script><script src="../website/site-data.js"></script><script src="studio.js?v=20.4"></script>
-<link rel="stylesheet" href="classtime.css?v=20.4"><script src="awt-meet.js?v=20.4"></script><script src="campus.js?v=desk10"></script><script src="classtime.js?v=20.4"></script><script src="operations.js?v=20.4"></script>
-<link rel="stylesheet" href="desk.css?v=20.4"><script src="desk.js?v=20.4"></script>
+<link rel="stylesheet" href="classtime.css?v=20.4"><script src="awt-meet.js?v=20.4"></script><script src="campus.js?v=desk10"></script><script src="classtime.js?v=20.5"></script><script src="operations.js?v=20.4"></script>
+<link rel="stylesheet" href="desk.css?v=20.4"><script src="desk.js?v=20.5"></script>
 <link rel="stylesheet" href="unified-hub.css?v=20.4"><script src="unified-hub.js?v=20.4"></script>
-<script src="returning17.js?v=20.4"></script><script src="../register/release.js?v=20.4"></script></body></html>
+<link rel="stylesheet" href="admin-pro20.css?v=20.5"><script src="admin-pro20.js?v=20.5"></script>
+<script src="returning17.js?v=20.5"></script><script src="../register/release.js?v=20.4"></script></body></html>

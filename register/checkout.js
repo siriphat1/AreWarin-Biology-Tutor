@@ -80,7 +80,24 @@ const memberCheckout = {
     }
     const heading=this.selection?.course?.name || (this.action==='renew'?'ต่อคอร์สเรียน (นักเรียนเก่า)':this.profile||this.returningIntent?'ลงเรียนเพิ่ม (นักเรียนเก่า)':'สมัครเรียน');
     document.getElementById('memberCourse').textContent=heading;
-    document.getElementById('fullname').value=this.user.user_metadata?.full_name||'';
+    const meta=this.user.user_metadata||{};
+    document.getElementById('fullname').value=meta.card_name||meta.full_name||'';
+    const phEl=document.getElementById('studentPhone');
+    if(phEl&&!phEl.value&&(this.profile?.phone||meta.phone)){
+      phEl.value=this.profile?.phone||meta.phone;
+      if(typeof formatPhone==='function')formatPhone(phEl);
+    }
+    const scEl=document.getElementById('school');
+    if(scEl&&!scEl.value&&(this.profile?.school||meta.school))scEl.value=this.profile?.school||meta.school;
+    const grEl=document.getElementById('gradeLevel');
+    const savedGrade=(this.profile?.grade||meta.grade||'').trim();
+    if(grEl&&!grEl.value&&savedGrade){
+      const mapped=/^ปี\s*\d/.test(savedGrade)?'มหาวิทยาลัย':savedGrade;
+      if(![...grEl.options].some(o=>o.value===mapped)){
+        const opt=document.createElement('option');opt.value=mapped;opt.textContent=mapped;grEl.append(opt);
+      }
+      grEl.value=mapped;
+    }
     const email=document.getElementById('email');
     this.lineOnly=this.user.app_metadata?.bioare_line_only===true;
     email.value=this.lineOnly?(this.profile?.email||''):this.user.email;
@@ -111,9 +128,19 @@ const memberCheckout = {
           const nickname=document.getElementById('oldNickname')?.value?.trim()||null;
           const faculty=document.getElementById('oldFaculty')?.value?.trim()||null;
           const province=document.getElementById('oldProvince')?.value?.trim()||null;
-          Promise.resolve(window.AreWarinAPI.sb.rpc('bioare_update_student_profile19',{
-            p_grade:grade,p_school:school,p_nickname:nickname,p_faculty:faculty,p_province:province
-          })).catch(()=>null);
+          const phone=document.getElementById('oldPhone')?.value?.trim()||null;
+          (async()=>{
+            try{
+              const r=await window.AreWarinAPI.sb.rpc('bioare_update_student_profile19',{
+                p_grade:grade,p_school:school,p_nickname:nickname,p_faculty:faculty,p_province:province,p_phone:phone
+              });
+              if(r.error&&/Could not find the function|schema cache/i.test(String(r.error.message||''))){
+                await window.AreWarinAPI.sb.rpc('bioare_update_student_profile19',{
+                  p_grade:grade,p_school:school,p_nickname:nickname,p_faculty:faculty,p_province:province
+                });
+              }
+            }catch{}
+          })();
         }
         return orig();
       };
@@ -132,7 +159,7 @@ const memberCheckout = {
         studentCode:p.student_code||'',
         fullname:p.display_name||meta.full_name||'',
         nickname:p.nickname||meta.nickname||'',
-        phone:p.phone||'',
+        phone:p.phone||meta.phone||'',
         email:this.lineOnly?(p.email||''):(this.user?.email||p.email||''),
         lineId:p.line_id||'',
         school:p.school||meta.school||'',

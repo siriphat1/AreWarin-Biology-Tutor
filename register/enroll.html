@@ -1728,6 +1728,103 @@ html,body{max-width:100%;overflow-x:clip}
 
 <link rel="stylesheet" href="checkout.css?v=member10" media="screen">
 <link rel="stylesheet" href="admission.css?v=16" media="screen">
+<style id="bioare-enroll-responsive-v205">
+html,body{max-width:100%!important;overflow-x:clip!important;box-sizing:border-box}
+*,*::before,*::after{box-sizing:border-box}
+html body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
+.checkout-layout,.glass-card,#mainForm,#mainForm .step-content,#successView{min-width:0;max-width:100%}
+#mainForm .step-content img{max-width:100%;height:auto}
+#mainForm #step7 #awv261PaymentPlan{padding:clamp(14px,2.8vw,20px)}
+#mainForm #step7 #awv261PaymentPlan p{font-size:12.5px!important;line-height:1.55!important}
+#mainForm #step7 #awv261PaymentPlan b{font-size:14px!important}
+#mainForm #step7 #awv261PaymentPlan h3{font-size:16px!important}
+#mainForm #step7 #awv261PaymentPlan label>div{min-width:0;padding:13px}
+#mainForm #step7 #awv261InstallmentBox p{font-size:12.5px!important;line-height:1.55!important}
+#mainForm #step7 #awv263FirstAmount{font-size:18px!important}
+#mainForm #step7 #awv263InstallmentTotal,#mainForm #step7 #awv263SecondAmount{font-size:15px!important}
+#mainForm #step7 #awv261ExpectedDate,#mainForm #step7 #bioInst2DueDate{width:100%;max-width:100%;min-height:46px;-webkit-appearance:none;appearance:none;font-size:16px!important}
+#mainForm #step7 #methodTransfer>div{min-width:0;padding:clamp(14px,3vw,20px)}
+#mainForm #step7 #methodTransfer .relative.w-\[200px\]{width:min(210px,100%)!important;height:auto!important;aspect-ratio:1/1}
+#mainForm #step7 #discountCode{min-width:0;flex:1 1 auto}
+#mainForm #step7 #btnCheckDiscount{flex:0 0 auto;min-height:44px;padding-inline:16px;font-size:13.5px}
+#mainForm #step7 #slipFile{max-width:100%;font-size:13px!important;padding:10px}
+#mainForm #step7 #methodCash label{width:100%;max-width:100%}
+#mainForm #step7 #awv261PaymentPlanGrid.two-cols{grid-template-columns:repeat(2,minmax(0,1fr))}
+#mainForm .gclock-grid{grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))}
+.swal2-popup{max-width:calc(100vw - 24px)!important;width:min(420px,calc(100vw - 24px))!important;box-sizing:border-box}
+@media(max-width:768px){
+  html body{padding:0 12px calc(120px + env(safe-area-inset-bottom))!important}
+  #memberStrip{padding:14px 2px;gap:8px;flex-wrap:wrap}
+  #mainForm .step-content{padding:14px!important;border-radius:22px!important}
+  #mainForm #step7 #awv261PaymentPlanGrid.two-cols{grid-template-columns:1fr}
+  #mainForm #step7 #awv261PaymentPlan>div:first-child{flex-wrap:wrap;gap:8px}
+  #mainForm #step6>div.grid,#mainForm #step7 #methodTransfer{grid-template-columns:minmax(0,1fr)!important}
+  #mainForm #step6 .flex.items-center.justify-between{flex-wrap:wrap;gap:10px}
+  #mainForm #step6 #sumPrice{font-size:28px!important}
+  #mainForm #step5 .grid.lg\:grid-cols-\[1fr_220px\]{grid-template-columns:minmax(0,1fr)!important}
+}
+@media(max-width:540px){
+  #mainForm #step5>.flex.gap-4,#mainForm #step6>.flex.gap-4,#mainForm #step7>.flex.gap-4{flex-direction:column-reverse!important;gap:10px!important}
+  #mainForm #step5>.flex.gap-4>button,#mainForm #step6>.flex.gap-4>button,#mainForm #step7>.flex.gap-4>button{width:100%!important;flex:none!important;min-height:50px!important;font-size:15px!important;padding:12px 16px!important}
+  #mainForm #step7 #discountSummaryCard .grid.grid-cols-3{grid-template-columns:1fr!important}
+  #mainForm #step7 #awv261ImmediatePaymentMethods{gap:10px}
+  #mainForm #step7 #displayPrice{font-size:32px!important}
+  #mainForm #step7 .transfer16,#mainForm #step7 .accept16,#mainForm #step6 .transfer16{padding:14px!important;gap:10px!important}
+  #mainForm #step7 .transfer16 p,#mainForm #step6 .transfer16 p{font-size:15px!important}
+  #mainForm #step7 .accept16{font-size:14.5px!important}
+  .en-bottom{flex-wrap:wrap;gap:14px 22px;padding-bottom:16px}
+}
+@media(max-width:380px){
+  html body{padding-inline:8px!important}
+  #mainForm .step-content{padding:12px!important;border-radius:18px!important}
+  #memberStrip .en-logo{font-size:20px}
+  #memberStrip a:last-child{padding:8px 11px;font-size:13px}
+}
+/* BioAre v20.5 — Redesigned Returning Student Profile (#stepOldInfo / #stepOldLegacyInfo / #stepOldLookup) */
+#mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-shell{padding:clamp(14px,2.8vw,26px)!important;display:grid;gap:16px;background:linear-gradient(180deg,#fcfbff,#f7f4ff 55%,#fff)}
+#mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-hero{display:flex;align-items:center;gap:14px;padding:18px 20px!important;border-radius:22px!important;background:radial-gradient(circle at 96% 8%,#fde4f4,transparent 48%),linear-gradient(120deg,#efeaff,#e8f0ff)!important;border:1px solid #e4dcfb!important;box-shadow:none!important}
+#mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-icon{width:48px;height:48px;flex:none;border-radius:16px;background:#fff!important;color:#6844c9!important;display:grid;place-items:center;font-size:20px;box-shadow:0 8px 20px #5e39b814;border:1px solid #ebe4fc}
+#mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-kicker{margin:0;font-size:11px!important;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#6d46cc!important}
+#mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-title{margin:3px 0 4px!important;font-size:clamp(20px,2.4vw,25px)!important;line-height:1.3!important;font-weight:800!important;color:#271d4d!important}
+#mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-subtitle{margin:0!important;font-size:13.5px!important;line-height:1.6!important;color:#5e5380!important}
+#mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-card{background:#fff!important;border:1px solid #e9e2fb!important;border-radius:22px!important;padding:18px!important;box-shadow:0 10px 28px #4b31910a!important;min-width:0}
+#mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:13px;margin-bottom:14px;border-bottom:1px solid #f1ecfd}
+#mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-card-kicker{margin:0;font-size:10.5px!important;font-weight:800;letter-spacing:.1em;color:#7a56d4!important;text-transform:uppercase}
+#mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-card-head h3{margin:2px 0 0!important;font-size:17px!important;font-weight:800!important;color:#2a1f52!important;line-height:1.35}
+#mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-secure{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;background:#eefcf5!important;border:1px solid #c6f1db!important;color:#0f7a4b!important;font-size:12px!important;font-weight:700;white-space:nowrap}
+#mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-inline-edit{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:12px;background:#f3eeff!important;border:1px solid #dfd3fc!important;color:#5f38c2!important;font-size:13px!important;font-weight:700;white-space:nowrap;cursor:pointer}
+#mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-inline-edit:hover{background:#e8dffe!important}
+#mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-field{display:grid;gap:6px;margin:0}
+#mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-field>span{font-size:13px!important;font-weight:700!important;color:#4a3d72!important;line-height:1.4}
+#mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-field input{width:100%!important;min-height:46px!important;height:46px;padding:0 14px!important;border-radius:14px!important;border:1.5px solid #e4dcf7!important;background:#faf8ff!important;font-size:15px!important;font-weight:550!important;color:#271d4d!important;transition:border-color .15s,background .15s,box-shadow .15s}
+#mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-field input:focus{background:#fff!important;border-color:#7c4fe0!important;box-shadow:0 0 0 4px #7c4fe01c!important}
+#mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-label{font-size:13px!important;font-weight:750!important;color:#4a3d72!important}
+#mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-choice{display:block;cursor:pointer}
+#mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-choice>span{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:15px;border:1.5px solid #e6dff9;background:#faf8ff;transition:all .15s}
+#mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-choice input:checked+span{border-color:#7c4fe0!important;background:linear-gradient(125deg,#f5f0ff,#eef4ff)!important;box-shadow:0 0 0 3px #7c4fe018}
+#mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-choice i{width:34px;height:34px;border-radius:11px;background:#fff;color:#6c46cb;display:grid;place-items:center;font-size:15px;flex:none;box-shadow:0 3px 10px #5c37b812}
+#mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-choice b{font-size:14.5px!important;font-weight:750;color:#271d4d}
+#mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-choice small{margin-left:auto;font-size:12px!important;font-weight:700;color:#6c5e94;background:#fff;padding:3px 9px;border-radius:999px;border:1px solid #ebe4fb}
+#mainForm #oldSelectedCourses>div{border-radius:16px!important;border:1px solid #e7e0fb!important;background:linear-gradient(125deg,#faf8ff,#f5f8ff)!important;padding:13px 14px!important}
+#mainForm #oldSelectedCourses b,#mainForm #oldSelectedCourses strong{font-size:14.5px!important;color:#271d4d!important;line-height:1.45}
+#mainForm #oldSelectedCourses small,#mainForm #oldSelectedCourses span{font-size:12.5px!important;color:#5c4f84!important}
+#mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-note{display:flex;align-items:flex-start;gap:9px;padding:12px 14px;border-radius:14px;background:#f7f4ff!important;border:1px solid #e8e0fb!important;color:#574880!important;font-size:12.5px!important;line-height:1.6!important}
+#mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-note i{color:#7c4fe0!important;margin-top:3px;flex:none}
+#mainForm #stepOldInfo .dream16{margin:0!important;padding:16px 18px!important;border-radius:20px!important;border:1px solid #e7dcfb!important;background:linear-gradient(120deg,#f5f0ff,#fff2fa)!important;font-size:14px!important}
+#mainForm #stepOldInfo .dream16 input{min-height:46px!important;font-size:15px!important;margin-top:8px!important;border-radius:14px!important}
+#mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-footer{display:flex;gap:12px;margin-top:2px}
+#mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-back{flex:1;min-height:50px;border-radius:16px!important;border:1.5px solid #e2daf7!important;background:#fff!important;color:#56487f!important;font-size:15px!important;font-weight:750!important;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+#mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-next{flex:2;min-height:50px;border-radius:16px!important;font-size:15.5px!important;font-weight:800!important;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+@media(max-width:600px){
+  #mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-shell{padding:12px!important;gap:12px}
+  #mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-hero{padding:15px!important;align-items:flex-start}
+  #mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-icon{width:40px;height:40px;font-size:16px;border-radius:13px}
+  #mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-card{padding:15px!important;border-radius:18px!important}
+  #mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-field input{font-size:16px!important}
+  #mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-footer{flex-direction:column-reverse!important;gap:10px!important}
+  #mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-back,#mainForm :is(#stepOldInfo,#stepOldLegacyInfo,#stepOldLookup) .renew-next{width:100%!important;flex:none!important}
+}
+</style>
 </head>
 <body class="bg-gradient-to-br from-sky-50 via-indigo-50 to-purple-50 min-h-screen flex items-center justify-center p-3 pt-14 md:p-6 md:pt-16 pb-20">
 
@@ -2991,12 +3088,12 @@ html,body{max-width:100%;overflow-x:clip}
                 
                 <div id="awv261PaymentPlan" class="mb-5 rounded-[1.7rem] border border-slate-200 bg-white p-4 shadow-sm">
                     <div class="flex items-start justify-between gap-3 mb-3">
-                        <div><p class="text-[10px] font-extrabold tracking-wider text-sky-600 uppercase">Payment option</p><h3 class="text-sm font-extrabold text-slate-800 mt-0.5">เลือกเงื่อนไขการชำระ</h3><p class="text-[9px] text-slate-500 mt-1">ชำระเต็มจำนวนตอนนี้ หรือส่งคำขอชำระภายหลัง</p></div>
+                        <div><p class="text-[10px] font-extrabold tracking-wider text-sky-600 uppercase">Payment option</p><h3 class="text-sm font-extrabold text-slate-800 mt-0.5">เลือกเงื่อนไขการชำระ</h3><p id="awv261PlanSub" class="text-[9px] text-slate-500 mt-1">ชำระเต็มจำนวนตอนนี้ หรือส่งคำขอชำระภายหลัง</p></div>
                         <span class="text-[9px] font-extrabold text-emerald-600 bg-emerald-50 border border-emerald-100 rounded-full px-2.5 py-1">0% สำหรับแบ่งชำระ</span>
                     </div>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                    <div id="awv261PaymentPlanGrid" class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
                         <label class="cursor-pointer"><input type="radio" name="paymentPlanMode" value="full" class="peer sr-only" checked onchange="awv261SelectPaymentPlan('full')"><div class="h-full rounded-2xl border border-slate-200 bg-slate-50 p-3 peer-checked:border-sky-500 peer-checked:bg-sky-50 transition"><div class="flex gap-2.5"><div class="w-9 h-9 shrink-0 rounded-xl bg-white text-sky-600 grid place-items-center border border-sky-100"><i class="fas fa-bolt"></i></div><div><b class="text-[11px] text-slate-800">ชำระตอนนี้</b><p class="text-[8.5px] text-slate-500 mt-1 leading-5">QR/เงินสด ตามระบบเดิม</p></div></div></div></label>
-                        <label class="cursor-pointer"><input type="radio" name="paymentPlanMode" value="late" class="peer sr-only" onchange="awv261SelectPaymentPlan('late')"><div class="h-full rounded-2xl border border-slate-200 bg-slate-50 p-3 peer-checked:border-amber-500 peer-checked:bg-amber-50 transition"><div class="flex gap-2.5"><div class="w-9 h-9 shrink-0 rounded-xl bg-white text-amber-600 grid place-items-center border border-amber-100"><i class="fas fa-calendar-days"></i></div><div><b class="text-[11px] text-slate-800">ชำระล่าช้า</b><p class="text-[8.5px] text-slate-500 mt-1 leading-5">ระบุวันที่คาดว่าจะชำระ</p></div></div></div></label>
+                        <label id="awv261LateOption" class="cursor-pointer"><input id="awv261LateRadio" type="radio" name="paymentPlanMode" value="late" class="peer sr-only" onchange="awv261SelectPaymentPlan('late')"><div class="h-full rounded-2xl border border-slate-200 bg-slate-50 p-3 peer-checked:border-amber-500 peer-checked:bg-amber-50 transition"><div class="flex gap-2.5"><div class="w-9 h-9 shrink-0 rounded-xl bg-white text-amber-600 grid place-items-center border border-amber-100"><i class="fas fa-calendar-days"></i></div><div><b class="text-[11px] text-slate-800">ชำระล่าช้า</b><p class="text-[8.5px] text-slate-500 mt-1 leading-5">ระบุวันที่คาดว่าจะชำระ</p></div></div></div></label>
                         <label id="awv261InstallmentOption" class="cursor-pointer opacity-50"><input id="awv261InstallmentRadio" type="radio" name="paymentPlanMode" value="installment" class="peer sr-only" disabled onchange="awv261SelectPaymentPlan('installment')"><div class="h-full rounded-2xl border border-slate-200 bg-slate-50 p-3 peer-checked:border-violet-500 peer-checked:bg-violet-50 transition"><div class="flex gap-2.5"><div class="w-9 h-9 shrink-0 rounded-xl bg-white text-violet-600 grid place-items-center border border-violet-100"><i class="fas fa-layer-group"></i></div><div><b class="text-[11px] text-slate-800">ขอแบ่งชำระ</b><p id="awv261InstallmentHint" class="text-[8.5px] text-slate-500 mt-1 leading-5">กำลังตรวจสอบการเปิดใช้งาน…</p></div></div></div></label>
                     </div>
                     <div id="awv261LateBox" class="hidden mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-3.5"><label class="block text-[10px] font-extrabold text-amber-800 mb-1.5">วันที่คาดว่าจะชำระ <span class="text-red-500">*</span></label><input id="awv261ExpectedDate" type="date" class="w-full rounded-xl border border-amber-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-amber-200"><p class="mt-2 text-[8.5px] leading-5 text-amber-700">หลังสมัคร สถานะจะเป็น “ค้างชำระ” และสามารถชำระภายหลังจาก Student Portal</p></div>
@@ -3526,7 +3623,7 @@ html,body{max-width:100%;overflow-x:clip}
     <script src="../config.js"></script>
     <script src="./prices.js?v=15"></script><script src="../js/supabase-bridge.js?v=rates8"></script>
     <script src="../js/receipt.js?v=16"></script>
-    <script src="./checkout.js?v=20.4"></script>
+    <script src="./checkout.js?v=20.5"></script>
 
     <script>
         // --- UTILITY FUNCTIONS ---
@@ -7249,6 +7346,7 @@ html,body{max-width:100%;overflow-x:clip}
                     if(!document.getElementById('cashAgree').checked){ Swal.fire('เตือน','กรุณายอมรับเงื่อนไขการชำระเงินสดครับ','warning'); return; } 
                 }
             }else if(planMode === 'late'){
+                if(window.awv261LateEnabled === false){ Swal.fire('ปิดระบบชำระล่าช้า','ขณะนี้ระบบปิดรับการสมัครแบบชำระล่าช้าชั่วคราว กรุณาเลือกชำระตอนนี้หรือแบ่งชำระ','warning'); return; }
                 var expected = document.getElementById('awv261ExpectedDate')?.value;
                 if(!expected){ Swal.fire('กรุณาระบุวันที่','กรอกวันที่คาดว่าจะชำระก่อนส่งใบสมัคร','warning'); return; }
             }else if(planMode === 'installment'){
@@ -7310,18 +7408,48 @@ html,body{max-width:100%;overflow-x:clip}
             
             if (!(typeof google !== 'undefined' && google.script?.run) && !window.AreWarinAPI?.sb?.functions && !window.AreWarinAPI?.sb?.rpc) { window.awRegistrationFailed('ไม่สามารถเชื่อมต่อระบบสมัครเรียน','ยังไม่มีการเชื่อมต่อฐานข้อมูล โปรดลองใหม่หรือติดต่อผู้ดูแลระบบ'); return; }
             
+            function readAndCompressSlip(file, onDone){
+                const fallback=()=>{
+                    const r=new FileReader();
+                    r.onload=ev=>onDone(String(ev.target.result||'').split(',')[1], file.name, file.type||'image/jpeg');
+                    r.onerror=()=>window.awRegistrationFailed('อ่านไฟล์สลิปไม่สำเร็จ','โปรดเลือกไฟล์ภาพใหม่แล้วลองอีกครั้ง');
+                    r.readAsDataURL(file);
+                };
+                if(!file || !file.type?.startsWith('image/') || file.size <= 450*1024) return fallback();
+                try{
+                    const objUrl=URL.createObjectURL(file);
+                    const img=new Image();
+                    img.onload=()=>{
+                        try{
+                            URL.revokeObjectURL(objUrl);
+                            const maxSide=1400;
+                            let w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
+                            if(w>maxSide || h>maxSide){ const sc=maxSide/Math.max(w,h); w=Math.round(w*sc); h=Math.round(h*sc); }
+                            const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+                            const ctx=cv.getContext('2d');
+                            if(!ctx) return fallback();
+                            ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,w,h);
+                            ctx.drawImage(img,0,0,w,h);
+                            const dataUrl=cv.toDataURL('image/jpeg',0.82);
+                            const b64=dataUrl.split(',')[1];
+                            if(!b64) return fallback();
+                            const safeName=(file.name||'slip').replace(/\.[^.]+$/,'')+'.jpg';
+                            onDone(b64, safeName, 'image/jpeg');
+                        }catch{ fallback(); }
+                    };
+                    img.onerror=()=>{ URL.revokeObjectURL(objUrl); fallback(); };
+                    img.src=objUrl;
+                }catch{ fallback(); }
+            }
+
             if(planMode === 'late'){
                 sendData(null, null, null, showReceipt);
             }else if(planMode === 'installment'){
                 var f=document.getElementById('slipFile').files[0];
-                var r=new FileReader();
-                r.onload=function(ev){ sendData(ev.target.result.split(',')[1], f.name, f.type, showReceipt); }; r.onerror=function(){window.awRegistrationFailed('อ่านไฟล์สลิปไม่สำเร็จ','โปรดเลือกไฟล์ภาพใหม่แล้วลองอีกครั้ง')};
-                r.readAsDataURL(f);
+                readAndCompressSlip(f, (b64, name, mime)=>sendData(b64, name, mime, showReceipt));
             }else if(paymentMethod === 'transfer') { 
                 var f=document.getElementById('slipFile').files[0]; 
-                var r=new FileReader(); 
-                r.onload=function(ev){ sendData(ev.target.result.split(',')[1], f.name, f.type, showReceipt); }; r.onerror=function(){window.awRegistrationFailed('อ่านไฟล์สลิปไม่สำเร็จ','โปรดเลือกไฟล์ภาพใหม่แล้วลองอีกครั้ง')}; 
-                r.readAsDataURL(f); 
+                readAndCompressSlip(f, (b64, name, mime)=>sendData(b64, name, mime, showReceipt));
             } else { 
                 sendData(null, null, null, showReceipt); 
             }
@@ -7441,6 +7569,14 @@ html,body{max-width:100%;overflow-x:clip}
             if(selectedGroupClass){
                 fd.groupClassId=selectedGroupClass.id;fd.groupClassCode=selectedGroupClass.group_code||null;fd.registrationPath='group_class';fd.studyType='group';fd.groupSize=1;fd.selectedMode='group_class';fd.mode='group_class';fd.modeLabel='คลาสกลุ่ม · '+(selectedGroupClass.name||'');fd.hours=String(selectedGroupClass.included_hours||'');fd.time=groupScheduleText(selectedGroupClass);fd.scheduleSelections=[];fd.price=Number(selectedGroupClass.price_amount||finalPrice||0);fd.groupPolicyAccepted=!!document.getElementById('groupPolicyCheck')?.checked;
             }
+            async function readFnError(err, fallback){
+                let msg = err?.message || fallback || 'ส่งข้อมูลไม่สำเร็จ';
+                try{ const j = await err?.context?.clone?.().json(); if(j?.message || j?.error) msg = j.message || j.error; }catch{}
+                if(/Failed to send a request to the Edge Function/i.test(msg)){
+                    msg = 'เชื่อมต่อเซิร์ฟเวอร์รับสมัครไม่สำเร็จ (กรุณาเช็กอินเทอร์เน็ต หรือขนาดภาพสลิปแล้วลองใหม่อีกครั้ง)';
+                }
+                return msg;
+            }
             try {
                 // V26.2: NO create-enrollment-payment-terms Edge Function is required.
                 // Full payments keep the original route. Deferred payments create the
@@ -7449,6 +7585,10 @@ html,body{max-width:100%;overflow-x:clip}
                 // the private receipt token returned for that new enrollment.
                 if(memberCheckout.lineOnly)fd.bioareLineMember=memberCheckout.user.id;
             if(fd.paymentPlanMode==='late'){
+                    if(window.awv261LateEnabled===false){
+                        window.awRegistrationFailed('ปิดระบบชำระล่าช้า','ขณะนี้ระบบปิดรับการสมัครแบบชำระล่าช้าชั่วคราว');
+                        return;
+                    }
                     if(!window.AreWarinAPI?.sb?.rpc){
                         window.awRegistrationFailed('ยังไม่พร้อมใช้งาน','ระบบรับใบสมัครยังเชื่อมต่อไม่ครบ กรุณาติดต่อผู้ดูแล');
                         return;
@@ -7457,9 +7597,6 @@ html,body{max-width:100%;overflow-x:clip}
                         try{
                             const submitFd={...fd,paymentMethod:'cash',fileData:null,fileName:null,mimeType:null,paymentDeferred:true};
 
-                            // V26.5: Group Class + late payment bypasses Edge Functions completely.
-                            // It uses the same Supabase RPC transport already proven to work for
-                            // public_group_classes_for_course, eliminating the CORS preflight failure.
                             if(submitFd.groupClassId){
                                 console.info('[AreWarin Register V26.5] group late RPC public_v265_register_group_class_late');
                                 const created=await window.AreWarinAPI.sb.rpc('public_v265_register_group_class_late',{
@@ -7472,12 +7609,8 @@ html,body{max-width:100%;overflow-x:clip}
                                 return;
                             }
 
-                            // Non-group late payment keeps the stable V26.2 flow.
-                            let upstream='create-enrollment';
-                            if(submitFd.renewalMode==='legacy_profile'&&submitFd.legacyStudentId) upstream='create-legacy-returning-enrollment';
-                            console.info('[AreWarin Register V26.5] late upstream',upstream);
-                            const created=await window.AreWarinAPI.sb.functions.invoke(upstream,{body:submitFd});
-                            if(created.error) throw created.error;
+                            const created=await window.AreWarinAPI.sb.functions.invoke('create-enrollment',{body:submitFd});
+                            if(created.error) throw new Error(await readFnError(created.error,'สร้างใบสมัครไม่สำเร็จ'));
                             if(!created.data?.success) throw new Error(created.data?.message||'สร้างใบสมัครไม่สำเร็จ');
                             if(!created.data?.enrollmentId) throw new Error('ไม่พบ Enrollment ID หลังสร้างใบสมัคร');
                             if(!created.data?.receiptToken) throw new Error('ไม่พบรหัสยืนยันใบสมัคร กรุณาติดต่อแอดมิน');
@@ -7513,23 +7646,16 @@ html,body{max-width:100%;overflow-x:clip}
                                 const secondDueDate = document.getElementById('bioInst2DueDate')?.value || '';
                                 const submitFd = { ...fd, action: 'group_class_installment', paymentMethod: 'transfer', paymentDeferred: false, secondDueDate };
                                 const created = await window.AreWarinAPI.sb.functions.invoke('create-enrollment', { body: submitFd });
-                                if(created.error){
-                                    let msg = created.error.message || 'ส่งใบสมัครไม่สำเร็จ';
-                                    try{ const j = await created.error.context?.clone?.().json(); if(j?.message) msg = j.message; }catch{}
-                                    throw new Error(msg);
-                                }
+                                if(created.error) throw new Error(await readFnError(created.error,'ส่งใบสมัครไม่สำเร็จ'));
                                 if(!created.data?.success) throw new Error(created.data?.message||'สร้างใบสมัครแบ่งชำระไม่สำเร็จ');
                                 callback && callback({...created.data, success:true, paymentDeferred:false, paymentPlanMode:'installment', amount:created.data.amount!==undefined?created.data.amount:fd.price, receiptToken:created.data.receiptToken, receiptNo:created.data.receiptNo});
                                 return;
                             }
 
                             const submitFd={...fd,paymentMethod:'transfer',paymentDeferred:false};
-                            let upstream='create-enrollment';
-                            if(submitFd.groupClassId) upstream='create-group-class-enrollment-proxy';
-                            else if(submitFd.renewalMode==='legacy_profile'&&submitFd.legacyStudentId) upstream='create-legacy-returning-enrollment';
-                            console.info('[AreWarin Register V26.4] installment first-payment upstream',upstream,{count:fd.installmentCount});
-                            const created=await window.AreWarinAPI.sb.functions.invoke(upstream,{body:submitFd});
-                            if(created.error) throw created.error;
+                            if(submitFd.groupClassId) submitFd.action='group_class_enroll';
+                            const created=await window.AreWarinAPI.sb.functions.invoke('create-enrollment',{body:submitFd});
+                            if(created.error) throw new Error(await readFnError(created.error,'สร้างใบสมัครไม่สำเร็จ'));
                             if(!created.data?.success) throw new Error(created.data?.message||'สร้างใบสมัครไม่สำเร็จ');
                             if(!created.data?.enrollmentId) throw new Error('ไม่พบ Enrollment ID หลังสร้างใบสมัคร');
                             if(!created.data?.receiptToken) throw new Error('ไม่พบรหัสยืนยันใบสมัคร กรุณาติดต่อแอดมิน');
@@ -7551,24 +7677,18 @@ html,body{max-width:100%;overflow-x:clip}
                     return;
                 }
 
-                // Full payment = original stable flow, without the V26.1 wrapper.
+                // Full payment -> unified create-enrollment Edge Function (supports individual, returning, and group classes)
                 if(window.AreWarinAPI?.sb?.functions && fd.groupClassId){
                     (async()=>{try{
-                        const r=await window.AreWarinAPI.sb.functions.invoke('create-group-class-enrollment-proxy',{body:fd});
-                        if(r.error)throw r.error;if(!r.data?.success)throw new Error(r.data?.message||'สมัครคลาสกลุ่มไม่สำเร็จ');callback&&callback(r.data);
+                        const r=await window.AreWarinAPI.sb.functions.invoke('create-enrollment',{body:{...fd,action:'group_class_enroll'}});
+                        if(r.error)throw new Error(await readFnError(r.error,'สมัครคลาสกลุ่มไม่สำเร็จ'));if(!r.data?.success)throw new Error(r.data?.message||'สมัครคลาสกลุ่มไม่สำเร็จ');callback&&callback(r.data);
                     }catch(err){window.awRegistrationFailed('สมัครคลาสกลุ่มไม่สำเร็จ',err?.message||String(err))}})();
-                }else if(window.AreWarinAPI?.sb?.functions && fd.renewalMode==='legacy_profile'&&fd.legacyStudentId){
-                    (async()=>{try{
-                        const r=await window.AreWarinAPI.sb.functions.invoke('create-legacy-returning-enrollment',{body:fd});
-                        if(r.error)throw r.error;if(!r.data?.success)throw new Error(r.data?.message||'สมัครเรียนไม่สำเร็จ');callback&&callback(r.data);
-                    }catch(err){window.awRegistrationFailed('สมัครเรียนไม่สำเร็จ',err?.message||String(err))}})();
                 }else if(typeof google!=='undefined' && google.script?.run){
                     google.script.run.withSuccessHandler(callback).withFailureHandler(err=>{window.awRegistrationFailed('ส่งใบสมัครไม่สำเร็จ',err.message)}).processApplication(fd);
                 }else if(window.AreWarinAPI?.sb?.functions){
-                    // Static hosting fallback for full payment.
                     (async()=>{try{
                         const r=await window.AreWarinAPI.sb.functions.invoke('create-enrollment',{body:fd});
-                        if(r.error)throw r.error;if(!r.data?.success)throw new Error(r.data?.message||'สมัครเรียนไม่สำเร็จ');callback&&callback(r.data);
+                        if(r.error)throw new Error(await readFnError(r.error,'สมัครเรียนไม่สำเร็จ'));if(!r.data?.success)throw new Error(r.data?.message||'สมัครเรียนไม่สำเร็จ');callback&&callback(r.data);
                     }catch(err){window.awRegistrationFailed('สมัครเรียนไม่สำเร็จ',err?.message||String(err))}})();
                 }else{
                     throw new Error('No enrollment backend available');
@@ -8547,7 +8667,23 @@ window.awSyncGroupInstallmentUI=function(){
   }
   refreshPayable();
 };
+window.awSyncLatePaymentUI=function(){
+  const enabled=window.awv261LateEnabled!==false;
+  const opt=$('awv261LateOption'),radio=$('awv261LateRadio'),grid=$('awv261PaymentPlanGrid'),sub=$('awv261PlanSub');
+  if(opt){opt.hidden=!enabled;opt.classList.toggle('hidden',!enabled);}
+  if(radio){radio.disabled=!enabled;}
+  if(grid){grid.classList.toggle('two-cols',!enabled);grid.classList.toggle('md:grid-cols-3',enabled);grid.classList.toggle('md:grid-cols-2',!enabled);}
+  if(sub){sub.textContent=enabled?'ชำระเต็มจำนวนตอนนี้ หรือเลือกชำระภายหลัง':'ชำระเต็มจำนวนตอนนี้ หรือเลือกแบ่งชำระ (หากคอร์สรองรับ)';}
+  if(!enabled && window.awv261PaymentPlanMode==='late'){
+    window.awv261SelectPaymentPlan('full');
+    document.querySelector('input[name="paymentPlanMode"][value="full"]')?.click();
+  }
+};
 window.awv261SelectPaymentPlan=function(mode){
+  if(mode==='late'&&window.awv261LateEnabled===false){
+    document.querySelector('input[name="paymentPlanMode"][value="full"]')?.click();
+    Swal.fire('ปิดระบบชำระล่าช้า','ขณะนี้ระบบปิดรับการสมัครแบบชำระล่าช้าชั่วคราว','info');return;
+  }
   const isGroupInst=Boolean(typeof selectedGroupClass!=='undefined' && selectedGroupClass && selectedGroupClass.installment_enabled);
   if(mode==='installment'&&!window.awv261InstallmentEnabled&&!isGroupInst){
     document.querySelector('input[name="paymentPlanMode"][value="full"]')?.click();
@@ -8576,16 +8712,26 @@ window.awv261SelectPaymentPlan=function(mode){
   refreshPayable();
 };
 async function loadOptions(){
+  window.awv261LateEnabled=true;
   try{
     const c=window.AreWarinAPI?.sb;if(!c?.rpc)throw new Error('Supabase not ready');
-    let {data,error}=await c.rpc('public_v263_payment_options');
-    if(error && /Could not find the function|schema cache/i.test(String(error.message||''))){
-      const fallback=await c.rpc('public_v261_payment_options');data=fallback.data;error=fallback.error;
-    }
-    if(error)throw error;
-    window._awGlobalInstallmentEnabled=!!data?.installment_enabled;
-    window.awv263InstallmentCount=Number(data?.installment_count)===3?3:2;
+    const [optRes, lateRes] = await Promise.all([
+      (async()=>{
+        let {data,error}=await c.rpc('public_v263_payment_options');
+        if(error && /Could not find the function|schema cache/i.test(String(error.message||''))){
+          const fallback=await c.rpc('public_v261_payment_options');data=fallback.data;error=fallback.error;
+        }
+        return {data,error};
+      })(),
+      c.from('app_settings').select('value').eq('key','LATE_PAYMENT_ENABLED').maybeSingle().then(r=>r,()=>({data:null}))
+    ]);
+    const lv=lateRes?.data?.value?.value??lateRes?.data?.value;
+    if(lv===false||String(lv||'').toUpperCase()==='CLOSE'||String(lv||'').toLowerCase()==='false') window.awv261LateEnabled=false;
+    if(optRes.error)throw optRes.error;
+    window._awGlobalInstallmentEnabled=!!optRes.data?.installment_enabled;
+    window.awv263InstallmentCount=Number(optRes.data?.installment_count)===3?3:2;
   }catch(e){window._awGlobalInstallmentEnabled=false;window.awv263InstallmentCount=2;console.warn('[Register V26.3] payment options',e?.message||e)}
+  window.awSyncLatePaymentUI();
   window.awSyncGroupInstallmentUI();
 }
 function boot(){
