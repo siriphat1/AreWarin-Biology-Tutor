@@ -470,11 +470,11 @@
               });
               data = !linkRes.error && linkRes.data ? linkRes.data : { ok: true, link: 'opened', student_name: e.fullname };
             } else {
-              await window.AreWarinAPI.sb.rpc('bioare_confirm_enrollment19', {
+              await Promise.resolve(window.AreWarinAPI.sb.rpc('bioare_confirm_enrollment19', {
                 p_eid: e.id,
                 p_action: 'reject',
                 p_reason: reasonInput.value.trim()
-              }).catch(() => {});
+              })).catch(() => {});
               data = { ok: true, link: 'rejected' };
             }
           } else if (plan.type === 'late' && plan.v26Req && (approve || reject)) {
@@ -494,11 +494,11 @@
                 p_note: reasonInput.value.trim()
               });
               if (dRes.error) throw dRes.error;
-              await window.AreWarinAPI.sb.rpc('bioare_confirm_enrollment19', {
+              await Promise.resolve(window.AreWarinAPI.sb.rpc('bioare_confirm_enrollment19', {
                 p_eid: e.id,
                 p_action: 'reject',
                 p_reason: reasonInput.value.trim()
-              }).catch(() => {});
+              })).catch(() => {});
               data = { ok: true, link: 'rejected' };
             }
           } else {
