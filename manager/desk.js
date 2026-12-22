@@ -529,9 +529,22 @@
           }
 
           if (!reject) links[e.id] = data?.link === 'linked' ? 'linked' : data?.link === 'opened' ? 'opened' : 'review';
-          // Auto-dispatch queued LINE notifications immediately after approving so teacher doesn't have to click anywhere else!
+          // Auto-dispatch queued LINE notifications immediately & show clear delivery feedback!
+          let lineSummary = '';
           if (!reject && !demo && window.AreWarinAPI?.sb?.functions?.invoke) {
-            window.AreWarinAPI.sb.functions.invoke('bioare-notify', { body: { action: 'dispatch-now' } }).catch(() => {});
+            try {
+              const { data: dRes, error: dErr } = await window.AreWarinAPI.sb.functions.invoke('bioare-notify', { body: { action: 'dispatch-now' } });
+              if (!dErr && dRes?.ok) {
+                lineSummary = dRes.sent > 0
+                  ? `📲 ส่งแจ้งเตือนเข้า LINE สำเร็จแล้ว ${dRes.sent} ข้อความ`
+                  : 'ℹ️ บันทึกแจ้งเตือนเข้ากล่องข่าวแล้ว (หากน้องยังไม่เชื่อม LINE หรือส่งไปแล้วจะไม่ส่งซ้ำ)';
+              } else {
+                console.warn('[BioAre LINE dispatch]', dErr || dRes);
+                lineSummary = '⚠️ บันทึกสำเร็จ แต่ส่ง LINE ทันทีไม่สำเร็จ (กดปุ่ม "ส่งคิวค้าง" ในหน้าแจ้งเตือน LINE ได้)';
+              }
+            } catch (le) {
+              console.warn('[BioAre LINE dispatch err]', le);
+            }
           }
           if (!demo) {
             try { window.__AWV26_PAYMENT_MANAGER_REFRESH__?.(); } catch {}
@@ -541,16 +554,17 @@
           } else if (data?.late_opened) {
             message(
               'เปิดรายการค้างชำระแล้ว ✓',
-              `${e.fullname} · ${e.course_text || 'คอร์สเรียน'}\nสร้างแผนค้างชำระยอด ${money(plan.total)} แล้ว (ยังไม่ลงรับเงิน) · ระบบแจ้งเตือนขึ้นหน้าสมาชิกนักเรียนและ LINE อัตโนมัติ`,
+              [`${e.fullname} · ${e.course_text || 'คอร์สเรียน'}`, `สร้างแผนค้างชำระยอด ${money(plan.total)} แล้ว (ยังไม่ลงรับเงิน)`, lineSummary].filter(Boolean).join('\n'),
               button('💳 ดูในหน้าการชำระเงิน →', () => { dialog.close(); go('payments'); }, 'bd-primary bd-full', 'wallet')
             );
           } else if (data?.link === 'linked' || data?.link === 'opened' || data?.ok) {
             const detailMsg = [
               `${data.student_name || e.fullname} · ${e.course_text || 'คอร์สเรียน'}`,
               plan.type === 'installment'
-                ? `✓ ยืนยันงวดที่ 1 (${money(verifiedAmt || plan.firstAmt)}) และเปิดคอร์สแล้ว · งวดที่ 2 คงเหลือ ${money(plan.secondAmt)}${plan.dueDate ? ' (นัด ' + fmtDueDate(plan.dueDate) + ')' : ''} · ระบบส่งการ์ด LINE ให้นักเรียนอัตโนมัติแล้ว`
-                : data.account_note || (data.link === 'linked' ? 'เชื่อมบัญชีสมาชิกและเปิดคอร์สเรียบร้อย นักเรียนดูคอร์สในหน้าสมาชิกได้ทันที' : 'เปิดคอร์สเรียบร้อยแล้ว สามารถลงเวลาเรียนให้ได้ทันที')
-            ].join('\n');
+                ? `✓ ยืนยันงวดที่ 1 (${money(verifiedAmt || plan.firstAmt)}) และเปิดคอร์สแล้ว · คงเหลือ ${money(plan.secondAmt)}${plan.dueDate ? ' (นัด ' + fmtDueDate(plan.dueDate) + ')' : ''}`
+                : data.account_note || (data.link === 'linked' ? 'เชื่อมบัญชีสมาชิกและเปิดคอร์สเรียบร้อย นักเรียนดูคอร์สในหน้าสมาชิกได้ทันที' : 'เปิดคอร์สเรียบร้อยแล้ว สามารถลงเวลาเรียนให้ได้ทันที'),
+              lineSummary
+            ].filter(Boolean).join('\n');
             const actions = [];
             if (plan.type === 'installment' && !demo) {
               actions.push(button('💳 ดูสถานะผ่อนงวดที่ 2 →', () => { dialog.close(); go('payments'); }, 'bd-secondary bd-full', 'wallet'));
