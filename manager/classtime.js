@@ -361,6 +361,10 @@
         });
         if (pushed.note) lineNote = ' · ' + pushed.note;
       }
+      if (!c.remote) {
+        // Dispatch any low-hour / course-complete / hourly-due LINE alerts immediately without waiting for Cron
+        db.functions?.invoke('bioare-notify', { body: { action: 'dispatch-now' } }).catch(() => {});
+      }
 
       S.saving = false;
       S.topic = '';
@@ -513,6 +517,7 @@
       if (okCount > 0) {
         draft.saved = true;
         M.recordImportFingerprint(draft.fingerprint, { filename: draft.filename, lessonDate: draft.lessonDate, savedCount: okCount });
+        db.functions?.invoke('bioare-notify', { body: { action: 'dispatch-now' } }).catch(() => {});
       }
       S.meetSaving = false;
       if (!opts.silent) {

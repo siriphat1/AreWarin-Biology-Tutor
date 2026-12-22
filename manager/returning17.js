@@ -202,6 +202,7 @@ function draw(u,key){
  function update(){
   save.textContent=u.student?'เพิ่มคอร์สในบัญชีนี้':'ยืนยันการเชื่อม';
   const create=mode.value==='create',existing=mode.value==='existing',hourly=kind.value==='hourly';
+  if(hourly&&total.value==='')total.value='0';
   oldBox.hidden=!existing;nm.hidden=!!u.student;tel.hidden=level.hidden=sch.hidden=!create;
   catalog.options[0].text=existing?'เชื่อมทะเบียนอย่างเดียว':'เลือกวิชา';
   const adding=!!catalog.value;
@@ -210,7 +211,8 @@ function draw(u,key){
   summary.textContent=!adding?existing?'ใช้คอร์สที่มีอยู่ในทะเบียนเดิม':'เลือกวิชาจากคลังคอร์สเพื่อใส่ยอดยกมา':
    (balance<0&&hourly?'รอชำระ '+(-balance)+' ชม. · '+(-balance*rate.value).toFixed(2)+' บาท':'คงเหลือ '+balance+' ชม.')+' · ไม่มีการออกใบเสร็จใหม่';
   const phoneDigits=phone.value.replace(/\D/g,'');
-  save.disabled=!checked.checked||!u.student&&!name.value.trim()||existing&&!old.value.trim()||create&&!/^\d{9,10}$/.test(phoneDigits)||!existing&&!adding||adding&&(!total.value||!used.value||!total.validity.valid||!used.validity.valid||(!hourly&&balance<=0)||hourly&&(!(rate.value>0)||!rate.validity.valid));
+  const totalMissing=hourly?total.value==='':(!total.value||Number(total.value)<=0);
+  save.disabled=!checked.checked||!u.student&&!name.value.trim()||existing&&!old.value.trim()||create&&!/^\d{9,10}$/.test(phoneDigits)||!existing&&!adding||adding&&(totalMissing||used.value===''||!total.validity.valid||!used.validity.valid||(!hourly&&balance<=0)||hourly&&(!(rate.value>0)||!rate.validity.valid));
  }
  details.replaceChildren(badge,matchBox,grid,extra,paidLabel,summary,okLabel,feedback,save);
  details.oninput=ev=>{if(ev.target!==checked)checked.checked=false;update()};
