@@ -206,7 +206,11 @@ body.signed{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 .rc-all20{width:100%;min-height:46px;border-radius:15px;border:1.5px solid #dfd6fa;background:#f7f4ff;color:#5a37b8;font:750 14px/1.3 Anuphan,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;margin-top:2px}
 .rc-all20:hover{background:#ede6ff}
 
-/* BioAre v20.6 — Student Overdue / Installment Alert Cards & QR Slip Sheet */
+/* BioAre v20.6–20.8 — Student Overdue / Installment Alert Cards & QR Slip Sheet */
+#payAlerts20{display:grid;gap:12px;margin-bottom:4px}
+#payAlerts20[hidden]{display:none!important}
+#studyTools button.has-due20{background:linear-gradient(135deg,#fff5f7,#f5f0ff)!important;border-color:#fda4af!important;color:#be123c!important;font-weight:800!important}
+#studyTools button.has-due20 i{color:#e11d48!important}
 .pay-alert20{border-radius:22px;padding:17px 18px;border:1.5px solid #fde1b8;background:linear-gradient(125deg,#fffaf0,#fff3f8);box-shadow:0 10px 26px #78350f10;display:grid;gap:10px}
 .pay-alert20.violet{border-color:#d8c8fb;background:radial-gradient(circle at 96% 6%,#ffe5f4,transparent 48%),linear-gradient(125deg,#f6f1ff,#eef5ff);box-shadow:0 10px 26px #5b34bf12}
 .pay-alert20.danger{border-color:#fecdd3;background:linear-gradient(125deg,#fff5f7,#fff0ec);box-shadow:0 10px 26px #be123c12}

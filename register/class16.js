@@ -83,13 +83,26 @@ function card(e,c,art,title){
 }
 async function prepare(db,data){
  try{await db.rpc('student_v261_sync_late_payment_requests')}catch{}
- const [a,b,c,inst,v26,v26req]=await Promise.all([
-  ...['bioare_course16','bioare_plan16','bioare_home16','bioare_my_installments20','student_v26_tuition_bootstrap'].map(async k=>{try{return await db.rpc(k)}catch(error){return {error}}}),
+ const [a,b,c,pc,inst,v26,v26req]=await Promise.all([
+  ...['bioare_course16','bioare_plan16','bioare_home16','bioare_my_payment_center20','bioare_my_installments20','student_v26_tuition_bootstrap'].map(async k=>{try{return await db.rpc(k)}catch(error){return {error}}}),
   (async()=>{try{let r=await db.rpc('student_v263_registration_payment_requests');if(r.error)r=await db.rpc('student_v261_registration_payment_requests');return r}catch(error){return {error}}})()
  ]);
- data.plan16=b.data;data.home16=c.data;data.installments20=Array.isArray(inst?.data)?inst.data:[];
- data.v26Tuition=(v26?.data&&!v26.error)?v26.data:null;
- data.v26RegRequests=Array.isArray(v26req?.data?.requests)?v26req.data.requests:[];
+ data.plan16=b.data;data.home16=c.data;
+ const center=(pc?.data&&pc.data.ok)?pc.data:null;
+ data.paymentCenter20=center;
+ data.installments20=Array.isArray(center?.group_installments)&&center.group_installments.length
+  ? center.group_installments
+  : (Array.isArray(inst?.data)?inst.data:[]);
+ const v26Fallback=(v26?.data&&!v26.error)?v26.data:null;
+ data.v26Tuition={
+  promptpay_id:center?.promptpay_id||v26Fallback?.promptpay_id||'1901001151577',
+  orders:(Array.isArray(center?.orders)&&center.orders.length)?center.orders:(v26Fallback?.orders||[]),
+  installments:(Array.isArray(center?.installments)&&center.installments.length)?center.installments:(v26Fallback?.installments||[])
+ };
+ data.v26RegRequests=(Array.isArray(center?.requests)&&center.requests.length)
+  ? center.requests
+  : (Array.isArray(v26req?.data?.requests)?v26req.data.requests:[]);
+ data.rawDue20=Array.isArray(center?.raw_due)?center.raw_due:[];
  data.unavailable16=!!(a.error||b.error||c.error);
  for(const e of data.enrollments||[]){
   const v=Array.isArray(a.data)&&a.data.find(v=>v.id===e.id);if(!v)continue;e.info16=v;
@@ -480,9 +493,20 @@ function mount(value){
  goal.setAttribute('aria-label',target?'แก้ไขเป้าหมาย '+target:'เพิ่มคณะที่ใฝ่ฝัน');
  $('goalAction').replaceChildren(goal);
  const events=$('extras16');events.replaceChildren();
+ // Dedicated top-of-hub alert banner right ABOVE #upNext so students see overdue / installment cards IMMEDIATELY!
+ const hub=$('hub'),upNext=$('upNext');
+ let payHost=$('payAlerts20');
+ if(!payHost&&hub){
+  payHost=el('div','pay-alerts20');payHost.id='payAlerts20';
+  if(upNext)hub.insertBefore(payHost,upNext);else hub.prepend(payHost);
+ }
+ if(payHost)payHost.replaceChildren();
+ const alertTarget=payHost||events;
  if(!ctx.linked&&!ctx.enrollments?.length&&user?.id)events.append(returningStudent($('code').textContent));
  const shownReceipts=new Set();
+ const dueCards=[];
  function renderDueCard(opts){
+  dueCards.push(opts);
   const card=el('article','pay-alert20 '+(opts.tone||'warn'));
   const top=el('div','pa20-top');
   const ico=el('div','pa20-ico');ico.append(el('i','fa-solid fa-'+(opts.icon||'wallet')));
@@ -502,11 +526,12 @@ function mount(value){
   const cta=btn(opts.ctaText,opts.onClick,'pa20-btn'+(opts.tone==='sent'?' sent':''));
   foot.append(amt,cta);
   card.append(foot);
-  events.append(card);
+  alertTarget.append(card);
  }
  // 1. Group-class 2-installment plans (bioare_installments20)
  for(const inst of (data.installments20||[]).filter(i=>i.second_status!=='paid'&&i.second_status!=='cancelled'&&i.first_status!=='rejected'&&i.first_status!=='cancelled'&&!['cancelled','rejected'].includes(i.enrollment_status))){
   if(inst.receipt_no)shownReceipts.add(inst.receipt_no);
+  if(inst.enrollment_id)shownReceipts.add(String(inst.enrollment_id));
   const p1=Math.max(1,Math.min(99,Math.round(Number(inst.first_pct||60))));
   const p2=100-p1;
   const past=inst.second_due_date&&inst.second_due_date<today();
@@ -532,20 +557,24 @@ function mount(value){
  const v26Insts=data.v26Tuition?.installments||[];
  for(const o of v26Orders){
   if(o.receipt_no)shownReceipts.add(o.receipt_no);
+  if(o.enrollment_id)shownReceipts.add(String(o.enrollment_id));
   const items=v26Insts.filter(i=>String(i.order_id)===String(o.id)).sort((a,b)=>Number(a.installment_no)-Number(b.installment_no));
-  const next=items.find(i=>!['paid','cancelled'].includes(i.status));
-  if(!next)continue;
+  const next=items.find(i=>!['paid','cancelled'].includes(i.status))||{
+   id:null,order_id:o.id,installment_no:Number(o.next_installment_no||1),
+   amount_due:Number(o.remaining_amount??(Number(o.total_amount||0)-Number(o.paid_amount||0))),
+   amount_paid:0,due_date:o.next_due_date||null,status:o.status==='slip_submitted'?'pending_verification':'pending'
+  };
   const remain=Math.max(0,Number(next.amount_due||0)-Number(next.amount_paid||0));
   if(remain<=0)continue;
-  const isWait=next.status==='pending_verification';
-  const isRej=next.status==='rejected';
+  const isWait=next.status==='pending_verification'||o.status==='slip_submitted';
+  const isRej=next.status==='rejected'||o.status==='rejected';
   const past=next.due_date&&String(next.due_date)<today();
   const isInst=o.payment_mode==='installment';
   const pct=Number(o.total_amount)>0?Math.round((Number(o.paid_amount||0)/Number(o.total_amount))*100):0;
   renderDueCard({
    tone:isWait?'sent':(past||isRej)?'danger':isInst?'violet':'warn',
    icon:isWait?'clock':isInst?'layer-group':'circle-exclamation',
-   badge:isWait?'⏳ ส่งสลิปแล้ว · รอตรวจ':isRej?'⚠️ สลิปไม่ผ่าน · แนบใหม่':past?'🔴 เลยกำหนดชำระ':isInst?`💳 แบ่งชำระ · งวดที่ ${next.installment_no}/${o.installment_count}`:'🕒 ค้างชำระค่าเรียน',
+   badge:isWait?'⏳ ส่งสลิปแล้ว · รอตรวจ':isRej?'⚠️ สลิปไม่ผ่าน · แนบใหม่':past?'🔴 เลยกำหนดชำระ':isInst?`💳 แบ่งชำระ · งวดที่ ${next.installment_no}/${o.installment_count||2}`:'🕒 ค้างชำระค่าเรียน',
    title:o.course_text||o.title||'ค่าเรียน BioAre',
    sub:`ชำระแล้ว ฿${n(o.paid_amount||0)} จาก ฿${n(o.total_amount||0)}${o.receipt_no?' · '+o.receipt_no:''}`,
    dueText:next.due_date?'กำหนด '+date(next.due_date):'',
@@ -554,12 +583,18 @@ function mount(value){
    amtLabel:isInst?`ยอดงวดที่ ${next.installment_no}`:'ยอดค้างชำระ',
    amount:remain,
    ctaText:isWait?'ดูสถานะสลิป →':'ชำระเงิน & อัปสลิป →',
-   onClick:()=>payV26Installment(o,next)
+   onClick:()=>next.id?payV26Installment(o,next):(()=>{
+    const b=show('ชำระค่าเรียนค้างชำระ');b.classList.add('pay-sheet','pay-sheet20');
+    const hero=el('div','pay-hero20');
+    hero.append(el('span','pay-kicker20',isInst?'INSTALLMENT PAYMENT':'TUITION PAYMENT'),el('h3','',o.course_text||o.title||'ค่าเรียน BioAre'),el('div','pay-amount20','฿'+n(remain)),el('small','','ชำระแล้ว '+n(o.paid_amount||0)+' / '+n(o.total_amount||0)+' บาท'));
+    b.append(hero,buildQrCard20(o.promptpay_id||data.v26Tuition?.promptpay_id||'1901001151577',remain),el('div','pay-wait20','สแกนจ่ายผ่านพร้อมเพย์ แล้วส่งสลิปให้ครูพี่อาร์ในแชต LINE OA (@876qlurq) เพื่อตัดยอดทันที'));
+   })()
   });
  }
  // 2b. Pending V26.3 Registration Payment Requests (just registered: 1st installment under review or late request)
- for(const q of (data.v26RegRequests||[]).filter(x=>x.status==='pending'&&(!x.receipt_no||!shownReceipts.has(x.receipt_no)))){
+ for(const q of (data.v26RegRequests||[]).filter(x=>x.status==='pending'&&(!x.receipt_no||!shownReceipts.has(x.receipt_no))&&(!x.core_enrollment_id||!shownReceipts.has(String(x.core_enrollment_id))))){
   if(q.receipt_no)shownReceipts.add(q.receipt_no);
+  if(q.core_enrollment_id)shownReceipts.add(String(q.core_enrollment_id));
   const isInst=q.request_mode==='installment';
   renderDueCard({
    tone:isInst?'sent':'warn',
@@ -572,6 +607,35 @@ function mount(value){
    amount:isInst?(q.first_payment_amount||q.amount_quoted):q.amount_quoted,
    ctaText:'รีเฟรชตรวจสถานะ →',
    onClick:()=>location.reload()
+  });
+ }
+ // 2c. Raw Enrollments Fallback (catches ANY installment/late enrollment even if V26 order wasn't created!)
+ for(const r of (data.rawDue20||[]).filter(x=>(!x.receipt_no||!shownReceipts.has(x.receipt_no))&&(!x.enrollment_id||!shownReceipts.has(String(x.enrollment_id)))&&Number(x.remaining_amount)>0)){
+  if(r.receipt_no)shownReceipts.add(r.receipt_no);
+  if(r.enrollment_id)shownReceipts.add(String(r.enrollment_id));
+  const isInst=r.mode==='installment';
+  const past=r.due_date&&String(r.due_date)<today();
+  const isWait=!!r.slip_pending&&Number(r.paid_amount||0)===0;
+  const pct=Number(r.total_amount)>0?Math.round((Number(r.paid_amount||0)/Number(r.total_amount))*100):0;
+  renderDueCard({
+   tone:isWait?'sent':past?'danger':isInst?'violet':'warn',
+   icon:isWait?'clock':isInst?'layer-group':'circle-exclamation',
+   badge:isWait?'⏳ ส่งสลิปแล้ว · รอตรวจ':past?'🔴 เลยกำหนดชำระ':isInst?`💳 แบ่งชำระ ${r.installment_count||2} งวด · คงเหลือ`:'🕒 ค้างชำระค่าเรียน',
+   title:r.title||'คอร์สเรียน BioAre',
+   sub:`ชำระแล้ว ฿${n(r.paid_amount||0)} จาก ฿${n(r.total_amount||0)}${r.receipt_no?' · '+r.receipt_no:''}`,
+   dueText:r.due_date?'กำหนด '+date(r.due_date):'',
+   overdue:past&&!isWait,
+   progress:isInst?pct:undefined,
+   amtLabel:'ยอดคงค้าง',
+   amount:r.remaining_amount,
+   ctaText:isWait?'ดูสถานะ →':'สแกนจ่าย & แนบสลิป →',
+   onClick:()=>r.mode==='late'?pay({title:r.title,number:r.receipt_no,phone:r.phone,date:r.due_date,amount:r.remaining_amount,sent:r.slip_pending}):(()=>{
+    const b=show('ชำระค่าเรียนคงค้าง');b.classList.add('pay-sheet','pay-sheet20');
+    const hero=el('div','pay-hero20');
+    hero.append(el('span','pay-kicker20',`แบ่งชำระ ${r.installment_count||2} งวด`),el('h3','',r.title||'คอร์สเรียน BioAre'),el('div','pay-amount20','฿'+n(r.remaining_amount)),el('small','','เลขที่ '+(r.receipt_no||'—')+' · ชำระแล้ว '+n(r.paid_amount||0)+' / '+n(r.total_amount||0)+' บาท'));
+    const bar=el('div','pay-bar20'),fill=el('span');fill.style.width=pct+'%';bar.append(fill);hero.append(bar);
+    b.append(hero,buildQrCard20(data.v26Tuition?.promptpay_id||'1901001151577',r.remaining_amount),el('div','pay-wait20','สแกนจ่ายพร้อมเพย์ยอดคงเหลือ แล้วส่งสลิปให้ครูพี่อาร์ทาง LINE OA (@876qlurq) เพื่อยืนยันและออกใบเสร็จครบ 100% ครับ'));
+   })()
   });
  }
  // 3. Home16 late payments (avoid duplicates already shown above)
@@ -610,6 +674,35 @@ function mount(value){
     b.append(hero,buildQrCard20('1901001151577',amt),el('div','pay-wait20','สแกนจ่ายผ่านพร้อมเพย์ แล้วส่งสลิปให้พี่อาร์ในแชต LINE OA (@876qlurq) เพื่อตัดยอดทันที'));
    }
   });
+ }
+ if(payHost)payHost.hidden=!dueCards.length;
+ // Add/update dedicated "ผ่อนชำระ / ยอดค้าง" button in #studyTools so students can always open Payment Center in 1 click!
+ const stTools=$('studyTools');
+ if(stTools){
+  let pBtn=$('payCenterBtn20');
+  if(!pBtn){
+   pBtn=document.createElement('button');pBtn.type='button';pBtn.id='payCenterBtn20';
+   const billBtn=$('billButton');if(billBtn)billBtn.after(pBtn);else stTools.append(pBtn);
+  }
+  pBtn.innerHTML=`<i class="fa-solid fa-wallet"></i><span>${dueCards.length?`ค้างชำระ (${dueCards.length})`:'ชำระเงิน / ผ่อนจ่าย'}</span>`;
+  pBtn.classList.toggle('has-due20',dueCards.length>0);
+  pBtn.onclick=()=>{
+   const b=show('การชำระเงินและแผนผ่อนชำระ');b.classList.add('pay-sheet','pay-sheet20');
+   if(!dueCards.length){
+    b.append(el('div','pay-done20','✓ ไม่มีรายการค้างชำระหรือผ่อนชำระในขณะนี้ ขอบคุณครับ!'),btn('ดูใบเสร็จรับเงินทั้งหมด →',()=>{pop.close();$('billButton')?.click()}));
+   }else{
+    for(const item of dueCards){
+     const mini=el('article','pay-alert20 '+(item.tone||'warn'));
+     const t=el('div','pa20-top'),ic=el('div','pa20-ico');ic.append(el('i','fa-solid fa-'+(item.icon||'wallet')));
+     const tt=el('div','pa20-titles');tt.append(el('span','pa20-tag',item.badge),el('strong','',item.title));
+     t.append(ic,tt);if(item.dueText)t.append(el('span','pa20-due'+(item.overdue?' overdue':''),item.dueText));
+     mini.append(t);if(item.sub)mini.append(el('p','pa20-sub',item.sub));
+     const f=el('div','pa20-foot'),a=el('div','pa20-amt');a.append(el('small','',item.amtLabel||'ยอดชำระ'),el('b','','฿'+n(item.amount)));
+     f.append(a,btn(item.ctaText,item.onClick,'pa20-btn'+(item.tone==='sent'?' sent':'')));
+     mini.append(f);b.append(mini);
+    }
+   }
+  };
  }
  const exam=btn('วันสอบของฉัน',planner,'exam16');exam.prepend(el('i','fa-regular fa-calendar-days'));exam.append(el('span','','จัดการ  ›'));events.append(exam);
  if(data.unavailable16)events.append(el('small','','โหลดข้อมูลเสริมไม่ครบ กรุณารีเฟรชหรือติดต่อทีมงาน'));
