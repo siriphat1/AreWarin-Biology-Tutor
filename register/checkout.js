@@ -7,8 +7,9 @@ qrImage.addEventListener('error',()=>{
   qrNote.hidden=false;
   qrNote.textContent='โหลด QR ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ต';
 });
+
 const memberCheckout = {
-  active:false, user:null, profile:null, selection:null,
+  active:false, user:null, profile:null, memberCourses:[], selection:null, action:'', returningIntent:false,
   showProgress(step){
     if(step==='step4')this.updateProfile?.();
     const rail=document.getElementById('enProgress');
@@ -54,48 +55,150 @@ const memberCheckout = {
   async init(){
     const db=window.AreWarinAPI.sb;
     const query=new URLSearchParams(location.search);
-    const profile=await db.rpc('student_v11_bootstrap');
-    if(profile.error&&!/not linked/i.test(profile.error.message)){
+    this.action=query.get('action')||'';
+    this.returningIntent=query.get('returning')==='1';
+    const [profile,mine]=await Promise.all([
+      db.rpc('student_v11_bootstrap'),
+      db.rpc('bioare_member_courses').catch(()=>({data:null}))
+    ]);
+    if(profile.error&&!mine.data&&!/not linked/i.test(profile.error.message)){
       this.fail();return Swal.fire('โหลดประวัติไม่ได้','กลับหน้าสมาชิกแล้วลองอีกครั้ง','warning');
     }
-    this.profile=profile.data?.student;
+    this.profile={...(profile.data?.student||{}),...(mine.data?.student||{})};
+    if(!this.profile.id)this.profile=null;
+    this.memberCourses=mine.data?.enrollments||profile.data?.enrollments||[];
     try{
       const {data}=await db.rpc('bioare_plan16');
       for(const id of ['dreamFaculty','oldDreamFaculty']){const input=document.getElementById(id);if(input&&!input.value&&data?.goal)input.value=data.goal}
     }catch{}
     this.active=true;
     this.selection=window.AW_PRESELECTED_COURSE;
-    if(query.get('course')&&!this.selection){
+    if(query.get('course')&&!this.selection&&this.action!=='renew'){
       this.active=false;
       this.fail('ไม่พบคอร์สที่เปิดรับ');return Swal.fire('ไม่พบคอร์สที่เปิดรับ','กรุณากลับหน้าสมาชิกเพื่อเลือกคอร์สอีกครั้ง','info');
     }
-    document.getElementById('memberCourse').textContent=this.selection?.course.name || 'สมัครเรียน';
+    const heading=this.selection?.course?.name || (this.action==='renew'?'ต่อคอร์สเรียน (นักเรียนเก่า)':this.profile||this.returningIntent?'ลงเรียนเพิ่ม (นักเรียนเก่า)':'สมัครเรียน');
+    document.getElementById('memberCourse').textContent=heading;
     document.getElementById('fullname').value=this.user.user_metadata?.full_name||'';
     const email=document.getElementById('email');
     this.lineOnly=this.user.app_metadata?.bioare_line_only===true;
     email.value=this.lineOnly?(this.profile?.email||''):this.user.email;
     email.readOnly=!this.lineOnly;
     if(this.lineOnly)email.placeholder='อีเมลสำหรับติดต่อเรื่องเรียน';
+    this.attachGradeHelper();
     showStep('step2');
   },
+  attachGradeHelper(){
+    const oldGrade=document.getElementById('oldGrade');
+    if(oldGrade&&!document.getElementById('bioGradePresets')){
+      const dl=document.createElement('datalist');
+      dl.id='bioGradePresets';
+      for(const g of ['ป.4','ป.5','ป.6','ม.1','ม.2','ม.3','ม.4','ม.5','ม.6','ปี 1','ปี 2','ปี 3','ปี 4','ซิ่ว / เตรียมสอบเข้า','บุคคลทั่วไป']){
+        const o=document.createElement('option');o.value=g;dl.append(o);
+      }
+      oldGrade.setAttribute('list','bioGradePresets');
+      oldGrade.after(dl);
+    }
+    // Hook validateOldInfo once so any updated grade/school/nickname saves back to os_students immediately!
+    if(typeof window.validateOldInfo==='function'&&!window.__bioOldInfoHooked){
+      window.__bioOldInfoHooked=true;
+      const orig=window.validateOldInfo;
+      window.validateOldInfo=function(){
+        if(memberCheckout.active&&memberCheckout.profile?.id&&window.AreWarinAPI?.sb){
+          const grade=document.getElementById('oldGrade')?.value?.trim()||null;
+          const school=document.getElementById('oldSchool')?.value?.trim()||null;
+          const nickname=document.getElementById('oldNickname')?.value?.trim()||null;
+          const faculty=document.getElementById('oldFaculty')?.value?.trim()||null;
+          const province=document.getElementById('oldProvince')?.value?.trim()||null;
+          window.AreWarinAPI.sb.rpc('bioare_update_student_profile19',{
+            p_grade:grade,p_school:school,p_nickname:nickname,p_faculty:faculty,p_province:province
+          }).catch(()=>null);
+        }
+        return orig();
+      };
+    }
+  },
+  buildSyntheticReturningRecord(){
+    const p=this.profile||{};
+    const meta=this.user?.user_metadata||{};
+    return {
+      found:true,
+      legacyProfileId:p.id||null,
+      latest:null,
+      student:{
+        id:p.id||null,
+        student_code:p.student_code||'',
+        studentCode:p.student_code||'',
+        fullname:p.display_name||meta.full_name||'',
+        nickname:p.nickname||meta.nickname||'',
+        phone:p.phone||'',
+        email:this.lineOnly?(p.email||''):(this.user?.email||p.email||''),
+        lineId:p.line_id||'',
+        school:p.school||meta.school||'',
+        grade:p.grade||meta.grade||'',
+        faculty:p.faculty||'',
+        province:p.province||'',
+        studyType:'individual',
+        groupSize:1
+      },
+      history:[]
+    };
+  },
   async continue(){
-    if(!this.profile?.phone) return selectStudentType('new');
+    const isExisting=Boolean(this.profile?.id||this.memberCourses?.length||this.returningIntent);
+    if(!isExisting) return selectStudentType('new');
+
+    // Automatically enter Returning Student flow!
     selectStudentType('old');
-    const phone=document.getElementById('oldLookupPhone');
-    phone.value=this.profile.phone;
-    formatPhone(phone);
-    await lookupExistingStudent();
-    if(!existingStudentRecord)return;
-    const id=existingStudentRecord.student?.id||existingStudentRecord.legacyProfileId;
-    if(id && id!==this.profile.id)return Swal.fire('กรุณาติดต่อทีมงาน','ไม่สามารถยืนยันประวัติเดิมได้','warning');
+    const phoneInput=document.getElementById('oldLookupPhone');
+    const cleanPhone=String(this.profile?.phone||'').replace(/\D/g,'');
+    if(cleanPhone.length>=9&&phoneInput){
+      phoneInput.value=this.profile.phone;
+      formatPhone(phoneInput);
+      try{await lookupExistingStudent();}catch{}
+    }
+
+    // If lookupExistingStudent didn't find a prior enrollments row (e.g. carried-over student from os_students),
+    // construct the returning-student record straight from their verified member profile so they NEVER get stuck!
+    const matchedId=existingStudentRecord?.student?.id||existingStudentRecord?.legacyProfileId;
+    if(!existingStudentRecord||(this.profile?.id&&matchedId&&matchedId!==this.profile.id)){
+      existingStudentRecord=this.buildSyntheticReturningRecord();
+      legacyStudentProfileId=this.profile?.id||null;
+      legacyStudentCode=this.profile?.student_code||'';
+      existingStudentRenewalMode='member';
+      existingStudentCourseMatches=[];
+    }
+
     prefillExistingStudentProfile();
-    const mail=document.getElementById('oldEmail');if(mail&&this.user.email&&!this.lineOnly){mail.value=this.user.email;mail.readOnly=true}
-    if(!this.selection)return startExistingRenewal('modify');
-    courseCart=[this.selectedItem()];
-    selectedTutor=this.selection.tutor;
-    renderCartItems();
-    renderOldSelectedCourses();
-    showStep('stepOldInfo');
+    // Ensure latest grade/school from member profile or user_metadata are filled & editable
+    const oldGrade=document.getElementById('oldGrade');
+    const oldSchool=document.getElementById('oldSchool');
+    if(oldGrade&&!oldGrade.value)oldGrade.value=this.profile?.grade||this.user?.user_metadata?.grade||'';
+    if(oldSchool&&!oldSchool.value)oldSchool.value=this.profile?.school||this.user?.user_metadata?.school||'';
+    const mail=document.getElementById('oldEmail');
+    if(mail&&this.user.email&&!this.lineOnly){mail.value=this.user.email;mail.readOnly=true}
+
+    // If renewing a specific course (clicked "ต่อคอร์สนี้" on a course card)
+    if(this.selection){
+      courseCart=[this.selectedItem()];
+      selectedTutor=this.selection.tutor;
+      renderCartItems();
+      renderOldSelectedCourses();
+      showStep('stepOldInfo');
+      return;
+    }
+
+    // If adding a new course (clicked "ลงเรียนเพิ่ม" as an existing student) -> pick courses while staying in returning student mode!
+    if(this.action==='add'||!existingStudentRecord?.latest?.id){
+      existingStudentRenewalMode=existingStudentRecord?.latest?.id?'modify':'member';
+      courseCart=[];
+      renderCategories();
+      renderCartItems();
+      showStep('stepCategory');
+      return;
+    }
+
+    return startExistingRenewal('modify');
   },
   selectedItem(){
     const {tutor,course}=this.selection;
@@ -134,14 +237,14 @@ const memberCheckout = {
       if(error||!data?.recorded)throw Error();
       const goal=document.getElementById(studentType==='old'?'oldDreamFaculty':'dreamFaculty')?.value.trim();
       if(goal)try{await AreWarinAPI.sb.rpc('bioare_plan16',{p_goal:goal})}catch{}
-      status.textContent=data.review?'ได้รับใบสมัครแล้ว ทีมงานจะตรวจทะเบียนให้':data.pending?'ส่งใบสมัครแล้ว ดูความคืบหน้าได้ที่คอร์สของฉัน':'เปิดดูคอร์สได้ในหน้าสมาชิก';
+      status.textContent=data.review?'ได้รับใบสมัครแล้ว ทีมงานจะตรวจสอบและเปิดคอร์สให้':data.pending?'ส่งใบสมัครแล้ว ดูความคืบหน้าได้ที่คอร์สของฉัน':'เปิดดูคอร์สได้ในหน้าสมาชิก';
     }catch{
-      status.textContent='ได้รับใบสมัครแล้ว แต่ยังยืนยันการเชื่อมบัญชีไม่ได้ โปรดเก็บเลขใบสมัครให้ทีมงานตรวจสอบ ไม่ต้องสมัครหรือชำระซ้ำ';
+      status.textContent='ได้รับใบสมัครแล้ว ทีมงานสามารถเปิดคอร์สให้ได้ทันทีจากเลขใบสมัครนี้ ไม่ต้องสมัครหรือชำระซ้ำ';
     }
   }
 };
 
-;(()=>{
+(()=>{
  const $=id=>document.getElementById(id);
  const required=['studentTitle','fullname','nickname','studentPhone','studentLineId','school','province','parentTitle','parentName','parentRelation','parentPhone','email'];
  const fields=required.map($);

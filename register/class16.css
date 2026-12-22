@@ -97,6 +97,8 @@ footer.release span:not(:empty){width:100%}
 .go16{background:linear-gradient(110deg,#8262e4,#6743cd);color:white;box-shadow:0 5px 15px #7151c02a}.go16:hover,.soft16:hover,.exam16:hover{filter:brightness(.96)}
 #extras16{display:grid;gap:9px;margin:12px 0}.exam16{display:flex;width:100%;gap:12px;align-items:center;padding:14px;background:#f3f0ff;text-align:left}.exam16 span{margin-left:auto}
 #mine .my-class{padding:18px;border-radius:24px;background:linear-gradient(128deg,#faf9ff,#f1f4ff);border:1px solid #e5dffc}
+.renew-course19{display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:14px;background:#eaf6ff;color:#1d5fa8;font-weight:700;font-size:13.5px;border:1px solid #cde4fb;text-decoration:none}
+.renew-course19:hover{background:#dceefe}
 .course-top{cursor:pointer}.course-copy{min-width:0}.course-top:focus-visible{outline:3px solid #a087fb;border-radius:15px}
 .cover16{display:flex;align-items:center;gap:14px;padding:15px;border-radius:20px;background:linear-gradient(115deg,#e9e4ff,#f9f4ff,#e0edff)}
 .cover16>img,#mine .course-top>img{width:88px;height:88px;object-fit:cover;border-radius:19px;background:#eae5ff}

@@ -147,11 +147,16 @@ async function dashboard(data,pending=false){
   window.BioGifts?.personal(db).catch(()=>{});
   BioClub.populate({db,user,data,linked,enrollments});
   const selected=params.get('course');
-  const title=enrollments.length||pending?'ลงเรียนเพิ่ม':'สมัครคอร์สแรก';
+  const isReturning=linked||enrollments.length>0;
+  const title=isReturning||pending?'ลงเรียนเพิ่ม / ต่อคอร์ส':'สมัครคอร์สแรก';
   body.innerHTML='<small class="enroll-kicker">BIOARE LIVE</small><h2>'+title+'</h2><p></p><a id="enroll" class="primary">'+title+' →</a><a href="enroll.html?service=status" class="link" id="applicationStatus" hidden>ตรวจสถานะใบสมัคร</a>';
-  body.querySelector('p').textContent=pending&&!chosen?'มีใบสมัครอยู่ระหว่างดำเนินการ สมัครเพิ่มเฉพาะวิชาใหม่ได้เลย':chosen?'ตรวจสอบรอบเรียนและค่าเรียนในใบสมัคร':'เลือกวิชา ผู้สอน และเวลาเรียนในใบสมัครได้เลย';
+  body.querySelector('p').textContent=pending&&!chosen?'มีใบสมัครอยู่ระหว่างดำเนินการ สมัครเพิ่มเฉพาะวิชาใหม่ได้เลย':isReturning?'ระบบจะลิงก์เข้าสู่หน้าสมัครนักเรียนเก่าและดึงข้อมูลเดิมให้อัตโนมัติ (แก้ไขระดับชั้นหรือข้อมูลส่วนตัวได้)':chosen?'ตรวจสอบรอบเรียนและค่าเรียนในใบสมัคร':'เลือกวิชา ผู้สอน และเวลาเรียนในใบสมัครได้เลย';
   const target=new URL('enroll.html',location.href);
   target.searchParams.set('source','bioare');
+  if(isReturning){
+    target.searchParams.set('returning','1');
+    target.searchParams.set('action',selected?'renew':'add');
+  }
   if(selected)target.searchParams.set('course',selected);
   if(chosen)target.searchParams.set('title',chosen);
   byId('enroll').href=target.href;
@@ -196,10 +201,11 @@ async function boot(quiet=false){
     user=result.data.user;
     if(params.get('connect_line')==='1'){location.replace('https://bioare.online/Notify/index.html');return}
     if(params.get('return')==='enroll'){
-      await db.rpc('bioare_sync_membership');
+      const synced=await db.rpc('bioare_sync_membership').catch(()=>({data:null}));
       const target=new URL('enroll.html',location.href);
       target.searchParams.set('source','bioare');
-      for(const k of ['course','title'])if(params.has(k))target.searchParams.set(k,params.get(k));
+      if(synced?.data?.linked||params.get('returning')==='1')target.searchParams.set('returning','1');
+      for(const k of ['course','title','action'])if(params.has(k))target.searchParams.set(k,params.get(k));
       location.replace(target);return;
     }
     if(params.get('return')==='library'){location.replace('../library/index.html?section='+encodeURIComponent(params.get('section')||''));return}

@@ -80,7 +80,6 @@
    }
    row.append(head);
    const courses=make('div','en-subjects');
-   // In the legacy receipt text each course ends in a parenthesized tutor.
    const names=String(request.course||'ใบสมัครเรียน').split(/(?<=\))\s*,\s*|\r?\n/).map(x=>x.trim()).filter(Boolean);
    for(const name of names){
      const item=make('div','en-subject'),txt=make('div','en-caption');
@@ -100,9 +99,9 @@
      if(i===(confirmed?2:1))step.setAttribute('aria-current','step');
      step.prepend(ico(done?'check':i===2?'book-open':'clock'));trail.append(step);
    });
-   const detail=make('details','en-status'),summary=make('summary','',confirmed?'รอทีมงานเชื่อมทะเบียน':'กำลังตรวจใบสมัคร');
+   const detail=make('details','en-status'),summary=make('summary','',confirmed?'รอทีมงานเปิดคอร์ส':'กำลังตรวจใบสมัคร');
    summary.prepend(ico('circle-info'));summary.append(ico('chevron-down'));
-   detail.append(summary,make('p','',confirmed?'ทีมงานกำลังเชื่อมคอร์สกับบัญชีนี้ เมื่อเรียบร้อยแล้วจะมีปุ่มเข้าห้องเรียน ไม่ต้องสมัครหรือชำระซ้ำ':'เมื่อทีมงานตรวจสอบการชำระเงินแล้ว สถานะจะเปลี่ยนที่นี่ ไม่ต้องส่งใบสมัครซ้ำ'));
+   detail.append(summary,make('p','',confirmed?'ทีมงานกำลังเปิดคอร์สให้ในระบบ เมื่อเรียบร้อยแล้วจะมีปุ่มเข้าห้องเรียน ไม่ต้องสมัครหรือชำระซ้ำ':'เมื่อทีมงานตรวจสอบการชำระเงินแล้ว สถานะจะเปลี่ยนที่นี่ ไม่ต้องส่งใบสมัครซ้ำ'));
    if(request.submitted&&Number.isFinite(Date.parse(request.submitted)))detail.append(make('small','','ส่งใบสมัครเมื่อ '+day(request.submitted)));
    const help=make('a','','ติดต่อทีมงาน');help.href='https://lin.ee/JLiQSeC';help.target='_blank';help.rel='noopener noreferrer';help.append(ico('arrow-up-right-from-square'));detail.append(help);
    row.append(trail,detail);return row;
@@ -115,7 +114,7 @@
      }
      if(!items.length){
        $('lessonName').textContent=pending[0]?.status==='confirmed'?'ยืนยันใบสมัครแล้ว':'ส่งใบสมัครแล้ว';
-       $('lessonTime').textContent=pending[0]?.status==='confirmed'?'กำลังตรวจทะเบียน ไม่ต้องสมัครหรือชำระซ้ำ':'เมื่อยืนยันการชำระเงินแล้ว ดูคอร์สและตารางเรียนได้ที่นี่';
+       $('lessonTime').textContent=pending[0]?.status==='confirmed'?'กำลังเปิดคอร์สในระบบ ไม่ต้องสมัครหรือชำระซ้ำ':'เมื่อยืนยันการชำระเงินแล้ว ดูคอร์สและตารางเรียนได้ที่นี่';
      }
    }
    if(!items.length&&!pending){
@@ -127,12 +126,13 @@
    }
    for(const e of items){
      const c=data.courses?.find(c=>c.id===e.course_id)||{};
+     const courseTitle=e.info16?.name||e.course_label||c.title||'คอร์สของฉัน';
      const card=make('article','my-class'),top=make('div','course-top'),text=make('div','course-copy');
      const art=make('img','cover');art.alt='';art.referrerPolicy='no-referrer';
      const fallback='../website/assets/'+(/NETSAT/i.test(c.title)?'exam':/เคมี/.test(c.title)?'dna':'welcome')+'.webp';
      art.onerror=()=>{art.onerror=null;art.src=fallback};
      art.src=/^https:\/\//i.test(c.cover_url)?c.cover_url:fallback;
-     text.append(make('span','state',({active:'กำลังเรียน',completed:'เรียนจบแล้ว',paused:'พักการเรียน',pending:'รอตรวจสอบ',pending_payment_verification:'รอตรวจสอบ'})[e.status]||'กำลังดำเนินการ'),make('h3','',e.info16?.name||e.course_label||c.title||'คอร์สของฉัน'));
+     text.append(make('span','state',({active:'กำลังเรียน',completed:'เรียนจบแล้ว',paused:'พักการเรียน',pending:'รอตรวจสอบ',pending_payment_verification:'รอตรวจสอบ'})[e.status]||'กำลังดำเนินการ'),make('h3','',courseTitle));
      top.append(art,text);card.append(top);
      const used=Number(e.hours_used||0),total=Number(e.hours_total||0);
      if(total>0&&!e.hours_unlimited&&!e.hourly){
@@ -150,10 +150,20 @@
      }
      if(e.hour_pool_id&&items.filter(x=>x.hour_pool_id===e.hour_pool_id).length>1)card.append(make('small','pool-note','ใช้ชั่วโมงร่วมกับคอร์สในแพ็กเดียวกัน'));
      const foot=make('div','course-actions'),log=make('a','','ดูเวลาเรียน');log.href='#timeLog';foot.append(log);
+     // Direct Returning-Student Renewal link (auto-opens returning flow with editable grade)
+     const renewUrl=new URL('enroll.html',location.href);
+     renewUrl.searchParams.set('source','bioare');
+     renewUrl.searchParams.set('returning','1');
+     renewUrl.searchParams.set('action','renew');
+     if(e.course_id)renewUrl.searchParams.set('course',e.course_id);
+     renewUrl.searchParams.set('title',courseTitle);
+     const renew=make('a','renew-course19','ต่อคอร์สนี้');
+     renew.href=renewUrl.href;
+     foot.append(renew);
      if(['active','completed'].includes(e.status)){
        const enter=make('a','open-room','เข้าห้องเรียน →');enter.href='#class';enter.onclick=ev=>{ev.preventDefault();Campus.openRoom(e.id||e.course_id)};foot.append(enter);
      }
-     card.append(foot);window.Hub16?.card(e,card,art,text.querySelector('h3').textContent);box.append(card);
+     card.append(foot);window.Hub16?.card(e,card,art,courseTitle);box.append(card);
    }
  }
  window.renderClub=(data,items,pending)=>{

@@ -23,8 +23,11 @@ window.BioClub=(()=>{
     const form=el('nameForm'),modal=el('profileEdit');
     el('editName').onclick=()=>{
       const p=identity(ctx.user,ctx.data);
+      const st=ctx.data?.student||{},hp=ctx.data?.home16?.profile||{},m=ctx.user?.user_metadata||{};
       form.elements.full_name.value=p.name;
       form.elements.nickname.value=p.nickname;
+      if(form.elements.grade)form.elements.grade.value=st.grade||hp.grade||m.grade||'';
+      if(form.elements.school)form.elements.school.value=st.school||hp.school||m.school||'';
       el('saveMsg').textContent='';
       modal.showModal();
     };
@@ -32,12 +35,29 @@ window.BioClub=(()=>{
     form.onsubmit=async ev=>{
       ev.preventDefault();
       const name=form.elements.full_name.value.trim(),nickname=form.elements.nickname.value.trim();
+      const grade=form.elements.grade?form.elements.grade.value.trim():'';
+      const school=form.elements.school?form.elements.school.value.trim():'';
       if(!pick(name))return el('saveMsg').textContent='กรุณาใส่ชื่อของคุณ';
       const btn=form.querySelector('.primary');btn.disabled=true;
       try{
-        const res=await ctx.db.auth.updateUser({data:{full_name:name,card_name:name,nickname}});
+        const res=await ctx.db.auth.updateUser({data:{full_name:name,card_name:name,nickname,grade,school}});
         if(res.error||!res.data?.user)throw Error();
         ctx.user=res.data.user;
+        if(ctx.linked&&(grade||school||nickname)){
+          await ctx.db.rpc('bioare_update_student_profile19',{
+            p_grade:grade||null,p_school:school||null,p_nickname:nickname||null
+          }).catch(()=>null);
+          if(ctx.data?.student){
+            if(grade)ctx.data.student.grade=grade;
+            if(school)ctx.data.student.school=school;
+            if(nickname)ctx.data.student.nickname=nickname;
+          }
+          if(ctx.data?.home16?.profile){
+            if(grade)ctx.data.home16.profile.grade=grade;
+            if(school)ctx.data.home16.profile.school=school;
+          }
+          window.Hub16?.mount(ctx);
+        }
         draw(identity(ctx.user,ctx.data),ctx.linked);modal.close();
       }catch{el('saveMsg').textContent='บันทึกไม่ได้ ลองใหม่อีกครั้ง'}
       finally{btn.disabled=false}

@@ -4,16 +4,16 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BioAre • สมาชิกและสมัครเรียน</title><meta name="theme-color" content="#f3efff">
 <link rel="icon" href="../website/assets/mito.svg">
-<meta name="bioare-release" content="19.0.1">
-<link rel="stylesheet" href="../website/gifts.css?v=19">
-<script src="release.js?v=19" defer></script>
+<meta name="bioare-release" content="19.2.0">
+<link rel="stylesheet" href="../website/gifts.css?v=19.2">
+<script src="release.js?v=19.2" defer></script>
 <link rel="stylesheet" href="../website/dream.css"><link rel="stylesheet" href="member.css">
 <script src="../config.js" defer></script><script src="supabase.min.js" defer></script>
 <script src="../supabase-bridge.js" defer></script>
-<script src="../website/gifts.js?v=19" defer></script>
+<script src="../website/gifts.js?v=19.2" defer></script>
 <link rel="stylesheet" href="icons/css/all.min.css"><link rel="stylesheet" href="club.css">
-<script src="../Notify/calendar.js" defer></script><script src="club.js?v=19" defer></script>
-<link rel="stylesheet" href="classphere.css?v=19"><link rel="stylesheet" href="campus.css?v=journal"><script src="../js/receipt.js?v=16" defer></script><script src="campus.js?v=journal" defer></script><script src="class16.js?v=19" defer></script><script src="progress.js?v=study16" defer></script><script src="member.js?v=19" defer></script><link rel="manifest" href="../student/manifest.webmanifest"><link rel="apple-touch-icon" href="../student/mito-180.png"><meta name="apple-mobile-web-app-title" content="BioAre Classphere"><link rel="stylesheet" href="../student/install.css"><script defer src="../student/install.js"></script><link rel="stylesheet" href="my-courses.css?v=15"><link rel="stylesheet" href="class16.css?v=19">
+<script src="../Notify/calendar.js" defer></script><script src="club.js?v=19.2" defer></script>
+<link rel="stylesheet" href="classphere.css?v=19.2"><link rel="stylesheet" href="campus.css?v=journal"><script src="../js/receipt.js?v=16" defer></script><script src="campus.js?v=journal" defer></script><script src="class16.js?v=19.2" defer></script><script src="progress.js?v=19.2" defer></script><script src="member.js?v=19.2" defer></script><link rel="manifest" href="../student/manifest.webmanifest"><link rel="apple-touch-icon" href="../student/mito-180.png"><meta name="apple-mobile-web-app-title" content="BioAre Classphere"><link rel="stylesheet" href="../student/install.css"><script defer src="../student/install.js"></script><link rel="stylesheet" href="my-courses.css?v=15"><link rel="stylesheet" href="class16.css?v=19.2">
 </head>
 <body>
 <header><a class="brand" href="../index.html#home"><img src="../website/assets/mito.svg" alt="">BioAre</a>
@@ -93,9 +93,18 @@
 <dialog id="campus" aria-labelledby="campusTitle"><div><h2 id="campusTitle"></h2><button id="campusClose" aria-label="ปิด">×</button></div><div id="campusContent"></div></dialog>
 <dialog id="profileEdit" aria-labelledby="profileHeading"><form id="nameForm">
   <h2 id="profileHeading">โปรไฟล์ของฉัน</h2>
-  <p>ใช้ชื่อนี้บนบัตรสมาชิกและใบสมัครใหม่ ชื่อในทะเบียนนักเรียนให้ติดต่อทีมงานเพื่อแก้ไข</p>
+  <p>อัปเดตชื่อเล่น ระดับชั้น และสถานศึกษาให้เป็นปัจจุบัน ข้อมูลนี้จะถูกดึงไปใช้ตอนต่อคอร์สหรือลงเรียนเพิ่มอัตโนมัติ</p>
   <label>ชื่อและนามสกุล<input name="full_name" maxlength="80" autocomplete="name" required></label>
   <label>ชื่อเล่นที่ให้พี่อาร์เรียก<input name="nickname" maxlength="24" autocomplete="nickname"></label>
+  <label>ระดับชั้นปัจจุบัน<input name="grade" maxlength="60" list="gradePresets" placeholder="เช่น ม.5, ม.6, ปี 1"></label>
+  <label>โรงเรียน / มหาวิทยาลัย<input name="school" maxlength="120" placeholder="ชื่อสถานศึกษา"></label>
+  <datalist id="gradePresets">
+    <option value="ป.4"></option><option value="ป.5"></option><option value="ป.6"></option>
+    <option value="ม.1"></option><option value="ม.2"></option><option value="ม.3"></option>
+    <option value="ม.4"></option><option value="ม.5"></option><option value="ม.6"></option>
+    <option value="ปี 1"></option><option value="ปี 2"></option><option value="ปี 3"></option><option value="ปี 4"></option>
+    <option value="ซิ่ว / เตรียมสอบเข้า"></option><option value="บุคคลทั่วไป"></option>
+  </datalist>
   <div role="status" id="saveMsg"></div>
   <button class="primary">บันทึกโปรไฟล์</button><button type="button" class="link" id="dismiss">ยกเลิก</button>
 </form></dialog>

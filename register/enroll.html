@@ -2468,7 +2468,7 @@ html,body{max-width:100%;overflow-x:clip}
                         <div class="min-w-0">
                             <p class="renew-kicker">Returning student profile</p>
                             <h2 class="renew-title">ตรวจสอบข้อมูลและคอร์ส</h2>
-                            <p class="renew-subtitle">ข้อมูลเดิมถูกเติมให้อัตโนมัติ สามารถแก้ไขข้อมูลติดต่อ รูปแบบเรียน และกลับไปเพิ่มหรือลบคอร์สได้ก่อนเลือกแพ็กเกจ</p>
+                            <p class="renew-subtitle">ข้อมูลเดิมถูกเติมให้อัตโนมัติ สามารถแก้ไขระดับชั้น โรงเรียน ข้อมูลติดต่อ รูปแบบเรียน หรือปรับคอร์สได้ทันที</p>
                         </div>
                     </section>
 
@@ -3520,7 +3520,7 @@ html,body{max-width:100%;overflow-x:clip}
     <script src="../config.js"></script>
     <script src="./prices.js?v=15"></script><script src="../js/supabase-bridge.js?v=rates8"></script>
     <script src="../js/receipt.js?v=16"></script>
-    <script src="./checkout.js?v=16"></script>
+    <script src="./checkout.js?v=19.2"></script>
 
     <script>
         // --- UTILITY FUNCTIONS ---
@@ -7372,9 +7372,10 @@ html,body{max-width:100%;overflow-x:clip}
                     fd.additionalStudents = others;
                 }
             } else {
-                const isLegacyProfileFlow = !!legacyStudentProfileId && (!document.getElementById('oldPreviousEnrollmentId')?.value || existingStudentRenewalMode==='legacy_profile' || legacyReturningAction==='add_course');
-                fd.renewalMode = isLegacyProfileFlow ? 'legacy_profile' : 'catalog';
-                fd.legacyStudentId = isLegacyProfileFlow ? legacyStudentProfileId : null;
+                const isAuthedMemberReturning = Boolean(window.memberCheckout?.active && window.memberCheckout?.profile?.id && !document.getElementById('oldPreviousEnrollmentId')?.value);
+                const isLegacyProfileFlow = !isAuthedMemberReturning && !!legacyStudentProfileId && (!document.getElementById('oldPreviousEnrollmentId')?.value || existingStudentRenewalMode==='legacy_profile' || legacyReturningAction==='add_course');
+                fd.renewalMode = isAuthedMemberReturning ? 'member' : (isLegacyProfileFlow ? 'legacy_profile' : 'catalog');
+                fd.legacyStudentId = (isAuthedMemberReturning || isLegacyProfileFlow) ? (legacyStudentProfileId || window.memberCheckout?.profile?.id || null) : null;
                 fd.legacyReturning = isLegacyProfileFlow;
                 fd.previousEnrollmentId = document.getElementById('oldPreviousEnrollmentId')?.value || null;
                 fd.lookupPhone = document.getElementById('oldLookupPhone')?.value || '';
