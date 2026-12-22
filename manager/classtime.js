@@ -590,12 +590,15 @@
               <label>รูปแบบการ์ดที่ต้องการทดสอบ
                 <select name="cardType">
                   <option value="attendance">⏱ การ์ดสรุปลงเวลาเรียน (หลังจบคาบ)</option>
-                  <option value="test">✅ การ์ดทดสอบเชื่อมต่อ LINE</option>
+                  <option value="paid">🧾 การ์ดใบเสร็จรับเงิน / ยืนยันชำระ (มีปุ่มเปิด PDF)</option>
+                  <option value="paid_hourly">💚 การ์ดรับชำระรายชั่วโมง</option>
+                  <option value="hour16">📲 การ์ดแจ้งยอดรายชั่วโมง (+ QR พร้อมเพย์)</option>
+                  <option value="late">💳 การ์ดรอชำระ / นัดชำระ (+ QR พร้อมเพย์)</option>
+                  <option value="low">🔥 การ์ดคอร์สใกล้หมด (Progress + ปุ่มต่อคอร์ส)</option>
+                  <option value="end">🎓 การ์ดเรียนครบ 100% (วงกลมสถานะ + ต่อคอร์ส)</option>
+                  <option value="holiday">📅 การ์ดประกาศวันหยุด BioAre</option>
                   <option value="course">📚 การ์ดเปิดคอร์สเรียนแล้ว</option>
-                  <option value="paid">💰 การ์ดยืนยันการชำระเงิน</option>
-                  <option value="low">⏳ การ์ดแจ้งชั่วโมงเรียนใกล้หมด</option>
-                  <option value="hour16">🧾 การ์ดสรุปรายชั่วโมงรอชำระ</option>
-                  <option value="late">📅 การ์ดนัดชำระค่าเรียน</option>
+                  <option value="test">✅ การ์ดทดสอบเชื่อมต่อ LINE</option>
                 </select>
               </label>
               <label>ข้อความหมายเหตุ (ไม่บังคับ)

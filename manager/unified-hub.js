@@ -134,8 +134,14 @@
           <span class="ico"><i class="fas fa-bolt"></i></span>
           <div><small>ขอเลื่อน / Ticket / การบ้าน</small><b>${(action.pending_reschedules || 0) + (action.open_tickets || 0) + (action.homework_to_grade || 0)} รายการ</b></div>
         </button>
+        <button type="button" class="bio-unified-kpi" id="bioOpsHolidayBtn" style="background:linear-gradient(135deg,#e4f8fa,#f0fcfe);border-color:#b7e5ec">
+          <span class="ico" style="background:#136578;color:#fff"><i class="fas fa-calendar-xmark"></i></span>
+          <div><small style="color:#136578">วันหยุด &amp; แจ้ง LINE</small><b style="color:#136578">ตั้งประกาศวันหยุด →</b></div>
+        </button>
       </div>`;
     strip.querySelectorAll('[data-ops-go]').forEach((b) => (b.onclick = () => nav(b.dataset.opsGo)));
+    const hBtn = strip.querySelector('#bioOpsHolidayBtn');
+    if (hBtn) hBtn.onclick = () => window.openHolidayStudio?.();
   }
 
   function refreshAll(detail = {}) {

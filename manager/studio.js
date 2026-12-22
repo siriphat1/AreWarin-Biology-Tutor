@@ -22,7 +22,126 @@
   giftsTab.dataset.pane='gifts';
   const newsTab=action('ข่าว Instagram',()=>{});
   newsTab.dataset.pane='mitoNews';
-  byId('studioTabs').append(giftsTab,newsTab);
+  const holidayTab=action('วันหยุด',()=>{});
+  holidayTab.dataset.pane='holidays';
+  byId('studioTabs').append(giftsTab,newsTab,holidayTab);
+  const sampleDays=[];
+  function holidayEditor(){
+    const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'});
+    const format=d=>new Date(d+'T12:00:00+07:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Bangkok'});
+    const fields=node('div',undefined,'web-slide'),list=node('div'),feedback=node('p');
+    feedback.role='status';
+    const mkField=(label,tag='input',type='text')=>{
+      const l=node('label',label),f=node(tag);if(tag==='input')f.type=type;l.append(f);fields.append(l);return f;
+    };
+    const name=mkField('ชื่อวันหยุด'),start=mkField('วันเริ่มหยุด','input','date'),end=mkField('วันสุดท้าย (เว้นว่างถ้าหยุดวันเดียว)','input','date');
+    const lead=mkField('แจ้งนักเรียนเวลา 08.00 น. ตามเวลาไทย','select'),note=mkField('ข้อความถึงนักเรียน (แสดงบนการ์ด LINE)','textarea');
+    name.placeholder='เช่น วันหยุดปีใหม่ / สงกรานต์';name.maxLength=75;name.required=true;start.required=true;
+    start.min=end.min=today;start.onchange=()=>{end.min=start.value||today;if(end.value&&end.value<start.value)end.value=''};
+    for(const days of [0,1,3,7,14])lead.add(new Option(days?'ล่วงหน้า '+days+' วัน (08:00 น.)':'เช้าวันหยุด (08:00 น.)',days));
+    lead.value='1';note.maxLength=180;note.placeholder='เช่น กลับมาเรียนตามปกติวันจันทร์ พักผ่อนให้เต็มที่นะ';
+
+    const preview=byId('webSample'),panel=node('div');
+    panel.style.cssText='border-radius:22px;overflow:hidden;background:#fff;color:#2f254d;box-shadow:0 10px 28px rgba(46,35,88,.1);max-width:340px;margin:auto;border:1px solid #e7e1f8';
+    const art=node('img');art.src=window.holidayArt20||'../Notify/mito19/holiday.jpg';art.alt='น้องไมโทแจ้งวันหยุด';art.style.width='100%';
+    const copy=node('div');copy.style.cssText='display:grid;gap:10px;padding:6px 18px 18px;overflow-wrap:anywhere';
+    panel.append(art,copy);preview.replaceChildren(panel);
+    const dates=(a,b)=>a?format(a)+(b&&b!==a?' – '+format(b):''):'เลือกวันที่หยุด';
+    function draw(){
+      const kicker=node('small','ประกาศวันหยุด BioAre');kicker.style.cssText='font-size:11.5px;font-weight:700;color:#766c8b';
+      const titleEl=node('h3',name.value.trim()||'วันหยุดของ BioAre');titleEl.style.cssText='margin:0;font-size:19px;font-weight:800;color:#2f254d';
+      const box=node('div');box.style.cssText='background:#e4f8fa;border:1px solid #b7e5ec;padding:13px;border-radius:15px;display:grid;gap:4px';
+      const pill=node('span','📅 งดเรียนชั่วคราว');pill.style.cssText='display:inline-block;width:fit-content;background:#136578;color:#fff;font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px';
+      const range=node('strong',dates(start.value,end.value));range.style.cssText='color:#136578;font-size:17px';
+      const sub=node('small','ไม่หักชั่วโมงเรียน · ตารางเรียนคงเดิม');sub.style.cssText='color:#3e6e78;font-size:11.5px';
+      box.append(pill,range,sub);
+      const noteEl=node('p',note.value.trim()||'งดเรียนในช่วงนี้ พักผ่อนให้เต็มที่นะ');noteEl.style.cssText='margin:0;font-size:13.5px;color:#473e63';
+      const cta=node('div','ดูรายละเอียดวันหยุด  →');cta.style.cssText='background:#136578;color:#fff;text-align:center;padding:12px;border-radius:14px;font-weight:700;font-size:14px;margin-top:4px';
+      copy.replaceChildren(kicker,titleEl,box,noteEl,cta);
+    }
+    fields.oninput=draw;draw();
+
+    const reload=async()=>{
+      const {data,error}=demo?{data:sampleDays}:await client.from('bioare_holidays20').select('*').eq('active',true).gte('ends',today).order('starts');
+      list.replaceChildren();
+      if(error){list.append(node('p','โหลดวันหยุดไม่ได้ ตรวจสิทธิ์ Manager และรัน BIOARE_19.sql รุ่น 20.2'));return}
+      if(!data.length)list.append(node('p','ยังไม่มีวันหยุดที่กำลังจะถึง'));
+      for(const h of data){
+        const row=node('div',undefined,'web-slide');
+        const btnWrap=node('div',undefined,'web-buttons');
+        if(!demo){
+          const sendNow=action('⚡ ส่งประกาศนี้ทันที',async()=>{
+            if(!confirm('ส่งประกาศวันหยุด "'+h.title+'" เข้ากล่องข่าวและ LINE นักเรียนทุกคนตอนนี้เลยหรือไม่?'))return;
+            sendNow.disabled=true;feedback.textContent='กำลังส่งประกาศวันหยุด…';
+            try{
+              const {data:enq,error:e1}=await client.rpc('bioare_holiday_enqueue20',{p_holiday_id:h.id});
+              if(e1)throw e1;
+              const {data:res}=await client.functions.invoke('bioare-notify',{body:{action:'dispatch-now'}});
+              feedback.textContent='✓ เข้าคิว '+Number(enq||0)+' คน'+(res?.sent!=null?' · ส่งเข้า LINE สำเร็จ '+res.sent+' ข้อความ':'');
+            }catch(err){feedback.textContent='ส่งทันทีไม่สำเร็จ: '+(err?.message||'ตรวจ BIOARE_19.sql และ bioare-notify')}
+            finally{sendNow.disabled=false}
+          });
+          btnWrap.append(sendNow);
+        }
+        const cancel=action('ยกเลิกประกาศ',async()=>{
+          if(!confirm('หยุดการแจ้งเตือนรายการนี้หรือไม่? ข้อความที่ส่งถึงนักเรียนแล้วจะยังอยู่ใน LINE'))return;
+          cancel.disabled=true;
+          if(demo)sampleDays.splice(sampleDays.indexOf(h),1);
+          else{
+            const {error}=await client.from('bioare_holidays20').update({active:false}).eq('id',h.id).select('id').single();
+            if(error){feedback.textContent='ยกเลิกไม่ได้ กรุณาลองอีกครั้ง';cancel.disabled=false;return}
+          }
+          feedback.textContent='ยกเลิกประกาศแล้ว';await reload();
+        });
+        btnWrap.append(cancel);
+        row.append(node('strong',h.title),node('p',dates(h.starts,h.ends)+' · '+(h.lead_days?'เตือนล่วงหน้า '+h.lead_days+' วัน (08:00 น.)':'เตือนเช้าวันหยุด (08:00 น.)')),node('p',h.note||'งดเรียนในช่วงนี้'),btnWrap);
+        list.append(row);
+      }
+    };
+
+    const add=action(demo?'ทดลองตั้งวันหยุด':'💾 บันทึกและตั้งเวลาแจ้งเตือน',async()=>{
+      name.value=name.value.trim();
+      if(![name,start,end,note].every(x=>x.reportValidity()))return;
+      const h={title:name.value,starts:start.value,ends:end.value||start.value,note:note.value.trim(),lead_days:+lead.value};
+      if(!demo&&!confirm('บันทึกวันหยุด "'+h.title+'" และแจ้งเตือนนักเรียนตามเวลาที่ตั้งไว้หรือไม่?'))return;
+      add.disabled=true;
+      try{
+        if(demo)sampleDays.push(h);
+        else{
+          const {error}=await client.from('bioare_holidays20').insert(h);
+          if(error)throw error;
+        }
+        feedback.textContent=demo?'บันทึกในเดโมแล้ว ไม่มีการส่งจริง':'✓ บันทึกวันหยุดแล้ว ระบบจะแจ้งอัตโนมัติตามกำหนด (หรือกดส่งทันทีในรายการด้านล่าง)';
+        name.value=start.value=end.value=note.value='';end.min=today;draw();await reload();
+      }catch(e){feedback.textContent=e.code==='23505'?'มีวันหยุดนี้แล้ว':'บันทึกไม่ได้ ตรวจการเชื่อมต่อและรัน BIOARE_19.sql รุ่น 20.2'}finally{add.disabled=false}
+    });
+
+    const testBtn=action('🧪 ทดสอบส่งการ์ดวันหยุดเข้า LINE (เฉพาะฉัน)',async()=>{
+      if(demo){feedback.textContent='โหมดทดลองไม่ส่งข้อความจริง';return}
+      testBtn.disabled=true;feedback.textContent='กำลังส่งการ์ดวันหยุดทดสอบเข้า LINE…';
+      try{
+        const {data,error}=await client.functions.invoke('bioare-notify',{
+          body:{
+            action:'test-push',
+            cardType:'holiday',
+            holidayTitle:name.value.trim()||'วันหยุดสถาบัน BioAre (ทดสอบ)',
+            holidayStarts:start.value||today,
+            holidayEnds:end.value||start.value||today,
+            holidayNote:note.value.trim()||'กลับมาเรียนตามปกติหลังวันหยุด พักผ่อนให้เต็มที่นะ'
+          }
+        });
+        if(error||!data?.ok)throw new Error(data?.message||error?.message||'ส่งไม่สำเร็จ');
+        feedback.textContent='✓ ส่งการ์ดวันหยุดทดสอบถึง "'+data.recipientName+'" เข้า LINE แล้ว! (ไม่แจ้งนักเรียน)';
+      }catch(err){feedback.textContent='ส่งทดสอบไม่สำเร็จ: '+(err?.message||'ตรวจการผูก LINE และ bioare-notify')}
+      finally{testBtn.disabled=false}
+    });
+
+    const actRow=node('div',undefined,'web-buttons');
+    actRow.append(add,testBtn);
+    fields.append(actRow,feedback);
+    editor.append(node('h2','📅 วันหยุดและการแจ้งเตือน LINE'),node('p','แจ้งครั้งเดียวในกล่องข่าวนักเรียนทุกคนและทาง LINE OA เวลา 08.00 น. ตามเวลาไทย (ไม่ลบตารางและไม่หักชั่วโมงเรียน)'),fields,node('h2','วันหยุดที่ตั้งไว้'),list);
+    reload();
+  }
   const defaults={
     welcomeTitle:'ชีวะเข้าใจง่าย',welcomeText:'เรียนชีววิทยาให้เข้าใจตั้งแต่พื้นฐาน\nจนพร้อมลุยทุกสนามสอบกับครูพี่อาร์',
     heroTitle:'คอร์สไหน',heroAccent:'เหมาะกับเรา?',heroText:'ตอบ 3 คำถาม ให้น้องไมโทช่วยเลือกคอร์ส',
@@ -190,6 +309,8 @@
     if(!draft)return;
     editor.replaceChildren();sample();
     document.querySelectorAll('[data-pane]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pane===pane)));
+    save.hidden=pane==='holidays';
+    if(pane==='holidays'){holidayEditor();return}
     if(copyFields[pane])drawCopy();
     else if(pane==='mitoNews'){
       editor.append(node('h2','น้องไมโทชวนอ่าน'),node('p','ปักหมุดข่าวจากโพสต์หรือ Reel สาธารณะบนหน้าแรก ลิงก์รูปปกใช้ภาพที่เปิดดูได้โดยไม่ต้องล็อกอิน'));
@@ -378,8 +499,14 @@
   document.querySelectorAll('[data-pane]').forEach(b=>b.onclick=()=>{pane=b.dataset.pane;paint()});
   byId('webPreview').onclick=()=>preview();
   window.openSiteEditor=()=>draft?paint():load();
+  window.openHolidayStudio=()=>{
+    pane='holidays';
+    document.querySelector('.nav[data-section="bioare"]')?.click();
+    if(draft)paint();else load();
+    window.scrollTo(0,0);
+  };
   const decorate=()=>{
-    const icons={intro:'web',banners:'image',covers:'book',gifts:'star',mitoNews:'image',tutor:'user',why:'star',tour:'graduation-cap',faq:'file-invoice',contact:'phone',policy:'check'};
+    const icons={intro:'web',banners:'image',covers:'book',gifts:'star',mitoNews:'image',holidays:'calendar',tutor:'user',why:'star',tour:'graduation-cap',faq:'file-invoice',contact:'phone',policy:'check'};
     document.querySelectorAll('[data-pane]').forEach(el=>el.prepend(window.BioDesk.icon(icons[el.dataset.pane])));
   };
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',decorate);else decorate();

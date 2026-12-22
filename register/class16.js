@@ -153,7 +153,7 @@ function planner(){
   r.append(when,copy,edit,del);list.append(r)
  }
 }
-async function pay(x){
+async function pay(x,noticeId){
  const b=show('ชำระค่าเรียน');b.classList.add('pay-sheet');
  const summary=el('div','fee-summary');
  summary.append(el('span','',x.title),el('small','','เลขใบสมัคร · '+x.number));
@@ -172,7 +172,12 @@ async function pay(x){
   else{
    const id=String(v.promptpay_id||'').replace(/[- ]/g,'');
    if(!/^(?:\d{10}|\d{13}|\d{15})$/.test(id))return fallback();
-   const qr=el('img','qr16');qr.alt='QR พร้อมเพย์';qr.referrerPolicy='no-referrer';qr.src='https://promptpay.io/'+id+'/'+Number(v.amount).toFixed(2);
+   const qr=el('img','qr16');qr.alt='QR พร้อมเพย์';qr.referrerPolicy='no-referrer';
+   if(noticeId){
+    const {data,error}=await db().functions.invoke('bioare-notify',{body:{action:'payment20',id:noticeId}});
+    if(!error&&data?.qr&&Number(data.amount)===Number(v.amount))qr.src=data.qr;
+    else qr.src='https://promptpay.io/'+id+'/'+Number(v.amount).toFixed(2);
+   }else qr.src='https://promptpay.io/'+id+'/'+Number(v.amount).toFixed(2);
    qr.onerror=fallback;b.append(qr,el('p','','สแกนด้วยแอปธนาคาร ตรวจสอบชื่อผู้รับและยอดก่อนโอน'));
   }
   const file=el('input');file.type='file';file.accept='image/jpeg,image/png,image/webp';file.required=true;
@@ -227,8 +232,67 @@ function returningStudent(code){
  help.append(heading,el('p','','ส่งรหัสนี้ให้พี่อาร์ในแชตส่วนตัวเพื่อเชื่อมประวัติการเรียนเดิม ไม่ต้องสมัครหรือจ่ายซ้ำ'),ticket,status);
  return help;
 }
+let openedNotice='';
+async function openNotice20(){
+ const key=new URLSearchParams(location.search).get('section')||'';
+ if(!/^notice-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(key)||key===openedNotice||demo)return;
+ openedNotice=key;
+ const id=key.slice(7);
+ const b=show('ข้อความจากน้องไมโท'),loading=el('p','','กำลังตรวจสอบรายการ…');b.append(loading);
+ try{
+  const v=await rpc('bioare_my_action20',{p_id:id});
+  if(!b.isConnected||!pop.open)return;
+  if(!v){loading.textContent='รายการนี้สิ้นสุดแล้ว หรือไม่ได้อยู่ในบัญชีนี้ กรุณาตรวจสอบบัญชีและสถานะล่าสุดก่อนชำระ';return}
+  b.replaceChildren(el('h3','',v.title||'คอร์สของฉัน'));
+  if(v.kind==='late'){
+   const item=ctx.data.home16?.late?.find(x=>x.number&&x.number===v.number);
+   if(item)return pay(item,id);
+   b.append(el('p','','ไม่พบยอดค้างของรายการนี้ โปรดตรวจสถานะก่อนโอน'));
+  }else if(v.kind==='paid'){
+   const doc=ctx.data.receipts?.find(x=>x.number&&x.number===v.receipt&&+x.amount===+v.amount);
+   b.append(row('ยอดชำระแล้ว',n(v.amount)+' บาท'));
+   if(v.date)b.append(row('วันที่ชำระ',date(v.date)));
+   if(v.hours)b.append(row('จำนวนชั่วโมง',n(v.hours)+' ชม.'));
+   if(doc?.token){
+    b.append(row('เลขใบเสร็จ',doc.number),btn('เปิดใบเสร็จ PDF →',async ev=>{
+     const target=ev.currentTarget;target.disabled=true;
+     try{await window.AreWarinReceipt.download(doc.token)}catch{target.textContent='เปิดใบเสร็จอีกครั้ง'}finally{target.disabled=false}
+    }));
+   }else b.append(el('p','',v.hourly?'บันทึกรับชำระรายชั่วโมงแล้ว':'ยังไม่มีไฟล์ใบเสร็จสำหรับรายการนี้ กรุณาติดต่อพี่อาร์'));
+  }else if(v.kind==='hour16'){
+   const {data,error}=await db().functions.invoke('bioare-notify',{body:{action:'payment20',id}});
+   if(error||!data?.amount)throw Error();
+   b.append(row('ชั่วโมงค้าง',n(data.hours)+' ชม.'),row('ยอดล่าสุด',n(data.amount)+' บาท'));
+   if(data.qr){
+    const img=el('img','qr16');img.alt='QR พร้อมเพย์';img.referrerPolicy='no-referrer';img.src=data.qr;
+    b.append(img,el('p','','สแกนจ่ายผ่านพร้อมเพย์ ตรวจสอบชื่อผู้รับและยอดก่อนโอน แล้วส่งสลิปให้พี่อาร์ทางแชตส่วนตัว'));
+   }else b.append(el('p','','ยังไม่พร้อมรับชำระ กรุณาติดต่อพี่อาร์'));
+  }else if(v.kind==='low'||v.kind==='end'){
+   const url=new URL('enroll.html',location.href);
+   url.searchParams.set('source','bioare');
+   url.searchParams.set('returning','1');
+   url.searchParams.set('action','renew');
+   if(v.course)url.searchParams.set('course',v.course);
+   if(v.title)url.searchParams.set('title',v.title);
+   if(v.kind==='end'){
+    const ring=el('img');ring.src='../Notify/mito19/complete.png';ring.alt='เรียนครบ 100%';
+    ring.style.cssText='width:96px;height:96px;margin:4px auto 8px;display:block';
+    b.append(ring,el('p','','ยินดีด้วย! เรียนครบตามคอร์สแล้ว เลือกต่อคอร์สหรือลงคอร์สถัดไปได้เลย (ระบบลิงก์ข้อมูลนักเรียนเก่าและแก้ระดับชั้นได้อัตโนมัติ)'));
+   }else{
+    b.append(el('p','','เลือกแพ็กเกจต่อคอร์ส (ระบบดึงข้อมูลนักเรียนเก่าให้อัตโนมัติและแก้ระดับชั้นได้)'));
+   }
+   b.append(btn(v.course?'ต่อคอร์สนี้เลย →':'เลือกคอร์สเรียนต่อ →',()=>location.assign(url.href)));
+  }else if(v.kind==='holiday'){
+   b.append(row('วันหยุด',date(v.starts)+(v.ends===v.starts?'':' – '+date(v.ends))),el('p','',v.note||'งดเรียนในช่วงนี้ พักผ่อนให้เต็มที่นะ'));
+  }
+ }catch{
+  openedNotice='';
+  b.replaceChildren(el('p','','ตรวจสอบรายการไม่ได้ โปรดตรวจสอบสถานะก่อนโอน'),btn('ลองใหม่',openNotice20));
+ }
+}
 function mount(value){
  ctx=value;const {data,user}=ctx;
+ if(!demo)queueMicrotask(openNotice20);
  profile={...data.student,...data.home16?.profile};
  plan=Array.isArray(data.plan16?.exams)?data.plan16:{exams:[]};
  const info=$('identity16');info.replaceChildren();

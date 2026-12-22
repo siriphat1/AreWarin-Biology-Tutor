@@ -116,7 +116,8 @@
         [
           data.liff ? 'รหัส LIFF ตรงกับ Channel ID ✓' : 'ตรวจ LIFF ID กับ Channel ID',
           data.bot ? 'เชื่อม LINE OA สำเร็จ ✓' : 'ตรวจโทเคน Messaging API',
-          data.cronKey ? 'ตั้งคีย์ Cron แล้ว ✓' : 'ยังไม่พบ BIOARE_CRON_SECRET ใน Edge Functions → Secrets'
+          data.cronKey ? 'ตั้งคีย์ Cron แล้ว ✓' : 'ยังไม่พบ BIOARE_CRON_SECRET ใน Edge Functions → Secrets',
+          data.promptpay ? 'ตั้ง PromptPay QR แล้ว ✓' : 'ยังไม่พบ BIOARE_PROMPTPAY_ID (สำหรับ QR อัตโนมัติในการ์ดแจ้งยอด)'
         ].join(' · ');
     } catch {
       out.textContent = 'ตรวจสอบไม่ได้ กรุณาตรวจสิทธิ์ Manager และ Edge Function bioare-notify';
@@ -141,25 +142,30 @@
         </label>
         <label style="display:block;font-size:13px;font-weight:700;color:#4f3e80">ประเภทการ์ดทดสอบ
           <select id="ntTestKind" style="width:100%;margin-top:5px;padding:10px 12px;border-radius:12px;border:1.5px solid #dfd7f8;background:#fcfaff">
-            <option value="attendance">⏱ การ์ดสรุปลงเวลาเรียน</option>
-            <option value="test">✅ การ์ดทดสอบเชื่อมต่อ LINE</option>
+            <option value="attendance">⏱ การ์ดสรุปลงเวลาเรียน (หลังจบคาบ)</option>
+            <option value="paid">🧾 การ์ดใบเสร็จรับเงิน / ยืนยันชำระ (มีปุ่มเปิด PDF)</option>
+            <option value="paid_hourly">💚 การ์ดรับชำระรายชั่วโมง</option>
+            <option value="hour16">📲 การ์ดแจ้งยอดรายชั่วโมง (+ QR พร้อมเพย์)</option>
+            <option value="late">💳 การ์ดรอชำระ / นัดชำระ (+ QR พร้อมเพย์)</option>
+            <option value="low">🔥 การ์ดคอร์สใกล้หมด (Progress + ปุ่มต่อคอร์ส)</option>
+            <option value="end">🎓 การ์ดเรียนครบ 100% (วงกลมสถานะ + ต่อคอร์ส)</option>
+            <option value="holiday">📅 การ์ดประกาศวันหยุด BioAre</option>
             <option value="course">📚 การ์ดเปิดคอร์สเรียนแล้ว</option>
-            <option value="paid">💰 การ์ดยืนยันการชำระเงิน</option>
-            <option value="low">⏳ การ์ดชั่วโมงใกล้หมด</option>
-            <option value="hour16">🧾 การ์ดรายชั่วโมงรอชำระ</option>
-            <option value="late">📅 การ์ดนัดชำระค่าเรียน</option>
+            <option value="test">✅ การ์ดทดสอบเชื่อมต่อ LINE</option>
           </select>
         </label>
       </div>
       <div class="studio-actions">
         <button type="button" id="ntSendTestBtn" style="background:linear-gradient(135deg,#06c755,#059e44);color:#fff;border:0">📲 ส่งการ์ดทดสอบเข้า LINE</button>
         <button type="button" id="ntDispatchNowBtn">⚡ ส่งคิวแจ้งเตือนที่ค้างทันที</button>
+        <button type="button" id="ntOpenHolidayBtn" style="background:#e4f8fa;color:#136578;border:1px solid #b7e5ec">📅 เพิ่ม / จัดการวันหยุด</button>
         <button type="button" id="ntReloadRecipients">↻ โหลดรายชื่อ LINE</button>
       </div>
       <p id="ntTestResult" role="status" style="margin-top:10px;font-weight:700"></p>
     `;
     sec.append(box);
 
+    get('ntOpenHolidayBtn').onclick = () => window.openHolidayStudio?.();
     get('ntReloadRecipients').onclick = loadLineRecipients;
     get('ntSendTestBtn').onclick = async () => {
       const btn = get('ntSendTestBtn');
