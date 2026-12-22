@@ -7365,8 +7365,10 @@ html body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
                 if(!firstSlip){ Swal.fire('ต้องชำระงวดแรกก่อน','กรุณาสแกน QR และแนบสลิปงวดแรกก่อนยืนยันสมัคร','warning'); return; }
             }
             
-            const upload=document.getElementById('slipFile')?.files?.[0];
-            if(upload && (!upload.type.startsWith('image/') || upload.size>10*1024*1024)){Swal.fire('ไฟล์หลักฐานไม่ถูกต้อง','กรุณาใช้ไฟล์ภาพไม่เกิน 10 MB','warning');return;}
+            const needsSlip = (planMode === 'installment') || (planMode === 'full' && paymentMethod === 'transfer');
+            const upload = needsSlip ? document.getElementById('slipFile')?.files?.[0] : null;
+            const okImage = upload && (upload.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif)$/i.test(upload.name || ''));
+            if(upload && (!okImage || upload.size > 20*1024*1024)){Swal.fire('ไฟล์หลักฐานไม่ถูกต้อง','กรุณาใช้ไฟล์รูปภาพไม่เกิน 20 MB (ระบบจะย่อขนาดให้อัตโนมัติ)','warning');return;}
             window.__AWSubmittingRegistration=true;
             document.getElementById('btnSubmit')?.setAttribute('disabled','disabled');
             Swal.fire({ title: 'กำลังส่งข้อมูล...', html: '<div class="dna-spinner"><div class="dna-dot"></div><div class="dna-dot"></div></div>', showConfirmButton: false, allowOutsideClick: false, customClass: { popup: 'rounded-[2rem]' } });
@@ -7396,7 +7398,11 @@ html body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
                 var printBtn=document.getElementById('btnPrintReceipt');
                 if(deferred){
                     if(successHead) successHead.innerText='บันทึกใบสมัครแล้ว ✓';
-                    if(successSub) successSub.innerText=(planMode==='late'?'สถานะค้างชำระ · ชำระภายในวันที่ที่แจ้งไว้ผ่าน Student Portal':`ส่งสลิปงวดแรกแล้ว · แผน ${Number(window.awv263InstallmentCount||2)} งวด · รอแอดมินตรวจสอบก่อนเปิดสิทธิ์เรียน`);
+                    if(successSub) successSub.innerText=(planMode==='late'
+                        ? 'สถานะค้างชำระ · ชำระภายในวันที่ที่แจ้งไว้ผ่านหน้าสมาชิก BioAre'
+                        : result?.firstPct
+                            ? `ส่งสลิปงวดแรก (${result.firstPct}% · ${Number(result.paidNow||0).toLocaleString()} บาท) แล้ว · งวดที่ 2 คงเหลือ ${Number(result.secondAmount||0).toLocaleString()} บาท · รอครูพี่อาร์ตรวจสอบและเปิดคอร์ส`
+                            : `ส่งสลิปงวดแรกแล้ว · แผนแบ่งชำระ ${Number(window.awv263InstallmentCount||2)} งวด · รอครูพี่อาร์ตรวจสอบและเปิดคอร์ส`);
                     if(receiptTitle) receiptTitle.innerText='ใบยืนยันการสมัคร (รอชำระเงิน)';
                     if(receiptBadge){receiptBadge.innerText=planMode==='installment'?'FIRST INSTALLMENT · PENDING REVIEW':'OUTSTANDING PAYMENT';receiptBadge.className='bg-amber-50 text-amber-700 text-[10px] font-bold px-3 py-1 rounded-full border border-amber-200';}
                     if(printBtn) printBtn.classList.add('hidden');
@@ -8640,6 +8646,8 @@ window.awSyncGroupInstallmentUI=function(){
     const pct=Math.max(1,Math.min(99,Number(g.installment_first_pct||60)));
     const p2=Math.round((100-pct)*100)/100;
     const maxDue=g.installment_max_due_date?String(g.installment_max_due_date).slice(0,10):'';
+    const instSub=$('awv263InstallmentSub');
+    if(instSub)instSub.textContent=`ชำระงวดแรก (${pct}%) ทันทีพร้อมแนบสลิป แล้วชำระงวดที่ 2 (${p2}%) ตามวันที่เลือก`;
     if(hint)hint.textContent=`แบ่ง 2 งวด · งวดแรก ${pct}% · งวด 2 อีก ${p2}%`;
     if(dueWrap)dueWrap.classList.remove('hidden');
     if(dueInput){
@@ -8659,6 +8667,8 @@ window.awSyncGroupInstallmentUI=function(){
     }
   }else{
     if(dueWrap)dueWrap.classList.add('hidden');
+    const instSub=$('awv263InstallmentSub');
+    if(instSub)instSub.textContent=`ชำระงวดแรกทันทีพร้อมแนบสลิป ส่วนงวดถัดไปชำระผ่านหน้าสมาชิก BioAre ได้เลย (มีแจ้งเตือนเข้า LINE)`;
     if(hint)hint.textContent=window._awGlobalInstallmentEnabled?`เปิดใช้งาน · ${window.awv263InstallmentCount} งวด · ต้องจ่ายงวดแรกก่อน`:'ขณะนี้ยังไม่เปิดใช้งาน';
     if(!enabled && window.awv261PaymentPlanMode==='installment'){
       window.awv261SelectPaymentPlan('full');
