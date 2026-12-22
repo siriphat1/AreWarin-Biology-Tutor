@@ -75,3 +75,55 @@ dialog.bp-modal .bp-err{color:#be123c;font-size:13px;font-weight:700;margin:0}
 .bp-legacy-toggle{width:100%;margin-top:8px;padding:8px 12px;border-radius:12px;border:1px dashed #cbd5e1;background:#f8fafc;color:#64748b;font-size:11.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:space-between}
 .bp-legacy-toggle:hover{background:#f1f5f9;color:#334155}
 @media(max-width:640px){dialog.bp-modal .bp-2col{grid-template-columns:1fr}}
+
+/* BioAre v20.5 — Unified Typography & Layout Polish for Payments Screen (#section-payments) */
+#section-payments, #section-payments *:not(i){font-family:Anuphan,sans-serif!important}
+#section-payments .bp-pay-guide{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;border-radius:18px;background:linear-gradient(120deg,#f4efff,#edf4ff);border:1px solid #e2d9fb;color:#352762;font-size:13.5px;line-height:1.55}
+#section-payments .bp-pay-guide b{color:#5b34bf}
+#section-payments .bp-pay-guide-acts{display:flex;flex-wrap:wrap;gap:7px}
+#awv261-regpay .awv263r-compact-ok{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-radius:16px;background:#eefcf5;border:1px solid #c6f1db;color:#0f6f44;font-size:13.5px;font-weight:700}
+#awv261-regpay .awv263r-head{padding:16px 18px!important;border-radius:20px!important}
+#awv261-regpay .awv263r-head h3{font-size:17px!important;font-weight:800!important}
+#awv261-regpay .awv263r-head p{font-size:13px!important;margin-top:3px!important;color:#64748b!important}
+#awv261-regpay .awv263r-badge{font-size:11px!important;padding:4px 10px!important}
+#awv261-regpay .awv263r-title b{font-size:14.5px!important}
+#awv261-regpay .awv263r-title span{font-size:12.5px!important;min-width:28px!important;height:28px!important}
+#awv261-regpay .awv263r-top b{font-size:14.5px!important}
+#awv261-regpay .awv263r-top small,#awv261-regpay .awv263r-row p{font-size:12.5px!important}
+#awv261-regpay .awv263r-money{font-size:15px!important}
+#awv261-regpay .awv263r-chip{font-size:12px!important;padding:4px 9px!important}
+#awv261-regpay .awv263r-btn{font-size:13px!important;padding:9px 12px!important;min-height:38px!important;border-radius:11px!important}
+#awv261-regpay .awv263r-empty{font-size:13px!important;padding:16px!important}
+
+#awv26pay-admin{background:#fff;border:1px solid #eae4fb;border-radius:22px;padding:20px;box-shadow:0 8px 26px #4a318e09}
+#awv26pay-admin .awv26p-head{display:flex!important;flex-wrap:wrap!important;align-items:flex-start!important;justify-content:space-between!important;gap:14px!important;margin-bottom:16px!important}
+#awv26pay-admin .awv26p-kicker{font-size:11px!important;font-weight:800!important;letter-spacing:.12em!important;color:#6c45c9!important}
+#awv26pay-admin .awv26p-head h2{font-size:20px!important;font-weight:800!important;color:#271d4d!important;margin:3px 0!important}
+#awv26pay-admin .awv26p-head p{font-size:13.5px!important;color:#625688!important;margin:0!important}
+#awv26pay-admin .awv26p-head-actions{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:8px!important}
+#awv26pay-admin .awv26p-toggle,#awv26pay-admin .awv26p-policy{display:inline-flex!important;align-items:center!important;gap:8px!important;min-height:38px!important;padding:6px 12px!important;border-radius:12px!important;border:1px solid #e4dcfb!important;background:#faf8ff!important;font-size:13px!important;font-weight:700!important;color:#342660!important;margin:0!important;cursor:pointer}
+#awv26pay-admin .awv26p-toggle input{width:17px!important;height:17px!important;accent-color:#6d44cf!important;margin:0!important}
+#awv26pay-admin .awv26p-policy select{font-size:13px!important;font-weight:700!important;border:0!important;background:transparent!important;color:#5a34be!important;padding:0 4px!important;min-height:auto!important;cursor:pointer}
+#awv26pay-admin .awv26p-btn{font-size:13px!important;font-weight:750!important;padding:8px 14px!important;min-height:38px!important;border-radius:12px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;line-height:1.2!important;white-space:nowrap}
+#awv26pay-admin .awv26p-btn.blue{background:linear-gradient(110deg,#7c4fe0,#5e35c4)!important;color:#fff!important;border:0!important}
+#awv26pay-admin .awv26p-btn.red{background:#fff1f2!important;color:#be123c!important;border:1px solid #fecdd3!important;min-height:34px!important;padding:6px 12px!important;font-size:12.5px!important}
+#awv26pay-admin .awv26p-btn.green{background:#059669!important;color:#fff!important;border:0!important;min-height:34px!important;padding:6px 12px!important;font-size:12.5px!important}
+#awv26pay-admin .awv26p-btn.soft{background:#f5f1ff!important;color:#5836b5!important;border:1px solid #e2d9fb!important;min-height:34px!important;padding:6px 12px!important;font-size:12.5px!important}
+#awv26pay-admin .awv26p-stats{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important;margin-bottom:16px!important}
+#awv26pay-admin .awv26p-stat{padding:14px 16px!important;border-radius:16px!important;border:1px solid #ece7fb!important;background:#fcfbff!important}
+#awv26pay-admin .awv26p-stat small{font-size:12.5px!important;color:#685b8e!important;font-weight:700!important}
+#awv26pay-admin .awv26p-stat b{font-size:21px!important;font-weight:800!important;color:#271d4d!important;margin-top:4px!important;display:block}
+#awv26pay-admin .awv26p-card{border-radius:18px!important;border:1px solid #ebe5fb!important;padding:16px!important}
+#awv26pay-admin .awv26p-cardhead strong{font-size:15.5px!important;font-weight:800!important;color:#271d4d!important}
+#awv26pay-admin .awv26p-cardhead span{font-size:12.5px!important;color:#6c608f!important}
+#awv26pay-admin .awv26p-row{border-radius:16px!important;padding:14px 16px!important;border:1px solid #ebe5fb!important;background:#fff!important}
+#awv26pay-admin .awv26p-rowtop h4{font-size:15px!important;font-weight:800!important;color:#271d4d!important;margin:0!important}
+#awv26pay-admin .awv26p-rowtop p{font-size:12.5px!important;color:#736699!important;margin:3px 0 0!important}
+#awv26pay-admin .awv26p-money b{font-size:16px!important;font-weight:800!important;color:#271d4d!important}
+#awv26pay-admin .awv26p-money small{font-size:11.5px!important;color:#736699!important}
+#awv26pay-admin .awv26p-meta{display:flex!important;flex-wrap:wrap!important;gap:6px!important;margin:9px 0!important}
+#awv26pay-admin .awv26p-chip{font-size:12px!important;font-weight:700!important;padding:4px 10px!important;border-radius:999px!important}
+#awv26pay-admin .awv26p-row>p{font-size:12.5px!important;color:#5c507f!important;line-height:1.55!important;margin:6px 0 0!important}
+#awv26pay-admin .awv26p-actions{display:flex!important;flex-wrap:wrap!important;gap:8px!important;margin-top:10px!important}
+#awv26pay-admin .awv26p-empty{font-size:13.5px!important;color:#7b6ea0!important;padding:22px!important}
+@media(max-width:768px){#awv26pay-admin .awv26p-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}}

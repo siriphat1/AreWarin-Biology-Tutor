@@ -95,9 +95,39 @@
     return b;
   };
   const money = (x) => Number(x || 0).toLocaleString('th-TH', { maximumFractionDigits: 2 }) + ' บาท';
+  const fmtDueDate = (iso) => {
+    if (!iso) return '';
+    try { return new Date(String(iso).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', timeZone: 'UTC' }); }
+    catch { return String(iso); }
+  };
   const payment = (e) =>
     model().payments.find((x) => x.enrollment_id === e.id && ['pending', 'paid'].includes(x.status)) ||
     model().payments.find((x) => x.enrollment_id === e.id);
+  function planInfo(e, p) {
+    const raw = (e && typeof e.raw_payload === 'object' && e.raw_payload) || {};
+    const modeStr = String(e?.mode_text || '');
+    const total = Number(raw.totalAmount ?? e?.amount_quoted ?? 0);
+    const isInst =
+      raw.paymentPlanMode === 'installment' ||
+      raw.installmentRequested === true ||
+      raw.registrationPath === 'bio_group' ||
+      /แบ่งชำระ/.test(modeStr);
+    if (isInst) {
+      const firstAmt = Number(raw.firstAmount ?? (p?.amount_submitted != null && Number(p.amount_submitted) < total ? p.amount_submitted : 0) ?? 0);
+      const pctMatch = modeStr.match(/(\d+(?:\.\d+)?)\s*%/);
+      const firstPct = Number(raw.installmentFirstPct || (pctMatch ? Number(pctMatch[1]) : total > 0 && firstAmt > 0 ? Math.round((firstAmt / total) * 100) : 60));
+      const calcFirst = firstAmt > 0 ? firstAmt : Math.round((total * firstPct) / 100);
+      const secondAmt = Number(raw.secondAmount ?? Math.max(0, total - calcFirst));
+      const dueDate = raw.secondDueDate || raw.installmentSecondDueDate || '';
+      const count = Number(raw.installmentCount || 2);
+      return { type: 'installment', total, firstPct, firstAmt: calcFirst, secondAmt, dueDate, count };
+    }
+    const isLate = raw.paymentPlanMode === 'late' || raw.paymentDeferred === true || /ชำระล่าช้า/.test(modeStr);
+    if (isLate) {
+      return { type: 'late', total, expectedDate: raw.expectedPaymentDate || '' };
+    }
+    return { type: 'full', total };
+  }
   const pending = (e) => e.status === 'pending_payment_verification';
   const booked = (e) => e.status === 'confirmed';
   const needsOpen = (e) => booked(e) && links[e.id] === 'review';
@@ -175,27 +205,77 @@
 
   async function review(e, mode) {
     const p = payment(e),
+      plan = planInfo(e, p),
       repair = mode === 'repair' || mode === 'link',
       reject = mode === 'reject',
       approve = mode === 'approve';
-    open(repair ? 'เปิดคอร์ส / เชื่อมข้อมูลนักเรียน' : reject ? 'ไม่อนุมัติใบสมัคร' : 'อนุมัติและเปิดคอร์ส');
+    open(
+      repair
+        ? 'เปิดคอร์ส / เชื่อมข้อมูลนักเรียน'
+        : reject
+        ? 'ไม่อนุมัติใบสมัคร'
+        : plan.type === 'installment'
+        ? 'อนุมัติงวดที่ 1 (แบ่งชำระ) และเปิดคอร์ส'
+        : plan.type === 'late'
+        ? 'อนุมัติรายการขอชำระล่าช้า'
+        : 'อนุมัติและเปิดคอร์ส'
+    );
     summary(e, false);
+
+    // Clear Payment Plan Banner (Installment / Late) so admin NEVER guesses why slip differs from full price
+    if (plan.type === 'installment') {
+      const b = el('div', 'bd-plan-banner inst');
+      b.innerHTML =
+        `<div class="bd-pb-head"><b>◫ รายการนี้เป็นการแบ่งชำระ ${plan.count} งวด (งวดแรก ${plan.firstPct}%)</b><span>0% ดอกเบี้ย</span></div>` +
+        `<div class="bd-pb-grid">` +
+        `<div><small>ราคาเต็มคอร์ส</small><b>${money(plan.total)}</b></div>` +
+        `<div class="hl"><small>ต้องชำระงวดที่ 1 (${plan.firstPct}%)</small><b>${money(plan.firstAmt)}</b></div>` +
+        `<div><small>งวดที่ 2 คงเหลือ</small><b>${money(plan.secondAmt)}</b>${plan.dueDate ? `<em>นัด ${fmtDueDate(plan.dueDate)}</em>` : ''}</div>` +
+        `</div>` +
+        `<div class="bd-pb-note">✓ กดอนุมัติที่นี่ครั้งเดียว = ยืนยันงวดที่ 1 + เปิดคอร์สเรียน + ส่งการ์ด LINE ยืนยันงวด 1 และนัดชำระงวด 2 ให้อัตโนมัติ (ไม่ต้องข้ามไปกดหน้าอื่น)</div>`;
+      dialog.append(b);
+    } else if (plan.type === 'late') {
+      const b = el('div', 'bd-plan-banner late');
+      b.innerHTML =
+        `<div class="bd-pb-head"><b>🕒 รายการนี้ขอชำระล่าช้า</b>${plan.expectedDate ? `<span>นัดชำระ ${fmtDueDate(plan.expectedDate)}</span>` : ''}</div>` +
+        `<div class="bd-pb-note">นักเรียนยังไม่ได้โอนเงินตอนนี้ ยอดเต็ม ${money(plan.total)} — สามารถติดตามยอดค้างได้ในหน้า "การชำระเงิน"</div>`;
+      dialog.append(b);
+    }
 
     // Slip & editable amount box for approval
     const amountInput = el('input', 'bd-input');
     if (approve) {
       const payBox = el('div', 'bd-pay-card');
-      const suggested = p?.amount_submitted ?? e.amount_quoted ?? 0;
+      const expectedNow = plan.type === 'installment' ? plan.firstAmt : (e.amount_quoted ?? 0);
+      const suggested = p?.amount_submitted != null ? Number(p.amount_submitted) : expectedNow;
       const topRow = el('div', 'bd-between');
       topRow.append(
-        el('span', '', p ? (p.payment_method === 'cash' ? '💵 เงินสด' : '🏦 โอนเงิน / พร้อมเพย์') : '💳 ยอดตามใบสมัคร'),
+        el(
+          'span',
+          '',
+          plan.type === 'installment'
+            ? `🏦 โอนเงิน · งวดที่ 1 (${plan.firstPct}%)`
+            : plan.type === 'late'
+            ? '🕒 ชำระล่าช้า (รอโอนภายหลัง)'
+            : p
+            ? p.payment_method === 'cash'
+              ? '💵 เงินสด'
+              : '🏦 โอนเงิน / พร้อมเพย์'
+            : '💳 ยอดตามใบสมัคร'
+        ),
         el('strong', '', money(suggested))
       );
       payBox.append(topRow);
-      if (e.amount_quoted != null && p?.amount_submitted != null && Number(p.amount_submitted) !== Number(e.amount_quoted)) {
+      if (plan.type === 'installment') {
+        if (Math.abs(suggested - plan.firstAmt) <= 1) {
+          payBox.append(el('p', 'bd-ok-note', `✓ ยอดที่ส่ง (${money(suggested)}) ตรงกับยอดงวดที่ 1 (${plan.firstPct}%) พอดี`));
+        } else {
+          payBox.append(el('p', 'bd-warn-note', `หมายเหตุ: ยอดที่ส่ง (${money(suggested)}) ต่างจากยอดงวดที่ 1 ที่คำนวณไว้ (${money(plan.firstAmt)}) — ตรวจสลิปแล้วปรับยอดรับจริงด้านล่างได้`));
+        }
+      } else if (plan.type === 'full' && e.amount_quoted != null && p?.amount_submitted != null && Math.abs(Number(p.amount_submitted) - Number(e.amount_quoted)) > 0.01) {
         payBox.append(el('p', 'bd-warn-note', `หมายเหตุ: ยอดที่ส่ง (${money(p.amount_submitted)}) ต่างจากยอดใบสมัคร (${money(e.amount_quoted)}) — ตรวจสลิปแล้วปรับยอดรับจริงด้านล่างได้`));
       }
-      const amtLbl = el('label', 'bd-label', 'ยอดที่รับชำระจริง (บาท)');
+      const amtLbl = el('label', 'bd-label', plan.type === 'installment' ? `ยอดที่รับชำระจริง · งวดที่ 1 (บาท)` : 'ยอดที่รับชำระจริง (บาท)');
       amountInput.type = 'number';
       amountInput.min = '0';
       amountInput.step = '0.01';
@@ -330,7 +410,13 @@
     const err = el('p', 'bd-error');
     err.setAttribute('role', 'alert');
 
-    const btnText = repair ? 'ยืนยันเปิดคอร์สและเชื่อมข้อมูล' : reject ? 'ยืนยันไม่อนุมัติ' : 'อนุมัติและเปิดคอร์สทันที';
+    const btnText = repair
+      ? 'ยืนยันเปิดคอร์สและเชื่อมข้อมูล'
+      : reject
+      ? 'ยืนยันไม่อนุมัติ'
+      : plan.type === 'installment'
+      ? `อนุมัติงวดที่ 1 (${money(plan.firstAmt)}) และเปิดคอร์สทันที`
+      : 'อนุมัติและเปิดคอร์สทันที';
     const send = button(
       btnText,
       async () => {
@@ -381,14 +467,23 @@
           }
 
           if (!reject) links[e.id] = data?.link === 'linked' ? 'linked' : data?.link === 'opened' ? 'opened' : 'review';
+          // Auto-dispatch queued LINE notifications immediately after approving so teacher doesn't have to click anywhere else!
+          if (!reject && !demo && window.AreWarinAPI?.sb?.functions?.invoke) {
+            window.AreWarinAPI.sb.functions.invoke('bioare-notify', { body: { action: 'dispatch-now' } }).catch(() => {});
+          }
           if (reject) {
             message('บันทึกไม่อนุมัติแล้ว', 'ใบสมัครถูกเปลี่ยนสถานะเป็นไม่ผ่าน และคืนรอบเวลาเรียนที่จองไว้เรียบร้อย');
           } else if (data?.link === 'linked' || data?.link === 'opened' || data?.ok) {
             const detailMsg = [
               `${data.student_name || e.fullname} · ${e.course_text || 'คอร์สเรียน'}`,
-              data.account_note || (data.link === 'linked' ? 'เชื่อมบัญชีสมาชิกและเปิดคอร์สเรียบร้อย นักเรียนดูคอร์สในหน้าสมาชิกได้ทันที' : 'เปิดคอร์สเรียบร้อยแล้ว สามารถลงเวลาเรียนให้ได้ทันที')
+              plan.type === 'installment'
+                ? `✓ ยืนยันงวดที่ 1 (${money(verifiedAmt || plan.firstAmt)}) และเปิดคอร์สแล้ว · งวดที่ 2 คงเหลือ ${money(plan.secondAmt)}${plan.dueDate ? ' (นัด ' + fmtDueDate(plan.dueDate) + ')' : ''} · ระบบส่งการ์ด LINE ให้นักเรียนอัตโนมัติแล้ว`
+                : data.account_note || (data.link === 'linked' ? 'เชื่อมบัญชีสมาชิกและเปิดคอร์สเรียบร้อย นักเรียนดูคอร์สในหน้าสมาชิกได้ทันที' : 'เปิดคอร์สเรียบร้อยแล้ว สามารถลงเวลาเรียนให้ได้ทันที')
             ].join('\n');
             const actions = [];
+            if (plan.type === 'installment' && !demo) {
+              actions.push(button('💳 ดูสถานะผ่อนงวดที่ 2 →', () => { dialog.close(); go('payments'); }, 'bd-secondary bd-full', 'wallet'));
+            }
             if (data.student_id && window.BioClassTime?.openStudent) {
               actions.push(
                 button(
@@ -516,6 +611,8 @@
   }
 
   function card(e) {
+    const p = payment(e);
+    const plan = planInfo(e, p);
     const row = el('article', 'bd-row');
     const person = el('div', 'bd-person'),
       text = el('div');
@@ -524,10 +621,25 @@
     const course = el('div', 'bd-course');
     course.append(el('strong', '', e.course_text || 'คอร์สเรียน'), el('small', '', e.time_text || e.tutor_text || 'เรียนสด'));
     const cost = el('div', 'bd-cost');
-    cost.append(el('strong', '', money(e.amount_quoted)), badge(e));
+    if (plan.type === 'installment') {
+      const mainAmt = el('strong', '', `งวด 1: ${money(plan.firstAmt)}`);
+      mainAmt.style.color = '#5e35c4';
+      const subAmt = el('small', '', `เต็ม ${money(plan.total)} · งวด 2: ${money(plan.secondAmt)}`);
+      subAmt.style.marginTop = '0';
+      const planTag = el('span', 'bd-tag inst', `◫ แบ่งชำระ ${plan.count} งวด (${plan.firstPct}%)`);
+      const tagsWrap = el('div', 'bd-cost-tags');
+      tagsWrap.append(planTag, badge(e));
+      cost.append(mainAmt, subAmt, tagsWrap);
+    } else if (plan.type === 'late') {
+      const tagsWrap = el('div', 'bd-cost-tags');
+      tagsWrap.append(el('span', 'bd-tag late', '🕒 ชำระล่าช้า'), badge(e));
+      cost.append(el('strong', '', money(e.amount_quoted)), tagsWrap);
+    } else {
+      cost.append(el('strong', '', money(e.amount_quoted)), badge(e));
+    }
     const act = el('div', 'bd-actions');
     act.append(button('รายละเอียด', () => details(e)));
-    if (pending(e)) act.append(button('อนุมัติ', () => review(e, 'approve'), 'bd-primary', 'check'));
+    if (pending(e)) act.append(button(plan.type === 'installment' ? 'อนุมัติงวด 1' : 'อนุมัติ', () => review(e, 'approve'), 'bd-primary', 'check'));
     else if (needsOpen(e)) act.append(button('เปิดคอร์ส', () => review(e, 'repair'), 'bd-primary', 'check'));
     else if (isOpenedOnly(e)) act.append(button('เชื่อมบัญชี', () => review(e, 'repair'), 'bd-secondary', 'link'));
     row.append(person, course, cost, act);
