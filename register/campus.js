@@ -193,8 +193,8 @@ async function prepare(db,data){
  out.sheets=Array.isArray(s?.data)?s.data:[];
  out.sheetError=!!s?.error;
  out.receipts=Array.isArray(r?.data)?r.data:[];
- // Run background syncs WITHOUT blocking login render!
- if(data?.student)db.rpc('bioare_my_alerts').catch(()=>{});
+ // Run background syncs WITHOUT blocking login render! (PostgrestBuilder has .then, not .catch!)
+ if(data?.student)Promise.resolve(db.rpc('bioare_my_alerts')).catch(()=>{});
  if(maps.length){
    db.auth.getSession().then(sess=>{
     const token=sess?.data?.session?.access_token;

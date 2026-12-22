@@ -246,7 +246,8 @@ async function boot(quiet=false){
     byId('applicationStatus').hidden=!waiting&&!enrollments.some(e=>e.status==='pending');
     if(mine.error||requests.error||pending.error)note('ยังเชื่อมข้อมูลใบสมัครไม่ครบ กรุณาติดต่อทีมงานพร้อมเลขใบสมัคร ไม่ต้องสมัครซ้ำ');
 
-  }catch{
+  }catch(err){
+    console.error('[BioAre member boot]',err);
     body.innerHTML='<h2>โหลดบัญชีไม่สำเร็จ</h2><p>ตรวจสอบอินเทอร์เน็ต แล้วลองใหม่อีกครั้ง</p><button class="primary" id="retry">ลองอีกครั้ง</button>';
     byId('retry').onclick=boot;
   }

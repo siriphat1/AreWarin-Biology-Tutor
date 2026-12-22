@@ -89,8 +89,8 @@ function card(e,c,art,title){
  foot.prepend(btn('รายละเอียด',open,'soft16'));
 }
 async function prepare(db,data){
- // Background sync (never blocks initial login!)
- db.rpc('student_v261_sync_late_payment_requests').catch(()=>{});
+ // Background sync (never blocks initial login! PostgrestBuilder has .then, not .catch!)
+ Promise.resolve(db.rpc('student_v261_sync_late_payment_requests')).catch(()=>{});
  const [a,b,c,pc]=await Promise.all(
   ['bioare_course16','bioare_plan16','bioare_home16','bioare_my_payment_center20'].map(async k=>{try{return await db.rpc(k)}catch(error){return {error}}})
  );
