@@ -175,7 +175,8 @@
       await db.rpc('bioare_update_student_profile19', {
         p_grade: profile.grade || null,
         p_school: profile.school || null,
-        p_nickname: null
+        p_nickname: null,
+        p_phone: profile.phone || null
       });
     } catch {}
   }
