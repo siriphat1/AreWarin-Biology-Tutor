@@ -1,0 +1,249 @@
+.live-summary{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:-10px 0 20px}
+.live-summary a{color:var(--violet);font-weight:650}
+.live-summary a:last-child{font-size:.9rem;padding:6px 14px;background:#f3efff;border-radius:18px}
+.live-calendar{display:grid;grid-template-columns:1.28fr 1fr;border:var(--line);border-radius:30px;overflow:hidden;box-shadow:var(--shadow);background:white}
+.month,.day-agenda{min-width:0;padding:clamp(18px,2.65vw,38px)}
+.month-nav,.week-labels,.key{display:flex;align-items:center;text-align:center;gap:6px}
+.month-nav strong{margin-right:auto;font-size:1.3rem}
+.month-nav button{border:var(--line);border-radius:22px;height:40px;min-width:40px;display:grid;place-items:center;color:var(--violet)}
+#goToday{padding:0 14px}
+.month-nav button:disabled,#reloadSlots:disabled{opacity:.45;cursor:default}
+.week-labels{margin:22px auto 10px;font-size:.93rem;color:var(--text)}
+.week-labels span{flex:1}
+#dayGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+#dayGrid button{position:relative;font-size:1rem;border-radius:15px;height:55px;padding-bottom:6px;font-weight:600}
+#dayGrid button:disabled{color:#b7b4c9;cursor:default}
+#dayGrid .has-slots{background:#f5f3ff;color:#583eb1}
+#dayGrid button[aria-current]{box-shadow:inset 0 0 0 2px #9477e7}
+#dayGrid button:enabled:hover,.month-nav button:enabled:hover{background:#eae3ff}
+#dayGrid button[aria-pressed=true],#dayGrid button[aria-pressed=true]:hover{background:var(--violet);color:#fff}
+.key{justify-content:center;gap:22px;color:var(--text);font-size:.87rem;margin-top:16px}
+.key span:before,#dayGrid .has-slots:after{content:"";width:6px;height:6px;border-radius:100%;display:inline-block;background:#8a6bde}
+.key span:before{margin:0 6px 2px 0}
+.key span:last-child:before{background:var(--violet);width:12px;height:12px;border-radius:4px;margin-bottom:0}
+#dayGrid .has-slots:after{position:absolute;bottom:7px;left:calc(50% - 3px)}
+#dayGrid .has-slots[aria-pressed=true]:after{background:white}
+.day-agenda{background:linear-gradient(145deg,#e8efff,#efe8ff 60%,#ffeff8)}
+.day-agenda h3{font-size:clamp(1.3rem,2vw,1.75rem);margin:8px 0}
+#slotList{clear:both;display:grid;list-style:none;grid-template-columns:repeat(auto-fit,minmax(107px,1fr));padding:12px 0 0;margin:14px 0;gap:8px}
+#slotList li{text-align:center;padding:9px 0;border-radius:13px;background:#ffffffec;color:#4f4194;font-size:.91rem;font-weight:650;font-variant-numeric:tabular-nums}
+.live-note{font-size:.93rem;margin:16px 0}
+#biocourse{background:linear-gradient(108deg,#f3ebff 15%,#edf4ffb0),url(assets/sky.webp) center/cover;display:flex;align-items:flex-start;justify-content:center;flex-direction:column;gap:13px}
+#biocourse h2,#biocourse p{margin:0}
+#biocourse h2{color:#6241b3;font-weight:800}
+#biocourse .link{margin-top:6px}
+@media(max-width:880px){
+  .live-calendar{grid-template-columns:1fr}
+  #slotList{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-width:580px){
+  .live-summary{margin-top:0;font-size:.9rem}
+  .live-summary a:last-child{font-size:.8rem}
+  #calendar .heading{display:grid;gap:8px;justify-items:start}
+  #calendar .heading p,#reloadSlots{font-size:.9rem}
+  .month{padding:16px 10px}
+  .month-nav strong{font-size:1rem}
+  .month-nav button{min-width:34px;height:34px}
+  #goToday{padding:0 10px;font-size:.85rem}
+  #dayGrid{gap:3px}
+  #dayGrid button{height:44px;border-radius:11px;font-size:.91rem}
+  #dayGrid .has-slots:after{bottom:5px}
+  #slotList{gap:5px}
+  #slotList li{font-size:clamp(.69rem,3.3vw,.87rem)}
+  .day-agenda .primary{width:100%;justify-content:center}
+}
+
+.bento .student-hub,.bento .tutor-hub{justify-content:flex-start;padding:20px;min-height:186px;gap:2px;border:1px solid white}
+.student-hub{background:linear-gradient(140deg,#e9edff,#d8e5ff 60%,#edd9ff)}
+.tutor-hub{background:linear-gradient(140deg,#fff0f8,#f7e4fc 55%,#f4d4f3)}
+.bento .student-hub img,.bento .tutor-hub img{object-fit:contain;height:56%;bottom:0;right:0;width:100%;filter:drop-shadow(0 7px 12px #5442711f)}
+.bento :is(.student-hub,.tutor-hub) small{font-size:.85rem}
+.bento :is(.student-hub,.tutor-hub):after{top:18px;right:15px;font-size:16px}
+@media(max-width:640px){.bento .student-hub,.bento .tutor-hub{padding:14px;min-height:158px}.bento :is(.student-hub,.tutor-hub) small{font-size:12px}.bento :is(.student-hub,.tutor-hub):after{right:9px;top:11px}}
+
+
+/* Live lessons, teacher and journey */
+#teachers .lead{background:linear-gradient(105deg,#e5ebffb8,#f8efffec),url(assets/sky.webp) center/cover;border:1px solid #e7dffc;border-radius:34px;overflow:hidden}
+#teachers .lead .ar-bio>small{display:inline-flex;background:#fff;border-radius:24px;padding:6px 14px;color:#6040af;font-weight:650;font-size:14px}
+#teachers .ar-bio>strong{font-size:1.3rem;color:#62587b}
+.ar-facts{display:grid;gap:10px;margin:20px 0}
+.ar-facts>div{background:#ffffffbd;border:1px solid #ffffffdd;display:flex;align-items:center;gap:14px;padding:16px;border-radius:20px;font-size:16px;text-align:left}
+.ar-facts span{display:block;font-size:14px;color:var(--text);margin-top:3px}
+.ar-facts svg{background:#e8e1ff;border-radius:14px;color:#784fd5;width:46px;height:46px;padding:10px}
+.ar-facts>div+div svg{color:#b74688;background:#ffe6f4}
+.ar-actions,.ar-links{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+#teachers .ar-actions a{margin:0;justify-content:center;padding:11px 20px;font-size:16px}
+.ar-links{margin-top:18px;gap:24px;font-weight:650;color:#6145a1;font-size:15px}
+#journey .journey{background:linear-gradient(115deg,#f1eaff,#e6efff);padding:32px}
+#journey #stepInfo{display:grid;grid-template-columns:minmax(170px,28%) 1fr;grid-template-rows:auto auto auto auto;align-items:center;justify-items:start;gap:6px 28px;background:#fff;border-radius:24px;padding:26px 34px 26px 12px;text-align:left;overflow:hidden}
+#journey #stepInfo:before{grid-row:1 / 5;grid-column:1;width:100%;height:195px;aspect-ratio:auto;background:var(--tip) center/contain no-repeat,radial-gradient(circle,#f2eaff 51%,transparent 52%)}
+#stepInfo small{font-size:13px;letter-spacing:.04em;font-weight:700;color:var(--violet)}
+#stepInfo h3{font-size:clamp(21px,2.3vw,30px)}
+#stepInfo p:before{display:none}
+#journey #stepInfo .link{background:#7049c9;color:white;border-radius:26px;padding:12px 21px;margin-top:9px;justify-self:start}
+#journey #stepInfo .link:hover{background:#5138a6}
+#calendar.no-slots #slotList{display:none}
+#calendar .live-note{clear:both}
+@media(max-width:850px){
+  #teachers .lead{grid-template-columns:1fr;padding:0;gap:0;text-align:center;background:linear-gradient(170deg,#dfebff70,#ede4ff99 45%,#fdf8ff),url(assets/sky.webp) center/cover}
+  #teachers .lead .portrait{margin:18px auto -14px;width:205px;min-height:195px;height:195px;background:radial-gradient(circle at 50% 63%,#ffffffc9 55%,transparent 56%);border-radius:0;border:none;overflow:hidden}
+  #teachers .lead .portrait:before{display:none}
+  #teachers .lead .ar-bio{padding:0 17px 20px;z-index:1}
+  #teachers .ar-bio h2{font-size:32px;margin:10px auto 0}
+  #teachers .ar-bio>strong{font-size:17px}
+  .ar-facts{margin:16px 0}.ar-facts>div{padding:12px;gap:10px;font-size:14px}.ar-facts span{font-size:13px}
+  .ar-facts svg{width:36px;height:36px;padding:8px;border-radius:12px}
+  .ar-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  #teachers .ar-actions a{width:100%;padding:10px 4px;font-size:14px;min-height:46px}
+  .ar-links{font-size:14px;justify-content:center;margin-top:14px}
+  #journey .journey{padding:24px 12px 12px}
+}
+@media(max-width:620px){
+  #journey #stepInfo{grid-template-columns:72px 1fr;gap:4px 10px;padding:16px;align-items:center}
+  #journey #stepInfo:before{grid-row:1/3;width:72px;height:78px}
+  #stepInfo h3{font-size:19px;line-height:1.4}
+  #stepInfo small{font-size:11px;align-self:end}
+  #stepInfo p,#journey #stepInfo .link{grid-column:1/-1}
+  #stepInfo p{margin:6px 0 0;line-height:1.7}
+  #journey #stepInfo .link{width:100%;justify-content:center}
+  #calendar .heading{display:flex;justify-content:space-between;gap:6px}
+  #calendar .heading h2{font-size:23px}
+  #calendar .heading p{font-size:13px}
+  #calendar #reloadSlots{font-size:12px;width:auto}
+  .live-calendar{border-radius:24px}
+  .month{padding:14px 12px 10px}
+  .week-labels{margin:10px auto 6px;font-size:13px}
+  #dayGrid button{height:39px}
+  #dayGrid .has-slots:after{width:4px;height:4px;bottom:5px}
+  .key{margin-top:9px;font-size:12px}
+  .day-agenda{padding:16px 16px 18px}
+  .day-agenda h3{margin:0;font-size:20px}
+  .day-agenda .calendar-art{width:56px}
+  .day-agenda .live-note{font-size:13px;margin:10px 0}
+  #slotList{margin:0;padding-top:8px}
+  #slotList li{padding:6px 0;border:1px solid #fff}
+  #slotStatus{font-size:14px}
+  .day-agenda .primary{padding:12px}
+}
+
+
+
+.ar-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
+.ar-links a{display:flex;gap:12px;align-items:center;padding:9px;border-radius:21px;background:#fff;border:1px solid #fff;color:#392e62;text-align:left;font-size:16px;box-shadow:0 8px 24px #5335850a;transition:transform .2s}
+.ar-links a:hover,.formats a:hover{transform:translateY(-3px)}
+.ar-links .clip{width:35%;height:68px;display:grid;place-items:center;position:relative;background:linear-gradient(135deg,#eff2ff,#d5c7ff);overflow:hidden;border-radius:15px}
+.ar-links .clip img{width:100%;height:100%;position:absolute;object-fit:cover;object-position:50% 24%}
+.ar-links .clip b{color:#6b43ac;background:#ffffffe8;position:absolute;border-radius:50%;width:26px;line-height:26px;padding-left:2px;text-align:center;font-size:11px}
+#teachers .ar-links small{display:block;font-size:13px;font-weight:550;color:#786895;margin-top:2px}
+main .dream-title{position:relative;font-weight:750;line-height:1.38;letter-spacing:-.025em;color:#342953;padding-left:1.62em;min-height:1.43em}
+main .dream-title:before{content:"";position:absolute;left:0;top:-.04em;width:1.42em;height:1.42em;background:var(--heading-img,url(assets/mito.svg)) center/contain no-repeat;filter:drop-shadow(0 4px 6px #5932b51a)}
+#team,#activities{--heading-img:url(assets/course.webp)}
+#journey,#planner,#courses{--heading-img:url(assets/books.webp)}
+#why,#match{--heading-img:url(assets/dna.webp)}
+#reviews,#explore,#hall,#faq{--heading-img:url(assets/welcome.webp)}
+#calendar,#flash{--heading-img:url(assets/exam.webp)}
+#team .dream-title svg,#explore .dream-title svg{display:none}
+.course-header{display:grid;grid-template-columns:1fr auto;align-items:center;gap:20px;padding:clamp(20px,3vw,36px);background:linear-gradient(105deg,#f1ecffed,#e3eaffb0),url(assets/sky.webp) center/cover;border-radius:32px;border:1px solid white;box-shadow:var(--shadow);margin-bottom:24px}
+#courses .course-header h2{margin:0}
+.course-header p{font-size:16px;margin-top:5px}
+.course-header .link{background:#6845c2;color:white;padding:9px 20px 9px 11px;display:flex;align-items:center;gap:10px;border-radius:30px;box-shadow:0 6px 16px #633ea622}
+.course-header .link img{width:38px;background:white;border-radius:50%;padding:4px}
+.formats{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.formats a{display:flex;align-items:center;gap:14px;background:#fffc;border:1px solid #fff;padding:14px 20px;border-radius:20px;transition:transform .2s}
+.formats svg,.film-icon{width:45px;height:45px;padding:10px;background:#eae3ff;color:#6b4dc1;border-radius:14px}
+.film-icon{display:grid;place-items:center;background:#ffe3f3;color:#b04f89}
+.formats small{font-size:15px;margin-left:18px;color:var(--violet)}
+.formats a:last-child small{color:#955179}
+@media(max-width:780px){
+  .formats small{display:block;margin-left:0;font-size:13px}
+  .course-header{grid-template-columns:1fr;gap:13px;border-radius:24px;padding:18px}
+  .course-header p{font-size:14px}
+  .course-header .link{grid-row:3;justify-content:center;font-size:15px;padding:8px}
+  .course-header .link img{width:30px}
+  .formats{gap:7px}
+  .formats a{padding:11px;gap:7px;font-size:14px;border-radius:16px}
+  .formats svg,.film-icon{padding:6px;width:29px;height:29px;border-radius:10px;font-size:12px}
+  .formats small{font-size:12px}
+  .ar-links{gap:8px;margin-top:12px}
+  .ar-links a{display:block;padding:6px 6px 10px;border-radius:17px;font-size:14px;text-align:center}
+  .ar-links .clip{width:100%;height:80px;margin-bottom:7px;border-radius:13px}
+  .ar-links .clip img{object-position:50% 30%}
+  .ar-links a:first-child img{object-fit:contain}
+  .ar-links .clip b{bottom:6px;right:7px}
+  #teachers .ar-links small{font-size:12px}
+  main .block h2.dream-title{font-size:clamp(20px,5.8vw,28px)}
+  #calendar .heading{position:relative}
+  #calendar #reloadSlots{position:absolute;bottom:0;right:0}
+}
+@media(max-width:375px){.formats a{flex-direction:column;text-align:center}.formats small{font-size:11px}#calendar #reloadSlots{position:static}}
+
+
+.buddy:after{content:"AI";position:absolute;bottom:-2px;right:-2px;font-size:12px;background:#6e46bf;color:white;border-radius:14px;padding:1px 7px;font-weight:750}.ar-links .clip img{border-radius:0}.ar-links .clip{isolation:isolate}
+
+/* Weekly timetable */
+#calendar .heading{align-items:center;gap:12px;flex-wrap:nowrap}
+.schedule-label,.agenda-kicker{font:800 12px/1.5 Jakarta,Anuphan,sans-serif;letter-spacing:.15em;color:#7550cc}
+#calendar .heading h2{margin:5px 0;color:#302551;letter-spacing:-.025em}
+#calendar .heading p{color:#6a6187}
+#calendar #reloadSlots{position:static;flex:none;min-height:44px;background:#f1edff;color:#5a40a9;padding:10px 16px;border-radius:16px;font-weight:650}
+#calendar .live-calendar{padding:10px;border:1px solid #e7dffa;border-radius:33px;box-shadow:0 16px 48px #49299410;align-items:stretch}
+#calendar .month{padding:22px 28px 18px 18px}
+.month-nav strong{font-weight:700;color:#32275b}
+.month-nav button{background:#f7f5ff;border:0;border-radius:14px}
+#dayGrid button{height:48px;padding-bottom:0;font-variant-numeric:tabular-nums}
+#dayGrid button.has-slots{background:#e8faf5;color:#176655;padding-bottom:6px}
+#dayGrid .has-slots:after,#calendar .key span:first-child:before{background:#29ac8b}
+#dayGrid button[aria-pressed=true]{background:linear-gradient(135deg,#916bed,#6640c8);color:white;box-shadow:0 4px 10px #603ab62e}
+#dayGrid .has-slots[aria-pressed=true]:after{background:white}
+#dayGrid button:enabled:hover:not([aria-pressed=true]){box-shadow:inset 0 0 0 2px #a493e1}
+#calendar .week-labels{background:#faf9ff;border-radius:14px;padding:9px 0;font-weight:650;color:#746596}
+#calendar .day-agenda{position:relative;border-radius:25px;background:radial-gradient(circle at 100% 0,#ffdeef,transparent 50%),linear-gradient(140deg,#f0ebff,#e6edff);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;overflow:hidden}
+#calendar .calendar-art{position:absolute;top:4%;right:3%;width:26%;max-width:126px;filter:drop-shadow(0 7px 9px #62449320)}
+.agenda-kicker{font-size:14px;letter-spacing:0;display:flex;align-items:center;gap:8px}
+.agenda-kicker:before{content:"";width:9px;height:9px;background:#1bb08b;border-radius:50%;box-shadow:0 0 0 4px #29cda428}
+#calendar #pickedDay{font-size:clamp(22px,2vw,30px);margin:9px 0 4px;color:#362361;max-width:78%}
+#calendar #slotStatus{max-width:78%;color:#604996;font-weight:600}
+#calendar #slotList{width:100%;gap:9px;grid-template-columns:repeat(2,minmax(0,1fr));margin:16px 0 0;padding:0}
+#calendar #slotList li{border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;min-height:46px;padding:9px 5px;box-shadow:0 4px 12px #6645a30b}
+#calendar #slotList li:before{content:"";width:7px;height:7px;border-radius:50%;background:#29ae88}
+#nextOpen{background:white;padding:10px 16px;margin-top:16px;font-size:15px;color:#6545c4;font-weight:650;border-radius:15px}
+#calendar .live-note{font-size:14px;color:#615878;line-height:1.65;margin:18px 0}
+#calendar .day-agenda .primary{width:100%;justify-content:center;font-size:16px;min-height:48px}
+#calendar #reloadSlots{height:auto;line-height:1.4}
+#biocourse{overflow:hidden;gap:10px;padding:15px 15px 28px;border-radius:30px;background:#fff;border:1px solid #e7e0fa;box-shadow:0 12px 36px #51318310;justify-content:flex-start}
+.course-film{position:relative;width:100%;height:clamp(168px,17vw,225px);background:linear-gradient(117deg,#d3c8ff65,#eab3fc65),url(assets/sky.webp) center 60%/cover;isolation:isolate;overflow:hidden;border-radius:21px}
+.course-film:before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 68%,#41247394)}
+.course-film:after{content:"✦";font-size:32px;color:white;position:absolute;top:16%;left:18%;text-shadow:20px 42px #febddc,14vw 20px #cdabff}
+.course-film img{height:96%;width:90%;position:absolute;object-fit:contain;top:-4%;left:5%;filter:drop-shadow(0 10px 14px #67459a42)}
+.film-progress{position:absolute;bottom:12px;left:6%;right:6%;display:flex;align-items:center;gap:15px;color:white;font-size:14px}
+.film-progress i{height:5px;flex:1;background:linear-gradient(90deg,white 28%,#ffffff75 28%);border-radius:8px}
+.film-progress svg{width:17px;height:17px}
+#biocourse .course-name{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:8px 12px 0}
+#biocourse h2{font:800 clamp(28px,3vw,38px)/1.2 Jakarta,sans-serif;letter-spacing:-.055em;color:#34285b}
+#biocourse .eyebrow{background:#f1eaff;color:#6640be;font-size:13px;letter-spacing:0;padding:6px 12px;border:none}
+#biocourse p{margin:0 12px;color:#5d5578;line-height:1.6}
+#biocourse .link{padding:10px 17px;color:#603aad;background:#f1ecff;border-radius:15px;margin:6px 12px 0;gap:12px}
+@media(max-width:880px){
+ #calendar .month{padding:16px 14px 20px}
+ #calendar .day-agenda{padding:23px}
+ #calendar .calendar-art{width:22%;top:6px;max-width:94px}
+}
+@media(max-width:580px){
+ #calendar .heading{gap:6px;align-items:start;position:relative}
+ #calendar .heading h2{font-size:clamp(21px,5.9vw,28px)}
+ #calendar .heading p{font-size:13px}
+ #calendar #reloadSlots{position:absolute;top:16px;right:0;padding:8px 10px;font-size:12px;min-height:40px}
+ .schedule-label{font-size:10px}
+ #calendar .live-calendar{padding:7px;border-radius:25px}
+ #calendar .month{padding:10px 5px 16px}
+ #calendar .week-labels{margin:14px 0 7px;padding:7px 0}
+ #calendar .month-nav button{height:38px;min-width:36px}
+ #dayGrid button{height:41px}
+ #calendar .day-agenda{border-radius:19px;padding:18px 15px}
+ #calendar #slotList li{font-size:14px;min-height:40px}
+ #calendar .live-note{margin:12px 0;font-size:13px}
+ #calendar #pickedDay{font-size:21px;margin:5px 0}
+ #biocourse{padding:10px 10px 22px;border-radius:25px}
+ #biocourse p{font-size:15px}
+}
+@media(max-width:355px){#calendar #reloadSlots{position:static}#calendar .heading{flex-wrap:wrap}#calendar #slotList li{font-size:13px}}

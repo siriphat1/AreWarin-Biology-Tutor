@@ -1,24 +1,419 @@
 <!doctype html>
-<html lang="th"><head>
-<meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BioAre Notify · เข้าสู่ระบบและตั้งค่า LINE</title>
-<link rel="icon" href="../website/assets/mito.svg">
-<link rel="stylesheet" href="../website/dream.css">
-<link rel="stylesheet" href="../register/member.css">
-<link rel="stylesheet" href="notify.css?v=20.3">
-<script defer src="../config.js"></script><script defer src="../register/supabase.min.js"></script><script defer src="settings.js?v=20.3"></script>
-</head><body>
-<header><a class="brand" href="../index.html#home"><img src="../website/assets/mito.svg" alt="">BioAre</a><a id="backNav" href="../register/index.html#inbox">← กลับหน้าสมาชิก</a></header>
-<main>
- <section id="intro"><span class="eyebrow">✦ &nbsp; BioAre Notify</span><h1>ไม่พลาดข่าว<br>จาก<em>ห้องเรียน</em></h1><img src="../AreWarin/work/assets/systems-sm.webp" alt=""></section>
- <div id="account"><h2>การแจ้งเตือน LINE</h2>
- <p>เชื่อม LINE ของตัวเองเพื่อรับแจ้งเตือนจากห้องเรียน และรับแจ้งเตือนกำหนดชำระเงินอัตโนมัติ</p>
- <p>BioAre จะเก็บรหัสผู้ใช้ LINE เพื่อรับข้อความและเข้าสู่ระบบครั้งต่อไป คุณยกเลิกการเชื่อมต่อได้ที่หน้านี้</p>
- <a class="link" href="https://lin.ee/JLiQSeC" target="_blank" rel="noopener noreferrer">เพิ่มเพื่อน LINE OA ของ BioAre ↗</a>
- <div id="msg" role="status">กำลังตรวจสอบบัญชี…</div>
- <button class="primary" id="action" hidden></button>
- <a class="link" href="../register/index.html#inbox">ดูกล่องข้อความของฉัน →</a>
- </div>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3efff">
+  <script>
+    // Honor old course links shared before registration moved into register/.
+    const incoming=new URLSearchParams(location.search);
+    const authReturn=new URLSearchParams(location.hash.slice(1));
+    if ((authReturn.has('access_token')&&['signup','recovery'].includes(authReturn.get('type')))||authReturn.get('error_code')==='otp_expired'){
+      location.replace('register/index.html'+location.hash);
+    }else if (incoming.get('source')==='student-portal'||incoming.has('student')||incoming.has('course')){
+      location.replace('register/enroll.html'+location.search+location.hash);
+    }
+  </script>
+  <title>BioAre • เรียนชีววิทยากับครูพี่อาร์</title>
+  <meta name="description" content="ปูพื้นฐานวิทยาศาสตร์ เรียนชีววิทยาและเตรียมสอบ A-Level, NETSAT และ สอวน. กับครูพี่อาร์และทีม BioAre">
+  <link rel="icon" href="website/assets/mito.svg">
+  <link rel="preload" href="website/assets/sky.webp" as="image">
+  <link rel="preload" href="website/assets/welcome.webp" as="image">
+  <link rel="stylesheet" href="website/dream.css">
+  <link rel="stylesheet" href="website/learning-preview.css">
+  <link rel="stylesheet" href="website/plus.css?v=rates9">
+  <link rel="stylesheet" href="website/calendar.css?v=19">
+  <link rel="stylesheet" href="website/stories.css">
+  <link rel="stylesheet" href="website/community.css?v=rates9">
+  <link rel="stylesheet" href="website/footer.css?v=19">
+  <script src="website/site-data.js?v=16" defer></script>
+  <script src="website/preferences.js" defer></script>
+  <script src="./config.js" defer></script>
+  <script src="website/content.js" defer></script>
+  <script src="reviews/schools.js?v=14" defer></script><script src="website/dream.js?v=15" defer></script>
+  <script src="website/learning-preview.js" defer></script>
+  <script defer src="register/supabase.min.js"></script><script defer src="supabase-bridge.js?v=rates9"></script>
+<script src="register/prices.js?v=15" defer></script><script src="website/plus.js?v=15" defer></script>
+  <link rel="stylesheet" href="website/nav-account.css"><script defer src="website/nav-account.js"></script>
+  <script src="website/calendar.js?v=19" defer></script>
+  <link rel="stylesheet" href="website/gifts.css?v=19">
+  <script src="website/gifts.js?v=19" defer></script>
+  <link rel="stylesheet" href="website/news.css?v=19">
+  <script src="website/news.js?v=19" defer></script>
+  <script src="website/community.js?v=19" defer></script>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+ <symbol id="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+ <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="3.4" d="M8 5v14m8-14v14"/></symbol>
+ <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l13-8z"/></symbol>
+ <symbol id="spark" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M10 3Q11 12 20 13Q11 14 10 23Q9 14 0 13Q9 12 10 3M19 0Q19.6 4.4 24 5Q19.6 5.6 19 10Q18.4 5.6 14 5Q18.4 4.4 19 0"/></symbol>
+ <symbol id="cap" viewBox="0 0 24 24"><path d="m1 9 11-5 11 5-11 5zM5 11v6q7 5 14 0v-6m3 0v6"/></symbol>
+ <symbol id="tutor" viewBox="0 0 24 24"><path d="M3 10V4h18v13h-6M2 21a5 5 0 0 1 10 0m-2-5 6-6"/><circle cx="7" cy="12" r="3"/></symbol>
+ <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></symbol>
+ <symbol id="note" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8m-8 4h8m-8 4h4"/></symbol>
+ <symbol id="star" viewBox="0 0 24 24"><path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></symbol>
+ <symbol id="menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+</svg>
+
+<header id="navbar" inert>
+  <a class="brand" href="#welcome"><img src="website/assets/mito.svg" alt="">BioAre</a>
+  <button id="burger" class="circle" aria-label="เมนูหลัก" aria-controls="links" aria-expanded="false"><svg><use href="#menu"/></svg></button>
+  <nav id="links" aria-label="เมนูหลัก">
+    <a href="#home">หน้าแรก</a>
+    <a href="#courses">คอร์สเรียน</a>
+    <a href="#team">ผู้สอน</a>
+    <div class="library">
+      <button id="shelf" aria-expanded="false" aria-controls="submenu">ห้องสมุด <svg class="down"><use href="#chev"/></svg></button>
+      <div id="submenu" hidden>
+        <a href="./library/index.html?section=exams"><svg><use href="#note"/></svg>คลังข้อสอบ</a>
+        <a href="./library/index.html?section=books"><svg><use href="#book"/></svg>ตำรา</a>
+        <a href="./library/index.html?section=sheets"><svg><use href="#spark"/></svg>ชีทสรุป</a>
+      </div>
+    </div>
+    <a href="#reviews">รีวิว</a>
+    <button id="login">เข้าสู่ระบบ</button>
+    <a class="primary" href="./register/index.html">สมัครเรียน <svg class="ne"><use href="#arrow"/></svg></a>
+  </nav>
+</header>
+
+<section id="welcome" class="carousel" aria-label="ยินดีต้อนรับสู่ BioAre" aria-roledescription="สไลด์ประชาสัมพันธ์">
+  <div class="mast">
+    <a class="brand" href="#welcome"><img src="website/assets/mito.svg" alt="">BioAre</a>
+    <a class="skip" href="#home">ข้ามไปหน้าหลัก <svg class="down"><use href="#arrow"/></svg></a>
+  </div>
+  <div class="stage">
+    <article class="slide active">
+      <div class="copy">
+        <span class="eyebrow"><svg><use href="#spark"/></svg> Welcome to BioAre</span>
+        <h1>ชีวะเข้าใจง่าย<br>ไปกับ <em>BioAre<svg viewBox="0 0 280 22" preserveAspectRatio="none"><path d="M4 18Q116 -3 273 12M55 19Q140 7 227 15"/></svg></em></h1>
+        <p>เรียนชีววิทยาให้เข้าใจตั้งแต่พื้นฐาน<br>จนพร้อมลุยทุกสนามสอบกับครูพี่อาร์</p>
+        <a class="primary" href="#home">เข้าสู่เว็บไซต์ <svg><use href="#arrow"/></svg></a>
+      </div>
+      <div class="visual"><img class="mascot" src="website/assets/welcome.webp" alt="น้องไมโทถือขวดทดลองบนกองหนังสือ"></div>
+    </article>
+    <article class="slide" inert>
+      <div class="copy">
+        <span class="eyebrow"><svg><use href="#spark"/></svg> Bio Quiz</span>
+        <h2>ชวนคิดวันละข้อ<br>กับ<em>น้องไมโท</em></h2>
+        <p>เปลี่ยนเวลาว่างเป็นช่วงทบทวนชีวะ<br>ลองตอบแล้วอ่านเฉลยได้ทันที</p>
+        <a class="primary" href="#home" data-intent="quiz">ลองทำโจทย์ <svg><use href="#arrow"/></svg></a>
+      </div>
+      <div class="visual"><img class="mascot" src="website/assets/dna.webp" alt="น้องไมโทกอดเกลียวดีเอ็นเอ"></div>
+    </article>
+    <article class="slide" inert>
+      <div class="copy">
+        <span class="eyebrow"><svg><use href="#spark"/></svg> A-Level · NETSAT · สอวน.</span>
+        <h2>เตรียมสอบชีวะ<br>ให้<em>มั่นใจกว่าเดิม</em></h2>
+        <p>เลือกคอร์สให้ตรงกับเป้าหมาย<br>ตั้งแต่ทบทวนเนื้อหาจนถึงตะลุยโจทย์</p>
+        <a class="primary" href="#home" data-intent="courses">สำรวจคอร์สเรียน <svg><use href="#arrow"/></svg></a>
+      </div>
+      <div class="visual"><img class="mascot" src="website/assets/exam.webp" alt="น้องไมโทสวมหมวกรับปริญญา"></div>
+    </article>
+  </div>
+  <div class="deck">
+    <div class="controls"></div>
+    <a href="#home" class="scroll"><span></span>เลื่อนลง</a>
+  </div>
+</section>
+
+<template id="controls">
+  <button class="circle prev" aria-label="ภาพก่อนหน้า"><svg class="back"><use href="#chev"/></svg></button>
+  <button class="circle next" aria-label="ภาพถัดไป"><svg><use href="#chev"/></svg></button>
+  <span class="number"></span><span class="track"><i></i></span><span class="total"></span>
+  <button class="toggle" aria-label="หยุดสไลด์"><svg><use href="#pause"/></svg></button>
+</template>
+
+<main id="home" tabindex="-1">
+  <section class="hero carousel" aria-label="แนะนำการเรียน" aria-roledescription="สไลด์แนะนำ">
+    <div class="stage">
+      <article class="slide active">
+        <div class="copy">
+          <span class="eyebrow"><svg><use href="#spark"/></svg> BioAre Course Finder</span>
+          <h2>คอร์สไหน<br><em>เหมาะกับเรา?</em></h2>
+          <p>ตอบ 3 คำถาม ให้น้องไมโทช่วยเลือกคอร์ส</p>
+          <button class="primary" data-action="finder">ค้นหาคอร์สของฉัน <svg><use href="#arrow"/></svg></button>
+        </div>
+        <div class="visual"><img src="website/assets/course.webp" alt="น้องไมโทอ่านหนังสือกับกล้องจุลทรรศน์"></div>
+      </article>
+      <article class="slide photo-slide" inert>
+        <div class="copy">
+          <span class="eyebrow"><svg><use href="#tutor"/></svg> เจ้าของ BioAre และผู้สอนหลัก</span>
+          <h2>เรียนชีวะกับ<br><em>ครูพี่อาร์</em></h2>
+          <p>จากพื้นฐานในห้องเรียน สู่โจทย์สนามสอบจริง</p>
+          <a class="primary" href="#team">รู้จักครูพี่อาร์ <svg><use href="#arrow"/></svg></a>
+        </div>
+        <div class="visual portrait"><img src="website/assets/ar-profile.webp" alt="ครูพี่อาร์ในชุดครุย"></div>
+      </article>
+      <article class="slide" inert>
+        <div class="copy">
+          <span class="eyebrow"><svg><use href="#book"/></svg> BioAre Library</span>
+          <h2>ห้องสมุด<br><em>พกไปได้ทุกที่</em></h2>
+          <p>เปิดตำรา อ่านชีทสรุป หรือเลือกฝึกทำข้อสอบ</p>
+          <a class="primary" href="./library/index.html">เข้าห้องสมุด <svg><use href="#arrow"/></svg></a>
+        </div>
+        <div class="visual"><img src="website/assets/books.webp" alt="หนังสือและแบบจำลองชีววิทยา"></div>
+      </article>
+    </div>
+    <div class="controls"></div>
+  </section>
+
+  <section class="block" id="explore">
+    <h2 class="dream-title">วันนี้อยากเรียนรู้อะไรดี? <svg><use href="#spark"/></svg></h2>
+    <div class="bento">
+      <a href="#courses" class="tile course-tile">
+        <span>สำรวจคอร์สเรียน</span><small>เลือกตามระดับชั้นและเป้าหมาย</small>
+        <img src="website/assets/books.webp" alt="" loading="lazy">
+      </a>
+      <a href="./register/index.html?view=login" class="tile blue student-hub"><span>มุมนักเรียน</span><small>บัตรนักเรียน · ตารางเรียน</small><img src="website/assets/welcome.webp" alt="" loading="lazy"></a>
+      <a href="#team" class="tile pink tutor-hub"><span>รู้จักผู้สอน</span><small>ครูพี่อาร์และทีม</small><img src="website/assets/ar-profile.webp" alt="" loading="lazy"></a>
+      <div class="tile resources">
+        <a href="./library/index.html"><svg><use href="#book"/></svg> ห้องสมุด</a>
+        <div class="chips">
+          <a href="./library/index.html?section=exams">คลังข้อสอบ</a>
+          <a href="./library/index.html?section=books">ตำรา</a>
+          <a href="./library/index.html?section=sheets">ชีทสรุป</a>
+        </div>
+      </div>
+      <a class="tile pink" href="./reviews/index.html"><svg><use href="#star"/></svg>รีวิวจากรุ่นพี่</a>
+      <a href="#quiz" class="tile quiz-tile">Bio Quiz <small>โจทย์ชีวะประจำวัน</small><img src="website/assets/dna.webp" alt="" loading="lazy"></a>
+      <a class="tile blue" href="#calendar"><svg><use href="#note"/></svg>ตารางว่าง</a>
+    </div>
+  </section>
+
+  <section class="block mito-news" id="mitoNews" hidden></section>
+  <section class="block" id="why">
+    <h2 class="dream-title">ทำไมต้อง <em>BioAre?</em></h2>
+    <div class="cards">
+      <article class="card blue"><div class="why-icon"><svg viewBox="0 0 76 76" aria-hidden="true"><path d="M19 58h43M26 56c-17-21-2-36 12-36M27 46h30M36 41l-6-4 14-26 12 7-14 26zM52 13l6-8M35 59v-5M48 46v10"/><circle cx="27" cy="29" r="6"/></svg></div><h3>เริ่มจากสิ่งที่เข้าใจ</h3><p>ค่อย ๆ เชื่อมเรื่องใกล้ตัวกับแนวคิดชีววิทยาที่ซับซ้อนขึ้น</p></article>
+      <article class="card pink"><div class="why-icon"><svg viewBox="0 0 76 76" aria-hidden="true"><path d="M39 12H18a6 6 0 0 0-6 6v39a6 6 0 0 0 6 6h34a6 6 0 0 0 6-6V36M22 27h8M22 40l4 4 7-9M22 54h23M36 33l20-22 7 7-21 21-9 3zM52 16l7 7"/></svg></div><h3>ฝึกคิดทีละขั้น</h3><p>อ่านโจทย์ จับประเด็น และหาเหตุผลว่าทำไมแต่ละตัวเลือกถึงถูกหรือผิด</p></article>
+      <article class="card"><div class="why-icon"><svg viewBox="0 0 76 76" aria-hidden="true"><rect x="11" y="17" width="42" height="35" rx="7" transform="rotate(-14 32 34)"/><rect x="22" y="25" width="43" height="34" rx="7" transform="rotate(8 43 42)"/><path d="M44 32c1 7 3 9 9 10-7 1-9 3-10 10-1-7-3-9-10-10 7-1 10-3 11-10z"/></svg></div><h3>ทบทวนได้ทุกวัน</h3><p>ใช้บัตรคำ เกมจับคู่ และโจทย์ประจำวันบนมือถือหรือคอมพิวเตอร์</p></article>
+    </div>
+  </section>
+  <section class="block" id="team">
+    <h2 class="dream-title">รู้จักผู้สอน <svg><use href="#spark"/></svg></h2>
+    <div id="teachers" class="cards"></div>
+  </section>
+
+  <section id="courses" class="block">
+    <div class="course-header">
+      <div><h2 class="dream-title">คอร์สแนะนำ</h2><p>เรียนสด ถามตอบกับพี่อาร์ได้ทุกคาบ</p></div>
+      <button class="link" data-action="finder"><img src="website/assets/mito.svg" alt="">ถามน้อง Mito AI <span>→</span></button>
+      <div class="formats"><a href="#calendar"><svg><use href="#note"/></svg><span><b>เรียนสด</b><small>ดูตารางว่าง ↗</small></span></a>
+      <a href="#biocourse"><span class="film-icon">▶</span><span><b>BioCourse</b><small>วิดีโอ · เร็ว ๆ นี้</small></span></a></div>
+    </div>
+    <div id="filters" class="chips" aria-label="ระดับชั้น"></div>
+    <div id="catalog" class="cards"></div>
+    <div class="finder-line"><span>ยังเลือกไม่ถูก? ตอบ 3 ข้อเพื่อหาคอร์สที่เหมาะกับเรา</span><button class="primary" data-action="finder">ค้นหาคอร์สของฉัน →</button></div>
+  </section>
+
+  <section class="block fee-guide" id="tuition" aria-labelledby="fee-title">
+    <h2 class="dream-title" id="fee-title">ค่าเรียนสด</h2>
+    <p class="fee-state" role="status">กำลังตรวจสอบค่าเรียนและรอบที่เปิดรับ…</p>
+    <div class="fee-content" hidden>
+      <div class="fee-controls">
+        <div class="fee-scope"><strong>เรียนสดออนไลน์</strong><button class="link" type="button" hidden>ดูราคาทุกวิชา</button></div>
+        <div class="fee-mode" role="group" aria-label="รูปแบบการเรียน">
+          <button type="button" aria-pressed="true">เรียนเดี่ยว</button>
+          <button type="button" aria-pressed="false">จัดกลุ่มเอง</button>
+        </div>
+      </div>
+      <div class="fee-parts" aria-live="polite">
+        <article class="per-hour">
+          <h3><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l3.5 2"/></svg>รายชั่วโมง</h3>
+          <div class="fee-rate"><strong></strong> บาท / ชม.</div>
+          <p>เลือกจำนวนชั่วโมงได้เอง</p>
+        </article>
+        <article class="per-course">
+          <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l9-4 9 4-9 4zM3 12l9 4 9-4M3 18l9 4 9-4"/></svg>เรียนเป็นคอร์ส</h3>
+          <div class="bundle-grid"></div>
+        </article>
+      </div>
+      <div class="fee-foot"><small class="fee-note"></small><a class="primary fee-join" href="./register/index.html?return=enroll">ดูคอร์สที่เปิดสอน <span>→</span></a></div>
+    </div>
+  </section>
+
+  <section id="gifts" class="block bio-gifts" hidden></section>
+  <section id="journey" class="block">
+    <h2 class="dream-title">เส้นทางการเรียนกับ BioAre</h2>
+    <div class="journey panel">
+      <div id="steps"></div>
+      <div id="stepInfo" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="block" id="quiz">
+    <div class="quiz panel">
+      <div><span class="eyebrow"><svg><use href="#spark"/></svg> Bio Quiz ประจำวัน</span>
+        <h2 id="question"></h2><div id="answers"></div><div id="feedback" role="status"></div>
+      </div>
+      <img src="website/assets/dna.webp" loading="lazy" alt="น้องไมโทกับดีเอ็นเอ">
+    </div>
+  </section>
+
+  <section class="lab">
+    <div class="panel" id="flash"><h2 class="dream-title">บัตรคำชีวะ</h2>
+      <button id="flip" aria-live="polite"></button>
+      <div class="heading"><button class="circle" id="earlier" aria-label="คำก่อนหน้า">←</button><span id="position"></span><button class="circle" id="later" aria-label="คำถัดไป">→</button></div>
+    </div>
+    <div class="panel" id="match"><div class="heading"><h2 class="dream-title">Bio Match</h2><button class="link" id="restart">เริ่มใหม่ ↻</button></div><p id="matchNote" role="status"></p><div id="pairs"></div></div>
+    <div id="fact" class="panel"><strong>✦ Mito’s Fact</strong><p></p></div>
+  </section>
+  <section class="block" id="calendar" aria-labelledby="availabilityTitle">
+    <div class="heading">
+      <div><span class="schedule-label">BIOARE LIVE</span><h2 id="availabilityTitle">ตารางว่างของพี่อาร์</h2><p>เลือกวันที่เพื่อดูรอบเรียนสด · เวลาไทย</p></div>
+      <button class="link" id="reloadSlots">อัปเดตตาราง ↻</button>
+    </div>
+    <div class="live-calendar">
+      <div class="month">
+        <div class="month-nav">
+          <strong id="monthName" aria-live="polite"></strong>
+          <button id="goToday">วันนี้</button>
+          <button id="prevMonth" aria-label="เดือนก่อนหน้า"><svg class="back"><use href="#arrow"/></svg></button>
+          <button id="nextMonth" aria-label="เดือนถัดไป"><svg><use href="#arrow"/></svg></button>
+        </div>
+        <div class="week-labels" aria-hidden="true"><span>จ.</span><span>อ.</span><span>พ.</span><span>พฤ.</span><span>ศ.</span><span>ส.</span><span>อา.</span></div>
+        <div id="dayGrid" role="group" aria-label="เลือกวันที่ต้องการเรียน"></div>
+        <div class="key"><span>มีรอบว่าง</span><span>วันที่เลือก</span></div>
+      </div>
+      <div class="day-agenda">
+        <div class="calendar-art" aria-hidden="true"></div>
+        <div class="agenda-kicker">รอบเรียนสด</div>
+        <h3 id="pickedDay"></h3>
+        <p id="slotStatus" role="status">กำลังโหลดตาราง…</p>
+        <ul id="slotList" aria-labelledby="pickedDay"></ul>
+        <button id="nextOpen" type="button" hidden>ดูวันถัดไปที่ว่าง →</button>
+        <p class="live-note">ตารางเรียนซ้ำทุกสัปดาห์ ยืนยันวันและเวลาอีกครั้งตอนสมัครเรียน</p>
+        <a class="primary" href="./register/index.html">สมัครเรียนสด <svg><use href="#arrow"/></svg></a>
+      </div>
+    </div>
+  </section>
+
+  <div class="block duo">
+    <section class="panel" id="biocourse">
+      <div class="course-film" aria-hidden="true">
+        <img src="website/assets/course.webp" alt="" loading="lazy">
+        <div class="film-progress"><span>▶</span><i></i><svg><use href="#spark"/></svg></div>
+      </div>
+      <div class="course-name"><h2>BioCourse</h2><span class="eyebrow"><svg><use href="#spark"/></svg> เร็ว ๆ นี้</span></div>
+      <p>วิดีโอชีววิทยาที่หยุดจดและย้อนดูได้ตามจังหวะของตัวเอง</p>
+      <p>ระหว่างนี้ มาเรียนสดและถามพี่อาร์ได้ทุกคาบ</p>
+      <a class="link" href="#courses">ดูคอร์สเรียนสด <svg><use href="#arrow"/></svg></a>
+    </section>
+    <section class="panel" id="planner"><h2 class="dream-title">แผนอ่านหนังสือ</h2>
+      <p>เพิ่มหัวข้อแล้วติ๊กเมื่ออ่านจบ บันทึกแผนในเครื่องเมื่อยอมรับคุกกี้การเรียน</p>
+      <form id="tasks"><label>หัวข้อ<input name="topic" maxlength="90" placeholder="เช่น ทบทวนพันธุศาสตร์" required></label>
+        <label>วันที่อ่าน<input name="date" type="date" required></label><button class="primary">เพิ่มในแผน +</button></form>
+      <div id="plan"></div>
+    </section>
+  </div>
+  <section id="hall" class="block" hidden><h2 class="dream-title">Hall of Fame</h2><div class="cards"></div></section>
+  <div class="block stories">
+    <section id="reviews">
+      <div class="voice-head"><div>
+      <span class="story-kicker"><svg><use href="#spark"/></svg> Student voices</span>
+      <h2 class="dream-title">เสียงจากรุ่นพี่</h2>
+      </div>
+      <label id="courseLabel" hidden><select aria-label="เลือกคอร์สที่ต้องการอ่านรีวิว" id="reviewCourse"></select></label>
+      </div>
+      <div class="voice-landscape">
+      <div class="heart-art" aria-hidden="true"></div>
+      <div class="voice-note">
+      <div class="speech">
+        <div id="quotes" aria-live="polite"><p>อยากรู้ว่าเรียนกับพี่อาร์เป็นอย่างไร? เข้าไปอ่านประสบการณ์จากรุ่นพี่ที่เคยเรียนได้เลย</p></div>
+        <button class="link" id="readQuote" hidden>อ่านต่อ</button>
+      </div>
+      <div class="story-actions">
+        <div class="pager" id="reviewPager" hidden>
+          <button class="circle" aria-label="รีวิวก่อนหน้า"><svg class="back"><use href="#chev"/></svg></button>
+          <span></span>
+          <button class="circle" aria-label="รีวิวถัดไป"><svg><use href="#chev"/></svg></button>
+        </div>
+        <a class="link" href="./reviews/index.html">ดูรีวิวทั้งหมด <svg><use href="#arrow"/></svg></a>
+      </div>
+      </div></div>
+    </section>
+    <section id="activities">
+      <span class="story-kicker"><svg><use href="#cap"/></svg> In the classroom</span>
+      <h2 class="dream-title">บรรยากาศการสอน</h2>
+      <div class="album-layout">
+      <div class="photo-book">
+        <button id="expandPhoto" aria-label="เปิดรูปขนาดใหญ่"><img src="website/assets/teacher-ar.jpg" alt="ครูพี่อาร์กับนักเรียน"><span>↗</span></button>
+        <div id="photoPager" class="pager" hidden><button class="circle" aria-label="ภาพก่อนหน้า"><svg class="back"><use href="#chev"/></svg></button><span></span><button class="circle" aria-label="ภาพถัดไป"><svg><use href="#chev"/></svg></button></div>
+      </div>
+      <div id="gallery" aria-label="ภาพกิจกรรม"></div>
+      </div>
+      <section id="schools" aria-labelledby="schools-title">
+        <div class="school-head"><div><span class="story-kicker">✦ BioAre on Tour</span>
+          <h2 id="schools-title">โรงเรียนที่เคยเชิญไปบรรยาย</h2></div>
+          <div class="rail-nav">
+            <button class="circle" aria-label="โรงเรียนก่อนหน้า"><svg class="back"><use href="#chev"/></svg></button>
+            <button class="circle" id="schoolPause" aria-label="หยุดเลื่อน">Ⅱ</button>
+            <button class="circle" aria-label="โรงเรียนถัดไป"><svg><use href="#chev"/></svg></button>
+          </div>
+        </div>
+        <div class="school-window" tabindex="0" aria-label="รายชื่อโรงเรียน ใช้ลูกศรซ้ายขวาเพื่อเลื่อน"><div class="school-reel"></div></div>
+      </section>
+    </section>
+  </div>
+
+  <section class="block faq" id="faq">
+    <div class="faq-intro">
+      <span>FAQ</span>
+      <h2>คำถามที่พบบ่อย</h2>
+      <a href="#contact">ถามพี่อาร์เพิ่มเติม ↗</a>
+    </div>
+    <div id="faqList">
+    <details><summary>เพิ่งเริ่มเรียนชีวะ เลือกคอร์สไหนดี?</summary><p>เริ่มจากคอร์สเนื้อหาตามระดับชั้นก่อนฝึกโจทย์จับเวลา ลอง <button class="link" data-action="finder">ให้น้องไมโทช่วยแนะนำ</button> ได้เลย</p></details>
+    <details><summary>สมัครเรียนและดูค่าเรียนได้ที่ไหน?</summary><p>เข้า <a href="./register/index.html">หน้าสมัครเรียน</a> สมัครสมาชิกหรือเข้าสู่ระบบ กดสมัครคอร์สแรกหรือลงเรียนเพิ่ม แล้วตรวจสอบค่าเรียนกับตารางก่อนยืนยัน</p></details>
+    <details><summary>มีบัญชีแล้ว เข้าไปดูตารางเรียนอย่างไร?</summary><p>กดเมนู <a href="./register/index.html?view=login">เข้าสู่ระบบ</a> แล้วเข้าสู่ระบบด้วยบัญชีของตัวเองเพื่อดูตารางเรียน</p></details>
+    <details><summary>เปิดตำราและชีทสรุปอย่างไร?</summary><p>เลือกหมวดจากเมนู <a href="./library/index.html">ห้องสมุด</a> แล้วเข้าสู่ระบบเพื่อดูรายการที่บัญชีของคุณเข้าถึงได้</p></details>
+    </div>
+  </section>
+
+  <section class="block cta panel">
+    <div><h2>พร้อมเริ่มเรียน<br>ไปด้วยกันไหม?</h2>
+    <a href="./register/index.html" class="primary">สมัครเรียน <svg><use href="#arrow"/></svg></a></div>
+    <img src="website/assets/exam.webp" loading="lazy" alt="น้องไมโทฉลองความสำเร็จ">
+  </section>
 </main>
-<script defer src="../website/mito.js?v=gem12" data-area="แจ้งเตือน"></script>
-</body></html>
+<footer id="contact">
+  <div class="foot-inner">
+    <div class="foot-main">
+      <section class="signature">
+        <a class="brand" href="#home"><img src="website/assets/mito.svg" alt="">BioAre</a>
+        <strong id="institution"></strong>
+        <address><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg><span id="address"></span></address>
+        <a id="registry" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v5q1 8 9 11 8-3 9-11V6ZM8 12l3 3 5-6"/></svg>ตรวจสอบทะเบียนพาณิชย์ ↗</a>
+      </section>
+      <nav aria-label="เกี่ยวกับเรา"><h3>เกี่ยวกับเรา</h3>
+        <button data-topic="about">รู้จัก BioAre</button><a href="#team">ครูพี่อาร์และทีม</a>
+        <a href="./register/speaker.html">เชิญวิทยากร ↗</a><a href="./Form/index.html">แบบประเมินการบรรยาย</a><a href="./tutor-apply/index.html">สมัครเป็นติวเตอร์</a>
+      </nav>
+      <nav aria-label="นโยบาย"><h3>นโยบาย</h3>
+        <button data-topic="refund">นโยบายการคืนเงิน</button><button data-topic="privacy">นโยบายความเป็นส่วนตัว</button>
+        <button id="cookieOptions">ตั้งค่าคุกกี้</button>
+      </nav>
+    </div>
+    <section class="reach"><h3>ติดต่อเรา</h3><div><a id="phone"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3H4a2 2 0 0 0-2 2c.9 9 8 16 17 17a2 2 0 0 0 2-2v-4l-5-2-2 2a16 16 0 0 1-6-6l2-2-2-5z"/></svg></i><span><small>โทรหาเรา</small><b></b></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+      <a id="email"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3z M3 6l9 7 9-7"/></svg></i><span><small>อีเมล</small><b></b></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+      <a id="line" target="_blank" rel="noopener"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19C6 19 2 15 2 10S6 2 12 2s10 3 10 8-7 10-11 12zM7 10h.4m4.4 0h.4m4.4 0h.4"/></svg></i><span><b>LINE</b></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+      <a id="facebook" target="_blank" rel="noopener"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 22v-9h3l.6-4H14V7c0-2 1-2 4-2V2c-6-1-8 1-8 5v2H7v4h3v9z"/></svg></i><span><b>Facebook</b></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a></div></section>
+    <div class="foot-base"><span>© BioAre</span><a href="#home">กลับด้านบน <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></a></div>
+  </div>
+</footer>
+<aside id="cookieBanner" aria-label="การตั้งค่าคุกกี้" hidden>
+  <div><strong>ให้ไมโทจำจุดที่เรียนค้างไว้ไหม?</strong>
+  <p>เราใช้พื้นที่จัดเก็บที่จำเป็นสำหรับระบบ หากยอมรับทั้งหมด เราจะจำแผนอ่านหนังสือ บัตรคำ และผลโจทย์ไว้ด้วย <button data-topic="privacy">อ่านนโยบาย</button></p></div>
+  <button data-consent="essential">เฉพาะที่จำเป็น</button><button data-consent="learning">ยอมรับทั้งหมด</button>
+</aside>
+<button class="buddy" aria-label="ถามน้อง Mito AI" hidden><img src="website/assets/welcome.webp" alt=""></button>
+<dialog aria-labelledby="dialogTitle">
+  <button class="circle dismiss" aria-label="ปิดหน้าต่าง"><svg><use href="#close"/></svg></button>
+  <div class="dialogBody"></div>
+</dialog>
+<script defer src="website/mito.js?v=gem12" data-area="หน้าแรก"></script>
+</body>
+</html>

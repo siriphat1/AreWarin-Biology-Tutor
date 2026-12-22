@@ -1,0 +1,33 @@
+.bio-gifts{min-width:0;text-align:left}
+.bio-gifts[hidden]{display:none!important}
+.bio-gifts h2{margin:0 0 14px;color:#372968;font:700 clamp(21px,2vw,30px)/1.45 Anuphan,sans-serif}
+.gift-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.gift-list a{display:flex;flex-direction:column;overflow:hidden;border:1px solid #e5dff9;border-radius:22px;background:white;color:#372968;box-shadow:0 6px 18px #604a9f0d}
+.gift-list a:hover{border-color:#a18aec;box-shadow:0 6px 20px #604a9f1c}
+.gift-list img{width:100%;height:clamp(145px,19vw,250px);object-fit:contain;background:linear-gradient(130deg,#f5efff,#e6efff)}
+.gift-list a>div:last-child{display:flex;align-items:center;justify-content:space-between;flex:1;gap:12px;padding:16px;overflow-wrap:anywhere}
+.gift-art{isolation:isolate;position:relative;display:grid;place-items:center;background:linear-gradient(140deg,#f4eaff,#dbe2ff);min-height:135px}
+.gift-art small{position:absolute;top:10px;left:12px;padding:5px 12px;background:#fffffff2;color:#563997;border-radius:18px;font:650 12px Anuphan,sans-serif;z-index:1}
+.gift-art:before{content:"↓";width:56px;height:67px;border-radius:10px 20px 10px 10px;box-shadow:0 8px 12px #56328b22;transform:rotate(-8deg);background:white;color:#8263d6;display:grid;place-items:center;font:800 38px Jakarta,sans-serif}
+.gift-art:has(img):before{display:none}
+.gift-list .gift-folder .gift-art{background:linear-gradient(135deg,#fff6e0,#ffdcbc)}
+.gift-folder .gift-art:before{content:"";width:84px;height:55px;background:linear-gradient(#ffe398,#ffb346);border-radius:9px;box-shadow:-4px -7px #f7a640,0 12px 14px #9c561e20;transform:rotate(-8deg)}
+.gift-folder .gift-art:after{content:"";position:absolute;left:calc(50% - 51px);top:calc(50% - 39px);background:#f7a640;width:38px;height:18px;transform:rotate(-8deg);border-radius:7px;z-index:-1}
+.gift-folder .gift-art:has(img):after{display:none}
+.gift-link .gift-art{background:linear-gradient(145deg,#eafff9,#bde9ee)}
+.gift-link .gift-art:before{content:"↗";color:#2f8b8c;border-radius:50%;height:60px;width:60px}
+#personalGifts{margin-top:22px}
+.gift-desk{border:1px solid #d8d0ff;padding:15px;border-radius:16px;margin-bottom:20px;background:#f8f6ff}
+.gift-desk summary{cursor:pointer;font-weight:700;color:#5943a3}
+.gift-desk .gift-targets{display:grid;max-height:225px;overflow:auto;gap:5px;margin:12px 0}
+.gift-targets label{display:flex!important;align-items:center;gap:9px}
+.gift-targets input[type=checkbox]{width:19px!important;height:19px;margin:0}
+.gift-desk button{margin:6px}
+.gift-desk [hidden]{display:none!important}
+.gift-list strong{font:700 17px/1.5 Anuphan,sans-serif}
+.gift-list span{flex:none;color:#6040b8;background:#f0eaff;border-radius:14px;padding:10px 12px;font:650 14px/1.5 Anuphan,sans-serif}
+#memberGifts{margin:18px 0 4px}
+#memberGifts h2{font-size:20px}
+@media print{.bio-gifts{display:none!important}}
+#managerRelease{padding:24px 10px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;color:#625880;font-size:14px}
+#managerRelease button{padding:10px 16px;min-height:44px;color:#5c389e;background:#eee8ff;border-radius:16px;font-weight:650}

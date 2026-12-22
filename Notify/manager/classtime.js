@@ -1,0 +1,1528 @@
+/* BioAre Manager 19.2 — Student-First Time Logging + Google Meet Import + Test LINE */
+(() => {
+  'use strict';
+  const root = document.getElementById('section-classtime');
+  const db = window.AreWarinAPI?.sb;
+  if (!root || !db) return;
+
+  const esc = (v) =>
+    String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = (n) => Number(n || 0).toLocaleString('th-TH', { maximumFractionDigits: 2 });
+  const todayBkk = () =>
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const offsetDayBkk = (deltaDays) => {
+    const d = new Date();
+    d.setDate(d.getDate() + deltaDays);
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+  };
+  const fmtThaiDate = (iso) => {
+    if (!iso) return '—';
+    try {
+      return new Date(iso + 'T12:00:00Z').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', timeZone: 'UTC' });
+    } catch {
+      return iso;
+    }
+  };
+  const STATUS_TH = { present: 'มาเรียน', late: 'มาสาย', leave: 'ลา', absent: 'ขาดเรียน' };
+
+  const S = {
+    mode: 'manual', // 'manual' | 'meet' | 'history'
+    day: todayBkk(),
+    search: '',
+    filter: 'all', // 'all' | 'today' | 'low' | 'hourly'
+    students: [],
+    recentLogs: [],
+    rate: { present: 10, late: 5, enabled: true },
+    loading: false,
+    saving: false,
+    selectedStudentId: '',
+    selectedCourseId: '', // enrollment_id
+    selectedSlotId: '',
+    startTime: '18:00',
+    endTime: '19:30',
+    status: 'present',
+    topic: '',
+    notifyLine: true,
+    message: '',
+    messageTone: '',
+    // Meet state
+    meetQueue: [],
+    meetIndex: 0,
+    meetSyncAll: true,
+    meetSaving: false,
+    meetMessage: '',
+    // History filter
+    histSearch: '',
+    histFilter: 'all', // 'all' | 'today' | 'meet'
+    // Fallback mode when SQL 19.2 isn't installed yet
+    legacyMode: false
+  };
+
+  let loadEpoch = 0;
+
+  function findStudent(sid) {
+    return S.students.find((x) => x.id === sid) || null;
+  }
+  function findCourse(sid, eid) {
+    return findStudent(sid)?.courses?.find((c) => c.id === eid) || null;
+  }
+  function currentStudent() {
+    return findStudent(S.selectedStudentId);
+  }
+  function currentCourse() {
+    return findCourse(S.selectedStudentId, S.selectedCourseId);
+  }
+
+  function filteredStudents() {
+    const q = S.search.trim().toLowerCase();
+    return S.students.filter((st) => {
+      if (S.filter === 'today' && !st.has_slot_today) return false;
+      if (S.filter === 'low' && !st.courses.some((c) => !c.unlimited && !c.hourly && Number(c.remaining || 0) <= 4)) return false;
+      if (S.filter === 'hourly' && !st.courses.some((c) => c.hourly)) return false;
+      if (!q) return true;
+      const hay = [
+        st.name,
+        st.nickname,
+        st.code,
+        st.phone,
+        st.grade,
+        st.school,
+        ...st.courses.map((c) => `${c.course} ${c.tutor}`)
+      ]
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }
+
+  async function loadData(keepSelection = true) {
+    const rev = ++loadEpoch;
+    S.loading = true;
+    render();
+    try {
+      const { data, error } = await db.rpc('bioare_time_students19', { p_day: S.day });
+      if (rev !== loadEpoch) return;
+      if (error || !data || !Array.isArray(data.students)) {
+        // Graceful fallback to old bioare_time_roster if BIOARE_19.sql v19.2 hasn't been run yet
+        const old = await db.rpc('bioare_time_roster', { p_day: S.day, p_search: '' });
+        if (rev !== loadEpoch) return;
+        if (old.error || !Array.isArray(old.data)) throw error || old.error || new Error('โหลดรายชื่อไม่สำเร็จ');
+        S.legacyMode = true;
+        const grouped = new Map();
+        for (const r of old.data) {
+          const key = `${r.code || ''}|${r.name}`;
+          if (!grouped.has(key)) {
+            grouped.set(key, {
+              id: key,
+              name: r.name,
+              nickname: '',
+              code: r.code || '',
+              phone: '',
+              email: '',
+              grade: '',
+              school: '',
+              line_linked: false,
+              notify_enabled: false,
+              has_slot_today: (r.slots || []).length > 0,
+              courses: []
+            });
+          }
+          const st = grouped.get(key);
+          if ((r.slots || []).length > 0) st.has_slot_today = true;
+          st.courses.push({
+            id: r.id,
+            course_id: null,
+            course: r.course,
+            tutor: '',
+            unlimited: !!r.unlimited,
+            hourly: false,
+            remaining: Number(r.remaining || 0),
+            hours_total: 0,
+            hours_used: 0,
+            slots: r.slots || [],
+            saved: r.saved || []
+          });
+        }
+        S.students = [...grouped.values()];
+        S.recentLogs = [];
+      } else {
+        S.legacyMode = false;
+        S.students = data.students || [];
+        S.recentLogs = data.recent_logs || [];
+        if (data.rate) S.rate = data.rate;
+      }
+
+      if (keepSelection && S.selectedStudentId) {
+        const st = findStudent(S.selectedStudentId);
+        if (!st) {
+          S.selectedStudentId = '';
+          S.selectedCourseId = '';
+        } else if (!findCourse(st.id, S.selectedCourseId)) {
+          S.selectedCourseId = st.courses[0]?.id || '';
+          syncCourseDefaults();
+        }
+      }
+      S.loading = false;
+      render();
+      if (S.selectedStudentId && S.selectedCourseId) enrichSelectedCourse();
+    } catch (err) {
+      if (rev !== loadEpoch) return;
+      S.loading = false;
+      S.message = err?.message || 'เปิดรายชื่อนักเรียนไม่ได้ กรุณาตรวจสิทธิ์ Manager และการติดตั้ง SQL';
+      S.messageTone = 'err';
+      render();
+    }
+  }
+
+  function syncCourseDefaults() {
+    const c = currentCourse();
+    if (!c) return;
+    if (c.slots?.length) {
+      const first = c.slots[0];
+      S.selectedSlotId = first.id || '';
+      S.startTime = first.start || '18:00';
+      S.endTime = first.end || '19:30';
+      S.topic = first.title || '';
+    } else {
+      S.selectedSlotId = '';
+      if (!S.startTime) S.startTime = '18:00';
+      if (!S.endTime) S.endTime = '19:30';
+      S.topic = '';
+    }
+    S.status = 'present';
+    const st = currentStudent();
+    S.notifyLine = st ? !!st.line_linked && st.notify_enabled !== false : true;
+  }
+
+  async function enrichSelectedCourse() {
+    const st = currentStudent();
+    const c = currentCourse();
+    if (!st || !c) return;
+    const pairHost = document.getElementById('ctPair');
+    const histHost = document.getElementById('ctBillingAnchor');
+    const row = {
+      id: c.id,
+      name: st.name,
+      code: st.code,
+      course: c.course,
+      unlimited: c.unlimited,
+      hourly: c.hourly,
+      remaining: c.remaining,
+      slots: c.slots || [],
+      saved: c.saved || [],
+      rate: S.rate
+    };
+    const isStillCurrent = () => S.selectedStudentId === st.id && S.selectedCourseId === c.id;
+    try {
+      if (pairHost && window.ClubManager?.enrich) {
+        await window.ClubManager.enrich(row, S.day);
+        if (!isStillCurrent()) return;
+        if (row.remote) {
+          c.remote = true;
+          c.hourly = row.hourly;
+          c.unlimited = row.unlimited;
+          c.remaining = row.remaining;
+          c.slots = row.slots || [];
+          c.saved = row.saved || [];
+        }
+      }
+      if (histHost && window.Studio16?.billing) {
+        await window.Studio16.billing(row, histHost, () => loadData(true), isStillCurrent);
+      }
+    } catch {}
+  }
+
+  function calcManualValidation() {
+    const st = currentStudent();
+    const c = currentCourse();
+    if (!st || !c) return { ok: false, text: 'เลือกนักเรียนและคอร์สก่อนบันทึก' };
+    if (!S.day) return { ok: false, text: 'กรุณาเลือกวันที่เรียน' };
+    if (S.day > todayBkk()) return { ok: false, text: 'ไม่สามารถลงเวลาเรียนล่วงหน้าได้ เลือกวันนี้หรือย้อนหลัง' };
+    if (!S.startTime || !S.endTime) return { ok: false, text: 'กรุณาระบุเวลาเข้า–ออก' };
+    const startMs = Date.parse(`${S.day}T${S.startTime}:00+07:00`);
+    const endMs = Date.parse(`${S.day}T${S.endTime}:00+07:00`);
+    const mins = (endMs - startMs) / 60000;
+    if (!(mins > 0)) return { ok: false, text: 'เวลาออกต้องอยู่หลังเวลาเข้า' };
+    if (endMs > Date.now() + 45 * 60 * 1000) return { ok: false, text: 'เวลาออกเกินเวลาปัจจุบัน (กรุณาตรวจสอบเวลา)' };
+    const attended = ['present', 'late'].includes(S.status);
+    const hours = attended ? Math.round((mins / 60) * 100) / 100 : 0;
+    if (attended && !c.unlimited && !c.hourly && hours > Number(c.remaining || 0)) {
+      return { ok: false, text: `ชั่วโมงคงเหลือไม่พอ (เหลือ ${fmt(c.remaining)} ชม. แต่จะหัก ${fmt(hours)} ชม.)` };
+    }
+    const coins = attended && S.rate?.enabled !== false ? Number(S.status === 'late' ? S.rate.late : S.rate.present) || 0 : 0;
+    const afterRem = Math.max(0, Math.round((Number(c.remaining || 0) - hours) * 100) / 100);
+    const detail = attended
+      ? c.hourly
+        ? `บันทึกเพิ่ม ${fmt(hours)} ชม. (รายชั่วโมง)${coins ? ` · +${coins} Mito Coin` : ''}`
+        : c.unlimited
+        ? `ใช้ ${fmt(hours)} ชม. (ไม่จำกัดชั่วโมง)${coins ? ` · +${coins} Mito Coin` : ''}`
+        : `หัก ${fmt(hours)} ชม. → คงเหลือ ${fmt(afterRem)} ชม.${coins ? ` · +${coins} Mito Coin` : ''}`
+      : `${STATUS_TH[S.status] || S.status} · ไม่หักชั่วโมง · ไม่เพิ่มเหรียญ`;
+    return { ok: true, hours, mins: Math.round(mins), coins, afterRem, text: detail };
+  }
+
+  async function pushAttendanceToLine(payload) {
+    try {
+      const { data, error } = await db.functions.invoke('bioare-notify', {
+        body: { action: 'push-attendance', ...payload }
+      });
+      if (error) return { delivered: false, note: 'บันทึกเวลาแล้ว (แจ้ง LINE จะส่งตามคิวอัตโนมัติ)' };
+      if (data?.delivered) return { delivered: true, note: 'ส่งการ์ดสรุปเข้า LINE แล้ว ✓' };
+      return { delivered: false, note: data?.message || '' };
+    } catch {
+      return { delivered: false, note: 'บันทึกเวลาแล้ว (เชื่อมต่อแจ้ง LINE อัตโนมัติไม่ได้)' };
+    }
+  }
+
+  async function saveManualAttendance(e) {
+    e.preventDefault();
+    if (S.saving) return;
+    const v = calcManualValidation();
+    if (!v.ok) {
+      S.message = v.text;
+      S.messageTone = 'err';
+      render();
+      return;
+    }
+    const st = currentStudent();
+    const c = currentCourse();
+    const confirmLines = [
+      `นักเรียน: ${st.name}${st.nickname ? ' (' + st.nickname + ')' : ''}`,
+      `คอร์ส: ${c.course}`,
+      `วันที่: ${fmtThaiDate(S.day)} · ${S.startTime}–${S.endTime} น. (${STATUS_TH[S.status]})`,
+      v.text,
+      S.notifyLine && st.line_linked ? '📲 ส่งการ์ดสรุปเข้า LINE นักเรียนทันที' : ''
+    ].filter(Boolean);
+    if (!confirm(confirmLines.join('\n') + '\n\nยืนยันการบันทึกเวลาเรียน?')) return;
+
+    S.saving = true;
+    S.message = 'กำลังบันทึกเวลาเรียน…';
+    S.messageTone = '';
+    render();
+    try {
+      let resData;
+      if (c.remote && window.ClubManager?.api) {
+        await window.ClubManager.api({
+          action: 'save',
+          id: c.id,
+          day: S.day,
+          start: S.startTime,
+          end: S.endTime,
+          status: S.status === 'leave' ? 'excused' : S.status,
+          slot: S.selectedSlotId || null,
+          topic: S.topic.trim(),
+          correct: false
+        });
+        resData = { hours: v.hours, coins: v.coins };
+      } else if (!S.legacyMode) {
+        const { data, error } = await db.rpc('bioare_log_time19', {
+          p_enrollment: c.id,
+          p_day: S.day,
+          p_start: S.startTime,
+          p_end: S.endTime,
+          p_status: S.status,
+          p_slot: S.selectedSlotId || null,
+          p_topic: S.topic.trim(),
+          p_source: 'manual'
+        });
+        if (error) throw error;
+        resData = data;
+      } else {
+        const { data, error } = await db.rpc('bioare_log_time', {
+          p_enrollment: c.id,
+          p_day: S.day,
+          p_start: S.startTime,
+          p_end: S.endTime,
+          p_status: S.status,
+          p_slot: S.selectedSlotId || null,
+          p_topic: S.topic.trim()
+        });
+        if (error) throw error;
+        resData = data;
+      }
+
+      let lineNote = '';
+      if (S.notifyLine && resData?.student_id && !c.remote) {
+        const pushed = await pushAttendanceToLine({
+          studentId: resData.student_id,
+          notificationId: resData.notification_id,
+          studentName: resData.student_name || st.name,
+          courseName: resData.course_name || c.course,
+          topic: resData.topic || S.topic.trim(),
+          lessonDate: S.day,
+          startTime: S.startTime,
+          endTime: S.endTime,
+          status: S.status,
+          hours: resData.hours ?? v.hours,
+          remaining: resData.remaining,
+          unlimited: resData.unlimited,
+          hourly: resData.hourly,
+          coins: resData.coins ?? v.coins
+        });
+        if (pushed.note) lineNote = ' · ' + pushed.note;
+      }
+
+      S.saving = false;
+      S.topic = '';
+      S.message = `✓ บันทึกสำเร็จ · ${st.name} · ${c.course} (${fmt(resData?.hours ?? v.hours)} ชม.${resData?.coins ? ` · +${resData.coins} เหรียญ` : ''})${lineNote}`;
+      S.messageTone = 'ok';
+      await loadData(true);
+    } catch (err) {
+      S.saving = false;
+      S.message = err?.message || 'บันทึกไม่สำเร็จ กรุณาตรวจสอบข้อมูลและลองอีกครั้ง';
+      S.messageTone = 'err';
+      render();
+    }
+  }
+
+  /* ==================== GOOGLE MEET IMPORT ==================== */
+  async function handleMeetFiles(fileList) {
+    const M = window.AWT_MEET;
+    if (!M) { S.meetMessage = 'ไม่พบโมดูลอ่านไฟล์ Google Meet (awt-meet.js)'; render(); return; }
+    const files = [...(fileList || [])].filter((f) => /\.(xlsx|xls|csv|tsv)$/i.test(f?.name || ''));
+    if (!files.length) { S.meetMessage = 'กรุณาเลือกไฟล์ .xlsx, .xls หรือ .csv จาก Google Meet'; render(); return; }
+    if (!S.students.length) await loadData(true);
+    let teacherEmail = '';
+    try { teacherEmail = (await db.auth.getUser()).data?.user?.email || ''; } catch {}
+
+    const loaded = [];
+    const errs = [];
+    for (const f of files) {
+      try {
+        loaded.push(await M.parseMeetFile(f, { students: S.students, teacherEmail }));
+      } catch (err) {
+        errs.push(`${f.name}: ${err?.message || 'อ่านไฟล์ไม่สำเร็จ'}`);
+      }
+    }
+    if (loaded.length) {
+      S.meetQueue = [...S.meetQueue, ...loaded];
+      S.meetIndex = S.meetQueue.length - loaded.length;
+      S.mode = 'meet';
+      S.meetMessage = `✓ อ่านไฟล์ Google Meet สำเร็จ ${loaded.length} ไฟล์ — ตรวจจับคู่นักเรียนและคอร์สด้านล่างแล้วกดบันทึกได้เลย`;
+    }
+    if (errs.length) S.meetMessage = errs[0];
+    render();
+  }
+
+  function normMeetId(v) {
+    return String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  }
+
+  function syncMeetParticipantAcrossQueue(sourceDraft, sourceRow) {
+    if (!S.meetSyncAll || S.meetQueue.length <= 1) return;
+    const srcName = normMeetId(sourceRow.meetName);
+    const srcEmail = normMeetId(sourceRow.meetEmail);
+    const srcSingle = (sourceDraft.people || []).filter((x) => !x.isTutor).length === 1;
+    for (const q of S.meetQueue) {
+      if (q === sourceDraft || q.saved) continue;
+      const nonTutors = (q.people || []).filter((x) => !x.isTutor);
+      for (const row of nonTutors) {
+        const sameName = srcName && normMeetId(row.meetName) === srcName;
+        const sameEmail = srcEmail && normMeetId(row.meetEmail) === srcEmail;
+        if (sameName || sameEmail || (srcSingle && nonTutors.length === 1)) {
+          row.studentId = sourceRow.studentId;
+          row.enrollmentId = sourceRow.enrollmentId;
+          row.include = Boolean(sourceRow.enrollmentId);
+          row.rememberAlias = Boolean(sourceRow.enrollmentId);
+        }
+      }
+    }
+  }
+
+  async function saveMeetDraft(idx, opts = {}) {
+    const M = window.AWT_MEET;
+    const draft = S.meetQueue[idx];
+    if (!draft || !M || S.meetSaving) return false;
+    const checked = draft.people.filter((p) => p.include && !p.isTutor);
+    if (!checked.length) { if (!opts.silent) { S.meetMessage = 'กรุณาติ๊กเลือกนักเรียนอย่างน้อย 1 คน'; render(); } return false; }
+    if (checked.some((p) => !p.studentId || !p.enrollmentId)) {
+      if (!opts.silent) { S.meetMessage = 'กรุณาเลือกนักเรียนและคอร์สให้ครบทุกคนที่ติ๊กเลือก'; render(); }
+      return false;
+    }
+
+    S.meetSaving = true;
+    S.meetMessage = `กำลังบันทึกเวลาจาก "${draft.filename}"…`;
+    render();
+
+    try {
+      let okCount = 0;
+      let lineSent = 0;
+      const errors = [];
+
+      for (const p of checked) {
+        const st = findStudent(p.studentId);
+        const c = findCourse(p.studentId, p.enrollmentId);
+        if (!st || !c) continue;
+        const clk = M.effectiveRowClock(draft, p);
+        try {
+          let resData;
+          if (!S.legacyMode) {
+            const { data, error } = await db.rpc('bioare_log_time19', {
+              p_enrollment: c.id,
+              p_day: draft.lessonDate,
+              p_start: clk.checkIn,
+              p_end: clk.checkOut,
+              p_status: p.status || 'present',
+              p_slot: null,
+              p_topic: draft.topic || `คลาส Google Meet (${draft.lessonDate})`,
+              p_source: 'meet'
+            });
+            if (error) throw error;
+            resData = data;
+          } else {
+            const { data, error } = await db.rpc('bioare_log_time', {
+              p_enrollment: c.id,
+              p_day: draft.lessonDate,
+              p_start: clk.checkIn,
+              p_end: clk.checkOut,
+              p_status: p.status || 'present',
+              p_slot: null,
+              p_topic: draft.topic || `คลาส Google Meet (${draft.lessonDate})`
+            });
+            if (error) throw error;
+            resData = data;
+          }
+          okCount += 1;
+          if (p.rememberAlias) {
+            M.saveAlias({ meetName: p.meetName, meetEmail: p.meetEmail, studentId: st.id, enrollmentId: c.id });
+          }
+          if (draft.notifyLine && resData?.student_id) {
+            const pushed = await pushAttendanceToLine({
+              studentId: resData.student_id,
+              notificationId: resData.notification_id,
+              studentName: resData.student_name || st.name,
+              courseName: resData.course_name || c.course,
+              topic: resData.topic || draft.topic,
+              lessonDate: draft.lessonDate,
+              startTime: clk.checkIn,
+              endTime: clk.checkOut,
+              status: p.status || 'present',
+              hours: resData.hours ?? clk.hours,
+              remaining: resData.remaining,
+              unlimited: resData.unlimited,
+              hourly: resData.hourly,
+              coins: resData.coins ?? 0
+            });
+            if (pushed.delivered) lineSent += 1;
+          }
+        } catch (rowErr) {
+          errors.push(`${st.name}: ${rowErr?.message || 'บันทึกไม่สำเร็จ'}`);
+        }
+      }
+
+      if (okCount > 0) {
+        draft.saved = true;
+        M.recordImportFingerprint(draft.fingerprint, { filename: draft.filename, lessonDate: draft.lessonDate, savedCount: okCount });
+      }
+      S.meetSaving = false;
+      if (!opts.silent) {
+        await loadData(true);
+        S.meetMessage =
+          errors.length && !okCount
+            ? `บันทึกไม่สำเร็จ: ${errors.join(' | ')}`
+            : `✓ บันทึกจาก Google Meet สำเร็จ ${okCount} คน${draft.notifyLine ? ` · ส่งการ์ด LINE ${lineSent} คน` : ''}${errors.length ? ` · ⚠️ ข้าม ${errors.length} รายการ (${errors[0]})` : ''}`;
+        render();
+      }
+      return okCount > 0;
+    } catch (err) {
+      S.meetSaving = false;
+      S.meetMessage = `บันทึกไม่สำเร็จ: ${err?.message || 'ตรวจสอบข้อมูล'}`;
+      render();
+      return false;
+    }
+  }
+
+  async function saveAllMeetDrafts() {
+    if (S.meetSaving) return;
+    const ready = S.meetQueue
+      .map((q, idx) => ({ q, idx }))
+      .filter(({ q }) => !q.saved && (q.people || []).some((p) => p.include && !p.isTutor && p.studentId && p.enrollmentId))
+      .map((x) => x.idx);
+    if (!ready.length) { S.meetMessage = 'ยังไม่มีไฟล์ที่พร้อมบันทึก'; render(); return; }
+    let okFiles = 0;
+    for (const idx of ready) {
+      S.meetIndex = idx;
+      if (await saveMeetDraft(idx, { silent: true })) okFiles += 1;
+    }
+    await loadData(true);
+    S.meetMessage = `✓ บันทึก Google Meet ครบ ${okFiles}/${ready.length} ไฟล์เรียบร้อยแล้ว`;
+    render();
+  }
+
+  /* ==================== TEST LINE DIALOG ==================== */
+  let testDlg;
+  async function openLineTestModal(preselectStudentId = '') {
+    if (!testDlg) {
+      testDlg = document.createElement('dialog');
+      testDlg.className = 'ct-dialog';
+      document.body.append(testDlg);
+    }
+    testDlg.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3>🧪 ทดสอบส่งแจ้งเตือน LINE</h3><button type="button" class="ct-btn small" id="ctCloseTest">✕</button></div><p style="font-size:13px;color:#625589;margin:8px 0 0">กำลังโหลดรายชื่อบัญชีที่เชื่อม LINE…</p>`;
+    testDlg.showModal();
+    testDlg.querySelector('#ctCloseTest').onclick = () => testDlg.close();
+
+    let recipients = [];
+    try {
+      const { data } = await db.rpc('bioare_line_recipients19');
+      if (Array.isArray(data)) recipients = data;
+    } catch {}
+
+    const pre = preselectStudentId ? recipients.find((r) => r.student_id === preselectStudentId) : recipients[0];
+    testDlg.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px">
+        <h3>🧪 ทดสอบส่งแจ้งเตือน LINE</h3>
+        <button type="button" class="ct-btn small" id="ctCloseTest">✕</button>
+      </div>
+      <p style="font-size:13px;color:#625589;margin:0 0 12px">ส่งการ์ด LINE Flex Card จริงเข้าแชตเพื่อทดสอบ โดย<b>ไม่หักชั่วโมงจริง</b>และไม่สร้างประวัติเรียนปลอม</p>
+      ${
+        recipients.length
+          ? `<form id="ctTestLineForm">
+              <label>เลือกผู้รับที่เชื่อม LINE แล้ว (${recipients.length} บัญชี)
+                <select name="userId" required>
+                  ${recipients
+                    .map(
+                      (r) =>
+                        `<option value="${esc(r.user_id)}" data-name="${esc(r.name)}" ${pre && pre.user_id === r.user_id ? 'selected' : ''}>${esc(r.name)}${r.nickname ? ' (' + esc(r.nickname) + ')' : ''} · ${esc(r.code)}${r.notify_enabled === false ? ' [ปิดแจ้งเตือนไว้]' : ''}</option>`
+                    )
+                    .join('')}
+                </select>
+              </label>
+              <label>รูปแบบการ์ดที่ต้องการทดสอบ
+                <select name="cardType">
+                  <option value="attendance">⏱ การ์ดสรุปลงเวลาเรียน (หลังจบคาบ)</option>
+                  <option value="paid">🧾 การ์ดใบเสร็จรับเงิน / ยืนยันชำระ (มีปุ่มเปิด PDF)</option>
+                  <option value="paid_hourly">💚 การ์ดรับชำระรายชั่วโมง</option>
+                  <option value="hour16">📲 การ์ดแจ้งยอดรายชั่วโมง (+ QR พร้อมเพย์)</option>
+                  <option value="late">💳 การ์ดรอชำระ / นัดชำระ (+ QR พร้อมเพย์)</option>
+                  <option value="low">🔥 การ์ดคอร์สใกล้หมด (Progress + ปุ่มต่อคอร์ส)</option>
+                  <option value="end">🎓 การ์ดเรียนครบ 100% (วงกลมสถานะ + ต่อคอร์ส)</option>
+                  <option value="holiday">📅 การ์ดประกาศวันหยุด BioAre</option>
+                  <option value="remind">⏰ การ์ดเตือนก่อนเริ่มเรียน 30 นาที (คลาสปกติ)</option>
+                  <option value="group_remind">👥 การ์ดเตือนคลาสกลุ่มก่อนเรียน 30 นาที (บอทกลุ่ม LINE)</option>
+                  <option value="inst1">🟣 การ์ดแบ่งชำระงวดที่ 1 เสร็จสิ้น</option>
+                  <option value="inst2">🔔 การ์ดแจ้งเตือนชำระผ่อนงวดที่ 2 (+ QR)</option>
+                  <option value="instpaid">🎉 การ์ดชำระผ่อนครบทั้ง 2 งวดแล้ว (100%)</option>
+                  <option value="course">📚 การ์ดเปิดคอร์สเรียนแล้ว</option>
+                  <option value="test">✅ การ์ดทดสอบเชื่อมต่อ LINE</option>
+                </select>
+              </label>
+              <label>ข้อความหมายเหตุ (ไม่บังคับ)
+                <input name="note" maxlength="90" placeholder="เช่น ทดสอบจาก BioAre Manager">
+              </label>
+              <div id="ctTestLineResult" class="ct-msg" role="status"></div>
+              <div style="display:flex;gap:8px;margin-top:16px">
+                <button type="submit" class="ct-btn line" style="flex:1" id="ctSendTestBtn">📲 ส่งการ์ดทดสอบเข้า LINE</button>
+                <button type="button" class="ct-btn" id="ctCancelTest">ปิด</button>
+              </div>
+            </form>`
+          : `<div class="meet-notice">ยังไม่พบบัญชีที่เชื่อม LINE OA ในระบบ (หรือยังไม่ได้รัน SQL 19.2) · ให้ผู้รับเข้าสู่ระบบด้วย LINE ที่ <b>bioare.online/Notify</b> หรือเชื่อม LINE ในหน้าสมาชิกก่อนทดสอบ</div>
+             <div style="margin-top:14px;display:flex;gap:8px">
+               <button type="button" class="ct-btn line" id="ctTrySelfTest" style="flex:1">ลองส่งเข้าบัญชีที่ล็อกอินอยู่ตอนนี้</button>
+               <button type="button" class="ct-btn" id="ctCancelTest">ปิด</button>
+             </div>
+             <div id="ctTestLineResult" class="ct-msg" role="status"></div>`
+      }
+    `;
+    testDlg.querySelector('#ctCloseTest').onclick = () => testDlg.close();
+    testDlg.querySelector('#ctCancelTest').onclick = () => testDlg.close();
+
+    const readInvokeErr = async (error) => {
+      const res = error?.context;
+      const status = res?.status;
+      let payload = null;
+      let rawText = '';
+      if (res) {
+        try { payload = await res.clone().json(); } catch {
+          try { rawText = (await res.clone().text()).slice(0, 200); } catch {}
+        }
+      }
+      if (payload?.message) return payload.message;
+      const code = payload?.error || '';
+      if (code === 'setup' && status === 400) return 'Edge Function bioare-notify บน Supabase ยังเป็นเวอร์ชันเก่า (ยังไม่ได้ Deploy รุ่น 20.2 ที่รองรับปุ่มทดสอบ)';
+      if (code === 'not_linked' || status === 404) return 'บัญชีที่เลือกยังไม่ได้เชื่อม LINE OA (ให้เลือกผู้รับคนอื่นที่เชื่อมแล้ว หรือเชื่อมที่ bioare.online/Notify ก่อน)';
+      if (code === 'forbidden' || status === 403) return 'บัญชีนี้ไม่มีสิทธิ์ Manager';
+      if (code === 'login' || status === 401) return 'เซสชันหมดอายุ กรุณารีเฟรชหน้าแล้วเข้าสู่ระบบ Manager ใหม่';
+      if (status === 500 || status === 502 || status === 503) {
+        return `เซิร์ฟเวอร์ bioare-notify มีปัญหา (HTTP ${status}${code ? ' · ' + code : ''}${payload?.detail ? ' · ' + payload.detail : rawText ? ' · ' + rawText : ''}) — ตรวจว่าอัปครบทั้ง 5 ไฟล์ (index.ts, events.js, qr20.js, flex.js, identity.js) และตั้ง LINE_CHANNEL_ACCESS_TOKEN แล้ว`;
+      }
+      return `${error?.message || 'ติดต่อ bioare-notify ไม่สำเร็จ'}${status ? ' (HTTP ' + status + (code ? ' · ' + code : '') + ')' : ''}`;
+    };
+
+    const doSend = async (body, btn) => {
+      const out = testDlg.querySelector('#ctTestLineResult');
+      btn.disabled = true;
+      out.className = 'ct-msg';
+      out.textContent = 'กำลังส่งการ์ดทดสอบไปยัง LINE…';
+      try {
+        const { data, error } = await db.functions.invoke('bioare-notify', { body: { action: 'test-push', ...body } });
+        if (error) throw new Error(await readInvokeErr(error));
+        if (!data?.ok) throw new Error(data?.message || data?.error || 'ส่งไม่สำเร็จ');
+        out.className = 'ct-msg ok';
+        out.textContent = `✓ ส่งการ์ดทดสอบถึง "${data.recipientName}" เข้า LINE เรียบร้อยแล้ว! (ไม่หักชั่วโมงจริง)`;
+      } catch (err) {
+        out.className = 'ct-msg err';
+        out.textContent = `ส่งไม่สำเร็จ: ${err?.message || 'ตรวจการ Deploy ฟังก์ชัน bioare-notify และ LINE_CHANNEL_ACCESS_TOKEN'}`;
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    const form = testDlg.querySelector('#ctTestLineForm');
+    if (form) {
+      form.onsubmit = (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(form);
+        const sel = form.querySelector('select[name=userId]');
+        const optName = sel?.selectedOptions?.[0]?.dataset?.name || '';
+        doSend(
+          { userId: fd.get('userId'), studentName: optName, cardType: fd.get('cardType'), note: fd.get('note') },
+          testDlg.querySelector('#ctSendTestBtn')
+        );
+      };
+    }
+    const selfBtn = testDlg.querySelector('#ctTrySelfTest');
+    if (selfBtn) {
+      selfBtn.onclick = () => doSend({ cardType: 'test' }, selfBtn);
+    }
+  }
+
+  /* ==================== RENDERERS ==================== */
+  function renderManualTab() {
+    const list = filteredStudents();
+    const st = currentStudent();
+    const c = currentCourse();
+    const today = todayBkk();
+    const yesterday = offsetDayBkk(-1);
+    const todayCount = S.students.filter((x) => x.has_slot_today).length;
+    const lowCount = S.students.filter((x) => x.courses.some((k) => !k.unlimited && !k.hourly && Number(k.remaining || 0) <= 4)).length;
+    const hrCount = S.students.filter((x) => x.courses.some((k) => k.hourly)).length;
+
+    const studentCardsHtml = S.loading
+      ? `<div style="padding:28px;text-align:center;color:#736599">กำลังโหลดรายชื่อนักเรียน…</div>`
+      : list.length
+      ? list
+          .map((item) => {
+            const active = item.id === S.selectedStudentId;
+            const totalSavedToday = item.courses.reduce((sum, k) => sum + (k.saved?.length || 0), 0);
+            const firstChar = Array.from(item.nickname || item.name || 'น')[0];
+            return `
+            <button type="button" class="ct-student-card ${active ? 'active' : ''}" data-pick-student="${esc(item.id)}">
+              <div class="ct-avatar">${esc(firstChar)}</div>
+              <div class="ct-st-meta">
+                <strong>${esc(item.name)}${item.nickname ? ` <span style="font-weight:600;color:#6c4ac7">(${esc(item.nickname)})</span>` : ''}</strong>
+                <small>${esc([item.code || 'ไม่มีรหัส', item.grade, item.phone].filter(Boolean).join(' · '))}</small>
+                <div class="ct-badges">
+                  <span class="ct-pill">${item.courses.length} คอร์ส</span>
+                  ${item.has_slot_today ? `<span class="ct-pill info">📅 มีคาบวันนี้</span>` : ''}
+                  ${totalSavedToday ? `<span class="ct-pill ok">✓ ลงเวลาแล้ว ${totalSavedToday}</span>` : ''}
+                  ${item.line_linked ? `<span class="ct-pill ok">LINE ✓</span>` : ''}
+                </div>
+              </div>
+            </button>`;
+          })
+          .join('')
+      : `<div style="padding:28px;text-align:center;color:#75679b">ไม่พบนักเรียนที่ตรงกับคำค้นหา</div>`;
+
+    let rightHtml = '';
+    if (!st) {
+      rightHtml = `
+        <div style="text-align:center;padding:42px 16px">
+          <img src="../website/assets/course.webp" alt="" style="width:160px;margin:0 auto 14px" onerror="this.remove()">
+          <h2 style="margin-bottom:6px">① แตะเลือกนักเรียนทางซ้ายก่อน</h2>
+          <p style="color:#675a8e;font-size:14px;max-width:360px;margin:0 auto">เมื่อเลือกชื่อนักเรียนแล้ว ระบบจะแสดงคอร์สทั้งหมดของนักเรียนคนนั้นให้กดเลือก พร้อมปุ่มเลือกวันเรียน (วันนี้ / ย้อนหลัง) ได้ทันที</p>
+        </div>`;
+    } else {
+      const coursesHtml = st.courses
+        .map((item) => {
+          const active = item.id === S.selectedCourseId;
+          const remBadge = item.hourly
+            ? `<span class="ct-pill info">รายชั่วโมง</span>`
+            : item.unlimited
+            ? `<span class="ct-pill ok">ไม่จำกัดชม.</span>`
+            : `<span class="ct-pill ${Number(item.remaining || 0) <= 4 ? 'warn' : 'ok'}">เหลือ ${fmt(item.remaining)} ชม.</span>`;
+          return `
+            <button type="button" class="ct-course-card ${active ? 'active' : ''}" data-pick-course="${esc(item.id)}">
+              <strong>${esc(item.course)}</strong>
+              <small>${esc(item.tutor || 'ผู้สอน BioAre')}</small>
+              <div class="ct-badges" style="margin-top:8px">
+                ${remBadge}
+                ${item.slots?.length ? `<span class="ct-pill info">มีตาราง ${item.slots.length} คาบ</span>` : ''}
+                ${item.saved?.length ? `<span class="ct-pill ok">ลงแล้ว ${item.saved.length}</span>` : ''}
+              </div>
+            </button>`;
+        })
+        .join('');
+
+      const check = calcManualValidation();
+      const slotsHtml =
+        c && c.slots?.length
+          ? `<div style="margin-top:10px">
+              <div style="font-size:12.5px;font-weight:700;color:#554488">คาบในตารางวันที่ ${fmtThaiDate(S.day)}:</div>
+              <div class="ct-pill-group">
+                ${c.slots
+                  .map(
+                    (sl) =>
+                      `<button type="button" class="ct-quick-pill ${S.selectedSlotId === sl.id ? 'active' : ''}" data-pick-slot="${esc(sl.id)}">📅 ${esc(sl.start)}–${esc(sl.end)} ${esc(sl.title || '')}</button>`
+                  )
+                  .join('')}
+                <button type="button" class="ct-quick-pill ${!S.selectedSlotId ? 'active' : ''}" data-pick-slot="">ระบุเวลาเอง</button>
+              </div>
+            </div>`
+          : '';
+
+      const savedTodayHtml =
+        c && c.saved?.length
+          ? `<div class="ct-history-list">
+              <div style="font-size:12.5px;font-weight:800;color:#554488">บันทึกไว้แล้วในวันที่ ${fmtThaiDate(S.day)}:</div>
+              ${c.saved
+                .map(
+                  (sv) =>
+                    `<div class="ct-history-item"><span><b>${esc(sv.start || '')}–${esc(sv.end || '')} น.</b> · ${esc(sv.title || c.course)}</span><span>${esc(STATUS_TH[sv.status] || sv.status)} · <b>${fmt(sv.hours)} ชม.</b></span></div>`
+                )
+                .join('')}
+            </div>`
+          : '';
+
+      rightHtml = `
+        <div class="ct-selected-student">
+          <div>
+            <div style="font-size:18px;font-weight:800;color:#2c1f50">${esc(st.name)}${st.nickname ? ` (${esc(st.nickname)})` : ''}</div>
+            <div style="font-size:12.5px;color:#5f5287">${esc([st.code, st.grade, st.school, st.phone].filter(Boolean).join(' · '))}</div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+            ${
+              st.line_linked
+                ? `<span class="ct-pill ok">LINE เชื่อมแล้ว ✓</span><button type="button" class="ct-btn small line" data-test-line-student="${esc(st.id)}">🧪 ทดสอบ LINE</button>`
+                : `<span class="ct-pill grey">ยังไม่เชื่อม LINE</span>`
+            }
+          </div>
+        </div>
+
+        <span class="ct-step-kicker">ขั้นที่ 2 · เลือกคอร์สที่จะลงเวลา</span>
+        <div class="ct-course-grid">${coursesHtml}</div>
+
+        ${
+          c
+            ? `<form id="ctManualForm">
+                <span class="ct-step-kicker">ขั้นที่ 3 · เลือกวันเรียน (วันนี้มั้ย?) และเวลา</span>
+                <div class="ct-date-row">
+                  <button type="button" class="ct-quick-pill ${S.day === today ? 'active' : ''}" data-set-day="${today}">📅 วันนี้ (${fmtThaiDate(today)})</button>
+                  <button type="button" class="ct-quick-pill ${S.day === yesterday ? 'active' : ''}" data-set-day="${yesterday}">เมื่อวาน</button>
+                  <input type="date" id="ctDay" max="${today}" value="${esc(S.day)}" aria-label="เลือกวันเรียน">
+                </div>
+
+                ${slotsHtml}
+
+                <div class="ct-times" style="margin-top:8px">
+                  <label>เวลาเข้า<input type="time" id="ctStartInput" value="${esc(S.startTime)}" required></label>
+                  <label>เวลาออก<input type="time" id="ctEndInput" value="${esc(S.endTime)}" required></label>
+                </div>
+
+                <div class="ct-pill-group">
+                  <span style="font-size:12px;font-weight:700;color:#6c5e94">ระยะเวลาด่วน:</span>
+                  ${[
+                    [60, '1 ชม.'],
+                    [90, '1.5 ชม.'],
+                    [120, '2 ชม.'],
+                    [180, '3 ชม.']
+                  ]
+                    .map(([m, lbl]) => `<button type="button" class="ct-quick-pill" data-quick-dur="${m}">${lbl}</button>`)
+                    .join('')}
+                </div>
+
+                <label>สถานะการเข้าเรียน</label>
+                <div class="ct-status-grid">
+                  ${Object.entries(STATUS_TH)
+                    .map(
+                      ([k, lbl]) =>
+                        `<button type="button" class="ct-status-btn ${S.status === k ? 'active' : ''}" data-set-status="${k}">${lbl}</button>`
+                    )
+                    .join('')}
+                </div>
+
+                <label>หัวข้อที่สอน (ไม่บังคับ · เว้นว่างจะใช้ชื่อคอร์ส)
+                  <input type="text" id="ctTopicInput" maxlength="160" value="${esc(S.topic)}" placeholder="เช่น พันธุศาสตร์ / ตะลุยโจทย์ A-Level">
+                </label>
+
+                <label class="ct-check-line">
+                  <input type="checkbox" id="ctNotifyChk" ${S.notifyLine ? 'checked' : ''}>
+                  <span><b>ส่งแจ้งเตือนเข้า LINE นักเรียนทันทีหลังบันทึก</b> ${st.line_linked ? '(เชื่อม LINE แล้ว ✓)' : '(น้องยังไม่เชื่อม LINE · บันทึกชั่วโมงปกติ)'}</span>
+                </label>
+
+                <div class="ct-summary-box ${check.ok ? '' : 'error'}" id="ctSummaryLive">${esc(check.text)}</div>
+
+                <button type="submit" class="ct-btn primary" style="width:100%;padding:13px" ${S.saving || !check.ok ? 'disabled' : ''}>
+                  ${S.saving ? 'กำลังบันทึกและส่งแจ้งเตือน…' : '✓ บันทึกเวลาเรียนและปิดคาบ'}
+                </button>
+              </form>
+              <div class="ct-msg ${S.messageTone}" role="status">${esc(S.message)}</div>
+              ${savedTodayHtml}
+              <div id="ctPair"></div>
+              <div id="ctBillingAnchor"></div>`
+            : `<p style="color:#6c5e94">เลือกคอร์สของนักเรียนด้านบนเพื่อเริ่มลงเวลา</p>`
+        }`;
+    }
+
+    return `
+      <div class="ct-grid">
+        <div class="ct-panel">
+          <span class="ct-step-kicker">ขั้นที่ 1 · เลือกนักเรียน</span>
+          <div class="ct-search-wrap">
+            <i class="fas fa-magnifying-glass"></i>
+            <input type="search" id="ctStudentSearch" value="${esc(S.search)}" placeholder="ค้นหาชื่อ ชื่อเล่น รหัส เบอร์ หรือคอร์ส…">
+          </div>
+          <div class="ct-filter-chips">
+            <button type="button" class="ct-chip ${S.filter === 'all' ? 'active' : ''}" data-st-filter="all">ทั้งหมด (${S.students.length})</button>
+            <button type="button" class="ct-chip ${S.filter === 'today' ? 'active' : ''}" data-st-filter="today">📅 มีคาบ (${todayCount})</button>
+            <button type="button" class="ct-chip ${S.filter === 'low' ? 'active' : ''}" data-st-filter="low">⏳ ใกล้หมดชม. (${lowCount})</button>
+            <button type="button" class="ct-chip ${S.filter === 'hourly' ? 'active' : ''}" data-st-filter="hourly">⏱ รายชม. (${hrCount})</button>
+          </div>
+          <div id="ctStudentList">${studentCardsHtml}</div>
+        </div>
+        <div class="ct-panel">${rightHtml}</div>
+      </div>`;
+  }
+
+  function renderMeetTab() {
+    const M = window.AWT_MEET;
+    const queue = S.meetQueue;
+    const curIdx = Math.min(S.meetIndex, Math.max(0, queue.length - 1));
+    const draft = queue[curIdx] || null;
+    const today = todayBkk();
+
+    let reviewHtml = '';
+    if (draft && M) {
+      const checkedRows = draft.people.filter((p) => p.include && !p.isTutor);
+      const tutorRows = draft.people.filter((p) => p.isTutor);
+      const showTutors = !!draft.showTutors;
+      let totalDeductHrs = 0;
+      const missingRows = checkedRows.filter((p) => !p.studentId || !p.enrollmentId);
+      const lowBalNames = [];
+
+      const rowsHtml = draft.people
+        .map((p, rIdx) => {
+          if (p.isTutor && !showTutors) return '';
+          const clk = M.effectiveRowClock(draft, p);
+          const stObj = findStudent(p.studentId);
+          const cObj = findCourse(p.studentId, p.enrollmentId);
+          const isShort = p.include && cObj && !cObj.unlimited && !cObj.hourly && Number(cObj.remaining || 0) - clk.hours < 0;
+          if (p.include) totalDeductHrs += clk.hours;
+          if (isShort) lowBalNames.push(stObj?.name || p.meetName);
+
+          const matchBadge = p.isTutor
+            ? `<span class="ct-pill grey">👨‍🏫 ผู้สอน (ข้าม)</span>`
+            : p.enrollmentId
+            ? `<span class="ct-pill ok">${p.matchConfidence === 'verified' ? '✓ จำชื่อไว้แล้ว' : '✓ พร้อมบันทึก'}</span>`
+            : `<span class="ct-pill warn">👉 เลือกนักเรียน & คอร์ส</span>`;
+
+          const studentOpts = S.students
+            .map(
+              (s) =>
+                `<option value="${esc(s.id)}" ${p.studentId === s.id ? 'selected' : ''}>${esc(s.name)}${s.nickname ? ' (' + esc(s.nickname) + ')' : ''}${s.code ? ' · ' + esc(s.code) : ''}</option>`
+            )
+            .join('');
+
+          const courseOpts = stObj
+            ? stObj.courses
+                .map(
+                  (c) =>
+                    `<option value="${esc(c.id)}" ${p.enrollmentId === c.id ? 'selected' : ''}>${esc(c.course)} (${c.hourly ? 'รายชม.' : c.unlimited ? 'ไม่จำกัด' : 'เหลือ ' + fmt(c.remaining) + ' ชม.'})</option>`
+                )
+                .join('')
+            : '';
+
+          return `
+            <tr class="${p.isTutor ? 'is-tutor' : !p.enrollmentId || isShort ? 'is-warn' : ''}">
+              <td style="text-align:center;width:38px">
+                <input type="checkbox" data-meet-inc="${rIdx}" ${p.include ? 'checked' : ''} style="width:17px;height:17px;accent-color:#6b44ca">
+              </td>
+              <td>
+                <div style="font-weight:800;color:#2c1f50">${esc(p.meetName)}</div>
+                <div style="font-size:11.5px;color:#74679b">${esc(p.meetEmail || 'ไม่มีอีเมลในไฟล์')}</div>
+                <div style="margin-top:4px">${matchBadge}${p.joins > 1 ? ` <span class="ct-pill grey">${p.joins} รอบ</span>` : ''}</div>
+              </td>
+              <td style="white-space:nowrap">
+                <div style="font-weight:800">${esc(clk.checkIn)}–${esc(clk.checkOut)} น.</div>
+                <div style="font-size:11.5px;color:#74679b">เข้าจริง ${p.joinTime && p.leaveTime ? `${esc(p.joinTime)}–${esc(p.leaveTime)} (${M.fmtMinutesTh(p.actualMinutes)})` : M.fmtMinutesTh(p.actualMinutes)}</div>
+              </td>
+              <td style="min-width:240px">
+                <select data-meet-student="${rIdx}" style="margin-top:0;padding:8px 10px;font-size:13px">
+                  <option value="">① เลือกนักเรียน…</option>
+                  ${studentOpts}
+                </select>
+                ${
+                  stObj
+                    ? `<select data-meet-course="${rIdx}" style="margin-top:6px;padding:8px 10px;font-size:13px;border-color:${!p.enrollmentId ? '#e0a22e' : ''}">
+                        <option value="">② เลือกคอร์สของ ${esc(stObj.nickname || stObj.name)}…</option>
+                        ${courseOpts}
+                      </select>`
+                    : ''
+                }
+                ${
+                  p.enrollmentId && !p.isTutor
+                    ? `<label style="display:inline-flex;align-items:center;gap:6px;margin:6px 0 0;font-size:11.5px;font-weight:600;color:#625589;cursor:pointer">
+                        <input type="checkbox" data-meet-rem="${rIdx}" ${p.rememberAlias ? 'checked' : ''} style="width:14px;height:14px;accent-color:#6b44ca"> จำชื่อ Meet นี้ไว้ ครั้งหน้าจับคู่อัตโนมัติ ✓
+                      </label>
+                      ${stObj && !stObj.line_linked ? `<div style="font-size:11px;color:#7a6e9c;margin-top:2px">⚪ น้องยังไม่เชื่อม LINE (บันทึกเวลาได้ปกติ)</div>` : ''}`
+                    : ''
+                }
+              </td>
+              <td style="min-width:140px">
+                <div style="display:flex;align-items:center;gap:6px">
+                  <input type="number" class="meet-min-input" min="5" max="480" step="5" data-meet-min="${rIdx}" value="${clk.minutes}">
+                  <span style="font-size:12px;color:#6c5e94">นาที</span>
+                </div>
+                <div style="font-size:12px;font-weight:800;margin-top:5px;color:${isShort ? '#b91c1c' : cObj?.hourly ? '#0f766e' : '#5736b5'}">
+                  ${
+                    !cObj
+                      ? `รอเลือกคอร์ส (${fmt(clk.hours)} ชม.)`
+                      : cObj.hourly
+                      ? `⏱ รายชม. +${fmt(clk.hours)} ชม.`
+                      : cObj.unlimited
+                      ? `∞ ไม่จำกัด (${fmt(clk.hours)} ชม.)`
+                      : `หัก ${fmt(clk.hours)} ชม. ${isShort ? `· ⚠️ ไม่พอ (เหลือ ${fmt(cObj.remaining)})` : `→ เหลือ ${fmt(Math.max(0, Number(cObj.remaining || 0) - clk.hours))} ชม.`}`
+                  }
+                </div>
+              </td>
+            </tr>`;
+        })
+        .join('');
+
+      // Aggregate across all files in queue
+      const totals = queue.reduce(
+        (acc, q) => {
+          const qb = q.basis || 'longest';
+          const rawM =
+            qb === 'tutor' ? q.tutorClock?.minutes ?? q.classMinutes ?? 0 : qb === 'student' ? q.studentMaxClock?.minutes ?? q.classMinutes ?? 0 : q.longestClock?.minutes ?? q.classMinutes ?? 0;
+          const stRows = (q.people || []).filter((p) => !p.isTutor);
+          const ch = stRows.filter((p) => p.include);
+          const ref = ch.length ? ch : stRows;
+          const planM = ref.length ? Math.max(...ref.map((p) => M.effectiveRowClock(q, p).minutes || 0)) : q.classMinutes || 0;
+          acc.rawMin += Number(rawM || 0);
+          acc.planMin += Number(planM || 0);
+          return acc;
+        },
+        { rawMin: 0, planMin: 0 }
+      );
+      const remMod = totals.planMin % 60;
+      const isWhole = totals.planMin > 0 && remMod === 0;
+      const floorH = Math.floor(totals.planMin / 60);
+      const ceilH = Math.ceil(totals.planMin / 60);
+      const unsavedReady = queue.filter((q) => !q.saved && (q.people || []).some((p) => p.include && !p.isTutor && p.studentId && p.enrollmentId)).length;
+
+      reviewHtml = `
+        ${
+          queue.length > 1
+            ? `<div class="meet-file-tabs">${queue
+                .map(
+                  (q, idx) =>
+                    `<button type="button" class="meet-file-tab ${idx === curIdx ? 'active' : ''} ${q.saved ? 'done' : ''}" data-meet-tab="${idx}">${q.saved ? '✓ ' : '📄 '}${esc(q.filename)}</button>`
+                )
+                .join('')}</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 14px;border-radius:14px;background:#f3efff;border:1px solid #dcd0fb;margin-bottom:10px">
+                <label style="display:inline-flex;align-items:center;gap:8px;margin:0;font-size:13px;font-weight:700;cursor:pointer">
+                  <input type="checkbox" id="meetSyncAllChk" ${S.meetSyncAll ? 'checked' : ''} style="width:16px;height:16px;accent-color:#6b44ca">
+                  ⚡ โหมดหลายไฟล์ (${queue.length} ไฟล์): เลือกนักเรียนแล้วซิงก์ชื่อให้ทุกไฟล์อัตโนมัติ
+                </label>
+              </div>`
+            : ''
+        }
+
+        <div class="meet-total-bar">
+          <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+            <div>
+              <div style="font-size:11.5px;color:#6e6196;font-weight:700">⏱ เวลารวมจริง (${queue.length} ไฟล์)</div>
+              <div style="font-size:16px;font-weight:800;color:#2c1f50">${M.fmtMinutesTh(totals.rawMin)} (${fmt(totals.rawMin / 60)} ชม.)</div>
+            </div>
+            <div>
+              <div style="font-size:11.5px;color:#6e6196;font-weight:700">${isWhole ? '✅ รวมที่จะบันทึก (เต็มชั่วโมง)' : '🧮 รวมที่จะบันทึก'}</div>
+              <div style="font-size:16px;font-weight:800;color:#5a37b3">${fmt(totals.planMin / 60)} ชม. (${totals.planMin} นาที)</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+            ${
+              isWhole
+                ? `<span class="ct-pill ok">✓ ลงตัว ${floorH} ชม. พอดี</span>`
+                : `${floorH >= 1 ? `<button type="button" class="ct-btn small" data-meet-snap="${floorH * 60}">ปัดลง ${floorH} ชม.</button>` : ''}
+                   <button type="button" class="ct-btn small" data-meet-snap="${ceilH * 60}">ปัดขึ้น ${ceilH} ชม.</button>`
+            }
+          </div>
+        </div>
+
+        <div class="meet-review-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+            <div>
+              <div style="font-size:15.5px;font-weight:800;color:#2c1f50">📄 ${esc(draft.filename)}</div>
+              <div style="font-size:12.5px;color:#6b5e94">นักเรียนในไฟล์ ${Math.max(0, draft.people.length - tutorRows.length)} คน · พร้อมบันทึก ${checkedRows.length} คน ${draft.saved ? '· บันทึกไฟล์นี้แล้ว ✓' : ''}</div>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center">
+              <span class="ct-pill ${draft.dateSource === 'file' ? 'ok' : draft.dateSource === 'filename' ? 'info' : 'warn'}">${draft.dateSource === 'file' ? 'อ่านวันที่จากไฟล์' : draft.dateSource === 'filename' ? 'อ่านวันที่จากชื่อไฟล์' : 'ใช้วันนี้ · แก้ได้'}</span>
+              <button type="button" class="ct-btn small" id="clearMeetBtn">ล้างไฟล์</button>
+            </div>
+          </div>
+
+          ${draft.duplicateInfo ? `<div class="meet-notice"><b>⚠️ ตรวจพบไฟล์ซ้ำ!</b> ไฟล์นี้เคยนำเข้าแล้ว (${draft.duplicateInfo.savedCount} คน) กรุณาตรวจสอบก่อนบันทึกซ้ำ</div>` : ''}
+
+          <div class="meet-settings-grid">
+            <div>
+              <label style="margin-top:0">วันที่เรียนจริง *
+                <div style="display:flex;gap:6px;margin-top:5px">
+                  <input type="date" data-meet-field="lessonDate" max="${today}" value="${esc(draft.lessonDate)}" style="margin-top:0">
+                  <button type="button" class="ct-btn small" id="meetTodayBtn" style="white-space:nowrap">วันนี้</button>
+                </div>
+              </label>
+            </div>
+            <div>
+              <label style="margin-top:0">หัวข้อคาบเรียน (แสดงบนการ์ด LINE)
+                <input type="text" data-meet-field="topic" value="${esc(draft.topic)}" placeholder="เช่น ชีวะ A-Level บทพันธุศาสตร์">
+              </label>
+            </div>
+            <div>
+              <label style="margin-top:0">ช่วงเวลา (${M.fmtMinutesTh(draft.classMinutes)})
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:5px">
+                  <input type="time" data-meet-field="classStart" value="${esc(draft.classStart)}" style="margin-top:0">
+                  <input type="time" data-meet-field="classEnd" value="${esc(draft.classEnd)}" style="margin-top:0">
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+            <div style="font-size:13px;font-weight:800;color:#5a37b3">จับคู่นักเรียน & เลือกคอร์ส (เลือกนักเรียนก่อน แล้วคอร์สจะโผล่ให้เลือกทันที)</div>
+            ${tutorRows.length ? `<button type="button" class="ct-btn small" id="toggleMeetTutorsBtn">👨‍🏫 ${showTutors ? 'ซ่อนแถวผู้สอน' : `ซ่อนผู้สอนไว้ ${tutorRows.length} คน (ดู/แสดง)`}</button>` : ''}
+          </div>
+
+          <div class="meet-table-wrap">
+            <table class="meet-table">
+              <thead><tr><th>เลือก</th><th>ชื่อใน Google Meet</th><th>เวลาเข้า–ออก</th><th>① นักเรียน → ② คอร์ส</th><th>เวลาที่จะบันทึก</th></tr></thead>
+              <tbody>${rowsHtml || '<tr><td colspan="5" style="text-align:center;padding:20px;color:#736599">ไม่พบรายชื่อนักเรียนในไฟล์นี้</td></tr>'}</tbody>
+            </table>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px">
+            <div class="ct-pill-group" style="margin-top:0">
+              <span style="font-size:12px;font-weight:700;color:#6c5e94">ปัดเวลา:</span>
+              ${[
+                ['exact', 'ตามจริง'],
+                ['near-15', 'ใกล้ 15 น.'],
+                ['fixed-60', '1 ชม.'],
+                ['fixed-90', '1.5 ชม.'],
+                ['fixed-120', '2 ชม.']
+              ]
+                .map(([k, lbl]) => `<button type="button" class="ct-quick-pill ${draft.rounding === k ? 'active' : ''}" data-meet-round="${k}">${lbl}</button>`)
+                .join('')}
+            </div>
+            <div class="ct-pill-group" style="margin-top:0">
+              <span style="font-size:12px;font-weight:700;color:#6c5e94">อิงเวลาจาก:</span>
+              <button type="button" class="ct-quick-pill ${draft.basis === 'longest' ? 'active' : ''}" data-meet-basis="longest">⭐ นานที่สุด</button>
+              <button type="button" class="ct-quick-pill ${draft.basis === 'tutor' ? 'active' : ''}" data-meet-basis="tutor">👨‍🏫 คนสอน</button>
+              <button type="button" class="ct-quick-pill ${draft.basis === 'student' ? 'active' : ''}" data-meet-basis="student">🎓 เด็ก</button>
+            </div>
+          </div>
+
+          <label class="ct-check-line" style="margin:0!important">
+            <input type="checkbox" data-meet-field="notifyLine" ${draft.notifyLine ? 'checked' : ''}>
+            <span>ส่งการ์ดสรุปเวลาเรียนเข้า LINE OA นักเรียนทุกคนที่เชื่อมบัญชีแล้วทันที</span>
+          </label>
+
+          ${missingRows.length ? `<div class="meet-notice"><b>ยังไม่ได้จับคู่ ${missingRows.length} คน:</b> เลือกนักเรียนและคอร์สในแถวสีเหลือง หรือเอาติ๊กถูกออก</div>` : ''}
+          ${lowBalNames.length ? `<div class="meet-notice"><b>ชั่วโมงคงเหลือไม่พอ:</b> ${esc(lowBalNames.join(', '))} — ปรับนาทีที่จะบันทึกหรือเติมชั่วโมงก่อน</div>` : ''}
+
+          <div class="meet-action-bar">
+            <div>
+              <div style="font-size:15px;font-weight:800;color:#2c1f50">พร้อมบันทึก ${checkedRows.length} คน · รวม ${fmt(totalDeductHrs)} ชม.</div>
+              <div style="font-size:12px;color:#5e5285">ตัดชั่วโมง + แจก Mito Coin + ส่งแจ้งเตือน LINE ในคลิกเดียว</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              ${
+                queue.length > 1 && unsavedReady > 1
+                  ? `<button type="button" class="ct-btn teal" id="saveAllMeetBtn" ${S.meetSaving ? 'disabled' : ''}>⚡ บันทึกทุกไฟล์พร้อมกัน (${unsavedReady} ไฟล์)</button>`
+                  : ''
+              }
+              <button type="button" class="ct-btn primary" id="saveMeetBtn" ${S.meetSaving || !checkedRows.length || missingRows.length || lowBalNames.length ? 'disabled' : ''}>
+                ${S.meetSaving ? 'กำลังบันทึก…' : `✓ บันทึก${queue.length > 1 ? 'ไฟล์นี้' : 'ทั้งหมด'} (${checkedRows.length} คน)`}
+              </button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    return `
+      <div class="meet-steps">
+        <div class="meet-step"><strong>① ลากไฟล์ Google Meet มาวาง</strong>รองรับ .xlsx / .xls / .csv หลายไฟล์พร้อมกัน</div>
+        <div class="meet-step"><strong>② เลือกนักเรียน → เลือกคอร์ส</strong>ซ่อนผู้สอนอัตโนมัติ จำชื่อ Meet ให้ครั้งหน้า</div>
+        <div class="meet-step"><strong>③ กดบันทึกครั้งเดียวจบ</strong>ตัดชั่วโมง + แจกเหรียญ + ส่งการ์ด LINE ทันที</div>
+      </div>
+
+      <div class="meet-dropzone" id="meetDropzone">
+        <div style="font-size:32px;margin-bottom:6px">📥</div>
+        <div style="font-size:16px;font-weight:800;color:#2c1f50">ลากไฟล์รายงานการเข้าร่วม Google Meet มาวางที่นี่</div>
+        <div style="font-size:13px;color:#66588e;margin:4px 0 14px">รองรับไฟล์ .xlsx · .xls · .csv จาก Google Meet ทั้งภาษาไทยและภาษาอังกฤษ</div>
+        <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap">
+          <label class="ct-btn primary" for="meetFileInput" style="cursor:pointer;margin:0">＋ เลือกไฟล์ Google Meet</label>
+          <button type="button" class="ct-btn" id="loadSampleMeetBtn">🧪 ทดลองโหลดไฟล์ตัวอย่าง</button>
+        </div>
+        <input id="meetFileInput" type="file" accept=".xlsx,.xls,.csv,.tsv" multiple hidden>
+      </div>
+      <div class="ct-msg ${S.meetMessage.startsWith('✓') ? 'ok' : S.meetMessage ? 'err' : ''}" role="status">${esc(S.meetMessage)}</div>
+      ${reviewHtml}`;
+  }
+
+  function renderHistoryTab() {
+    const today = todayBkk();
+    const q = S.histSearch.trim().toLowerCase();
+    const rows = S.recentLogs.filter((r) => {
+      if (S.histFilter === 'today' && r.session_date !== today) return false;
+      if (S.histFilter === 'meet' && r.duration_source !== 'meet') return false;
+      if (!q) return true;
+      return [r.student_name, r.nickname, r.student_code, r.course_name, r.title, r.session_date].join(' ').toLowerCase().includes(q);
+    });
+    return `
+      <div class="ct-panel">
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px">
+          <div class="ct-search-wrap" style="flex:1;min-width:220px">
+            <i class="fas fa-magnifying-glass"></i>
+            <input type="search" id="ctHistSearch" value="${esc(S.histSearch)}" placeholder="ค้นหานักเรียน คอร์ส หรือวันที่…">
+          </div>
+          <div class="ct-filter-chips" style="margin:0">
+            <button type="button" class="ct-chip ${S.histFilter === 'all' ? 'active' : ''}" data-hist-filter="all">ทั้งหมด (${S.recentLogs.length})</button>
+            <button type="button" class="ct-chip ${S.histFilter === 'today' ? 'active' : ''}" data-hist-filter="today">วันนี้</button>
+            <button type="button" class="ct-chip ${S.histFilter === 'meet' ? 'active' : ''}" data-hist-filter="meet">📥 จาก Google Meet</button>
+          </div>
+        </div>
+        <div class="meet-table-wrap">
+          <table class="meet-table">
+            <thead><tr><th>วันที่เรียน</th><th>นักเรียน</th><th>คอร์ส / หัวข้อ</th><th>เวลาเข้า–ออก</th><th>ชั่วโมง</th><th>สถานะ</th><th>ช่องทาง</th></tr></thead>
+            <tbody>
+              ${
+                rows.length
+                  ? rows
+                      .map(
+                        (r) => `
+                        <tr>
+                          <td style="white-space:nowrap;font-weight:700">${fmtThaiDate(r.session_date)}</td>
+                          <td><b>${esc(r.student_name)}</b>${r.nickname ? ` (${esc(r.nickname)})` : ''}<div style="font-size:11px;color:#736599">${esc(r.student_code)}</div></td>
+                          <td><b>${esc(r.course_name)}</b>${r.title && r.title !== r.course_name ? `<div style="font-size:11.5px;color:#6c5e94">${esc(r.title)}</div>` : ''}</td>
+                          <td style="white-space:nowrap">${esc(r.start_time || '—')}–${esc(r.end_time || '—')} น.</td>
+                          <td style="font-weight:800;color:#5a37b3">${fmt(r.hours)} ชม.</td>
+                          <td><span class="ct-pill ${r.status === 'present' ? 'ok' : r.status === 'late' ? 'warn' : 'grey'}">${esc(STATUS_TH[r.status] || r.status)}</span></td>
+                          <td><span class="ct-pill ${r.duration_source === 'meet' ? 'info' : 'grey'}">${r.duration_source === 'meet' ? '📥 Meet' : '⚡ กรอกเอง'}</span></td>
+                        </tr>`
+                      )
+                      .join('')
+                  : `<tr><td colspan="7" style="text-align:center;padding:24px;color:#736599">${S.legacyMode ? 'กรุณารัน BIOARE_19.sql เพื่อดูประวัติลงเวลารวมทั้งหมด' : 'ยังไม่มีประวัติลงเวลาในตัวกรองนี้'}</td></tr>`
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+
+  function render() {
+    root.innerHTML = `
+      <div class="ct-head-bar">
+        <div>
+          <small>BIOARE CLASSPHERE · TIME &amp; MEET</small>
+          <h1>ลงเวลาเรียน &amp; นำเข้า Google Meet</h1>
+          <p>เลือกนักเรียนก่อน → เลือกคอร์ส → เลือกวันเรียน (วันนี้ / ย้อนหลัง) หรือลากไฟล์ Google Meet มาลงเวลาทั้งห้องในคลิกเดียว</p>
+        </div>
+        <div class="ct-head-actions">
+          <button type="button" class="ct-btn line" id="ctOpenTestLine">🧪 ทดสอบแจ้ง LINE</button>
+          <button type="button" class="ct-btn" id="ctRefreshAll">↻ รีเฟรชรายชื่อ</button>
+        </div>
+      </div>
+
+      <div class="ct-mode-tabs" role="tablist">
+        <button type="button" class="ct-mode-tab ${S.mode === 'manual' ? 'active' : ''}" data-ct-mode="manual">⚡ ลงเวลาเรียนรายคน</button>
+        <button type="button" class="ct-mode-tab ${S.mode === 'meet' ? 'active' : ''}" data-ct-mode="meet">📥 นำเข้าไฟล์ Google Meet${S.meetQueue.length ? ` (${S.meetQueue.length})` : ''}</button>
+        <button type="button" class="ct-mode-tab ${S.mode === 'history' ? 'active' : ''}" data-ct-mode="history">📋 ประวัติลงเวลา (${S.recentLogs.length})</button>
+      </div>
+
+      ${S.mode === 'manual' ? renderManualTab() : S.mode === 'meet' ? renderMeetTab() : renderHistoryTab()}
+    `;
+    bindEvents();
+  }
+
+  function bindEvents() {
+    root.querySelector('#ctOpenTestLine')?.addEventListener('click', () => openLineTestModal(S.selectedStudentId));
+    root.querySelector('#ctRefreshAll')?.addEventListener('click', () => loadData(true));
+    root.querySelectorAll('[data-ct-mode]').forEach((b) => {
+      b.onclick = () => {
+        S.mode = b.dataset.ctMode;
+        render();
+      };
+    });
+
+    if (S.mode === 'manual') {
+      const searchEl = root.querySelector('#ctStudentSearch');
+      if (searchEl) {
+        searchEl.oninput = (e) => {
+          const pos = e.target.selectionStart;
+          S.search = e.target.value;
+          render();
+          const again = root.querySelector('#ctStudentSearch');
+          if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch {} }
+        };
+      }
+      root.querySelectorAll('[data-st-filter]').forEach((b) => {
+        b.onclick = () => { S.filter = b.dataset.stFilter; render(); };
+      });
+      root.querySelectorAll('[data-pick-student]').forEach((b) => {
+        b.onclick = () => {
+          S.selectedStudentId = b.dataset.pickStudent;
+          const st = currentStudent();
+          S.selectedCourseId = st?.courses?.length === 1 ? st.courses[0].id : st?.courses?.[0]?.id || '';
+          S.message = '';
+          syncCourseDefaults();
+          render();
+          enrichSelectedCourse();
+        };
+      });
+      root.querySelectorAll('[data-pick-course]').forEach((b) => {
+        b.onclick = () => {
+          S.selectedCourseId = b.dataset.pickCourse;
+          S.message = '';
+          syncCourseDefaults();
+          render();
+          enrichSelectedCourse();
+        };
+      });
+      root.querySelectorAll('[data-test-line-student]').forEach((b) => {
+        b.onclick = () => openLineTestModal(b.dataset.testLineStudent);
+      });
+      root.querySelectorAll('[data-set-day]').forEach((b) => {
+        b.onclick = () => {
+          if (S.day === b.dataset.setDay) return;
+          S.day = b.dataset.setDay;
+          loadData(true);
+        };
+      });
+      root.querySelector('#ctDay')?.addEventListener('change', (e) => {
+        if (e.target.value) { S.day = e.target.value; loadData(true); }
+      });
+      root.querySelectorAll('[data-pick-slot]').forEach((b) => {
+        b.onclick = () => {
+          S.selectedSlotId = b.dataset.pickSlot;
+          const c = currentCourse();
+          const sl = c?.slots?.find((x) => x.id === S.selectedSlotId);
+          if (sl) { S.startTime = sl.start || S.startTime; S.endTime = sl.end || S.endTime; S.topic = sl.title || ''; }
+          render();
+        };
+      });
+      root.querySelector('#ctStartInput')?.addEventListener('input', (e) => { S.startTime = e.target.value; updateLiveSummary(); });
+      root.querySelector('#ctEndInput')?.addEventListener('input', (e) => { S.endTime = e.target.value; updateLiveSummary(); });
+      root.querySelector('#ctTopicInput')?.addEventListener('input', (e) => { S.topic = e.target.value; });
+      root.querySelector('#ctNotifyChk')?.addEventListener('change', (e) => { S.notifyLine = e.target.checked; });
+      root.querySelectorAll('[data-quick-dur]').forEach((b) => {
+        b.onclick = () => {
+          const mins = Number(b.dataset.quickDur || 90);
+          if (window.AWT_MEET?.computeClockPair) {
+            const pair = window.AWT_MEET.computeClockPair(S.startTime || '18:00', mins);
+            S.startTime = pair.checkIn;
+            S.endTime = pair.checkOut;
+          }
+          render();
+        };
+      });
+      root.querySelectorAll('[data-set-status]').forEach((b) => {
+        b.onclick = () => { S.status = b.dataset.setStatus; render(); };
+      });
+      root.querySelector('#ctManualForm')?.addEventListener('submit', saveManualAttendance);
+    }
+
+    if (S.mode === 'meet') {
+      const dz = root.querySelector('#meetDropzone');
+      const fi = root.querySelector('#meetFileInput');
+      if (fi) fi.onchange = () => { if (fi.files?.length) handleMeetFiles(fi.files); fi.value = ''; };
+      if (dz) {
+        dz.ondragover = (e) => { e.preventDefault(); dz.classList.add('dragover'); };
+        dz.ondragleave = () => dz.classList.remove('dragover');
+        dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove('dragover'); if (e.dataTransfer?.files?.length) handleMeetFiles(e.dataTransfer.files); };
+      }
+      root.querySelector('#loadSampleMeetBtn')?.addEventListener('click', async () => {
+        if (!window.AWT_MEET) return;
+        if (!S.students.length) await loadData(true);
+        const sample = await window.AWT_MEET.createSampleMeetDraft({ students: S.students });
+        S.meetQueue.push(sample);
+        S.meetIndex = S.meetQueue.length - 1;
+        S.meetMessage = '🧪 โหลดไฟล์ตัวอย่าง Google Meet แล้ว — ลองปรับจับคู่นักเรียนหรือเวลาดูได้เลย';
+        render();
+      });
+      const draft = S.meetQueue[S.meetIndex];
+      if (draft) {
+        root.querySelectorAll('[data-meet-tab]').forEach((b) => {
+          b.onclick = () => { S.meetIndex = Number(b.dataset.meetTab); render(); };
+        });
+        root.querySelector('#meetSyncAllChk')?.addEventListener('change', (e) => { S.meetSyncAll = e.target.checked; });
+        root.querySelector('#clearMeetBtn')?.addEventListener('click', () => { S.meetQueue = []; S.meetIndex = 0; S.meetMessage = ''; render(); });
+        root.querySelector('#toggleMeetTutorsBtn')?.addEventListener('click', () => { draft.showTutors = !draft.showTutors; render(); });
+        root.querySelector('#meetTodayBtn')?.addEventListener('click', () => { draft.lessonDate = todayBkk(); draft.dateSource = 'today'; render(); });
+
+        root.querySelectorAll('[data-meet-field]').forEach((el) => {
+          const f = el.dataset.meetField;
+          const handler = () => {
+            if (el.type === 'checkbox') draft[f] = el.checked;
+            else draft[f] = el.value;
+            if ((f === 'classStart' || f === 'classEnd') && window.AWT_MEET) {
+              const a = window.AWT_MEET.parseTimeCell(draft.classStart);
+              const b = window.AWT_MEET.parseTimeCell(draft.classEnd);
+              if (a && b) {
+                const [ah, am] = a.split(':').map(Number);
+                const [bh, bm] = b.split(':').map(Number);
+                const diff = bh * 60 + bm - (ah * 60 + am);
+                if (diff > 0) { draft.classMinutes = diff; draft._manualClassClock = true; }
+              }
+            }
+            if (f !== 'topic') render();
+          };
+          el.addEventListener(f === 'topic' ? 'input' : 'change', handler);
+        });
+
+        root.querySelectorAll('[data-meet-inc]').forEach((el) => {
+          el.onchange = () => { draft.people[Number(el.dataset.meetInc)].include = el.checked; render(); };
+        });
+        root.querySelectorAll('[data-meet-rem]').forEach((el) => {
+          el.onchange = () => { draft.people[Number(el.dataset.meetRem)].rememberAlias = el.checked; };
+        });
+        root.querySelectorAll('[data-meet-student]').forEach((el) => {
+          el.onchange = () => {
+            const row = draft.people[Number(el.dataset.meetStudent)];
+            row.studentId = el.value;
+            const st = findStudent(row.studentId);
+            row.enrollmentId = st?.courses?.[0]?.id || '';
+            row.include = Boolean(row.enrollmentId);
+            row.rememberAlias = Boolean(row.enrollmentId);
+            syncMeetParticipantAcrossQueue(draft, row);
+            render();
+          };
+        });
+        root.querySelectorAll('[data-meet-course]').forEach((el) => {
+          el.onchange = () => {
+            const row = draft.people[Number(el.dataset.meetCourse)];
+            row.enrollmentId = el.value;
+            row.include = Boolean(row.enrollmentId);
+            row.rememberAlias = Boolean(row.enrollmentId);
+            syncMeetParticipantAcrossQueue(draft, row);
+            render();
+          };
+        });
+        root.querySelectorAll('[data-meet-min]').forEach((el) => {
+          el.onchange = () => {
+            const row = draft.people[Number(el.dataset.meetMin)];
+            const v = Number(el.value);
+            row.manualMinutes = Number.isFinite(v) && v >= 5 ? Math.round(v) : null;
+            render();
+          };
+        });
+        root.querySelectorAll('[data-meet-round]').forEach((b) => {
+          b.onclick = () => {
+            draft.rounding = b.dataset.meetRound;
+            draft.people.forEach((p) => { p.manualMinutes = null; });
+            window.AWT_MEET?.syncDraftClock(draft);
+            render();
+          };
+        });
+        root.querySelectorAll('[data-meet-basis]').forEach((b) => {
+          b.onclick = () => {
+            draft.basis = b.dataset.meetBasis;
+            draft.people.forEach((p) => { p.manualMinutes = null; });
+            window.AWT_MEET?.syncDraftClock(draft);
+            render();
+          };
+        });
+        root.querySelectorAll('[data-meet-snap]').forEach((b) => {
+          b.onclick = () => {
+            const targetTotal = Number(b.dataset.meetSnap || 0);
+            if (!targetTotal || !window.AWT_MEET) return;
+            const perFile = Math.max(15, Math.round(targetTotal / S.meetQueue.length));
+            S.meetQueue.forEach((q) => {
+              const pair = window.AWT_MEET.computeClockPair(q.classStart || '18:00', perFile);
+              q.classStart = pair.checkIn;
+              q.classEnd = pair.checkOut;
+              q.classMinutes = pair.minutes;
+              q._manualClassClock = true;
+              q.people.forEach((p) => { p.manualMinutes = null; });
+            });
+            render();
+          };
+        });
+        root.querySelector('#saveMeetBtn')?.addEventListener('click', () => saveMeetDraft(S.meetIndex));
+        root.querySelector('#saveAllMeetBtn')?.addEventListener('click', saveAllMeetDrafts);
+      }
+    }
+
+    if (S.mode === 'history') {
+      const hs = root.querySelector('#ctHistSearch');
+      if (hs) {
+        hs.oninput = (e) => {
+          const pos = e.target.selectionStart;
+          S.histSearch = e.target.value;
+          render();
+          const again = root.querySelector('#ctHistSearch');
+          if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch {} }
+        };
+      }
+      root.querySelectorAll('[data-hist-filter]').forEach((b) => {
+        b.onclick = () => { S.histFilter = b.dataset.histFilter; render(); };
+      });
+    }
+  }
+
+  function updateLiveSummary() {
+    const box = root.querySelector('#ctSummaryLive');
+    const submitBtn = root.querySelector('#ctManualForm button[type=submit]');
+    const v = calcManualValidation();
+    if (box) {
+      box.textContent = v.text;
+      box.className = `ct-summary-box ${v.ok ? '' : 'error'}`;
+    }
+    if (submitBtn) submitBtn.disabled = S.saving || !v.ok;
+  }
+
+  // Public helper so Student 360° or Dashboard can jump straight to a student or Meet tab
+  window.BioClassTime = {
+    openStudent(studentId) {
+      document.querySelector('.nav[data-section="classtime"]')?.click();
+      S.mode = 'manual';
+      S.selectedStudentId = studentId || '';
+      const pick = () => {
+        const st = findStudent(studentId);
+        if (st) {
+          S.selectedCourseId = st.courses?.[0]?.id || '';
+          syncCourseDefaults();
+          render();
+          enrichSelectedCourse();
+        }
+      };
+      if (S.students.length) pick();
+      else loadData(false).then(pick);
+    },
+    openMeet() {
+      document.querySelector('.nav[data-section="classtime"]')?.click();
+      S.mode = 'meet';
+      if (!S.students.length) loadData(true);
+      else render();
+    },
+    openTestLine: openLineTestModal
+  };
+
+  document.querySelector('.nav[data-section="classtime"]')?.addEventListener('click', () => {
+    if (!S.day) S.day = todayBkk();
+    loadData(true);
+  });
+
+  db.auth.onAuthStateChange((evt) => {
+    if (evt === 'SIGNED_OUT') {
+      ++loadEpoch;
+      S.students = [];
+      S.recentLogs = [];
+      S.selectedStudentId = '';
+      S.selectedCourseId = '';
+      S.meetQueue = [];
+      S.message = '';
+      render();
+    }
+  });
+
+  render();
+})();

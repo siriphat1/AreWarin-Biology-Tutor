@@ -1,0 +1,126 @@
+#contact{display:block;width:100%;background:linear-gradient(#fbfaff,#f0ebff 28%,#eee9ff 80%,#ebe5ff);margin:58px 0 0;padding:44px 0 30px;overflow-wrap:anywhere}
+.foot-inner{width:var(--wrap);margin:auto}
+.foot-main{display:grid;align-items:center;grid-template-columns:1.65fr .87fr .84fr;gap:5%}
+#contact svg{flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;width:20px;height:20px}
+#contact .signature{border-radius:30px;padding:30px 26px;background:#eee6ff url(assets/sky.webp) center bottom/cover;position:relative;isolation:isolate;box-shadow:inset 0 0 0 2px #fff;overflow:hidden}
+.signature:after{position:absolute;content:"";width:32%;height:100%;right:2%;bottom:-17%;z-index:-1;background:url(assets/books.webp) center/contain no-repeat;transform:rotate(6deg)}
+#contact .brand{font-size:30px;font-weight:760;justify-content:flex-start;letter-spacing:-1.2px;gap:10px;margin:0 0 17px}
+#contact .brand img{width:48px}
+.signature strong{display:block;font-size:17px;font-weight:650;line-height:1.6}
+.signature address{font-size:15px;color:#534972;font-style:normal;display:flex;gap:6px;max-width:72%;margin:9px 0 17px;line-height:1.7}
+.signature address svg{color:#7559b8;margin-top:2px}
+#registry{display:inline-flex;align-items:center;gap:7px;background:#ffffffde;border:1px solid #fff;color:#6346ac;border-radius:28px;padding:9px 14px;font-weight:600;font-size:14px}
+#contact nav{display:flex;align-self:start;flex-direction:column;align-items:flex-start;gap:12px;padding:15px 0}
+#contact h3{font-size:20px;margin:0 0 4px;color:#352b5b;letter-spacing:-.3px;font-weight:720}
+#contact nav :is(a,button){font:540 16px/1.6 Anuphan,sans-serif;color:#53496d;text-align:left;padding:0}
+#contact nav :is(a,button):hover{color:#6945c8;text-decoration:underline;text-underline-offset:5px}
+.reach{margin-top:32px;display:flex;gap:30px;align-items:center}
+.reach h3{white-space:nowrap}
+.reach>div{display:grid;grid-template-columns:1.07fr 1.45fr .85fr .96fr;gap:12px;flex:1;min-width:0}
+.reach a{display:flex;align-items:center;gap:12px;border-radius:21px;padding:17px 15px;background:#ffffffdb;border:1px solid #fff;box-shadow:0 5px 16px #50328106;transition:transform .22s,background .22s}
+.reach a:hover,#registry:hover{background:white;transform:translateY(-3px)}
+.reach a>svg{margin-left:auto;color:#8f80bd}
+.reach a i{width:44px;height:44px;flex-shrink:0;display:grid;place-items:center;background:#ece6ff;color:#7b52cf;border-radius:15px}
+#email i{color:#b6448a;background:#ffe6f4}
+#line i{color:#6c4fbe;background:#f1eaff}
+#facebook i{color:#446abd;background:#e4edff}
+.reach span{display:flex;flex-direction:column;min-width:0}
+.reach small{font-size:13px;color:#696081}
+.reach b{font-size:16px;line-height:1.5;font-weight:650}
+.foot-base{margin-top:30px;padding:20px 66px 0 0;border-top:1px solid #d7ccf4;color:#675d87;font-size:14px;display:flex;justify-content:space-between}
+.foot-base a{display:flex;gap:8px;align-items:center}
+#contact [hidden]{display:none!important}
+@media(max-width:1140px){
+  .reach{display:block}.reach>div{margin-top:14px;grid-template-columns:1fr 1.2fr}
+  .foot-main{grid-template-columns:1.6fr 1fr 1fr;gap:4%}
+  .signature:after{width:26%}
+}
+@media(max-width:880px){
+  .foot-main{grid-template-columns:1fr 1fr;gap:15px 25px}
+  .signature{grid-column:1/-1}.signature:after{width:32%;bottom:0}
+  .reach{margin-top:14px}#contact nav{gap:8px}#contact nav :is(a,button){font-size:15px}
+}
+@media(max-width:650px){
+  #contact{margin-top:30px;padding:25px 0 35px}
+  #contact .signature{padding:21px 19px;border-radius:23px}
+  .signature:after{bottom:-24%;right:0}
+  #contact .brand{font-size:26px;margin-bottom:9px}#contact .brand img{width:40px}
+  #contact h3{font-size:18px}
+  .signature strong{font-size:16px}.signature address{max-width:88%;font-size:14px}
+  #registry{font-size:13px;padding:8px 10px}
+  .foot-main{gap:14px}#contact nav :is(a,button){font-size:14px}
+  .reach>div{grid-template-columns:1fr 1fr;gap:9px}.reach a{padding:11px 12px;border-radius:17px;gap:8px}
+  .reach a i{width:35px;height:35px;border-radius:12px}.reach b{font-size:15px}
+  #phone,#email{grid-column:1/-1}.reach a>svg{display:none}#phone>svg,#email>svg{display:block}
+}
+
+
+@media(max-width:650px){.signature address{max-width:75%}}
+@media(max-width:380px){.signature:after{display:none}.signature address{max-width:none}}
+
+/* Help, enrolment and contact */
+#faq{max-width:none;display:grid;grid-template-columns:minmax(235px,1fr) minmax(0,1.85fr);gap:5%;align-items:start}
+#faq[hidden]{display:none}
+.faq-intro{padding-top:8px}
+.faq-intro span{font:800 13px Jakarta,sans-serif;letter-spacing:.2em;color:#7552ce}
+.faq-intro h2{margin:8px 0 16px;color:#332555;font-size:clamp(30px,3vw,42px)}
+.faq-intro a{display:inline-flex;align-items:center;min-height:40px;gap:10px;color:#6543bd;font-weight:650}
+#faqList{display:grid;gap:12px;counter-reset:q}
+#faqList details{counter-increment:q;padding:0;background:white;border:1px solid #eae4fa;border-radius:22px;box-shadow:0 5px 14px #523b9210}
+#faqList details[open]{border-color:#c9b5fc;background:#f9f6ff}
+#faqList summary{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px;padding:18px 22px;font-size:18px;color:#342959}
+#faqList summary:before{content:counter(q,decimal-leading-zero);font:750 14px Jakarta,sans-serif;color:#7752c7}
+#faqList summary:after{width:34px;height:34px;display:grid;place-items:center;background:#f1ebff;border-radius:50%;font:600 23px/1 Anuphan,sans-serif;margin:0}
+#faqList [open] summary:after{background:#704bc6;color:white}
+#faqList p{font-size:16px;line-height:1.8;margin:0 40px 22px 57px;color:#594e71;overflow-wrap:anywhere}
+#faqList summary:hover{color:#6543bd}
+main .block.cta{isolation:isolate;border-radius:36px;padding:clamp(35px,4vw,62px) 7%;color:white;background:radial-gradient(ellipse at 78% 90%,#d89bff 0%,transparent 54%),linear-gradient(107deg,#503399,#7754de 58%,#8ca2ff);box-shadow:0 18px 35px #45318a22}
+.cta:before{position:absolute;content:"";width:43%;aspect-ratio:1;top:48%;right:1%;transform:translateY(-50%);border-radius:50%;border:1px solid #ffffff52;box-shadow:0 0 0 42px #ffffff0e,0 0 0 88px #ffffff0d;z-index:-1}
+main .cta h2{font-size:clamp(36px,4vw,58px);line-height:1.19;color:white;max-width:none;letter-spacing:-.025em}
+main .cta .primary{margin-top:24px;color:#54349e;background:white;box-shadow:0 7px 18px #27144b26}
+main .cta img{width:42%;height:108%;max-width:none;object-fit:contain;right:5%;bottom:-6%;z-index:-1;filter:drop-shadow(0 12px 20px #321e7538)}
+#contact{background:radial-gradient(ellipse at 0 100%,#433277,transparent 55%),#251e47;color:#fff;padding:56px 0 35px;margin-top:70px;border-radius:44px 44px 0 0}
+#contact .foot-main{grid-template-columns:1.6fr 1fr .9fr;gap:7%;align-items:start}
+#contact .signature{background:none;padding:0;box-shadow:none;border-radius:0}
+#contact .signature:after{display:none}
+#contact .brand{color:white;margin-bottom:14px}
+#contact .signature address{max-width:350px;color:#d1c9ec}
+#contact .signature address svg{color:#bfa8ff}
+#contact #registry{border:1px solid #ffffff38;background:#ffffff0c;color:#eee8ff}
+#contact nav{padding:7px 0;gap:10px}
+#contact h3{color:white;font-size:19px}
+#contact nav :is(a,button){color:#d8d0ef;font-weight:500}
+#contact nav :is(a,button):hover,#contact .foot-base a:hover{color:white}
+#contact .reach{display:block;margin-top:32px}
+#contact .reach h3{margin-bottom:15px}
+#contact .reach a{background:#ffffff0e;border:1px solid #ffffff26;color:white;border-radius:18px;font-size:15px}
+#contact .reach a:hover{background:#ffffff1e}
+#contact .reach small,#contact .reach a>svg{color:#d4caed}
+#contact .reach b{font-size:15px}
+#contact #line i{color:#078748;background:#d3ffeb}
+#contact .foot-base{color:#d6cbee;border-color:#ffffff26;align-items:center}
+#contact .foot-base a{min-height:42px}
+@media(max-width:950px){
+ #faq{grid-template-columns:1fr;gap:20px}
+ .faq-intro{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+ .faq-intro span{display:none}.faq-intro h2{margin:0}
+ #contact .foot-main{grid-template-columns:1fr 1fr;gap:26px}
+ #contact .signature{grid-column:1/-1}
+}
+@media(max-width:650px){
+ .faq-intro h2{font-size:25px}.faq-intro a{font-size:13px}
+ #faqList summary{font-size:16px;gap:10px;padding:16px 14px;line-height:1.5}
+ #faqList summary:before{font-size:12px}#faqList summary:after{height:29px;width:29px;font-size:20px}
+ #faqList p{margin:0 18px 18px 40px;font-size:15px}
+ main .block.cta{border-radius:25px;padding:28px 20px}
+ main .cta h2{font-size:clamp(23px,6.5vw,35px);line-height:1.33}
+ main .cta img{width:44%;right:0;bottom:-9%;height:109%}
+ main .cta .primary{font-size:15px;min-height:46px;padding:10px 18px;gap:12px;margin-top:18px}
+ #contact{border-radius:28px 28px 0 0;padding:30px 0 72px;margin-top:42px}
+ #contact .foot-main{gap:22px 10px}
+ #contact nav{gap:0}#contact nav :is(a,button){padding:8px 0;line-height:1.5}
+ #contact h3{font-size:17px}
+ #contact .reach{margin-top:14px}
+ #contact .foot-base{margin-top:22px;padding:12px 0 0}
+}
+

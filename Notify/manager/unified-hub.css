@@ -1,0 +1,23 @@
+/* BioAre 19.2 — Unified Single-App Manager Hubs (Student Hub + Finance Hub + Ops Strip) */
+.bio-hub-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:6px;margin-bottom:16px;background:#fff;border:1px solid #e7e0fb;border-radius:18px;box-shadow:0 6px 18px -16px rgba(48,38,82,.3)}
+.bio-hub-tab{flex:1;min-width:155px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 13px;border-radius:13px;border:0;background:transparent;color:#5c4e86;font-size:13.5px;font-weight:700;cursor:pointer;transition:.15s}
+.bio-hub-tab:hover{background:#f6f2ff;color:#4e30a1}
+.bio-hub-tab.active{background:linear-gradient(135deg,#7c54e0,#5d38b8);color:#fff;box-shadow:0 6px 16px -8px rgba(93,56,184,.55)}
+.bio-hub-badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#ffecf4;color:#b2275f;font-size:11px;font-weight:800}
+.bio-hub-tab.active .bio-hub-badge{background:rgba(255,255,255,.22);color:#fff}
+
+.bio-unified-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:0 0 16px}
+.bio-unified-kpi{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:18px;background:#fff;border:1px solid #e7e0fb;text-align:left;cursor:pointer;transition:.15s}
+.bio-unified-kpi:hover{border-color:#c4b3f5;background:#faf8ff}
+.bio-unified-kpi .ico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none;font-size:16px;background:#f1ecff;color:#6843c4}
+.bio-unified-kpi.amber .ico{background:#fff4df;color:#b45309}
+.bio-unified-kpi.rose .ico{background:#fff0f4;color:#be123c}
+.bio-unified-kpi.emerald .ico{background:#e3f9ee;color:#047857}
+.bio-unified-kpi.sky .ico{background:#e8f3ff;color:#0369a1}
+.bio-unified-kpi small{display:block;font-size:12px;color:#6d6094;font-weight:600}
+.bio-unified-kpi b{display:block;font-size:18px;font-weight:800;color:#2c1f50;margin-top:2px}
+
+.bio-fin-quickbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:13px 16px;border-radius:18px;background:linear-gradient(120deg,#f5f0ff,#edf4ff);border:1px solid #e3dafb;margin-bottom:16px}
+.bio-fin-quickbar .links{display:flex;flex-wrap:wrap;gap:6px}
+.bio-fin-quickbar button{padding:8px 13px;border-radius:11px;border:1px solid #dcd3f7;background:#fff;color:#5237a3;font-size:12.5px;font-weight:700;cursor:pointer}
+.bio-fin-quickbar button:hover{background:#efeaff}
