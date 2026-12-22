@@ -48,7 +48,7 @@ function settle(e){
 function card(e,c,art,title){
  const v=e.info16||{},groups=v.groups?.length?v.groups:v.is_group?[{members:v.size}]:[],due=e.hourly&&+e.hours_used>0;
  if(v.cover)art.src=picture(v.cover,art.src);
- const paid=due?'มีชั่วโมงรอชำระ':v.verified?'ชำระแล้ว':v.carried?'คอร์สยกมา':e.hourly&&v.history?.length?'ไม่มียอดค้าง':v.pending?'รอตรวจสลิป':'ยังไม่พบยอดยืนยัน';
+ const paid=due?'มีชั่วโมงรอชำระ':v.verified?(Number(v.paid_amount)>0?'ชำระแล้ว · ฿'+n(v.paid_amount):'ชำระแล้ว'):v.partial_paid?('ชำระแล้ว ฿'+n(v.paid_amount)+' · ค้าง ฿'+n(v.remaining_amount)):v.carried?'คอร์สยกมา':e.hourly&&v.history?.length?'ไม่มียอดค้าง':v.pending?'รอตรวจสลิป':Number(v.paid_amount)>0?'ยืนยันยอดแล้ว ฿'+n(v.paid_amount):'รอตรวจสอบยอด';
  const type=groups.length?'เรียนกลุ่ม':e.hourly||v.local_hourly?'รายชั่วโมง':v.is_group===false?'เรียนเดี่ยว':'คอร์สเรียน';
  function open(){
   const b=show('รายละเอียดคอร์ส'),cover=el('div','cover16'),copy=el('div'),pic=art.cloneNode();pic.onerror=()=>{pic.onerror=null;pic.src=asset('welcome')};
@@ -61,6 +61,13 @@ function card(e,c,art,title){
   }
   if(v.role)b.append(row('บทบาทผู้สอน',v.role));
   b.append(row('การชำระเงิน',paid),row('รูปแบบ',type),row('วันที่ลงทะเบียน',v.start?date(v.start):''),row('เวลาเรียน',v.time||'ดูตารางในห้องเรียน'));
+  if(v.partial_paid){
+   b.append(row('ยอดที่ยืนยันแล้ว','฿'+n(v.paid_amount)+' จาก ฿'+n(v.total_amount)),row('ยอดคงค้าง','฿'+n(v.remaining_amount)));
+   const payRest=btn('💳 ชำระยอดคงค้าง & อัปสลิป →',()=>{pop.close();const pBtn=$('payCenterBtn20');if(pBtn)pBtn.click();else $('payAlerts20')?.scrollIntoView({behavior:'smooth'})});
+   b.append(payRest);
+  }else if(Number(v.paid_amount)>0){
+   b.append(row('ยอดที่ยืนยันแล้ว','฿'+n(v.paid_amount)));
+  }
   if(v.receipt)b.append(row('เลขเอกสาร',v.receipt));
   if(e.hourly){
    b.append(row('เรียนสะสม',n(e.lifetime)+' ชม.'),row('รอชำระ',n(e.hours_used)+' ชม.'+(v.rate?' · '+n(e.hours_used*v.rate)+' บาท':'')));
@@ -76,33 +83,37 @@ function card(e,c,art,title){
  c.querySelector('.course-copy').append(teacher(v));
  const top=c.querySelector('.course-top'),foot=c.querySelector('.course-actions'),tags=el('div','tags16');
  top.tabIndex=0;top.setAttribute('role','button');top.setAttribute('aria-label','รายละเอียด '+title);top.onclick=open;top.onkeydown=ev=>{if(['Enter',' '].includes(ev.key)){ev.preventDefault();open()}};
- tags.append(el('span',due?'due16':'',paid),el('span','',type));top.after(tags);
+ tags.append(el('span',(due||v.partial_paid)?'due16':'',paid),el('span','',type));top.after(tags);
  groups.forEach(g=>foot.before(group(g)));
  if(e.hourly&&v.rate){const r=row('ยอดค้างชำระ',n(e.hours_used*v.rate)+' บาท');if(demo&&due)r.append(btn('ลองตัดชำระ',()=>settle(e),'soft16'));foot.before(r)}
  foot.prepend(btn('รายละเอียด',open,'soft16'));
 }
 async function prepare(db,data){
- try{await db.rpc('student_v261_sync_late_payment_requests')}catch{}
- const [a,b,c,pc,inst,v26,v26req]=await Promise.all([
-  ...['bioare_course16','bioare_plan16','bioare_home16','bioare_my_payment_center20','bioare_my_installments20','student_v26_tuition_bootstrap'].map(async k=>{try{return await db.rpc(k)}catch(error){return {error}}}),
-  (async()=>{try{let r=await db.rpc('student_v263_registration_payment_requests');if(r.error)r=await db.rpc('student_v261_registration_payment_requests');return r}catch(error){return {error}}})()
- ]);
+ // Background sync (never blocks initial login!)
+ db.rpc('student_v261_sync_late_payment_requests').catch(()=>{});
+ const [a,b,c,pc]=await Promise.all(
+  ['bioare_course16','bioare_plan16','bioare_home16','bioare_my_payment_center20'].map(async k=>{try{return await db.rpc(k)}catch(error){return {error}}})
+ );
  data.plan16=b.data;data.home16=c.data;
  const center=(pc?.data&&pc.data.ok)?pc.data:null;
  data.paymentCenter20=center;
- data.installments20=Array.isArray(center?.group_installments)&&center.group_installments.length
-  ? center.group_installments
-  : (Array.isArray(inst?.data)?inst.data:[]);
- const v26Fallback=(v26?.data&&!v26.error)?v26.data:null;
- data.v26Tuition={
-  promptpay_id:center?.promptpay_id||v26Fallback?.promptpay_id||'1901001151577',
-  orders:(Array.isArray(center?.orders)&&center.orders.length)?center.orders:(v26Fallback?.orders||[]),
-  installments:(Array.isArray(center?.installments)&&center.installments.length)?center.installments:(v26Fallback?.installments||[])
- };
- data.v26RegRequests=(Array.isArray(center?.requests)&&center.requests.length)
-  ? center.requests
-  : (Array.isArray(v26req?.data?.requests)?v26req.data.requests:[]);
- data.rawDue20=Array.isArray(center?.raw_due)?center.raw_due:[];
+ if(center){
+  data.installments20=Array.isArray(center.group_installments)?center.group_installments:[];
+  data.v26Tuition={promptpay_id:center.promptpay_id||'1901001151577',orders:center.orders||[],installments:center.installments||[]};
+  data.v26RegRequests=Array.isArray(center.requests)?center.requests:[];
+  data.rawDue20=Array.isArray(center.raw_due)?center.raw_due:[];
+ }else{
+  const [inst,v26,v26req]=await Promise.all([
+   (async()=>{try{return await db.rpc('bioare_my_installments20')}catch(error){return {error}}})(),
+   (async()=>{try{return await db.rpc('student_v26_tuition_bootstrap')}catch(error){return {error}}})(),
+   (async()=>{try{let r=await db.rpc('student_v263_registration_payment_requests');if(r.error)r=await db.rpc('student_v261_registration_payment_requests');return r}catch(error){return {error}}})()
+  ]);
+  data.installments20=Array.isArray(inst?.data)?inst.data:[];
+  const v26Fallback=(v26?.data&&!v26.error)?v26.data:null;
+  data.v26Tuition={promptpay_id:v26Fallback?.promptpay_id||'1901001151577',orders:v26Fallback?.orders||[],installments:v26Fallback?.installments||[]};
+  data.v26RegRequests=Array.isArray(v26req?.data?.requests)?v26req.data.requests:[];
+  data.rawDue20=[];
+ }
  data.unavailable16=!!(a.error||b.error||c.error);
  for(const e of data.enrollments||[]){
   const v=Array.isArray(a.data)&&a.data.find(v=>v.id===e.id);if(!v)continue;e.info16=v;

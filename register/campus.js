@@ -180,23 +180,28 @@ function schedule(list){
  $('scheduleCount').textContent=rows.length?'ตาราง ('+rows.length+')':'ตารางเรียน';
 }
 async function prepare(db,data){
- const out={...data};const pairs=async()=>{const res=await db.rpc('bioare_pairs');return Array.isArray(res.data)?res.data:[]};
- let maps=await pairs();
- if(maps.length){
-   try{
-    const token=(await db.auth.getSession()).data.session.access_token;
-    const r=await fetch('/api/classphere',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action:'sync'}),signal:AbortSignal.timeout(10000)});
-    if(!(await r.json()).ok)throw Error();
-    maps=await pairs();
-   }catch{out.stale=true}
- }
+ const out={...data};
+ const [pRes,w,s,r]=await Promise.all([
+  db.rpc('bioare_pairs').then(x=>x,()=>({data:[]})),
+  db.rpc('bioare_wallet').then(x=>x,()=>({data:null})),
+  db.from('bioare_sheets').select('id,title,object_key,course_id').eq('published',true).order('created_at',{ascending:false}).then(x=>x,()=>({data:[],error:true})),
+  db.rpc('bioare_receipts').then(x=>x,()=>({data:[]}))
+ ]);
+ const maps=Array.isArray(pRes?.data)?pRes.data:[];
  out.maps=maps;
- if(data?.student){
-   const newAlerts=await db.rpc('bioare_my_alerts');
-   if(newAlerts.data>0){const feed=await db.rpc('student_v11_bootstrap');if(feed.data?.notifications)out.notifications=feed.data.notifications}
+ out.wallet=w?.data?.rules?w.data:null;
+ out.sheets=Array.isArray(s?.data)?s.data:[];
+ out.sheetError=!!s?.error;
+ out.receipts=Array.isArray(r?.data)?r.data:[];
+ // Run background syncs WITHOUT blocking login render!
+ if(data?.student)db.rpc('bioare_my_alerts').catch(()=>{});
+ if(maps.length){
+   db.auth.getSession().then(sess=>{
+    const token=sess?.data?.session?.access_token;
+    if(!token)return;
+    fetch('/api/classphere',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action:'sync'}),signal:AbortSignal.timeout(3000)}).catch(()=>{});
+   }).catch(()=>{});
  }
- const [w,s,r]=await Promise.all([db.rpc('bioare_wallet'),db.from('bioare_sheets').select('id,title,object_key,course_id').eq('published',true).order('created_at',{ascending:false}),db.rpc('bioare_receipts')]);
- out.wallet=w.data?.rules?w.data:null;out.sheets=Array.isArray(s.data)?s.data:[];out.sheetError=!!s.error;out.receipts=Array.isArray(r.data)?r.data:[];
  if(!maps.length)return out;
  const mapped=new Set(maps.map(x=>x.course)),sessions=(out.sessions||[]).filter(s=>!mapped.has(s.course_id)),keep=new Set(sessions.map(s=>s.id));
  out.sessions=sessions;out.attendance=(out.attendance||[]).filter(a=>keep.has(a.session_id));out.notifySchedule=[];

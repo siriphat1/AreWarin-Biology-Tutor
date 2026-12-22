@@ -167,8 +167,11 @@ async function dashboard(data,pending=false){
 let lastDashboard='',checking=false;
 const fingerprint=(mine,requests)=>JSON.stringify([mine?.student?.id,mine?.enrollments,requests]);
 async function readMember(){
-  const sync=await db.rpc('bioare_sync_membership');
-  const [mine,requests]=await Promise.all([db.rpc('bioare_member_courses'),db.rpc('bioare_my_applications')]);
+  const [sync,mine,requests]=await Promise.all([
+    db.rpc('bioare_sync_membership').then(x=>x,error=>({error})),
+    db.rpc('bioare_member_courses').then(x=>x,error=>({error})),
+    db.rpc('bioare_my_applications').then(x=>x,error=>({error}))
+  ]);
   return {sync,mine,requests};
 }
 async function checkChanges(){
@@ -196,9 +199,12 @@ async function boot(quiet=false){
     if(params.get('signed_in')==='line'){
       const clean=new URL(location.href);clean.searchParams.delete('signed_in');clean.searchParams.delete('view');history.replaceState(null,'',clean.href);
     }
-    const result=await db.auth.getUser();
-    if(result.error||!result.data.user)throw Error();
-    user=result.data.user;
+    user=sessionData.session.user;
+    if(!user){
+      const result=await db.auth.getUser();
+      if(result.error||!result.data.user)throw Error();
+      user=result.data.user;
+    }
     if(params.get('connect_line')==='1'){location.replace('https://bioare.online/Notify/index.html');return}
     if(params.get('return')==='enroll'){
       let synced={data:null};
@@ -211,8 +217,10 @@ async function boot(quiet=false){
     }
     if(params.get('return')==='library'){location.replace('../library/index.html?section='+encodeURIComponent(params.get('section')||''));return}
     byId('logout').hidden=false;
-    const {sync:pending,mine,requests}=await readMember();
-    const profile=await db.rpc('student_v11_bootstrap');
+    const [{sync:pending,mine,requests},profile]=await Promise.all([
+      readMember(),
+      db.rpc('student_v11_bootstrap').then(x=>x,error=>({error}))
+    ]);
     if(profile.error&&!mine.data&&!/not linked/i.test(profile.error.message))throw profile.error;
     const waiting=Array.isArray(requests.data)&&requests.data.length?requests.data:!!pending.data?.pending;
     const data=profile.data||{};
@@ -224,7 +232,12 @@ async function boot(quiet=false){
       data.courses=[...(data.courses||[])];
       for(const e of rows)if(e.course_id&&!data.courses.some(c=>c.id===e.course_id))data.courses.push({id:e.course_id,title:e.course_label,cover_url:e.cover_url});
     }
-    const account=await Campus.prepare(db,data);await window.Hub16?.prepare(db,account);
+    const [account]=await Promise.all([
+      Campus.prepare(db,data),
+      window.Hub16?.prepare(db,data)
+    ]);
+    Object.assign(account,{plan16:data.plan16,home16:data.home16,paymentCenter20:data.paymentCenter20,installments20:data.installments20,v26Tuition:data.v26Tuition,v26RegRequests:data.v26RegRequests,rawDue20:data.rawDue20,unavailable16:data.unavailable16});
+    for(const e of account.enrollments||[]){const src=data.enrollments?.find(x=>x.id===e.id);if(src?.info16){e.info16=src.info16;if(src.hourly)Object.assign(e,{hourly:true,lifetime:src.lifetime,hours_used:src.hours_used,hours_unlimited:true});}}
     lastDashboard=fingerprint(mine.data,requests.data);
     await dashboard(account,waiting);
     if(!quiet&&chosen)byId('account').scrollIntoView({block:'center'});
