@@ -1403,17 +1403,26 @@
           .map((item) => {
             const active = item.id === S.selectedGroupId;
             const sch = (item.schedules || []).map((x) => `${DAY_TH_MAP[x.weekday] || ''} ${x.start}–${x.end}`).join(' · ');
+            const modeLabel = item.mode === 'onsite' ? (item.location ? `📍 ${item.location}` : '📍 Onsite') : '💻 Online';
+            const cleanCode = String(item.group_code || '').replace(/-COPY-[A-Z0-9]+$/i, '');
             return `
-              <button type="button" class="ct-student-item ${active ? 'active' : ''}" data-pick-group="${esc(item.id)}">
-                <div class="ct-avatar" style="background:linear-gradient(135deg,#ede9fe,#dbeafe);color:#5b21b6">👥</div>
-                <div style="min-width:0;flex:1">
-                  <strong>${esc(item.name)}</strong>
-                  <small>${esc(sch || item.course_name || 'คลาสกลุ่ม')}</small>
-                  <div class="ct-badges">
-                    ${item.has_class_today ? '<span class="ct-pill ok">📅 มีคาบวันนี้</span>' : ''}
-                    <span class="ct-pill info">${Number(item.member_count || 0)} คน</span>
-                    ${item.group_code ? `<span class="ct-pill grey">${esc(item.group_code)}</span>` : ''}
+              <button type="button" class="ct-group-card ${active ? 'active' : ''}" data-pick-group="${esc(item.id)}">
+                <div class="ct-grp-top">
+                  <div class="ct-grp-ico" aria-hidden="true">👥</div>
+                  <div class="ct-grp-title-wrap">
+                    <span class="ct-grp-title">${esc(item.name)}</span>
+                    <div class="ct-grp-sub">
+                      <span>🕒 ${esc(sch || 'ยังไม่กำหนดเวลาเรียน')}</span>
+                    </div>
                   </div>
+                  <span class="ct-grp-count">${Number(item.member_count || 0)} คน</span>
+                </div>
+                <div class="ct-grp-foot">
+                  <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
+                    ${item.has_class_today ? '<span class="ct-pill ok">📅 มีคาบวันนี้</span>' : ''}
+                    <span class="ct-pill grey">${esc(modeLabel)}</span>
+                  </div>
+                  ${cleanCode ? `<span class="ct-grp-code" title="${esc(item.group_code || '')}">${esc(cleanCode)}</span>` : ''}
                 </div>
               </button>`;
           })
@@ -1423,10 +1432,10 @@
     let rightHtml = '';
     if (!g) {
       rightHtml = `
-        <div class="ct-empty" style="padding:56px 20px">
-          <div style="font-size:38px;margin-bottom:8px">👥</div>
+        <div class="ct-empty" style="padding:52px 22px">
+          <div style="font-size:40px;margin-bottom:8px">👥</div>
           <h2 style="margin-bottom:6px">เลือกคลาสกลุ่มทางซ้ายเพื่อเช็กชื่อยกห้อง</h2>
-          <p style="color:#675a8e;font-size:14px;max-width:380px;margin:0 auto">ติ๊ก มา / สาย / ลา / ขาด ทุกคนพร้อมกัน แล้วกดบันทึกครั้งเดียว ระบบตัดชั่วโมงและส่งการ์ด LINE ให้นักเรียนทุกคนอัตโนมัติ</p>
+          <p style="color:#675a8e;font-size:14px;max-width:390px;margin:0 auto">ติ๊ก มาเรียน / มาสาย / ลา / ขาดเรียน ทุกคนพร้อมกัน แล้วกดบันทึกครั้งเดียว ระบบตัดชั่วโมงและส่งการ์ด LINE ให้นักเรียนทุกคนอัตโนมัติ</p>
         </div>`;
     } else {
       const schText = (g.schedules || []).map((x) => `${DAY_TH_MAP[x.weekday] || ''} ${x.start}–${x.end} น.`).join(' · ');
@@ -1435,6 +1444,7 @@
             .map((m) => {
               const st = entryMap[m.student_id] || { include: false, status: 'present' };
               const noWallet = !m.enrollment_id;
+              const initial = Array.from(m.nickname || m.name || 'น')[0];
               const remTag = noWallet
                 ? '<span class="ct-pill warn">ยังไม่ผูกคอร์ส</span>'
                 : m.unlimited
@@ -1443,23 +1453,24 @@
                 ? '<span class="ct-pill info">รายชั่วโมง</span>'
                 : `<span class="ct-pill ${Number(m.remaining || 0) <= 3 ? 'warn' : 'ok'}">เหลือ ${fmt(m.remaining)} ชม.</span>`;
               return `
-                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border-radius:14px;border:1px solid ${st.include ? '#ddd6fe' : '#eee9fa'};background:${st.include ? '#faf8ff' : '#fafafa'};opacity:${noWallet ? '.6' : '1'}">
-                  <label style="display:flex;align-items:center;gap:10px;min-width:180px;flex:1;cursor:${noWallet ? 'not-allowed' : 'pointer'};margin:0">
-                    <input type="checkbox" data-grp-inc="${esc(m.student_id)}" ${st.include ? 'checked' : ''} ${noWallet ? 'disabled' : ''} style="width:18px;height:18px;accent-color:#6d28d9">
-                    <div>
-                      <div style="font-weight:800;font-size:14px;color:#2c1f50">${esc(m.name)}${m.nickname ? ` (${esc(m.nickname)})` : ''}</div>
-                      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:3px">
+                <div class="ct-grp-member ${st.include ? 'checked' : ''} ${noWallet ? 'disabled' : ''}">
+                  <label class="ct-grp-mleft" style="cursor:${noWallet ? 'not-allowed' : 'pointer'}">
+                    <input type="checkbox" data-grp-inc="${esc(m.student_id)}" ${st.include ? 'checked' : ''} ${noWallet ? 'disabled' : ''}>
+                    <div class="ct-grp-mavatar">${esc(initial)}</div>
+                    <div style="min-width:0">
+                      <div class="ct-grp-mname">${esc(m.name)}${m.nickname ? ` <span style="font-weight:600;color:#6c4ac7">(${esc(m.nickname)})</span>` : ''}</div>
+                      <div class="ct-badges" style="margin-top:3px">
                         ${remTag}
                         ${m.line_linked ? '<span class="ct-pill ok">LINE ✓</span>' : '<span class="ct-pill grey">ยังไม่เชื่อม LINE</span>'}
                         ${m.logged_today ? '<span class="ct-pill info">✓ ลงวันที่นี้แล้ว</span>' : ''}
                       </div>
                     </div>
                   </label>
-                  <div style="display:flex;gap:5px;flex-wrap:wrap">
+                  <div class="ct-grp-st-bar">
                     ${Object.entries(STATUS_TH)
                       .map(
                         ([k, lbl]) =>
-                          `<button type="button" class="ct-quick-pill ${st.status === k ? 'active' : ''}" data-grp-st="${esc(m.student_id)}|${k}" ${noWallet ? 'disabled' : ''} style="padding:6px 10px;font-size:12px">${lbl}</button>`
+                          `<button type="button" class="ct-grp-st-btn ${st.status === k ? 'active' : ''}" data-st="${k}" data-grp-st="${esc(m.student_id)}|${k}" ${noWallet ? 'disabled' : ''}>${lbl}</button>`
                       )
                       .join('')}
                   </div>
@@ -1470,11 +1481,11 @@
 
       rightHtml = `
         <div class="ct-selected-student">
-          <div>
-            <div style="font-size:18px;font-weight:800;color:#2c1f50">👥 ${esc(g.name)}</div>
-            <div style="font-size:12.5px;color:#5f5287">${esc([g.group_code, g.tutor_name, schText].filter(Boolean).join(' · '))}</div>
+          <div style="min-width:0">
+            <div style="font-size:18px;font-weight:800;color:#2c1f50;line-height:1.3">👥 ${esc(g.name)}</div>
+            <div style="font-size:12.5px;color:#5f5287;margin-top:3px">${esc([g.tutor_name, schText || 'ยังไม่ตั้งเวลาประจำ'].filter(Boolean).join(' · '))}</div>
           </div>
-          <span class="ct-pill info">สมาชิก ${members.length} คน</span>
+          <span class="ct-pill info" style="padding:5px 11px;font-size:12.5px">สมาชิก ${members.length} คน</span>
         </div>
 
         <div class="ct-date-row" style="margin-top:10px">
@@ -1492,16 +1503,16 @@
           <input type="text" id="ctGroupTopic" maxlength="160" value="${esc(S.groupTopic)}" placeholder="เช่น ${esc(g.name)} · บทที่ 3 พันธุศาสตร์">
         </label>
 
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:12px 0 8px">
-          <span class="ct-step-kicker" style="margin:0">เช็กชื่อสมาชิก (${checkedCount} / ${members.length} คนที่เลือก)</span>
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:14px 0 8px">
+          <span class="ct-step-kicker" style="margin:0">② เช็กชื่อสมาชิก (${checkedCount} / ${members.length} คนที่เลือก)</span>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
             <button type="button" class="ct-quick-pill" data-grp-all="present">✓ มาทุกคน</button>
-            <button type="button" class="ct-quick-pill" data-grp-all="unlogged">เลือกเฉพาะยังไม่ลง</button>
-            <button type="button" class="ct-quick-pill" data-grp-all="none">ล้างติ๊กทั้งหมด</button>
+            <button type="button" class="ct-quick-pill" data-grp-all="unlogged">เฉพาะยังไม่ลง</button>
+            <button type="button" class="ct-quick-pill" data-grp-all="none">ล้างติ๊ก</button>
           </div>
         </div>
 
-        <div style="display:grid;gap:8px;max-height:380px;overflow-y:auto;padding-right:2px">${memberRows}</div>
+        <div class="ct-grp-members">${memberRows}</div>
 
         <label class="ct-check-line" style="margin-top:12px">
           <input type="checkbox" id="ctGroupNotifyChk" ${S.groupNotifyLine ? 'checked' : ''}>
@@ -1518,11 +1529,11 @@
     return `
       <div class="ct-grid">
         <div class="ct-panel">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px">
             <span class="ct-step-kicker" style="margin:0">① เลือกคลาสกลุ่ม (${S.groups.length})</span>
             <button type="button" class="ct-btn small" id="ctReloadGroups">↻ โหลดใหม่</button>
           </div>
-          <div class="ct-student-list">${leftHtml}</div>
+          <div class="ct-group-list">${leftHtml}</div>
         </div>
         <div class="ct-panel">${rightHtml}</div>
       </div>`;

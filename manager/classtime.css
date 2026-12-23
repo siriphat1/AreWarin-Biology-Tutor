@@ -120,8 +120,41 @@ dialog.ct-dialog select,dialog.ct-dialog input{width:100%;padding:10px 12px;bord
 #ctPair button,#section-campus .ct-panel button{background:#704acd;color:#fff;border-radius:14px;margin:8px 7px 5px 0;padding:10px 14px;font-size:14px}
 #section-campus .ct-panel p button,#ctPair button{padding:8px 11px;background:#e8defe;color:#523591;margin-left:5px}
 
+/* Bulk Group Attendance Cards (v21.2) */
+.ct-group-list{display:grid;gap:10px;max-height:560px;overflow-y:auto;padding:2px 2px 4px}
+.ct-group-card{position:relative;display:grid;gap:9px;width:100%;padding:14px 16px;border:1.5px solid #e9e2fb;border-radius:18px;background:linear-gradient(165deg,#ffffff 0%,#fbf9ff 100%);text-align:left;cursor:pointer;transition:transform .14s ease,border-color .14s ease,box-shadow .14s ease,background .14s ease;font:inherit;color:#2c1f50;box-sizing:border-box}
+.ct-group-card:hover{border-color:#bba6f6;background:#f7f3ff;transform:translateY(-1px);box-shadow:0 10px 22px -16px rgba(93,56,184,.4)}
+.ct-group-card.active{border-color:#6d45cc;background:linear-gradient(145deg,#f2ecff 0%,#ecf3ff 100%);box-shadow:0 10px 24px -14px rgba(109,69,204,.55)}
+.ct-group-card.active::before{content:'';position:absolute;left:0;top:12px;bottom:12px;width:4px;border-radius:0 6px 6px 0;background:linear-gradient(180deg,#7c54e0,#5b35b5)}
+.ct-grp-top{display:flex;align-items:flex-start;gap:12px}
+.ct-grp-ico{width:42px;height:42px;border-radius:14px;flex:none;display:grid;place-items:center;font-size:19px;background:linear-gradient(135deg,#ede6ff,#e2ecff);color:#5c38b8;border:1px solid #dfd4fa}
+.ct-group-card.active .ct-grp-ico{background:linear-gradient(135deg,#7c54e0,#5b35b5);color:#fff;border-color:transparent}
+.ct-grp-title-wrap{min-width:0;flex:1}
+.ct-grp-title{display:block;font-size:14.5px;font-weight:800;color:#2a1d4f;line-height:1.35;word-break:break-word}
+.ct-grp-sub{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:12.5px;color:#5e5087;font-weight:600}
+.ct-grp-count{flex:none;display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;background:#eef2ff;color:#3730a3;font-size:12px;font-weight:800;white-space:nowrap}
+.ct-group-card.active .ct-grp-count{background:#6d45cc;color:#fff}
+.ct-grp-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:8px;border-top:1px dashed #ebe4fb}
+.ct-grp-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;font-weight:700;color:#76689c;background:#f4f1fc;padding:2px 8px;border-radius:7px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ct-grp-members{display:grid;gap:9px;max-height:400px;overflow-y:auto;padding:2px}
+.ct-grp-member{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:16px;border:1.5px solid #ece6fb;background:#fff;transition:.14s}
+.ct-grp-member.checked{border-color:#d4c4fb;background:linear-gradient(135deg,#fbf9ff,#f7faff)}
+.ct-grp-member.disabled{opacity:.58;background:#f9f8fc}
+.ct-grp-mleft{display:flex;align-items:center;gap:10px;min-width:190px;flex:1;cursor:pointer;margin:0!important}
+.ct-grp-mleft input[type=checkbox]{width:18px;height:18px;accent-color:#6d45cc;flex:none;margin:0}
+.ct-grp-mavatar{width:34px;height:34px;border-radius:11px;flex:none;display:grid;place-items:center;font-size:13.5px;font-weight:800;color:#5a37b3;background:#efeaff}
+.ct-grp-mname{font-weight:800;font-size:14px;color:#2c1f50;line-height:1.3}
+.ct-grp-st-bar{display:flex;gap:5px;flex-wrap:wrap}
+.ct-grp-st-btn{padding:6px 11px;border-radius:10px;border:1.5px solid #e6e0f8;background:#faf8ff;color:#554682;font-size:12px;font-weight:700;cursor:pointer;transition:.12s}
+.ct-grp-st-btn:hover:not(:disabled){border-color:#bca8f5;background:#f2ecff}
+.ct-grp-st-btn.active[data-st="present"]{background:#059669;border-color:#059669;color:#fff}
+.ct-grp-st-btn.active[data-st="late"]{background:#d97706;border-color:#d97706;color:#fff}
+.ct-grp-st-btn.active[data-st="leave"]{background:#2563eb;border-color:#2563eb;color:#fff}
+.ct-grp-st-btn.active[data-st="absent"]{background:#dc2626;border-color:#dc2626;color:#fff}
+.ct-empty{padding:36px 18px;text-align:center;color:#6c5e94;background:#faf8ff;border:1.5px dashed #e2d8fb;border-radius:18px;font-size:14px}
+
 @media(max-width:960px){
   .ct-grid,.meet-steps,.meet-settings-grid{grid-template-columns:minmax(0,1fr)}
-  #ctStudentList{max-height:260px}
+  #ctStudentList,.ct-group-list{max-height:290px}
   .ct-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
