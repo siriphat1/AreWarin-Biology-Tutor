@@ -4,6 +4,7 @@ const db=window.AreWarinAPI?.sb;
 const params=new URLSearchParams(location.search);
 const chosen=params.get('title') || '';
 const startLogin=params.get('view')==='login';
+const isStandalone=!!window.navigator.standalone||window.matchMedia?.('(display-mode: standalone)')?.matches===true;
 const body=byId('body');
 const info=byId('msg');
 const tabs=document.querySelector('.switch');
@@ -31,14 +32,85 @@ function showAuth(view){
     (view==='login'?'<button id="forgot" class="link">ลืมรหัสผ่าน?</button> <button id="pendingEmail" class="link">ขอลิงก์ยืนยันอีเมลใหม่</button>':'')+
     (signup?'<a class="link" href="index.html?link=1&view=login">เคยเรียนแล้วแต่ยังไม่มีบัญชี? เชื่อมประวัติเดิม ↗</a>':'');
   if(view==='login'||signup){
+    const target=new URL('../Notify/index.html',location.href);
+    target.searchParams.set('login','1');
+    for(const k of ['course','title','return','section','group'])if(params.has(k))target.searchParams.set(k,params.get(k));
+    const pwaTarget=new URL('https://bioare.online/Notify/index.html');
+    pwaTarget.searchParams.set('login','1');
+    pwaTarget.searchParams.set('pwa_code','1');
+    for(const k of ['course','title','return','section','group'])if(params.has(k))pwaTarget.searchParams.set(k,params.get(k));
+
     const line=document.createElement('a');
     line.className='line-login';
     line.innerHTML='<i class="fa-brands fa-line"></i> '+(signup?'สมัครด้วย LINE':'เข้าสู่ระบบด้วย LINE');
-    const target=new URL('https://bioare.online/Notify/index.html');
-    target.searchParams.set('login','1');
-    for(const k of ['course','title','return','section','group'])if(params.has(k))target.searchParams.set(k,params.get(k));
-    line.href=target.href;byId('auth').before(line);
-    const sep=document.createElement('small');sep.className='separate';sep.textContent='หรือใช้อีเมล';line.after(sep);
+    line.href=target.href;
+
+    const pwaPanel=document.createElement('div');
+    pwaPanel.className='pwa-code-panel';
+    pwaPanel.hidden=!(isStandalone&&params.get('pwa_line')==='1');
+    pwaPanel.innerHTML=
+      '<div class="pwa-code-head"><b>🔑 เข้าสู่ระบบแอปด้วย LINE (ไม่เด้งค้างเบราว์เซอร์)</b><small>ยืนยัน LINE แล้วรับรหัส 6 หลักกลับมาวางที่นี่ครั้งเดียว หลังจากนั้นแอปจะจำบัญชีไว้ให้ตลอดครับ</small></div>'+
+      '<a class="pwa-open-line" href="'+pwaTarget.href+'" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-line"></i> 1. เปิด LINE เพื่อรับรหัส 6 หลัก ↗</a>'+
+      '<div class="pwa-code-step2"><label>2. กรอกหรือวางรหัส 6 หลักที่ได้จากเบราว์เซอร์</label>'+
+      '<div class="pwa-code-row"><input id="pwaCodeInput" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="7" placeholder="000 000" aria-label="รหัสเข้าแอป 6 หลัก">'+
+      '<button type="button" id="pwaPasteBtn" class="pwa-paste-btn">📋 วาง</button></div>'+
+      '<button type="button" id="pwaRedeemBtn" class="primary pwa-redeem-btn">เข้าสู่ระบบในแอปทันที →</button></div>'+
+      '<div id="pwaCodeMsg" role="status" class="pwa-code-msg"></div>';
+
+    if(isStandalone){
+      line.onclick=(ev)=>{
+        ev.preventDefault();
+        pwaPanel.hidden=!pwaPanel.hidden;
+        if(!pwaPanel.hidden)pwaPanel.querySelector('#pwaCodeInput')?.focus();
+      };
+    }
+
+    byId('auth').before(line,pwaPanel);
+    const codeInput=pwaPanel.querySelector('#pwaCodeInput');
+    const pasteBtn=pwaPanel.querySelector('#pwaPasteBtn');
+    const redeemBtn=pwaPanel.querySelector('#pwaRedeemBtn');
+    const codeMsg=pwaPanel.querySelector('#pwaCodeMsg');
+    const redeemCode=async()=>{
+      const raw=String(codeInput.value||'').replace(/\D/g,'');
+      if(raw.length!==6){codeMsg.textContent='กรุณากรอกรหัสตัวเลข 6 หลักให้ครบครับ';codeInput.focus();return}
+      redeemBtn.disabled=true;codeMsg.textContent='กำลังเข้าสู่ระบบในแอป…';
+      try{
+        const {data,error}=await db.functions.invoke('bioare-notify',{body:{action:'redeem-pwa-code',code:raw}});
+        if(error||!data?.ok||!data?.token_hash)throw new Error(data?.message||'รหัสไม่ถูกต้องหรือหมดอายุ กรุณากดรับรหัสใหม่ครับ');
+        const res=await db.auth.verifyOtp({type:'email',token_hash:data.token_hash});
+        if(res.error||!res.data?.session)throw new Error('บันทึกการเข้าสู่ระบบไม่สำเร็จ กรุณาลองอีกครั้ง');
+        codeMsg.textContent='✓ เข้าสู่ระบบสำเร็จแล้ว กำลังเปิดห้องเรียน…';
+        await boot();
+      }catch(err){
+        codeMsg.textContent=err?.message||'เข้าสู่ระบบไม่สำเร็จ กรุณารับรหัส 6 หลักใหม่อีกครั้ง';
+        redeemBtn.disabled=false;
+      }
+    };
+    codeInput.oninput=()=>{
+      const d=codeInput.value.replace(/\D/g,'').slice(0,6);
+      codeInput.value=d.length>3?d.slice(0,3)+' '+d.slice(3):d;
+      if(d.length===6)codeMsg.textContent='';
+    };
+    codeInput.onkeydown=(ev)=>{if(ev.key==='Enter'){ev.preventDefault();redeemCode()}};
+    pasteBtn.onclick=async()=>{
+      try{
+        const txt=await navigator.clipboard?.readText?.();
+        const d=String(txt||'').replace(/\D/g,'').slice(0,6);
+        if(d.length===6){codeInput.value=d.slice(0,3)+' '+d.slice(3);redeemCode()}
+        else{codeMsg.textContent='ไม่พบรหัส 6 หลักในคลิปบอร์ด กรุณากดค้างในช่องแล้วเลือกวางครับ';codeInput.focus()}
+      }catch{codeMsg.textContent='แตะค้างในช่องตัวเลขแล้วเลือก “วาง” ได้เลยครับ';codeInput.focus()}
+    };
+    redeemBtn.onclick=redeemCode;
+
+    if(!isStandalone){
+      const codeToggle=document.createElement('button');
+      codeToggle.type='button';codeToggle.className='link pwa-code-toggle';
+      codeToggle.textContent='🔑 มีรหัสเข้าแอป 6 หลัก? กดกรอกที่นี่';
+      codeToggle.onclick=()=>{pwaPanel.hidden=!pwaPanel.hidden;if(!pwaPanel.hidden)codeInput.focus()};
+      pwaPanel.after(codeToggle);
+    }
+
+    const sep=document.createElement('small');sep.className='separate';sep.textContent='หรือใช้อีเมล';(isStandalone?pwaPanel:pwaPanel.nextSibling).after(sep);
   }
   if(byId('forgot'))byId('forgot').onclick=()=>showAuth('reset');
   if(byId('pendingEmail'))byId('pendingEmail').onclick=()=>{
@@ -205,7 +277,7 @@ async function boot(quiet=false){
       if(result.error||!result.data.user)throw Error();
       user=result.data.user;
     }
-    if(params.get('connect_line')==='1'){location.replace('https://bioare.online/Notify/index.html');return}
+    if(params.get('connect_line')==='1'){location.replace(new URL('../Notify/index.html',location.href).href);return}
     if(params.get('return')==='enroll'||params.has('group')){
       let synced={data:null};
       try{synced=await db.rpc('bioare_sync_membership')}catch{}
