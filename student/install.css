@@ -2,15 +2,15 @@
 .install-class img,.install-help img{height:46px;width:46px;border-radius:14px}
 .install-class small{display:block;color:#635488;font:500 13px/1.5 Anuphan,sans-serif}
 .install-class b{margin-left:auto;font-size:21px;color:#6540ba}
-.class-installed [data-install]{display:none!important}
-dialog.install-help{position:fixed;inset:0;margin:auto;max-width:min(88%,380px);background:white;color:#343151;border:0;padding:26px;border-radius:26px;text-align:center}
-.install-help::backdrop{background:#21164277;backdrop-filter:blur(5px)}
+.class-installed [data-install],.class-installed #getApp{display:none!important}
+dialog.install-help{position:fixed;inset:0;margin:auto;max-width:min(92vw,420px);width:100%;background:white;color:#343151;border:0;padding:22px;border-radius:28px;text-align:center;box-shadow:0 24px 64px -16px rgba(49,32,105,.38)}
+.install-help::backdrop{background:#21164277;backdrop-filter:blur(6px)}
 .install-help img{margin:auto;display:block;width:74px;height:74px;border-radius:20px}
 .install-help h2{font-size:22px;margin:14px auto 8px}
-.install-help p{font-size:16px;line-height:1.7;color:#564f75}
-.install-help button{border:none;background:#694acb;color:white;padding:10px 24px;font-size:16px;border-radius:24px;margin-top:18px;cursor:pointer}
+.install-help p{font-size:15px;line-height:1.65;color:#564f75}
+.install-help button{border:none;background:#694acb;color:white;padding:10px 24px;font-size:15px;border-radius:24px;margin-top:14px;cursor:pointer;font-family:inherit}
 .os23-content>.install-class{margin:0 auto 14px;max-width:560px}
-@media print{[data-install]{display:none!important}}
+@media print{[data-install],#getApp{display:none!important}}
 button.os231-install[data-install]{width:auto;padding:8px 12px;display:inline-flex;align-items:center;font-size:13px;white-space:nowrap}
 
 #os232FirstLayer{background:#eeeaffc7;overflow:auto;grid-template-columns:minmax(0,1fr)}
@@ -28,3 +28,53 @@ button.os231-install[data-install]{width:auto;padding:8px 12px;display:inline-fl
 .os232-app .os232-welcome-actions button{font-size:13px}
 .os232-app .os232-welcome-actions{flex-wrap:wrap}
 @media(max-width:760px){body .os232-app>.os23-mobile-dock{position:fixed;z-index:80;box-sizing:border-box;width:auto;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom))}.os232-app .os23-mobile-dock button.active{background:#efeaff;color:#714acc}.os232-app .os23-mobile-dock button span{font-size:11px}}
+
+/* ===== v21.5: BioAre App Install Card (Android/Desktop + iOS Safari) ===== */
+.bio-install-card{display:flex;flex-direction:column;gap:12px;padding:16px 18px;border-radius:26px;background:radial-gradient(60% 110% at 100% 0,#fcecff,transparent),linear-gradient(120deg,#ffffff,#f2edff);box-shadow:0 18px 46px -22px #7451ce45,0 3px 12px -6px #7451ce18;color:#302956}
+.bio-install-head{display:flex;align-items:center;gap:12px}
+.bio-install-head img{width:46px;height:46px;border-radius:14px;flex:none;box-shadow:0 6px 14px -6px #6942c650}
+.bio-install-head strong{display:block;font-size:15px;font-weight:750;color:#3e3774;line-height:1.35}
+.bio-install-head small{display:block;font-size:12px;color:#605694;margin-top:2px}
+.bio-install-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bio-install-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:8px 14px;border-radius:99px;border:0;font:700 12.5px/1.35 Anuphan,sans-serif;cursor:pointer;transition:transform .24s cubic-bezier(.34,1.56,.64,1),filter .18s}
+.bio-install-btn:active{transform:scale(.96)}
+.bio-install-btn.primary{background:linear-gradient(120deg,#9183ec,#7451ce);color:#fff;box-shadow:0 10px 20px -10px #7451ce90}
+.bio-install-btn.ios{background:#ffffff;color:#3e3774;box-shadow:0 8px 18px -12px #5136aa60,inset 0 0 0 1.5px #e6defc}
+.bio-install-btn.ios:hover{background:#f8f5ff}
+.bio-install-btn svg{flex:none}
+/* On iPhone / iPad: highlight iOS button as primary and place it first */
+.is-ios .bio-install-actions{grid-template-columns:minmax(0,1fr)}
+.is-ios .bio-install-btn.primary{display:none}
+.is-ios .bio-install-btn.ios{background:linear-gradient(120deg,#9183ec,#7451ce);color:#fff;box-shadow:0 10px 20px -10px #7451ce90}
+@media(max-width:440px){.bio-install-actions{grid-template-columns:minmax(0,1fr)}}
+
+/* Illustrated iOS / Android Install Dialog */
+dialog.install-help.ios-sheet{text-align:left;padding:20px;background:#fbfaff}
+.ih-top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.ih-top img{width:48px;height:48px;border-radius:14px;margin:0;flex:none;box-shadow:0 8px 18px -8px #6942c650}
+.ih-title{flex:1;min-width:0}
+.ih-title h2{font-size:17px;font-weight:800;color:#302956;margin:0;line-height:1.3}
+.ih-title small{display:block;font-size:12px;color:#665c8d;margin-top:2px}
+.ih-x{width:34px;height:34px;min-width:34px;margin:0!important;padding:0!important;border-radius:50%!important;background:#f0ebff!important;color:#6942c6!important;font-size:20px!important;display:grid;place-items:center}
+.ih-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:99px;background:#efeaff;margin-bottom:14px}
+.ih-tabs button{margin:0!important;padding:8px 10px!important;border-radius:99px!important;font-size:12.5px!important;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:transparent!important;color:#5c4d8a!important}
+.ih-tabs button[aria-selected="true"]{background:#fff!important;color:#5136aa!important;box-shadow:0 6px 14px -8px #5136aa60}
+.ih-alert{padding:12px 14px;border-radius:20px;background:linear-gradient(120deg,#fff6df,#fff0f6);color:#703615;margin-bottom:12px;font-size:12.5px;line-height:1.55}
+.ih-alert-head{display:flex;align-items:center;gap:7px;margin-bottom:4px;color:#a04815}
+.ih-alert p{margin:0 0 8px;font-size:12px;color:#7a4a33;line-height:1.55}
+.ih-copy-btn{width:100%;margin:0!important;padding:9px 14px!important;border-radius:99px!important;background:linear-gradient(120deg,#9183ec,#7451ce)!important;color:#fff!important;font-size:12.5px!important;font-weight:700}
+.ih-steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ih-steps li{display:flex;align-items:flex-start;gap:11px;padding:11px 12px;border-radius:18px;background:#fff;box-shadow:0 8px 20px -14px #5136aa45}
+.ih-step-ico{width:36px;height:36px;border-radius:13px;flex:none;display:grid;place-items:center;font-weight:800;font-size:17px}
+.ih-step-ico.share{background:#e4eaff;color:#3d5ec2}
+.ih-step-ico.plus{background:#f0ebff;color:#6942c6}
+.ih-step-ico.done{background:#eaf9f2;color:#097361}
+.ih-steps b{display:block;font-size:13px;color:#302956;line-height:1.4}
+.ih-steps small{display:block;font-size:11.5px;color:#675e8c;line-height:1.5;margin-top:2px}
+.ih-sub-copy{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding:9px 12px;border-radius:16px;background:#f4f0ff;font-size:11.5px;color:#5a4d84}
+.ih-copy-mini{margin:0!important;padding:6px 11px!important;border-radius:99px!important;background:#fff!important;color:#5c39b5!important;font-size:11.5px!important;font-weight:700;white-space:nowrap;box-shadow:0 4px 10px -6px #5136aa60}
+.ih-safari-cue{margin-top:10px;text-align:center;font-size:12px;font-weight:750;color:#6942c6;animation:ihBounce 1.6s ease-in-out infinite}
+.ih-native-btn{width:100%;margin:12px 0 0!important;padding:11px 16px!important;border-radius:99px!important;background:linear-gradient(120deg,#9183ec,#7451ce)!important;font-weight:750}
+.ih-done{width:100%;margin:14px 0 0!important;padding:10px 16px!important;border-radius:99px!important;background:#ede7ff!important;color:#5136aa!important;font-weight:750;font-size:13.5px!important}
+.ih-notice{padding:14px;border-radius:18px;background:#f5f1ff;color:#533da1;font-size:13px;line-height:1.6}
+@keyframes ihBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
