@@ -529,19 +529,35 @@
           }
 
           if (!reject) links[e.id] = data?.link === 'linked' ? 'linked' : data?.link === 'opened' ? 'opened' : 'review';
-          // Auto-dispatch queued LINE notifications immediately & show clear delivery feedback!
+          // Push confirmation card directly to this student's LINE + drain any queued alerts & report exact delivery result!
           let lineSummary = '';
           if (!reject && !demo && window.AreWarinAPI?.sb?.functions?.invoke) {
             try {
-              const { data: dRes, error: dErr } = await window.AreWarinAPI.sb.functions.invoke('bioare-notify', { body: { action: 'dispatch-now' } });
-              if (!dErr && dRes?.ok) {
-                lineSummary = dRes.sent > 0
-                  ? `📲 ส่งแจ้งเตือนเข้า LINE สำเร็จแล้ว ${dRes.sent} ข้อความ`
-                  : 'ℹ️ บันทึกแจ้งเตือนเข้ากล่องข่าวแล้ว (หากน้องยังไม่เชื่อม LINE หรือส่งไปแล้วจะไม่ส่งซ้ำ)';
+              const directRes = await window.AreWarinAPI.sb.functions.invoke('bioare-notify', {
+                body: { action: 'push-enrollment-confirm', enrollmentId: e.id }
+              });
+              const d = directRes?.data;
+              if (!directRes?.error && d?.delivered) {
+                lineSummary = `📲 ${d.message || 'ส่งการ์ดยืนยันเข้า LINE นักเรียนสำเร็จแล้ว ✓'}`;
+              } else if (!directRes?.error && d?.status === 'already_sent') {
+                lineSummary = `✓ เคยส่งการ์ดยืนยันเข้า LINE ของน้องคนนี้ไปแล้ว`;
+              } else if (!directRes?.error && d?.status === 'not_linked') {
+                lineSummary = `ℹ️ เปิดคอร์สและส่งเข้ากล่องข่าวเว็บแล้ว (ยังส่ง LINE ไม่ได้เพราะน้องยังไม่ได้เชื่อม LINE OA)`;
+              } else if (!directRes?.error && d?.message && d.error !== 'rpc_missing') {
+                lineSummary = `⚠️ เปิดคอร์สแล้ว แต่ส่ง LINE ไม่สำเร็จ: ${d.message}`;
               } else {
-                console.warn('[BioAre LINE dispatch]', dErr || dRes);
-                lineSummary = '⚠️ บันทึกสำเร็จ แต่ส่ง LINE ทันทีไม่สำเร็จ (กดปุ่ม "ส่งคิวค้าง" ในหน้าแจ้งเตือน LINE ได้)';
+                // Fallback to dispatch-now if SQL v21.1 not yet run
+                const { data: dRes, error: dErr } = await window.AreWarinAPI.sb.functions.invoke('bioare-notify', { body: { action: 'dispatch-now' } });
+                if (!dErr && dRes?.ok) {
+                  lineSummary = dRes.sent > 0
+                    ? `📲 ส่งแจ้งเตือนเข้า LINE สำเร็จแล้ว ${dRes.sent} ข้อความ`
+                    : dRes.errors?.length
+                    ? `⚠️ ส่ง LINE ไม่สำเร็จ: ${dRes.errors[0]}`
+                    : 'ℹ️ บันทึกแจ้งเตือนเข้ากล่องข่าวแล้ว (หากน้องยังไม่เชื่อม LINE ให้กดเชื่อมที่ bioare.online/Notify)';
+                }
               }
+              // Quietly drain any remaining queued alerts (e.g. course card)
+              window.AreWarinAPI.sb.functions.invoke('bioare-notify', { body: { action: 'dispatch-now' } }).catch(() => {});
             } catch (le) {
               console.warn('[BioAre LINE dispatch err]', le);
             }
@@ -685,6 +701,24 @@
       actions.append(button(needsOpen(e) ? 'เปิดคอร์ส' : 'เชื่อมบัญชี', () => review(e, 'repair'), needsOpen(e) ? 'bd-primary' : 'bd-secondary'));
     }
     if (!demo && booked(e)) {
+      actions.append(
+        button('📲 ส่งการ์ดยืนยันเข้า LINE', async () => {
+          const btn = actions.querySelector('.bd-line-resend');
+          if (btn) { btn.disabled = true; btn.textContent = 'กำลังส่ง LINE…'; }
+          try {
+            const { data: res, error } = await window.AreWarinAPI.sb.functions.invoke('bioare-notify', {
+              body: { action: 'push-enrollment-confirm', enrollmentId: e.id, force: true }
+            });
+            if (error) throw error;
+            message(
+              res?.delivered ? 'ส่งการ์ดยืนยันเข้า LINE แล้ว ✓' : 'ส่ง LINE ไม่สำเร็จ',
+              res?.message || 'ตรวจสอบว่า deploy bioare-notify และรัน BIOARE_21_0_PRO_FEATURES.sql แล้ว'
+            );
+          } catch (ex) {
+            message('ส่ง LINE ไม่สำเร็จ', ex?.message || 'กรุณาตรวจสอบการเชื่อมต่อและลองใหม่');
+          }
+        }, 'bd-secondary bd-line-resend')
+      );
       actions.append(button('↩️ ยกเลิกการเปิดคอร์ส', () => openRevokeDialog(e), 'bd-danger'));
     } else if (!demo && !pending(e)) {
       actions.append(button('🗑 ลบใบสมัครทดสอบ', () => openRevokeDialog(e), 'bd-danger'));
@@ -832,7 +866,7 @@
         '<div class="bd-fs-arrow">→</div>' +
         '<button type="button" class="bd-fs-step link" data-flow-go="classtime"><span>4</span><div><b>ลงเวลาเรียน &amp; ดูแลน้อง ↗</b><small>หักชั่วโมง + เตือนต่อคอร์ส</small></div></button>' +
       '</div>' +
-      '<div class="bd-panel"><div class="bd-between"><h2>ใบสมัครเรียน &amp; เปิดคอร์ส</h2><button id="bdRefresh" type="button">รีเฟรช ↻</button></div><input id="deskSearch" class="bd-input" type="search" placeholder="ค้นหาชื่อ เบอร์โทร วิชา หรือเลขใบสมัคร" aria-label="ค้นหาใบสมัคร"><div class="bd-filters"></div><div id="bdList"></div><div id="bdPager" hidden><button id="bdBack">‹ ก่อนหน้า</button><span id="bdPage"></span><button id="bdMore">ถัดไป ›</button></div></div>';
+      '<div class="bd-panel"><div class="bd-between"><h2>ใบสมัครเรียน &amp; เปิดคอร์ส</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="bdBackfillLine" type="button" style="border:1px solid #d8b4fe;background:#f5f3ff;color:#5b21b6;border-radius:12px;padding:7px 12px;font:700 12.5px/1.2 inherit;cursor:pointer">📲 ส่ง LINE ยืนยันย้อนหลัง</button><button id="bdRefresh" type="button">รีเฟรช ↻</button></div></div><input id="deskSearch" class="bd-input" type="search" placeholder="ค้นหาชื่อ เบอร์โทร วิชา หรือเลขใบสมัคร" aria-label="ค้นหาใบสมัคร"><div class="bd-filters"></div><div id="bdList"></div><div id="bdPager" hidden><button id="bdBack">‹ ก่อนหน้า</button><span id="bdPage"></span><button id="bdMore">ถัดไป ›</button></div></div>';
     area.querySelectorAll('[data-flow-go]').forEach((b) => (b.onclick = () => go(b.dataset.flowGo)));
     by('section-enrollments').prepend(area);
     for (const [key, name] of [
@@ -847,6 +881,108 @@
     }
     by('bdAll').onclick = () => jump('all');
     by('bdRefresh').onclick = async () => { if (!demo) await loadAll(); update(); };
+    if (by('bdBackfillLine')) {
+      by('bdBackfillLine').onclick = async () => {
+        if (demo) return;
+        open('📲 ส่งการ์ดยืนยันเข้า LINE ย้อนหลัง');
+        const infoBox = el('div', 'bd-muted', 'กำลังตรวจสอบรายชื่อนักเรียนที่ยืนยันใบสมัครแล้วแต่ยังไม่ได้รับการ์ด LINE…');
+        dialog.append(infoBox);
+        try {
+          const { data: preview, error } = await window.AreWarinAPI.sb.functions.invoke('bioare-notify', {
+            body: { action: 'backfill-confirm-push', dryRun: true, days: 90 }
+          });
+          if (error) throw error;
+          if (!preview?.ok) throw new Error(preview?.message || 'ตรวจสอบไม่สำเร็จ');
+          infoBox.remove();
+
+          const stat = el('div', 'bd-plan-banner inst');
+          stat.innerHTML =
+            `<div class="bd-pb-head"><b>สรุปรายการยืนยันแล้ว (90 วันล่าสุด · ทั้งหมด ${preview.totalConfirmed} รายการ)</b></div>` +
+            `<div class="bd-pb-grid">` +
+            `<div class="hl"><small>พร้อมส่งเข้า LINE ทันที</small><b>${preview.readyCount} คน</b></div>` +
+            `<div><small>เคยส่งยืนยันแล้ว</small><b>${preview.alreadySentCount} คน</b></div>` +
+            `<div><small>ยังไม่เชื่อม LINE OA</small><b>${preview.unlinkedCount} คน</b></div>` +
+            `</div>`;
+          dialog.append(stat);
+
+          if (preview.ready?.length) {
+            const listBox = el('div', '');
+            listBox.style.cssText = 'max-height:220px;overflow:auto;display:grid;gap:6px;margin:10px 0';
+            for (const item of preview.ready) {
+              const row = el('div', '');
+              row.style.cssText = 'padding:8px 10px;border-radius:10px;background:#f8f5ff;border:1px solid #e4dbfa;font-size:12.5px;display:flex;justify-content:space-between;gap:8px;align-items:center';
+              const left = el('span', '');
+              const bold = el('b', '', item.student_name || 'นักเรียน');
+              left.append(bold, document.createTextNode(' · ' + (item.course_name || 'คอร์สเรียน')));
+              const right = el('span', '', item.card_type || 'ยืนยันคอร์ส');
+              right.style.cssText = 'color:#6d28d9;font-weight:700;white-space:nowrap';
+              row.append(left, right);
+              listBox.append(row);
+            }
+            dialog.append(listBox);
+          } else {
+            dialog.append(el('p', 'bd-ok-note', '✓ นักเรียนที่เชื่อม LINE ทุกคนได้รับแจ้งเตือนยืนยันครบหมดแล้ว (ไม่มีรายการตกค้าง)'));
+          }
+
+          if (preview.unlinked?.length) {
+            const ul = el('details', '');
+            ul.style.cssText = 'margin:8px 0;font-size:12px;color:#64748b';
+            const sum = el('summary', '', `ดูรายชื่อที่ยังไม่เชื่อม LINE (${preview.unlinked.length} คน)`);
+            sum.style.cssText = 'cursor:pointer;font-weight:700';
+            const wrap = el('div', '');
+            wrap.style.cssText = 'margin-top:6px;display:grid;gap:4px';
+            for (const x of preview.unlinked) {
+              const d = el('div', '');
+              d.append(document.createTextNode('• '), el('b', '', x.student_name || 'นักเรียน'), document.createTextNode(` (${x.course_name || 'คอร์สเรียน'}) — ${x.reason || 'ยังไม่เชื่อม LINE'}`));
+              wrap.append(d);
+            }
+            ul.append(sum, wrap);
+            dialog.append(ul);
+          }
+
+          const statusOut = el('div', '');
+          statusOut.style.cssText = 'font-size:12.5px;margin:8px 0;white-space:pre-line';
+          dialog.append(statusOut);
+
+          if (preview.readyCount > 0) {
+            const goBtn = button(
+              `🚀 ส่งการ์ดยืนยันเข้า LINE ทันที (${preview.readyCount} คน)`,
+              async () => {
+                goBtn.disabled = true;
+                goBtn.textContent = `กำลังส่งเข้า LINE (${preview.readyCount} คน)…`;
+                try {
+                  const { data: run, error: rErr } = await window.AreWarinAPI.sb.functions.invoke('bioare-notify', {
+                    body: { action: 'backfill-confirm-push', dryRun: false, days: 90 }
+                  });
+                  if (rErr) throw rErr;
+                  if (!run?.ok) throw new Error(run?.message || 'ส่งไม่สำเร็จ');
+                  const lines = [
+                    `✓ ส่งสำเร็จ ${run.sentCount} คน${run.failCount ? ` · ส่งไม่สำเร็จ ${run.failCount} คน` : ''}`,
+                    ...(run.results || []).map((r) => `${r.status === 'sent' ? '✅' : '❌'} ${r.message}`)
+                  ];
+                  statusOut.style.color = run.failCount ? '#b45309' : '#097361';
+                  statusOut.textContent = lines.join('\n');
+                  goBtn.textContent = `✓ ส่งเรียบร้อยแล้ว (${run.sentCount}/${preview.readyCount})`;
+                } catch (ex) {
+                  statusOut.style.color = '#b91c1c';
+                  statusOut.textContent = 'ส่งไม่สำเร็จ: ' + (ex?.message || ex);
+                  goBtn.disabled = false;
+                  goBtn.textContent = `ลองส่งอีกครั้ง (${preview.readyCount} คน)`;
+                }
+              },
+              'bd-primary bd-full',
+              'check'
+            );
+            dialog.append(goBtn);
+          }
+          dialog.append(button('ปิด', () => dialog.close(), 'bd-secondary bd-full'));
+        } catch (ex) {
+          infoBox.className = 'bd-error';
+          infoBox.textContent = ex?.message || 'ตรวจสอบไม่สำเร็จ (กรุณา deploy bioare-notify และรัน BIOARE_21_0_PRO_FEATURES.sql ก่อน)';
+          dialog.append(button('ปิด', () => dialog.close(), 'bd-secondary bd-full'));
+        }
+      };
+    }
     by('deskSearch').oninput = (e) => { page = 0; query = e.target.value.trim().toLowerCase(); render(); };
     by('bdBack').onclick = () => { page = Math.max(0, page - 1); render(); };
     by('bdMore').onclick = () => { page++; render(); };
