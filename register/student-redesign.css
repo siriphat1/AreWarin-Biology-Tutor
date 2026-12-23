@@ -1,0 +1,539 @@
+/* BioAre Student Portal — soft redesign. โหลดเป็นไฟล์สุดท้าย ต่อจาก class16.css
+   ครอบด้วย @media screen เพื่อไม่กระทบการพิมพ์บัตร */
+@media screen{
+body.signed{
+  --card:#ffffffeb;--edge:#ebe5fc;--r:28px;--r2:20px;--r3:16px;
+  --lift:0 1px 2px #5136aa0a,0 12px 32px -8px #5136aa1c;
+  --grad:linear-gradient(115deg,#8457de,#6942c6);
+  background:radial-gradient(60% 480px at 92% 0,#e4eaff,transparent),radial-gradient(55% 520px at 0 22%,#f7eaff,transparent),radial-gradient(60% 500px at 80% 95%,#fcecff,transparent),#f9f8ff;
+  background-attachment:fixed;color:#302956;line-height:1.65;-webkit-font-smoothing:antialiased}
+/* ภาษาไทย: ไม่บีบตัวอักษร เว้นบรรทัดให้สระและวรรณยุกต์ */
+.signed :is(h1,h2,h3){letter-spacing:0;line-height:1.45;text-wrap:balance;overflow-wrap:break-word}
+.signed p{text-wrap:pretty}
+.signed main{gap:22px}
+
+/* การ์ดหลัก */
+.signed :is(#dashboard,#timeLog,#inbox,#resources,#account){border-radius:var(--r);border:1px solid var(--edge);box-shadow:var(--lift);padding:26px}
+.signed :is(#dashboard,#timeLog,#resources){background:var(--card)}
+.signed h2{font-size:22px;color:#3e3774}
+.signed .mini{letter-spacing:.06em;color:#7451ce}
+
+/* หัวโปรไฟล์ — จุดเด่นของหน้า: แสงพาสเทลนุ่มๆ */
+.signed #hello{border-radius:32px;border:1px solid #fff;box-shadow:var(--lift);
+  background:radial-gradient(45% 130% at 0 100%,#fcecff,transparent),radial-gradient(40% 120% at 62% 0,#e4eaff,transparent),radial-gradient(35% 100% at 100% 100%,#f7eaff,transparent),#fffffff0}
+.signed .profile-art{border:4px solid #fff;box-shadow:0 0 0 5px #af8dff2e,0 10px 20px -6px #6942c650}
+.signed #myName{color:#3e3774}
+.signed .profile-goal,.signed #hello #showCard{border-radius:99px;padding-inline:16px}
+.signed .coins{border:1px solid #ffe3a8;background:linear-gradient(120deg,#fff,#fffbe8);box-shadow:0 8px 18px -8px #91501340}
+
+/* บัตรนักเรียน */
+.signed .pass{box-shadow:inset 0 0 26px #ffffff80,0 20px 34px -16px #5136aa55;border-radius:26px}
+
+/* คาบถัดไป */
+.signed #hub #upNext{border-radius:var(--r);box-shadow:var(--lift)}
+.signed #hub #reminders button{border-radius:99px}
+.signed #hub #reminders button:first-child{background:var(--grad);color:#fff}
+
+/* เมนูลัด: ไอคอนอยู่บนพื้นกลมสีอ่อน */
+.signed #hub .tools{gap:10px}
+.signed #hub .tools :is(a,button){flex-direction:column;gap:8px;padding:14px 4px;border-radius:22px;background:var(--card);border:1px solid var(--edge);box-shadow:var(--lift);color:#3e3774;font-size:13.5px;font-weight:650;line-height:1.4}
+.signed #hub .tools i{display:grid;place-items:center;width:42px;height:42px;margin:0;border-radius:15px;background:#f0ebff;color:#6942c6;font-size:18px}
+.signed #hub .tools>:nth-child(2) i{background:#e4eaff;color:#4866bd}
+.signed #hub .tools>:nth-child(3) i{background:#fcecff;color:#a043a8}
+.signed #hub .tools>:nth-child(4) i{background:#ffebf6;color:#cc407d}
+
+/* คอร์สของฉัน */
+.signed #dashboard #mine .my-class{padding:20px;border-radius:24px;border:1px solid var(--edge);background:linear-gradient(160deg,#f2edff,#fff 52%);box-shadow:0 10px 24px -14px #5136aa35}
+.signed #mine .course-copy h3{font-size:18px;line-height:1.5}
+.signed #mine progress{height:10px;background:#ebe6fa}
+.signed #mine .course-actions{border-top:1px dashed #ddd4f7;padding-top:14px}
+.signed #mine .course-actions a{min-height:42px;display:inline-flex;align-items:center;justify-content:center}
+.signed #mine .course-actions a:not(.open-room,.renew-course19){padding-inline:6px}
+.signed .open-room{border-radius:99px;background:var(--grad);color:#fff;box-shadow:0 8px 16px -8px #6942c6}
+.signed .renew-course19{border-radius:99px}
+.signed .class-group{border-radius:var(--r2)}
+.signed #studyTools{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px}
+.signed #studyTools button{min-width:0;border-radius:var(--r2);padding:15px 6px;background:#f6f3ff;border:1px solid var(--edge)}
+
+/* ค่างวดค้างชำระ */
+.signed .fee-reminder{border-radius:var(--r);box-shadow:0 12px 26px -16px #b75b1c70}
+.signed .fee-reminder .go16{border-radius:99px}
+
+/* เวลาเรียน / แจ้งเตือน / มุมทบทวน */
+.signed #visitSummary{border-radius:var(--r2)}
+.signed .visit{border-bottom-color:#ddd4f7}
+.signed .earn{border-radius:var(--r2)}
+.signed #inbox #messages article{border-radius:var(--r2)}
+.signed #inbox .linebox{border-radius:var(--r2)}
+.signed #resources .links{gap:10px}
+.signed #resources .links>*{flex-direction:column;justify-content:center;text-align:center;gap:8px;min-height:92px;border-radius:var(--r2);font-size:13.5px;line-height:1.45}
+.signed #resources i{font-size:21px}
+
+/* หน้าต่างป๊อปอัป */
+.signed dialog{border-radius:30px}
+#profileEdit{border:0;border-radius:28px;padding:26px;width:min(94vw,480px);box-shadow:0 24px 70px #31206940;color:#302956}
+#profileEdit::backdrop{background:#21144655;backdrop-filter:blur(6px)}
+#profileEdit input{border-radius:var(--r3);border-color:#ddd5f4}
+
+/* ปุ่มตอบสนองเมื่อกด */
+.signed :is(button,.open-room,.renew-course19,.tools a,.links a){transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
+.signed :is(button,.open-room,.renew-course19,.tools a,.links a):active{transform:scale(.96)}
+.signed :is(input,select):focus-visible{outline:3px solid #af8dff80;outline-offset:1px}
+}
+
+@media screen and (hover:hover){
+.signed :is(.tools a,.tools button,#resources .links>*,#studyTools button):hover{transform:translateY(-3px);box-shadow:0 14px 24px -12px #5136aa45}
+.signed .open-room:hover{filter:brightness(1.07)}
+}
+
+@media screen and (max-width:850px){
+body.signed{padding-bottom:calc(112px + env(safe-area-inset-bottom));background-attachment:scroll}
+.signed main{gap:16px}
+.signed :is(#dashboard,#timeLog,#inbox,#resources,#account){padding:18px;border-radius:24px}
+.signed h2{font-size:20px}
+.signed #hello{border-radius:26px}
+.signed #hub .tools{gap:7px}
+.signed #hub .tools :is(a,button){font-size:12px;padding:11px 2px;border-radius:18px}
+.signed #hub .tools i{width:38px;height:38px}
+.signed #dashboard #mine .my-class{padding:15px}
+/* dock ลอยแบบแคปซูล */
+.signed #dock16{left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));max-width:540px;margin:auto;padding:8px 6px;border:1px solid #fff;border-radius:28px;background:#fffffff2;box-shadow:0 12px 36px -8px #5136aa45}
+.signed #dock16 button{font-size:11.5px;border-radius:18px}
+.signed #dock16 button[aria-current]:not([data-mito-open]){background:#f0ebff}
+.signed #dock16 img{border-color:#fff;box-shadow:0 0 0 3px #f6a6d455,0 8px 16px -4px #6942c660}
+}
+
+@media screen and (max-width:380px){
+.signed #hub .tools{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.signed #hub .tools :is(a,button){font-size:11px}
+.signed #resources .links>*{font-size:12.5px}
+}
+
+@media (prefers-reduced-motion:reduce){.signed *{transition:none!important;scroll-behavior:auto!important}}
+
+/* ===== v2: จัดสัดส่วน + กล่องข้อความ + ลูกเล่น ===== */
+@media screen{
+/* หัวข้อแต่ละส่วน: มีป้ายดาวและเส้นคั่น */
+.signed :is(#dashboard,#inbox) .hub-top,.signed #timeLog .hub-top{padding-bottom:14px;margin-bottom:4px;border-bottom:1.5px dashed #e2d9fb}
+.signed :is(#dashboard,#inbox,#resources) h2::before{content:"✦";display:inline-grid;place-items:center;width:34px;height:34px;margin-right:10px;vertical-align:middle;border-radius:13px 13px 13px 4px;background:linear-gradient(135deg,#af8dff,#f6a6d4);color:#fff;font-size:17px}
+.signed :is(#dashboard,#inbox,#resources) .mini,.signed .enroll-kicker{display:inline-block;padding:2px 11px;border-radius:99px;background:#f0ebff;font-size:10px;margin-bottom:8px}
+.signed #inbox .mini::before{display:none}
+
+/* ข้อความโล้น → ป้ายและกล่อง */
+.signed #identity16{display:inline-flex;flex-wrap:wrap;max-width:100%;margin-top:4px;padding:4px 14px;border-radius:14px;background:#ffffffc9;border:1px solid var(--edge)}
+.signed #identity16:empty,.signed #lessonTopic:empty{display:none}
+.signed #hub #lessonTopic{width:fit-content;margin-top:6px;padding:7px 13px;border-radius:4px 16px 16px 16px;background:#ffffffb8;border:1px solid #fff}
+.signed #hub #lessonTime:not(:has(*)):not(:empty){display:block;width:fit-content;padding:11px 15px;border-radius:18px;background:#ffffffd6;border:1.5px dashed #c9b9ff}
+.signed #mine .hour-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 10px}
+.signed #mine .hour-pair>*{padding:10px 12px;border-radius:var(--r3);text-align:center;font-weight:650;line-height:1.5;background:#fff;border:1px solid var(--edge);color:#605694}
+.signed #mine .hour-pair>b{background:#f0ebff;color:#5136aa}
+.signed #mine .hour-pair>:empty{display:none}
+.signed #mine .hour-pair>:only-child,.signed #mine .hour-pair:has(>:empty)>*{grid-column:1/-1}
+.signed #mine .course-actions>a:not(.open-room,.renew-course19),.signed #mine .course-actions>span{padding:8px 14px;border-radius:99px;background:#f6f3ff;border:1px solid var(--edge);font-size:13px;text-align:center}
+.signed :is(.pool-note,.pending-course,.no-data,#body>p,#notifySync:not(:empty)){display:block;padding:12px 16px;border-radius:var(--r3);background:#ffffffc7;border:1.5px dashed #d5c8f7;color:#605694;margin-block:10px}
+.signed .no-data{text-align:center;padding:22px 16px}
+.signed .no-data::before{content:"✦ ✧ ✦";display:block;color:#af8dff;letter-spacing:6px;margin-bottom:6px}
+
+/* ลูกเล่น: แถบสีบนการ์ดคอร์ส และฟองแสงในกล่องเวลาเรียน */
+.signed #dashboard #mine .my-class{position:relative}
+.signed #mine .my-class::before{content:"";position:absolute;inset:0 0 auto;height:5px;background:linear-gradient(90deg,#af8dff,#f6a6d4,#ffd488)}
+.signed #timeLog .visit{padding:13px 14px;margin-top:10px;border:1px solid var(--edge);border-radius:var(--r3);background:#fff}
+
+/* มุมทบทวน: สลับสีพาสเทล */
+.signed #resources .links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px}
+.signed #resources .links>:nth-child(3n+1){background:#f2edff}
+.signed #resources .links>:nth-child(3n+2){background:#eaf0ff}
+.signed #resources .links>:nth-child(3n){background:#fcedfa}
+.signed #resources i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#fff}
+
+.signed footer a{display:inline-block;padding:10px 20px;border-radius:99px;background:#ffffffd0;border:1px solid var(--edge);color:#5136aa;font-weight:650}
+}
+
+/* คอมพิวเตอร์: ซ้ายเรื่องคอร์ส ขวาเรื่องติดตาม */
+@media screen and (min-width:851px){
+.signed header,.signed main,.signed footer{width:min(92%,1180px)}
+.signed main{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"hello hello" "hub intro" "courses time" "courses inbox" "account inbox" "resources resources" "install install"}
+.signed #intro{align-self:stretch;display:flex;flex-direction:column;justify-content:center;padding:22px;border-radius:var(--r);border:1px solid var(--edge);box-shadow:var(--lift);background:radial-gradient(70% 60% at 100% 0,#fcecff,transparent),radial-gradient(70% 60% at 0 100%,#e4eaff,transparent),#fff}
+.signed #intro .pass{width:100%;max-width:420px}
+.signed #resources .links{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+
+/* แท็บเล็ต: กว้างขึ้น เวลาเรียนกับแจ้งเตือนอยู่คู่กัน */
+@media screen and (min-width:660px) and (max-width:850px){
+body.signed header,body.signed main,body.signed footer{width:min(94%,780px)}
+body.signed main{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"hello hello" "intro intro" "hub hub" "courses courses" "account account" "time inbox" "install install" "resources resources"}
+body.signed main:not(:has(.expanded)){grid-template-areas:"hello hello" "hub hub" "courses courses" "account account" "time inbox" "install install" "resources resources"}
+}
+
+/* ===== v3: โครงหน้าใหม่ ===== */
+@media screen{
+body.signed{background:radial-gradient(50% 500px at 100% 0,#e4eaff,transparent),radial-gradient(50% 600px at 0 45%,#fcecff,transparent),#f9f8ff}
+
+/* แบนเนอร์ม่วงเข้ม */
+body.signed #hello{position:relative;overflow:hidden;isolation:isolate;border:0;border-radius:36px;padding-block:34px;color:#fff;background:radial-gradient(40% 120% at 88% 0,#f6a6d4cc,transparent),radial-gradient(45% 130% at 55% 110%,#af8dff,transparent),linear-gradient(120deg,#5136aa,#6942c6 55%,#8457de);box-shadow:0 24px 40px -22px #5136aa}
+body.signed #hello::before,body.signed #hello::after{content:"";position:absolute;z-index:-1;border-radius:50%;border:28px solid #ffffff14;width:230px;height:230px;right:-60px;top:-110px}
+body.signed #hello::after{width:130px;height:130px;right:auto;left:42%;top:auto;bottom:-90px;border-width:18px}
+body.signed #hello #identity16{background:#ffffff24;border-color:#ffffff45;color:#fff}
+body.signed #hello #identity16 *{color:inherit}
+
+/* คาบถัดไป: การ์ดตั๋ว มีรอยฉีก */
+body.signed #hub #upNext{border:2px solid #fff;border-radius:32px;padding-bottom:28px}
+body.signed #hub #reminders:not(:empty){border-top:2px dashed #a993ee;padding-top:18px}
+body.signed #hub .tools :is(a,button){border:0;border-bottom:4px solid #d9cdfa}
+body.signed #hub .tools i{width:48px;height:48px;border-radius:50%;background:var(--grad);color:#fff}
+body.signed #hub .tools>:nth-child(2) i{background:linear-gradient(135deg,#9183ec,#6f8fe8)}
+body.signed #hub .tools>:nth-child(3) i{background:linear-gradient(135deg,#af8dff,#8457de)}
+body.signed #hub .tools>:nth-child(4) i{background:linear-gradient(135deg,#f6a6d4,#cc407d)}
+
+/* คอร์ส: การ์ดโปสเตอร์ รูปเต็มความกว้าง */
+body.signed #dashboard{background:none;border:0;box-shadow:none;padding:8px 0}
+body.signed #dashboard #mine{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start}
+body.signed #dashboard #mine .my-class{position:relative;padding:14px 14px 18px;border:0;border-radius:32px;background:#fff;box-shadow:0 22px 36px -24px #5136aa80}
+body.signed #dashboard #mine .my-class::before{display:none}
+body.signed #dashboard #mine .my-class .course-top{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+body.signed #dashboard #mine .my-class .course-top>img.cover{width:100%;height:170px;object-fit:contain;border-radius:22px;background:radial-gradient(circle at 15% 20%,#fcecff,transparent 45%),linear-gradient(135deg,#d9d0ff,#e4eaff)}
+body.signed #dashboard #mine .my-class .bio-balance{display:grid;position:absolute;top:24px;right:24px;width:76px;flex:none;box-shadow:0 8px 18px #5136aa40}
+body.signed #mine .course-copy h3{font-size:20px}
+
+/* กล่องส่วนติดตาม: หัวสีพาสเทล */
+body.signed :is(#timeLog,#inbox){border:0;border-top:8px solid #af8dff;border-radius:30px}
+body.signed #inbox{border-top-color:#f6a6d4}
+
+/* มุมทบทวน: พื้นม่วง ไทล์ขาว */
+body.signed #resources{background:linear-gradient(120deg,#6942c6,#8457de 60%,#9183ec);border:0}
+body.signed #resources h2{color:#fff}
+body.signed #resources .links>*{background:#fff;min-height:112px}
+body.signed #resources i{width:48px;height:48px;background:#f0ebff}
+}
+
+@media screen and (min-width:851px){
+body.signed main{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"hello hello" "hub intro" "courses courses" "time inbox" "account account" "resources resources" "install install";gap:28px}
+body.signed #hello .profile-art{width:108px;margin:0}
+body.signed #hello .mini{margin-left:128px}
+body.signed #myName{font-size:40px}
+}
+
+/* จอใหญ่: เมนูแถบข้าง */
+@media screen and (min-width:1100px){
+body.signed{padding-left:116px}
+body.signed #dock16{display:flex;flex-direction:column;gap:10px;position:fixed;z-index:50;left:18px;top:50%;transform:translateY(-50%);width:92px;padding:16px 8px;border-radius:40px;background:#fff;box-shadow:0 20px 44px -16px #5136aa55}
+body.signed #dock16 button{display:grid;justify-items:center;gap:5px;padding:10px 0;border-radius:22px;color:#605694;font:650 11.5px/1.5 Anuphan,sans-serif}
+body.signed #dock16 button:is(:hover,[aria-current]){background:#f0ebff;color:#5136aa}
+body.signed #dock16 i{font-size:20px}
+body.signed #dock16 img{width:52px;height:52px;border-radius:50%;object-fit:contain;background:linear-gradient(135deg,#e4eaff,#fcecff);box-shadow:0 0 0 3px #f6a6d4}
+}
+
+/* ===== v4: ละมุน ไร้เส้นแข็ง ===== */
+@media screen{
+body.signed{--soft-shadow:0 18px 50px -22px #7451ce45,0 3px 12px -6px #7451ce18;--spring:cubic-bezier(.34,1.56,.64,1)}
+body.signed :is(h1,h2,h3){font-weight:650}
+
+/* หัวหน้าเว็บแบบก้อนเมฆพาสเทล */
+body.signed #hello{color:#302956;border-radius:44px;box-shadow:var(--soft-shadow);background:radial-gradient(35% 90% at 92% 10%,#fcecff,transparent),radial-gradient(45% 110% at 8% 100%,#f7d9f1,transparent),radial-gradient(50% 120% at 55% 0,#d9e2ff,transparent),linear-gradient(120deg,#f1ecff,#e6ddff)}
+body.signed #hello::before,body.signed #hello::after{border:0;background:radial-gradient(circle,#fff 0,#ffffff00 70%)}
+body.signed #hello #myName{color:#3e3774}
+body.signed #hello .mini{color:#7451ce}
+body.signed #hello #identity16{background:#ffffffb8;border:0;color:#605694}
+
+/* ผิวการ์ดเดียวกันทั้งหน้า: ไม่มีขอบ เงาฟุ้ง */
+body.signed :is(#timeLog,#inbox,#account,#intro){border:0;border-radius:36px;box-shadow:var(--soft-shadow)}
+body.signed #dashboard #mine .my-class{border-radius:38px;box-shadow:var(--soft-shadow)}
+body.signed #dashboard #mine .my-class .course-top>img.cover{border-radius:28px;background:radial-gradient(circle at 18% 25%,#fcecff,transparent 50%),radial-gradient(circle at 85% 80%,#d9e6ff,transparent 55%),#efeaff}
+body.signed #hub #upNext{border:0;border-radius:40px;box-shadow:var(--soft-shadow)}
+body.signed #hub #reminders:not(:empty){border:0;padding-top:0}
+
+/* เปลี่ยนเส้นประเป็นพื้นสีอ่อน */
+body.signed :is(#dashboard,#inbox,#timeLog) .hub-top{border:0;padding-bottom:4px}
+body.signed #mine .course-actions{border:0;padding-top:4px}
+body.signed #hub #lessonTime:not(:has(*)):not(:empty),body.signed :is(.pool-note,.pending-course,.no-data,#body>p,#notifySync:not(:empty)){border:0;border-radius:22px;background:#f4f1ffd9}
+body.signed #timeLog .visit,body.signed #timeLog .entry{border:0;border-radius:22px;background:#f8f6ff}
+body.signed #mine .hour-pair>*,body.signed #mine .course-actions>a:not(.open-room,.renew-course19),body.signed #mine .course-actions>span,body.signed .renew-course19{border:0;border-radius:99px;background:#f4f1ff}
+body.signed .fee-reminder{border:0;border-radius:34px}
+
+/* เมนูลัด */
+body.signed #hub .tools :is(a,button){border:0;border-radius:30px;box-shadow:var(--soft-shadow)}
+body.signed #hub .tools i{border-radius:46% 54% 52% 48%/52% 46% 54% 48%;background:#ece6ff;color:#6942c6}
+body.signed #hub .tools>:nth-child(2) i{background:#e4eaff;color:#4f6fc9}
+body.signed #hub .tools>:nth-child(3) i{background:#f7eaff;color:#8e4fc4}
+body.signed #hub .tools>:nth-child(4) i{background:#ffe9f5;color:#cc407d}
+
+/* มุมทบทวน */
+body.signed #resources{border-radius:40px;background:linear-gradient(120deg,#e9e3ff,#f7eaff 55%,#e4eaff);box-shadow:var(--soft-shadow)}
+body.signed #resources h2{color:#3e3774}
+body.signed #resources .links>*{border-radius:30px;background:#ffffffd9}
+body.signed :is(#dashboard,#inbox,#resources) h2::before{border-radius:50%;background:#ece6ff;color:#8457de}
+
+/* ปุ่มนุ่ม เด้งเบาๆ */
+body.signed :is(.open-room,#reminders button:first-child,.go16){border-radius:99px;background:linear-gradient(120deg,#9183ec,#7451ce);box-shadow:0 12px 22px -12px #7451ce}
+body.signed :is(button,.open-room,.renew-course19,.tools a,.links a){transition:transform .35s var(--spring),box-shadow .25s,filter .2s}
+body.signed .profile-art img{animation:mito-float 4.5s ease-in-out infinite}
+body.signed #dock16{border:0;box-shadow:var(--soft-shadow)}
+}
+@keyframes mito-float{50%{transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){body.signed .profile-art img{animation:none}body.signed *{transition:none!important}}
+
+/* ===== v5: จัดสมดุลกล่องโปรไฟล์ ===== */
+@media screen{
+/* แถวบน: ชื่อแบรนด์ซ้าย เหรียญกับกระดิ่งขวา สูงเท่ากัน */
+body.signed #hello{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"brand coins bell" "person person person" "actions actions actions";align-items:center;gap:18px 10px;padding:20px}
+body.signed #hello .mini{grid-area:brand;margin:0;color:#7451ce}
+body.signed #hello .coins{grid-area:coins;display:flex;align-items:center;gap:7px;height:48px;min-height:0;margin:0;padding:0 16px 0 7px}
+body.signed #hello #bell{grid-area:bell;width:48px;height:48px;margin:0}
+/* กลาง: รูป ชื่อ ข้อมูล เรียงบนแกนกลางเดียวกัน */
+body.signed #hello .identity{flex-direction:column;justify-content:center;text-align:center;gap:12px}
+body.signed #hello .profile-art{width:92px;margin:0}
+body.signed #hello .profile-name{display:flex;flex-direction:column;align-items:center;gap:6px;max-width:100%}
+body.signed #hello #myName{margin:0;text-align:center}
+body.signed #hello #identity16{margin:0;justify-content:center;text-align:center}
+/* ล่าง: ปุ่มกว้างและสูงเท่ากัน */
+body.signed #hello .profile-actions{display:flex;align-items:stretch;gap:10px;width:100%;max-width:460px;margin:0;justify-self:center}
+body.signed #hello #goalAction{display:flex;flex:1 1 0;min-width:0}
+body.signed #hello #goalAction:empty{display:none}
+body.signed #hello :is(.profile-goal,#showCard){box-sizing:border-box;width:100%;min-height:52px;margin:0;border-radius:20px;justify-content:center;align-items:center;text-align:center;padding:8px 14px;font-size:13.5px;line-height:1.45}
+body.signed #hello #showCard{flex:1 1 0;width:auto}
+}
+/* แสดงปุ่มบัตรเฉพาะจอเล็ก (จอใหญ่เห็นบัตรอยู่แล้ว) */
+@media screen and (max-width:850px){body.signed #hello #showCard{display:flex;gap:8px}}
+@media screen and (min-width:851px){
+body.signed #hello{grid-template-areas:"brand coins bell" "person actions actions";gap:18px 14px;padding:26px 30px}
+body.signed #hello .identity{flex-direction:row;justify-content:flex-start;text-align:left;gap:20px}
+body.signed #hello .profile-name{align-items:flex-start}
+body.signed #hello #myName{text-align:left}
+body.signed #hello .profile-actions{width:320px;justify-self:end}
+}
+@media screen and (max-width:400px){
+body.signed #hello{padding:16px;gap:14px 7px}
+body.signed #hello .mini{font-size:9px;letter-spacing:.05em}
+body.signed #hello .coins{height:44px;padding:0 10px 0 6px}
+body.signed #hello #bell{width:44px;height:44px}
+body.signed #hello .profile-actions{flex-direction:column}
+body.signed #hello :is(#goalAction,#showCard){flex:none;width:100%}
+}
+
+/* ===== v6: ขนาดกระชับแบบพกพา ===== */
+@media screen{
+body.signed main{gap:12px}
+/* โปรไฟล์: รูป+ชื่อแถวเดียว ตามด้วยปุ่มเตี้ยๆ */
+body.signed #hello{position:relative;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"person person" "coins card" "goal goal";gap:8px;padding:14px;border-radius:26px}
+body.signed #hello .mini{display:none}
+body.signed #hello .identity{flex-direction:row;justify-content:flex-start;text-align:left;gap:12px;padding-right:48px;margin-bottom:4px}
+body.signed #hello .profile-art{width:58px;border-width:3px}
+body.signed #hello .profile-name{align-items:flex-start;gap:3px}
+body.signed #hello #myName{font-size:20px;text-align:left}
+body.signed #hello #identity16{font-size:11.5px;padding:2px 9px;text-align:left;justify-content:flex-start}
+body.signed #hello #bell{position:absolute;top:14px;right:14px;width:40px;height:40px;font-size:17px}
+body.signed #hello .profile-actions{display:contents}
+body.signed #hello #goalAction{grid-area:goal}
+body.signed #hello #showCard{grid-area:card}
+body.signed #hello .coins{justify-content:center;height:40px;padding:0 10px}
+body.signed #hello .coins span{width:26px;height:26px;font-size:13px}
+body.signed #hello .coins b{font-size:15px}
+body.signed #hello :is(.profile-goal,#showCard){width:100%;min-height:40px;border-radius:99px;padding:6px 14px;font-size:12.5px}
+
+/* กล่องอื่นๆ ย่อให้สัดส่วนเดียวกัน */
+body.signed :is(#dashboard,#timeLog,#inbox,#resources,#account,#intro){padding:14px;border-radius:24px}
+body.signed #dashboard{padding:4px 0}
+body.signed h2{font-size:17px}
+body.signed :is(#dashboard,#inbox,#resources) h2::before{width:26px;height:26px;font-size:13px;margin-right:8px}
+body.signed #hub{gap:10px}
+body.signed #hub #upNext{padding:16px;border-radius:26px}
+body.signed #hub #lessonName{font-size:18px;margin-top:8px}
+body.signed #hub #lessonTopic{font-size:12.5px;padding:4px 10px}
+body.signed #hub #lessonTime{margin-top:10px}
+body.signed #hub #upNext>img{height:52%;width:30%}
+body.signed #hub #reminders:not(:empty){margin-top:12px}
+body.signed #hub #reminders button{min-height:40px;font-size:12.5px}
+body.signed #hub .tools{gap:7px}
+body.signed #hub .tools :is(a,button){padding:9px 2px;gap:5px;border-radius:20px;font-size:11.5px}
+body.signed #hub .tools i{width:34px;height:34px;font-size:15px}
+body.signed #dashboard #mine{gap:10px;margin-top:10px}
+body.signed #dashboard #mine .my-class{padding:13px;border-radius:24px}
+body.signed #dashboard #mine .my-class .course-top{flex-direction:row;align-items:center;gap:10px}
+body.signed #dashboard #mine .my-class .course-top>img.cover{width:64px;height:64px;border-radius:18px;object-fit:cover}
+body.signed #dashboard #mine .my-class .bio-balance{position:static;flex:0 0 58px;width:58px;padding:4px;margin-left:auto;box-shadow:none}
+body.signed #mine .bio-balance b{font-size:15px}
+body.signed #mine .bio-balance small{font-size:8px}
+body.signed #mine .course-copy h3{font-size:15px}
+body.signed #mine .hour-pair{margin:10px 0 8px;gap:6px}
+body.signed #mine .hour-pair>*{padding:5px 8px;font-size:12px}
+body.signed #mine .course-actions{margin-top:8px}
+body.signed #resources .links{gap:6px;margin-top:10px}
+body.signed #resources .links>*{min-height:74px;padding:9px 4px;gap:5px;border-radius:20px;font-size:11.5px}
+body.signed #resources i{width:32px;height:32px;font-size:14px}
+body.signed #inbox #messages{gap:8px;margin:12px 0}
+body.signed #inbox #messages article{padding:12px;border-radius:18px}
+body.signed .fee-reminder{padding:14px;border-radius:24px}
+body.signed .fee-reminder strong{font-size:21px}
+}
+@media screen and (min-width:851px){
+body.signed header,body.signed main,body.signed footer{width:min(92%,1040px)}
+body.signed main{gap:16px}
+body.signed #hello{grid-template-columns:minmax(0,1fr) auto minmax(0,270px) auto;grid-template-areas:"person coins goal bell";gap:12px;padding:14px 18px}
+body.signed #hello .identity{padding:0;margin:0}
+body.signed #hello #bell{position:relative;top:auto;right:auto;grid-area:bell}
+}
+
+/* ===== v7: คาบถัดไป + การ์ดค้างชำระ แบบกระชับ ===== */
+@media screen{
+body.signed #hub #upNext{display:flex;flex-flow:row wrap;align-content:center;align-items:center;gap:7px 8px;padding:14px;border-radius:26px}
+body.signed #hub #upNext::after{display:none}
+body.signed #hub #upNext>img{top:10px;right:10px;width:92px;height:80px}
+body.signed #hub #lessonLabel{margin-right:calc(100% - 150px);padding:2px 10px;font-size:11px}
+body.signed #hub #lessonName{flex:0 0 100%;max-width:none;margin:0;padding-right:96px;font-size:16px;line-height:1.45;text-align:left}
+body.signed #hub #lessonTopic{flex:0 0 100%;width:auto;max-width:none;margin:0;padding:0 96px 0 0;border:0;background:none;font-size:12px;line-height:1.6;color:#605694}
+body.signed #hub #lessonTopic:empty{display:none}
+body.signed #hub #lessonTime{flex:1 1 auto;width:auto;max-width:100%;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:2px 8px;margin:4px 0 0;padding:6px 12px;min-height:40px;border-radius:18px;background:#ffffffc9;font-size:12.5px}
+body.signed #hub #lessonTime b{font-size:13px}
+body.signed #lessonTime .stamp{min-width:40px;border-radius:11px}
+body.signed #lessonTime .stamp small{font-size:9px}
+body.signed #lessonTime .stamp b{font-size:15px}
+body.signed #lessonTime .clock{gap:0}
+body.signed #lessonTime .clock b{font-size:15px}
+body.signed #lessonTime .clock small{font-size:10.5px}
+body.signed #hub #reminders:not(:empty){flex:1 1 140px;display:flex;gap:6px;margin:4px 0 0}
+body.signed #hub #reminders button{flex:1;min-height:40px;padding:6px 12px;font-size:12.5px}
+body.signed #calendarPick{flex:0 0 100%;padding:0}
+
+/* ค้างชำระ (การ์ดจริงของระบบ) */
+body.signed #payAlerts20{gap:8px;margin:0}
+body.signed .pay-alert20{padding:13px;gap:8px;border:0;border-radius:24px;box-shadow:var(--soft-shadow)}
+body.signed .pay-alert20 .pa20-top{align-items:center;gap:9px;flex-wrap:nowrap}
+body.signed .pay-alert20 .pa20-ico{width:34px;height:34px;border-radius:50%;font-size:14px}
+body.signed .pay-alert20 .pa20-titles{min-width:0}
+body.signed .pay-alert20 .pa20-titles strong{font-size:13px}
+body.signed .pay-alert20 .pa20-tag{font-size:10.5px;margin:0}
+body.signed .pay-alert20 .pa20-due{font-size:10.5px;padding:3px 8px;border:0}
+body.signed .pay-alert20 .pa20-sub{font-size:11.5px}
+body.signed .pay-alert20 .pa20-prog{height:6px;border:0}
+body.signed .pay-alert20 .pa20-foot{flex-direction:row;flex-wrap:nowrap;align-items:center;gap:10px;padding:8px 8px 8px 14px;border:0;border-radius:18px;background:#ffffffc9}
+body.signed .pay-alert20 .pa20-amt small{font-size:10px}
+body.signed .pay-alert20 .pa20-amt b{font-size:19px}
+body.signed .pay-alert20 .pa20-btn{width:auto;min-height:40px;padding:7px 16px;border-radius:99px;font-size:12.5px}
+}
+
+/* ===== v8: มุมทบทวน · ข่าว · สมัครเรียน · เวลาเรียน ===== */
+@media screen{
+body.signed :is(#resources,#inbox,#timeLog){padding:14px;border-radius:26px;background:#fff;box-shadow:var(--soft-shadow)}
+body.signed #resources>.mini,body.signed #inbox .hub-top .mini{display:none}
+body.signed :is(#resources,#inbox,#timeLog) h2{margin:0;font-size:16px}
+body.signed #inbox .hub-top,body.signed #timeLog .hub-top{margin:0;padding:0;flex-wrap:nowrap}
+
+/* มุมทบทวน: ไอคอนแบบแอปในกระเป๋า */
+body.signed #resources .links{gap:12px 4px;margin-top:12px}
+body.signed #resources .links>:nth-child(n){min-height:0;padding:2px;gap:6px;background:none;box-shadow:none;font-size:11.5px;color:#3e3774}
+body.signed #resources .links>:nth-child(n) i{width:50px;height:50px;border-radius:19px;font-size:19px;color:#fff;background:linear-gradient(140deg,#c3aaff,#8457de);box-shadow:0 8px 14px -8px #6942c6}
+body.signed #resources .links>:nth-child(2) i{background:linear-gradient(140deg,#b4c6ff,#6f86e0)}
+body.signed #resources .links>:nth-child(3) i{background:linear-gradient(140deg,#fbc4e4,#d8649f)}
+body.signed #resources .links>:nth-child(4) i{background:linear-gradient(140deg,#d8b8ff,#a064d8)}
+body.signed #resources .links>:nth-child(5) i{background:linear-gradient(140deg,#c9c2ff,#7b6ee0)}
+body.signed #resources .links>:nth-child(6) i{background:linear-gradient(140deg,#f6a6d4,#a86ad8)}
+
+/* ข่าว: ไอคอนซ้าย เนื้อหาขวา */
+body.signed #inbox #readFilter{min-height:34px;padding:4px 12px;border:0;font-size:11.5px}
+body.signed #inbox #messages article{display:grid;grid-template-columns:34px minmax(0,1fr) auto;grid-template-areas:"ico sec status" "ico title title" "ico body body" "ico time mark";column-gap:10px;align-items:center;padding:11px 12px;border:0;border-radius:20px;background:#f8f6ff;box-shadow:none}
+body.signed #inbox #messages article.new{background:linear-gradient(120deg,#f3eeff,#fdf0fa)}
+body.signed #inbox :is(.message-top,.message-foot){display:contents}
+body.signed #inbox .message-top>i{grid-area:ico;align-self:start;width:34px;height:34px;border-radius:50%;font-size:14px}
+body.signed #inbox .message-top>b{grid-area:sec;font-size:10.5px;color:var(--tone)}
+body.signed #inbox .message-top>span{grid-area:status;font-size:10px;padding:1px 8px}
+body.signed #inbox #messages article>strong{grid-area:title;font-size:13.5px;line-height:1.5}
+body.signed #inbox #messages article>p{grid-area:body;margin:0;font-size:12px;line-height:1.55}
+body.signed #inbox .message-foot>small{grid-area:time;font-size:10.5px;color:#746d89}
+body.signed #inbox #messages article .message-foot>button{grid-area:mark;min-height:32px;padding:4px 10px;font-size:10.5px;border-radius:99px}
+body.signed #inbox .linebox{align-items:center;gap:10px;padding:10px 12px;border:0;border-radius:20px}
+body.signed #inbox .linebox>i{font-size:28px}
+body.signed #inbox .linebox>div{flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:center}
+body.signed #inbox .linebox strong{grid-column:1;font-size:13px}
+body.signed #inbox .linebox p{grid-column:1;margin:0;font-size:11px;line-height:1.5}
+body.signed #inbox .linebox a{grid-column:2;grid-row:1/3;margin:0;min-height:34px;padding:4px 11px;border:0;border-radius:99px;font-size:11px}
+
+/* สมัครเรียน: แบนเนอร์เล็กมีกองหนังสือ */
+body.signed #account{position:relative;padding:16px;border-radius:26px;background:radial-gradient(60% 90% at 100% 0,#fcecff,transparent),linear-gradient(120deg,#eee9ff,#e9efff)}
+body.signed #account #body::before{position:absolute;float:none;top:8px;right:8px;width:76px}
+body.signed #account .enroll-kicker{font-size:9px;background:#ffffffc9;margin:0 0 6px}
+body.signed #account #body h2{font-size:16px;padding-right:76px;margin:0}
+body.signed #account #body>p{margin:6px 0 12px;padding:0 76px 0 0;border:0;background:none;font-size:12px;line-height:1.65;color:#605694}
+body.signed #account #enroll{display:flex;width:100%;min-height:42px;margin:0;padding:8px 16px;font-size:13px}
+
+/* เวลาเรียน */
+body.signed #timeLog h2 i{width:30px;height:30px;border-radius:50%;font-size:13px}
+body.signed #timeLog #visitSummary{display:flex;gap:10px;margin:12px 0 0;padding:10px 12px;border-radius:20px;background:linear-gradient(115deg,#eeeaff,#fcecff)}
+body.signed #visitSummary::before,body.signed #visitSummary::after{display:none}
+body.signed #timeLog .dial{width:38px;font-size:16px}
+body.signed #timeLog :is(.log-total,.log-coins){font-size:10.5px;gap:0}
+body.signed #timeLog .log-total strong{font-size:18px}
+body.signed #timeLog .log-coins{padding:5px 12px;border:0;border-radius:16px;background:#ffffffd9}
+body.signed #timeLog .log-coins b{font-size:15px}
+body.signed #timeLog .entry{margin-top:7px;padding:0 10px;border-radius:20px}
+body.signed #timeLog .entry+.entry{border:0}
+body.signed #timeLog .entry summary{grid-template-columns:40px minmax(0,1fr) auto;gap:9px;padding:9px 0!important}
+body.signed #timeLog .entry-day{width:40px;height:40px;padding:0;align-content:center;border-radius:50%;font-size:9.5px}
+body.signed #timeLog .entry-day b{font-size:15px}
+body.signed #timeLog .entry-copy{gap:0}
+body.signed #timeLog .entry-copy strong{font-size:12.5px}
+body.signed #timeLog .entry-time{font-size:10.5px}
+body.signed #timeLog .entry-side{gap:3px}
+body.signed #timeLog :is(.attendance-tag,.bonus){font-size:10px;margin:0}
+}
+@media screen and (min-width:851px){body.signed #resources .links{grid-template-columns:repeat(6,minmax(0,1fr))}}
+
+/* ===== v9: คอร์สของฉัน ===== */
+@media screen{
+body.signed #dashboard .hub-top{margin:0;padding:0 4px;border:0}
+body.signed #dashboard .hub-top .mini{display:none}
+body.signed #dashboard .hub-top h2{font-size:16px}
+body.signed #dashboard #refresh{min-height:34px;padding:4px 12px;border-radius:99px;font-size:11.5px}
+body.signed #dashboard #mine .my-class{padding:12px;border-radius:26px;background:#fff}
+body.signed #dashboard #mine .my-class .course-top>img.cover{width:56px;height:56px;border-radius:50%}
+body.signed #dashboard #mine .my-class .course-copy h3{font-size:14px;line-height:1.5;margin:0;text-align:left}
+body.signed #dashboard #mine .my-class .course-copy .state{font-size:10.5px;margin:0}
+/* ตัวเลขชั่วโมงมีอยู่แล้วด้านล่าง จึงซ่อนวงกลมซ้ำ */
+body.signed #dashboard #mine .my-class .bio-balance{display:none}
+body.signed #dashboard #mine .my-class .hour-pair{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 2px 5px}
+body.signed #dashboard #mine .my-class .hour-pair>*{padding:0;background:none;font-size:11.5px}
+body.signed #dashboard #mine .my-class .hour-pair>b{padding:1px 10px;border-radius:99px;background:#f0ebff}
+body.signed #dashboard #mine .my-class progress{height:7px}
+/* กลุ่มเรียน */
+body.signed #mine .class-group{margin:10px 0 0;padding:9px 10px;border-radius:20px;background:linear-gradient(115deg,#f3efff,#edf2ff)}
+body.signed #mine .group-heading{gap:9px;flex-wrap:nowrap}
+body.signed #mine .group-heading>i{width:32px;height:32px;border-radius:50%;font-size:13px}
+body.signed #mine .group-heading>div{flex:1;min-width:0}
+body.signed #mine .group-heading b{display:block;font-size:12.5px;line-height:1.45}
+body.signed #mine .group-heading small{font-size:11px;margin:0}
+body.signed #mine .group-heading>span{font-size:10px;padding:2px 8px}
+body.signed #mine .group-slot{margin-top:7px;padding:5px 12px;border:0;border-radius:99px;background:#ffffffd9;font-size:11.5px}
+body.signed #mine .group-slot b{font-size:11.5px}
+/* ปุ่มแถวเดียว ห่อเองเมื่อจอแคบ */
+body.signed #dashboard #mine .my-class .course-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding:0;border:0}
+body.signed #dashboard #mine .my-class .course-actions>a{flex:1 1 auto;min-height:38px;margin:0;padding:5px 12px;border-radius:99px;font-size:12px;text-align:center;white-space:nowrap}
+body.signed #dashboard #mine .my-class .course-actions>.open-room{flex:2 1 130px}
+/* เครื่องมือเรียน */
+body.signed #studyTools{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+body.signed #studyTools button{padding:9px 2px;gap:4px;border:0;border-radius:20px;background:#fff;box-shadow:var(--soft-shadow);font-size:11px}
+body.signed #studyTools i{font-size:16px;color:#8457de}
+}
+
+/* ===== v10: บัตรนักเรียนพาสเทลโฮโลแกรม (เฉพาะจอ ไม่กระทบการพิมพ์) ===== */
+@media screen{
+body.signed #pass{aspect-ratio:1.586;max-width:420px;padding:5.5cqw;padding:5.5%;border:0;border-radius:26px;color:#3e3774;transform:none;box-shadow:inset 0 0 0 1.5px #fff,inset 0 0 0 6px #ffffff45,0 22px 34px -18px #6942c690}
+body.signed #pass:not([data-tier=Moon],[data-tier=Star],[data-tier=Galaxy],[data-tier=Universe]){background:radial-gradient(55% 75% at 0 100%,#ffc7e8,transparent),radial-gradient(60% 80% at 100% 0,#c3e2ff,transparent),radial-gradient(50% 60% at 45% 0,#fcecff,transparent),linear-gradient(125deg,#f7f3ff,#d9ccff 55%,#c3b2ff)}
+/* ประกายดาวและแสงรุ้งพาดบัตร */
+body.signed #pass::before{content:"";position:absolute;inset:0;width:auto;height:auto;border:0;border-radius:inherit;transform:none;z-index:-1;pointer-events:none;background:radial-gradient(circle at 56% 22%,#fff 0 2px,transparent 3px),radial-gradient(circle at 92% 30%,#fff 0 3px,transparent 4px),radial-gradient(circle at 62% 84%,#fff 0 2px,transparent 3px),radial-gradient(circle at 38% 40%,#fff 0 1.5px,transparent 2.5px),linear-gradient(112deg,transparent 35%,#ffffffa0 46%,#f6a6d438 52%,#b8dfff45 58%,transparent 68%);background-size:auto,auto,auto,auto,250% 100%;animation:pass-shine 7s ease-in-out infinite}
+/* วงแสงหลังน้องไมโท */
+body.signed #pass::after{content:"";position:absolute;top:auto;left:auto;right:-9%;bottom:-18%;width:58%;height:auto;aspect-ratio:1;border-radius:50%;transform:none;z-index:-2;border:1px solid #ffffffb0;background:radial-gradient(circle,#ffffffd0,#ffffff30 70%);box-shadow:0 0 0 5cqw #ffffff28,0 0 0 11cqw #ffffff18}
+body.signed #pass>img{right:1%;bottom:4%;width:40%;filter:drop-shadow(0 7px 8px #6942c645)}
+body.signed #pass>div{gap:8px}
+body.signed #pass b{padding:1.2cqw 3.2cqw 1.2cqw 1.6cqw;border-radius:99px;background:#ffffffd0;font-size:4.8cqw;color:#5136aa}
+body.signed #pass b img{width:7cqw}
+body.signed #pass #cardType{padding:1cqw 3cqw;border-radius:99px;background:linear-gradient(115deg,#8457de,#6942c6);color:#fff;font-size:3cqw;text-align:right}
+body.signed #pass strong{max-width:62%;margin-bottom:2.5cqw;font-size:6.2cqw;font-weight:700;color:#302956;text-shadow:0 1px 0 #fff}
+body.signed #pass #codeLabel{font-size:2.3cqw;color:#605694;margin-bottom:1cqw}
+body.signed #pass #code{align-self:flex-start;margin:0;padding:.8cqw 3.2cqw;border-radius:99px;background:#ffffffd9;font-size:3.8cqw;color:#5136aa;box-shadow:0 4px 10px -4px #6942c660}
+/* ปุ่มใต้บัตร */
+body.signed #intro .pass-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:420px;margin:10px auto 0}
+body.signed #intro .pass-tools[hidden]{display:none}
+body.signed #intro .pass-tools button{min-height:40px;border:0;border-radius:99px;background:#fff;box-shadow:var(--soft-shadow);font-size:12px;color:#6942c6}
+}
+@media screen and (max-width:850px){body.signed #intro{padding:0;background:none;box-shadow:none}}
+@keyframes pass-shine{0%,55%{background-position:0 0,0 0,0 0,0 0,120% 0}100%{background-position:0 0,0 0,0 0,0 0,-60% 0}}
+@media (prefers-reduced-motion:reduce){body.signed #pass::before{animation:none}}
