@@ -125,6 +125,12 @@ window.BioClub=(()=>{
       const unread=messages.filter(x=>!x.is_read);
       filter.textContent='ยังไม่อ่าน '+unread.length;
       el('unread').textContent=unread.length;el('unread').hidden=!unread.length;
+      const inboxDock=document.querySelector('#dock16 button[data-go="inbox"]');
+      if(inboxDock){
+        inboxDock.classList.toggle('has-new-dot',unread.length>0);
+        if(unread.length>0)inboxDock.dataset.newLabel=unread.length>9?'9+':String(unread.length);
+        else delete inboxDock.dataset.newLabel;
+      }
       const visible=filter.getAttribute('aria-pressed')==='true'?unread:messages;
       const shown=visible.slice(0,limit);
       const box=el('messages');box.replaceChildren();

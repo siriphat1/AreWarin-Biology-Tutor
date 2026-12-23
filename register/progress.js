@@ -42,11 +42,26 @@
      more.textContent=full?'ย่อรายการ':'ดูทั้งหมด';more.setAttribute('aria-expanded',full);
      const view=full?rows.filter(r=>(!select.value||String(r.s.course_id)===select.value)&&(!status.value||r.a.status===status.value)):rows.slice(0,3);
      if(!view.length)box.append(make('p','no-data',rows.length?'ไม่มีคาบที่ตรงกับตัวกรอง':'เมื่อครูลงเวลาแล้ว ประวัติการเข้าเรียนจะปรากฏที่นี่'));
+     const nowMs=Date.now();
+     let freshTimeCount=0;
+     for(const r of rows){
+       const ts=Date.parse(r.a.updated_at||r.a.created_at||r.s.actual_start_at||r.s.session_date||'');
+       if(Number.isFinite(ts)&&nowMs-ts<=48*3600000)freshTimeCount++;
+     }
+     const timeDock=document.querySelector('#dock16 button[data-go="timeLog"]');
+     if(timeDock){
+       timeDock.classList.toggle('has-new-dot',freshTimeCount>0);
+       if(freshTimeCount>0)timeDock.dataset.newLabel='ใหม่'; else delete timeDock.dataset.newLabel;
+     }
      for(const {s,a,reward,course,start,end} of view){
        const row=make('details','entry'),head=make('summary',''),date=make('time','entry-day'),copy=make('div','entry-copy'),right=make('div','entry-side');
        const d=new Date(s.session_date||s.actual_start_at);
+       const recTs=Date.parse(a.updated_at||a.created_at||s.actual_start_at||s.session_date||'');
+       const isRecent=Number.isFinite(recTs)&&nowMs-recTs<=48*3600000;
        date.append(make('b','',d.toLocaleDateString('th-TH',{...bangkok,day:'numeric'})),make('span','',d.toLocaleDateString('th-TH',{...bangkok,month:'short'})));
-       copy.append(make('strong','',course||s.title||'คาบเรียนสด'),make('span','entry-time',[start&&start+(end?' – '+end:''),num(a.deducted_hours)+' ชม.'].filter(Boolean).join('  ·  ')));
+       const titleEl=make('strong','',course||s.title||'คาบเรียนสด');
+       if(isRecent){titleEl.append(' ',make('span','bio-new-badge','ใหม่'));row.classList.add('is-fresh-entry')}
+       copy.append(titleEl,make('span','entry-time',[start&&start+(end?' – '+end:''),num(a.deducted_hours)+' ชม.'].filter(Boolean).join('  ·  ')));
        const tag=make('b','attendance-tag',label[a.status]||'รอยืนยัน');
        tag.prepend(icon(({present:'check',late:'clock',absent:'xmark',leave:'moon'})[a.status]||'hourglass-half'));
        right.append(tag);
@@ -132,7 +147,10 @@
      const fallback='../website/assets/'+(/NETSAT/i.test(c.title)?'exam':/เคมี/.test(c.title)?'dna':'welcome')+'.webp';
      art.onerror=()=>{art.onerror=null;art.src=fallback};
      art.src=/^https:\/\//i.test(c.cover_url)?c.cover_url:fallback;
-     text.append(make('span','state',({active:'กำลังเรียน',completed:'เรียนจบแล้ว',paused:'พักการเรียน',pending:'รอตรวจสอบ',pending_payment_verification:'รอตรวจสอบ'})[e.status]||'กำลังดำเนินการ'),make('h3','',courseTitle));
+     const stateEl=make('span','state',({active:'กำลังเรียน',completed:'เรียนจบแล้ว',paused:'พักการเรียน',pending:'รอตรวจสอบ',pending_payment_verification:'รอตรวจสอบ'})[e.status]||'กำลังดำเนินการ');
+     const cTs=Date.parse(e.enrolled_at||e.created_at||'');
+     if(Number.isFinite(cTs)&&Date.now()-cTs<=7*86400000){stateEl.append(' ',make('span','bio-new-badge','ใหม่'))}
+     text.append(stateEl,make('h3','',courseTitle));
      top.append(art,text);card.append(top);
      const used=Number(e.hours_used||0),total=Number(e.hours_total||0);
      if(total>0&&!e.hours_unlimited&&!e.hourly){
