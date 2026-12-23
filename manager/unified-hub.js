@@ -349,6 +349,7 @@
                     <td style="padding:8px 7px;white-space:nowrap;font-weight:700">${esc(r.second_due_date || '—')}</td>
                     <td style="padding:8px 7px;white-space:nowrap">
                       ${r.second_slip_path ? `<button type="button" data-inst-slip="${esc(r.second_slip_path)}" style="border:1px solid #dcd2f8;background:#fff;border-radius:8px;padding:4px 9px;font-size:11.5px;font-weight:700;cursor:pointer;margin-right:4px">ดูสลิป</button>` : ''}
+                      ${r.second_status !== 'paid' ? `<button type="button" data-inst-remind="${esc(r.id)}" data-inst-who="${esc(r.fullname)}" style="border:1px solid #fde68a;background:#fffbeb;color:#b45309;border-radius:8px;padding:4px 9px;font-size:11.5px;font-weight:700;cursor:pointer;margin-right:4px" title="ส่งการ์ดแจ้งยอด + QR พร้อมเพย์เข้า LINE">🔔 เตือน LINE + QR</button>` : ''}
                       ${r.second_status !== 'paid' ? `<button type="button" data-inst-ok="${esc(r.id)}" data-inst-amt="${esc(r.second_amount)}" style="border:0;background:#097361;color:#fff;border-radius:8px;padding:5px 10px;font-size:11.5px;font-weight:700;cursor:pointer;margin-right:4px">✓ ยืนยันงวด 2</button>` : ''}
                       ${r.second_status === 'pending' ? `<button type="button" data-inst-no="${esc(r.id)}" style="border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:8px;padding:4px 9px;font-size:11.5px;font-weight:700;cursor:pointer">ปฏิเสธ</button>` : ''}
                     </td>
@@ -364,6 +365,30 @@
         const { data: s } = await db.storage.from('payment-slips').createSignedUrl(b.dataset.instSlip, 300);
         if (s?.signedUrl) window.open(s.signedUrl, '_blank', 'noopener');
         else alert('เปิดรูปสลิปไม่ได้');
+      };
+    });
+    host.querySelectorAll('[data-inst-remind]').forEach((b) => {
+      b.onclick = async () => {
+        const who = b.dataset.instWho || 'นักเรียน';
+        if (!confirm(`ส่งการ์ดแจ้งเตือนผ่อนงวดที่ 2 พร้อม QR พร้อมเพย์เข้า LINE ของ ${who} ทันทีหรือไม่?`)) return;
+        const oldTxt = b.textContent;
+        b.disabled = true;
+        b.textContent = 'กำลังส่ง…';
+        try {
+          const { data: res, error: err } = await db.functions.invoke('bioare-notify', {
+            body: { action: 'manual-pay-remind', kind: 'inst2', targetId: b.dataset.instRemind }
+          });
+          if (err) throw err;
+          if (!res?.ok) throw new Error(res?.message || 'ส่งไม่สำเร็จ');
+          if (window.Swal?.fire) Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: res.message || 'ส่งการ์ดเตือนเข้า LINE แล้ว ✓', showConfirmButton: false, timer: 3200 });
+          else alert(res.message || 'ส่งการ์ดเตือนเข้า LINE แล้ว ✓');
+        } catch (e) {
+          if (window.Swal?.fire) Swal.fire('ส่งเตือนไม่สำเร็จ', e?.message || 'กรุณาตรวจสอบว่า deploy bioare-notify รุ่นล่าสุดแล้ว', 'warning');
+          else alert(e?.message || 'ส่งเตือนไม่สำเร็จ');
+        } finally {
+          b.disabled = false;
+          b.textContent = oldTxt;
+        }
       };
     });
     host.querySelectorAll('[data-inst-ok]').forEach((b) => {

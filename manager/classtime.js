@@ -54,6 +54,20 @@
     // History filter
     histSearch: '',
     histFilter: 'all', // 'all' | 'today' | 'meet'
+    // Bulk Group Class Attendance state (v21.0)
+    groups: [],
+    selectedGroupId: '',
+    groupDay: todayBkk(),
+    groupWeekday: 1,
+    groupStart: '18:00',
+    groupEnd: '20:00',
+    groupTopic: '',
+    groupNotifyLine: true,
+    groupEntries: {},
+    groupLoading: false,
+    groupSaving: false,
+    groupMessage: '',
+    groupMessageTone: '',
     // Fallback mode when SQL 19.2 isn't installed yet
     legacyMode: false
   };
@@ -1226,6 +1240,294 @@
       </div>`;
   }
 
+  /* ==================== BULK GROUP CLASS ATTENDANCE (V21.0) ==================== */
+  const DAY_TH_MAP = { 1: 'จ.', 2: 'อ.', 3: 'พ.', 4: 'พฤ.', 5: 'ศ.', 6: 'ส.', 7: 'อา.' };
+
+  function currentGroup() {
+    return S.groups.find((g) => g.id === S.selectedGroupId) || null;
+  }
+
+  function syncGroupSelectionDefaults(g) {
+    if (!g) return;
+    const scheds = Array.isArray(g.schedules) ? g.schedules : [];
+    const match = scheds.find((x) => Number(x.weekday) === Number(S.groupWeekday)) || scheds[0];
+    if (match?.start && match?.end) {
+      S.groupStart = String(match.start).slice(0, 5);
+      S.groupEnd = String(match.end).slice(0, 5);
+    }
+    const map = {};
+    for (const m of g.members || []) {
+      map[m.student_id] = {
+        include: Boolean(m.enrollment_id && !m.logged_today),
+        status: 'present'
+      };
+    }
+    S.groupEntries[g.id] = map;
+  }
+
+  async function loadGroups(keepSelection = true) {
+    S.groupLoading = true;
+    render();
+    try {
+      const { data, error } = await db.rpc('bioare_group_attendance_roster21', { p_day: S.groupDay });
+      if (error) throw error;
+      S.groups = Array.isArray(data?.groups) ? data.groups : [];
+      S.groupWeekday = Number(data?.weekday || 1);
+      if (!keepSelection || !S.selectedGroupId || !S.groups.some((x) => x.id === S.selectedGroupId)) {
+        const pick = S.groups.find((x) => x.has_class_today && (x.members || []).length) || S.groups.find((x) => (x.members || []).length) || S.groups[0];
+        S.selectedGroupId = pick?.id || '';
+      }
+      const g = currentGroup();
+      if (g) syncGroupSelectionDefaults(g);
+      S.groupLoading = false;
+      render();
+    } catch (e) {
+      S.groupLoading = false;
+      const m = String(e?.message || e);
+      S.groupMessage = /bioare_group_attendance_roster21|Could not find|schema cache/i.test(m)
+        ? 'ยังไม่ได้รันไฟล์ BIOARE_21_0_PRO_FEATURES.sql ใน Supabase SQL Editor เพื่อเปิดโหมดเช็กชื่อคลาสกลุ่มยกห้อง'
+        : m;
+      S.groupMessageTone = 'err';
+      render();
+    }
+  }
+
+  async function saveGroupAttendance() {
+    const g = currentGroup();
+    if (!g || S.groupSaving) return;
+    const entryMap = S.groupEntries[g.id] || {};
+    const chosen = (g.members || []).filter((m) => entryMap[m.student_id]?.include && m.enrollment_id);
+    if (!chosen.length) {
+      S.groupMessage = 'กรุณาติ๊กเลือกนักเรียนที่มีคอร์สอย่างน้อย 1 คน';
+      S.groupMessageTone = 'err';
+      render();
+      return;
+    }
+    if (!S.groupStart || !S.groupEnd || S.groupEnd <= S.groupStart) {
+      S.groupMessage = 'กรุณาตรวจสอบเวลาเข้า–ออกให้ถูกต้อง';
+      S.groupMessageTone = 'err';
+      render();
+      return;
+    }
+    const entries = chosen.map((m) => ({
+      student_id: m.student_id,
+      enrollment_id: m.enrollment_id,
+      name: m.name,
+      status: entryMap[m.student_id]?.status || 'present'
+    }));
+    const countSummary = ['present', 'late', 'leave', 'absent']
+      .map((k) => {
+        const c = entries.filter((x) => x.status === k).length;
+        return c ? `${STATUS_TH[k]} ${c} คน` : '';
+      })
+      .filter(Boolean)
+      .join(' · ');
+
+    if (!confirm(`บันทึกเวลาเรียนยกคลาส "${g.name}"\nวันที่ ${fmtThaiDate(S.groupDay)} · ${S.groupStart}–${S.groupEnd} น.\nรวม ${entries.length} คน (${countSummary})${S.groupNotifyLine ? '\n📲 ส่งการ์ด LINE ให้นักเรียนที่เชื่อมแล้วทุกคนทันที' : ''}`)) return;
+
+    S.groupSaving = true;
+    S.groupMessage = `กำลังบันทึกเวลาเรียนทั้งกลุ่ม (${entries.length} คน)…`;
+    S.groupMessageTone = '';
+    render();
+
+    try {
+      const { data, error } = await db.rpc('bioare_log_group_time21', {
+        p_group_id: g.id,
+        p_day: S.groupDay,
+        p_start: S.groupStart,
+        p_end: S.groupEnd,
+        p_topic: S.groupTopic.trim() || g.name,
+        p_entries: entries
+      });
+      if (error) throw error;
+      const results = Array.isArray(data?.results) ? data.results : [];
+      const okRows = results.filter((r) => r.ok);
+      const failRows = results.filter((r) => !r.ok);
+
+      let lineSent = 0;
+      if (S.groupNotifyLine && okRows.length) {
+        const pushedList = await Promise.all(
+          okRows.map((r) =>
+            pushAttendanceToLine({
+              studentId: r.student_id,
+              notificationId: r.notification_id,
+              studentName: r.student_name || '',
+              courseName: r.course_name || g.name,
+              topic: r.topic || S.groupTopic.trim() || g.name,
+              lessonDate: S.groupDay,
+              startTime: S.groupStart,
+              endTime: S.groupEnd,
+              status: r.status || 'present',
+              hours: r.hours ?? 0,
+              remaining: r.remaining,
+              unlimited: r.unlimited,
+              hourly: r.hourly,
+              coins: r.coins ?? 0
+            }).catch(() => ({ delivered: false }))
+          )
+        );
+        lineSent = pushedList.filter((x) => x?.delivered).length;
+      }
+      if (okRows.length) {
+        db.functions?.invoke('bioare-notify', { body: { action: 'dispatch-now' } }).catch(() => {});
+      }
+
+      S.groupSaving = false;
+      S.groupTopic = '';
+      S.groupMessage =
+        okRows.length > 0
+          ? `✓ บันทึกยกคลาส "${g.name}" สำเร็จ ${okRows.length} คน${S.groupNotifyLine ? ` · ส่งการ์ด LINE ${lineSent} คน` : ''}${failRows.length ? ` · ⚠️ ข้าม ${failRows.length} คน (${failRows[0].name}: ${failRows[0].error})` : ''}`
+          : `บันทึกไม่สำเร็จ (${failRows[0]?.name || ''}: ${failRows[0]?.error || 'ตรวจสอบข้อมูล'})`;
+      S.groupMessageTone = okRows.length > 0 ? 'ok' : 'err';
+      await Promise.all([loadGroups(true), loadData(true)]);
+    } catch (e) {
+      S.groupSaving = false;
+      S.groupMessage = e?.message || 'บันทึกยกคลาสไม่สำเร็จ';
+      S.groupMessageTone = 'err';
+      render();
+    }
+  }
+
+  function renderGroupTab() {
+    const today = todayBkk();
+    const yesterday = offsetDayBkk(-1);
+    const g = currentGroup();
+    const entryMap = (g && S.groupEntries[g.id]) || {};
+    const members = g?.members || [];
+    const checkedCount = members.filter((m) => entryMap[m.student_id]?.include && m.enrollment_id).length;
+
+    const leftHtml = S.groupLoading && !S.groups.length
+      ? '<div class="ct-empty">กำลังโหลดรายชื่อคลาสกลุ่ม…</div>'
+      : S.groups.length
+      ? S.groups
+          .map((item) => {
+            const active = item.id === S.selectedGroupId;
+            const sch = (item.schedules || []).map((x) => `${DAY_TH_MAP[x.weekday] || ''} ${x.start}–${x.end}`).join(' · ');
+            return `
+              <button type="button" class="ct-student-item ${active ? 'active' : ''}" data-pick-group="${esc(item.id)}">
+                <div class="ct-avatar" style="background:linear-gradient(135deg,#ede9fe,#dbeafe);color:#5b21b6">👥</div>
+                <div style="min-width:0;flex:1">
+                  <strong>${esc(item.name)}</strong>
+                  <small>${esc(sch || item.course_name || 'คลาสกลุ่ม')}</small>
+                  <div class="ct-badges">
+                    ${item.has_class_today ? '<span class="ct-pill ok">📅 มีคาบวันนี้</span>' : ''}
+                    <span class="ct-pill info">${Number(item.member_count || 0)} คน</span>
+                    ${item.group_code ? `<span class="ct-pill grey">${esc(item.group_code)}</span>` : ''}
+                  </div>
+                </div>
+              </button>`;
+          })
+          .join('')
+      : '<div class="ct-empty">ยังไม่มีคลาสกลุ่มที่เปิดใช้งาน</div>';
+
+    let rightHtml = '';
+    if (!g) {
+      rightHtml = `
+        <div class="ct-empty" style="padding:56px 20px">
+          <div style="font-size:38px;margin-bottom:8px">👥</div>
+          <h2 style="margin-bottom:6px">เลือกคลาสกลุ่มทางซ้ายเพื่อเช็กชื่อยกห้อง</h2>
+          <p style="color:#675a8e;font-size:14px;max-width:380px;margin:0 auto">ติ๊ก มา / สาย / ลา / ขาด ทุกคนพร้อมกัน แล้วกดบันทึกครั้งเดียว ระบบตัดชั่วโมงและส่งการ์ด LINE ให้นักเรียนทุกคนอัตโนมัติ</p>
+        </div>`;
+    } else {
+      const schText = (g.schedules || []).map((x) => `${DAY_TH_MAP[x.weekday] || ''} ${x.start}–${x.end} น.`).join(' · ');
+      const memberRows = members.length
+        ? members
+            .map((m) => {
+              const st = entryMap[m.student_id] || { include: false, status: 'present' };
+              const noWallet = !m.enrollment_id;
+              const remTag = noWallet
+                ? '<span class="ct-pill warn">ยังไม่ผูกคอร์ส</span>'
+                : m.unlimited
+                ? '<span class="ct-pill ok">ไม่จำกัดชม.</span>'
+                : m.hourly
+                ? '<span class="ct-pill info">รายชั่วโมง</span>'
+                : `<span class="ct-pill ${Number(m.remaining || 0) <= 3 ? 'warn' : 'ok'}">เหลือ ${fmt(m.remaining)} ชม.</span>`;
+              return `
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border-radius:14px;border:1px solid ${st.include ? '#ddd6fe' : '#eee9fa'};background:${st.include ? '#faf8ff' : '#fafafa'};opacity:${noWallet ? '.6' : '1'}">
+                  <label style="display:flex;align-items:center;gap:10px;min-width:180px;flex:1;cursor:${noWallet ? 'not-allowed' : 'pointer'};margin:0">
+                    <input type="checkbox" data-grp-inc="${esc(m.student_id)}" ${st.include ? 'checked' : ''} ${noWallet ? 'disabled' : ''} style="width:18px;height:18px;accent-color:#6d28d9">
+                    <div>
+                      <div style="font-weight:800;font-size:14px;color:#2c1f50">${esc(m.name)}${m.nickname ? ` (${esc(m.nickname)})` : ''}</div>
+                      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:3px">
+                        ${remTag}
+                        ${m.line_linked ? '<span class="ct-pill ok">LINE ✓</span>' : '<span class="ct-pill grey">ยังไม่เชื่อม LINE</span>'}
+                        ${m.logged_today ? '<span class="ct-pill info">✓ ลงวันที่นี้แล้ว</span>' : ''}
+                      </div>
+                    </div>
+                  </label>
+                  <div style="display:flex;gap:5px;flex-wrap:wrap">
+                    ${Object.entries(STATUS_TH)
+                      .map(
+                        ([k, lbl]) =>
+                          `<button type="button" class="ct-quick-pill ${st.status === k ? 'active' : ''}" data-grp-st="${esc(m.student_id)}|${k}" ${noWallet ? 'disabled' : ''} style="padding:6px 10px;font-size:12px">${lbl}</button>`
+                      )
+                      .join('')}
+                  </div>
+                </div>`;
+            })
+            .join('')
+        : '<div class="ct-empty">ยังไม่มีนักเรียนในคลาสกลุ่มนี้ — เพิ่มนักเรียนในเมนู คลาสกลุ่ม ก่อนนะครับ</div>';
+
+      rightHtml = `
+        <div class="ct-selected-student">
+          <div>
+            <div style="font-size:18px;font-weight:800;color:#2c1f50">👥 ${esc(g.name)}</div>
+            <div style="font-size:12.5px;color:#5f5287">${esc([g.group_code, g.tutor_name, schText].filter(Boolean).join(' · '))}</div>
+          </div>
+          <span class="ct-pill info">สมาชิก ${members.length} คน</span>
+        </div>
+
+        <div class="ct-date-row" style="margin-top:10px">
+          <button type="button" class="ct-quick-pill ${S.groupDay === today ? 'active' : ''}" data-grp-day="${today}">📅 วันนี้ (${fmtThaiDate(today)})</button>
+          <button type="button" class="ct-quick-pill ${S.groupDay === yesterday ? 'active' : ''}" data-grp-day="${yesterday}">เมื่อวาน</button>
+          <input type="date" id="ctGroupDay" max="${today}" value="${esc(S.groupDay)}" aria-label="เลือกวันเรียนคลาสกลุ่ม">
+        </div>
+
+        <div class="ct-times" style="margin-top:10px">
+          <label>เวลาเข้า<input type="time" id="ctGroupStart" value="${esc(S.groupStart)}" required></label>
+          <label>เวลาออก<input type="time" id="ctGroupEnd" value="${esc(S.groupEnd)}" required></label>
+        </div>
+
+        <label style="margin-top:8px">หัวข้อที่สอนวันนี้ (ไม่บังคับ)
+          <input type="text" id="ctGroupTopic" maxlength="160" value="${esc(S.groupTopic)}" placeholder="เช่น ${esc(g.name)} · บทที่ 3 พันธุศาสตร์">
+        </label>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:12px 0 8px">
+          <span class="ct-step-kicker" style="margin:0">เช็กชื่อสมาชิก (${checkedCount} / ${members.length} คนที่เลือก)</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="ct-quick-pill" data-grp-all="present">✓ มาทุกคน</button>
+            <button type="button" class="ct-quick-pill" data-grp-all="unlogged">เลือกเฉพาะยังไม่ลง</button>
+            <button type="button" class="ct-quick-pill" data-grp-all="none">ล้างติ๊กทั้งหมด</button>
+          </div>
+        </div>
+
+        <div style="display:grid;gap:8px;max-height:380px;overflow-y:auto;padding-right:2px">${memberRows}</div>
+
+        <label class="ct-check-line" style="margin-top:12px">
+          <input type="checkbox" id="ctGroupNotifyChk" ${S.groupNotifyLine ? 'checked' : ''}>
+          <span><b>ส่งการ์ดสรุปเวลาเรียนเข้า LINE OA ทุกคนที่เชื่อมบัญชีแล้วทันที</b></span>
+        </label>
+
+        <div class="ct-msg ${S.groupMessageTone}" role="status" style="margin:8px 0">${esc(S.groupMessage)}</div>
+
+        <button type="button" class="ct-btn primary" id="ctSaveGroupBtn" style="width:100%;padding:13px" ${S.groupSaving || !checkedCount ? 'disabled' : ''}>
+          ${S.groupSaving ? 'กำลังบันทึกทั้งกลุ่มและส่ง LINE…' : `✓ บันทึกเวลาเรียนยกกลุ่ม (${checkedCount} คน)`}
+        </button>`;
+    }
+
+    return `
+      <div class="ct-grid">
+        <div class="ct-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <span class="ct-step-kicker" style="margin:0">① เลือกคลาสกลุ่ม (${S.groups.length})</span>
+            <button type="button" class="ct-btn small" id="ctReloadGroups">↻ โหลดใหม่</button>
+          </div>
+          <div class="ct-student-list">${leftHtml}</div>
+        </div>
+        <div class="ct-panel">${rightHtml}</div>
+      </div>`;
+  }
+
   function render() {
     root.innerHTML = `
       <div class="ct-head-bar">
@@ -1242,11 +1544,12 @@
 
       <div class="ct-mode-tabs" role="tablist">
         <button type="button" class="ct-mode-tab ${S.mode === 'manual' ? 'active' : ''}" data-ct-mode="manual">⚡ ลงเวลาเรียนรายคน</button>
+        <button type="button" class="ct-mode-tab ${S.mode === 'group' ? 'active' : ''}" data-ct-mode="group">👥 เช็กชื่อคลาสกลุ่ม (ยกห้อง)${S.groups.length ? ` (${S.groups.length})` : ''}</button>
         <button type="button" class="ct-mode-tab ${S.mode === 'meet' ? 'active' : ''}" data-ct-mode="meet">📥 นำเข้าไฟล์ Google Meet${S.meetQueue.length ? ` (${S.meetQueue.length})` : ''}</button>
         <button type="button" class="ct-mode-tab ${S.mode === 'history' ? 'active' : ''}" data-ct-mode="history">📋 ประวัติลงเวลา (${S.recentLogs.length})</button>
       </div>
 
-      ${S.mode === 'manual' ? renderManualTab() : S.mode === 'meet' ? renderMeetTab() : renderHistoryTab()}
+      ${S.mode === 'manual' ? renderManualTab() : S.mode === 'group' ? renderGroupTab() : S.mode === 'meet' ? renderMeetTab() : renderHistoryTab()}
     `;
     bindEvents();
   }
@@ -1257,9 +1560,68 @@
     root.querySelectorAll('[data-ct-mode]').forEach((b) => {
       b.onclick = () => {
         S.mode = b.dataset.ctMode;
-        render();
+        if (S.mode === 'group' && !S.groups.length && !S.groupLoading) loadGroups(true);
+        else render();
       };
     });
+
+    if (S.mode === 'group') {
+      root.querySelector('#ctReloadGroups')?.addEventListener('click', () => loadGroups(true));
+      root.querySelectorAll('[data-pick-group]').forEach((b) => {
+        b.onclick = () => {
+          S.selectedGroupId = b.dataset.pickGroup;
+          S.groupMessage = '';
+          const g = currentGroup();
+          if (g) syncGroupSelectionDefaults(g);
+          render();
+        };
+      });
+      root.querySelectorAll('[data-grp-day]').forEach((b) => {
+        b.onclick = () => {
+          if (S.groupDay === b.dataset.grpDay) return;
+          S.groupDay = b.dataset.grpDay;
+          loadGroups(true);
+        };
+      });
+      root.querySelector('#ctGroupDay')?.addEventListener('change', (e) => {
+        if (e.target.value) { S.groupDay = e.target.value; loadGroups(true); }
+      });
+      root.querySelector('#ctGroupStart')?.addEventListener('change', (e) => { S.groupStart = e.target.value; });
+      root.querySelector('#ctGroupEnd')?.addEventListener('change', (e) => { S.groupEnd = e.target.value; });
+      root.querySelector('#ctGroupTopic')?.addEventListener('input', (e) => { S.groupTopic = e.target.value; });
+      root.querySelector('#ctGroupNotifyChk')?.addEventListener('change', (e) => { S.groupNotifyLine = e.target.checked; });
+      const g = currentGroup();
+      if (g) {
+        const entryMap = (S.groupEntries[g.id] = S.groupEntries[g.id] || {});
+        root.querySelectorAll('[data-grp-inc]').forEach((chk) => {
+          chk.onchange = () => {
+            const sid = chk.dataset.grpInc;
+            entryMap[sid] = { ...(entryMap[sid] || { status: 'present' }), include: chk.checked };
+            render();
+          };
+        });
+        root.querySelectorAll('[data-grp-st]').forEach((btn) => {
+          btn.onclick = () => {
+            const [sid, st] = btn.dataset.grpSt.split('|');
+            entryMap[sid] = { include: true, status: st };
+            render();
+          };
+        });
+        root.querySelectorAll('[data-grp-all]').forEach((btn) => {
+          btn.onclick = () => {
+            const act = btn.dataset.grpAll;
+            for (const m of g.members || []) {
+              if (!m.enrollment_id) continue;
+              if (act === 'present') entryMap[m.student_id] = { include: true, status: 'present' };
+              else if (act === 'unlogged') entryMap[m.student_id] = { include: !m.logged_today, status: entryMap[m.student_id]?.status || 'present' };
+              else if (act === 'none') entryMap[m.student_id] = { ...(entryMap[m.student_id] || { status: 'present' }), include: false };
+            }
+            render();
+          };
+        });
+        root.querySelector('#ctSaveGroupBtn')?.addEventListener('click', saveGroupAttendance);
+      }
+    }
 
     if (S.mode === 'manual') {
       const searchEl = root.querySelector('#ctStudentSearch');
@@ -1542,6 +1904,11 @@
       S.mode = 'meet';
       if (!S.students.length) loadData(true);
       else render();
+    },
+    openGroup() {
+      document.querySelector('.nav[data-section="classtime"]')?.click();
+      S.mode = 'group';
+      loadGroups(true);
     },
     openTestLine: openLineTestModal
   };
