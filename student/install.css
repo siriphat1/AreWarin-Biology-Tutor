@@ -113,3 +113,27 @@ dialog.bio-whatsnew-dlg::backdrop{background:#21164270;backdrop-filter:blur(6px)
 .wn-arrow{font-size:20px;color:#9183ec;flex:none}
 .wn-ok{width:100%;margin-top:14px;padding:11px 16px;border:0;border-radius:99px;background:linear-gradient(120deg,#9183ec,#7451ce);color:#fff;font:750 13.5px/1.3 Anuphan,sans-serif;cursor:pointer;box-shadow:0 10px 20px -10px #7451ce90}
 @media print{.bio-new-badge,.bio-whatsnew-pill{display:none!important}}
+
+/* ===== v21.7: 6-Digit PWA App Login Code (Anti-Safari-Bounce & Anti-Freeze) ===== */
+.bio-install-btn.code{grid-column:1/-1;background:linear-gradient(115deg,#f4efff,#fcecff);color:#5136aa;box-shadow:0 8px 18px -14px #5136aa65,inset 0 0 0 1.5px #e6defc}
+.bio-install-btn.code:hover{background:linear-gradient(115deg,#ede5ff,#fbe2f7)}
+.ih-code-box{padding:16px;border-radius:22px;background:linear-gradient(135deg,#f4efff,#fcecff);text-align:center}
+.ih-code-tag{font-size:11.5px;font-weight:750;color:#097361;margin-bottom:8px}
+.ih-code-digits{font:800 32px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em;color:#5136aa;background:#fff;padding:13px 16px;border-radius:18px;margin:0 0 10px;box-shadow:0 8px 20px -14px #5136aa70;user-select:all}
+.ih-code-hint{margin:10px 0 4px!important;font-size:12px!important;color:#5a4d82!important;line-height:1.55!important}
+
+.pwa-code-panel{margin:12px 0 4px;padding:15px;border-radius:22px;background:linear-gradient(135deg,#f5f0ff,#fdf2fb);border:1.5px solid #e5dcfb;display:grid;gap:11px;text-align:left}
+.pwa-code-panel[hidden]{display:none!important}
+.pwa-code-head b{display:block;font-size:13.5px;color:#3e3774;line-height:1.4}
+.pwa-code-head small{display:block;font-size:12px;color:#605694;margin-top:3px;line-height:1.5}
+.pwa-open-line{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 14px;border-radius:99px;background:#06c755;color:#fff!important;font:750 13.5px/1.3 Anuphan,sans-serif;text-decoration:none;box-shadow:0 10px 20px -10px rgba(6,199,85,.6)}
+.pwa-code-step2{display:grid;gap:7px}
+.pwa-code-step2 label{font-size:12px;font-weight:700;color:#5136aa;margin:0}
+.pwa-code-row{display:flex;gap:7px;align-items:stretch}
+#pwaCodeInput{flex:1;min-width:0;padding:10px 12px;border-radius:16px;border:1.5px solid #d9cdf9;background:#fff;text-align:center;font:800 22px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em;color:#3e3774}
+#pwaCodeInput:focus{outline:none;border-color:#7451ce;box-shadow:0 0 0 3px rgba(116,81,206,.16)}
+.pwa-paste-btn{flex:none;padding:0 14px;border-radius:16px;border:1.5px solid #e1d7fa;background:#fff;color:#5136aa;font:700 12.5px/1 Anuphan,sans-serif;cursor:pointer;white-space:nowrap}
+.pwa-redeem-btn{width:100%;min-height:44px;border-radius:99px!important;margin:2px 0 0!important}
+.pwa-code-msg{font-size:12px;font-weight:650;color:#6942c6;text-align:center;min-height:16px}
+.pwa-code-msg:empty{display:none}
+.pwa-code-toggle{display:block;width:100%;margin:8px 0 2px;font-size:12.5px;text-align:center}

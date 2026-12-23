@@ -68,6 +68,61 @@
     }
   }
 
+  async function openPwaCodeModal() {
+    document.querySelector('dialog.install-help')?.remove();
+    const d = document.createElement('dialog');
+    d.className = 'install-help ios-sheet';
+    d.setAttribute('aria-label', 'รหัส 6 หลักสำหรับเข้าแอป BioAre');
+    d.innerHTML =
+      '<div class="ih-top"><img alt="" src="../student/mito-192.png"><div class="ih-title"><h2>รหัสเข้าแอป 6 หลัก</h2><small>ใช้กรอกในแอป BioAre บน iPhone / iPad / มือถือ</small></div><button type="button" class="ih-x" data-ih-close aria-label="ปิด">×</button></div>' +
+      '<div id="ihCodeHost" class="ih-notice">กำลังสร้างรหัส 6 หลัก…</div>' +
+      '<button type="button" class="ih-done" data-ih-close>ปิดหน้าต่าง</button>';
+    d.querySelectorAll('[data-ih-close]').forEach((b) => (b.onclick = () => d.close()));
+    d.onclose = () => d.remove();
+    d.addEventListener('click', (ev) => { if (ev.target === d) d.close(); });
+    document.body.append(d);
+    d.showModal();
+
+    const host = d.querySelector('#ihCodeHost');
+    const sb = window.AreWarinAPI?.sb;
+    if (!sb) { host.textContent = 'ยังไม่ได้เข้าสู่ระบบบนเบราว์เซอร์นี้ กรุณาเข้าสู่ระบบก่อนครับ'; return; }
+    const generate = async () => {
+      host.className = 'ih-notice';
+      host.textContent = 'กำลังสร้างรหัสเข้าแอป 6 หลัก…';
+      try {
+        const { data, error } = await sb.functions.invoke('bioare-notify', { body: { action: 'issue-pwa-code' } });
+        if (error || !data?.ok || !data?.code) throw new Error(data?.message || 'สร้างรหัสไม่สำเร็จ');
+        const raw = String(data.code);
+        const pretty = raw.slice(0, 3) + ' ' + raw.slice(3);
+        host.className = 'ih-code-box';
+        host.innerHTML =
+          '<div class="ih-code-tag">✅ พร้อมใช้ (อายุ ' + Number(data.expiresInMinutes || 10) + ' นาที · ใช้ได้ 1 ครั้ง)</div>' +
+          '<div class="ih-code-digits">' + pretty + '</div>' +
+          '<button type="button" class="ih-copy-btn" data-copy-raw>📋 คัดลอกรหัส 6 หลัก</button>' +
+          '<p class="ih-code-hint">เปิดแอป <b>BioAre Classphere</b> บนหน้าจอโฮม → แตะ <b>เข้าสู่ระบบด้วย LINE</b> → วางรหัสนี้เพื่อเข้าสู่ระบบในแอปทันที (ไม่เด้งไป Safari อีก!)</p>' +
+          '<button type="button" class="ih-copy-mini" data-regen-code style="margin-top:6px">↻ สร้างรหัสใหม่</button>';
+        const cBtn = host.querySelector('[data-copy-raw]');
+        cBtn.onclick = async () => {
+          let ok = false;
+          try { if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(raw); ok = true; } } catch {}
+          if (!ok) {
+            try {
+              const ta = document.createElement('textarea'); ta.value = raw;
+              ta.style.cssText = 'position:fixed;opacity:0'; document.body.append(ta);
+              ta.select(); ok = document.execCommand('copy'); ta.remove();
+            } catch {}
+          }
+          cBtn.textContent = ok ? '✓ คัดลอกรหัสแล้ว! เปิดแอป BioAre แล้ววางได้เลย' : 'รหัสของคุณ: ' + raw;
+        };
+        host.querySelector('[data-regen-code]').onclick = generate;
+      } catch (err) {
+        host.className = 'ih-notice';
+        host.textContent = err?.message || 'สร้างรหัสเข้าแอปไม่สำเร็จ (กรุณาตรวจว่าได้รัน BIOARE_21_7_PWA_CODE.sql และ deploy bioare-notify แล้ว)';
+      }
+    };
+    generate();
+  }
+
   function openInstallModal(initialTab) {
     document.querySelector('dialog.install-help')?.remove();
     const d = document.createElement('dialog');
@@ -111,7 +166,15 @@
                 <small>ไอคอนน้องไมโท <b>BioAre Classphere</b> จะขึ้นบนหน้าจอ เปิดเรียนเต็มจอเหมือนแอปทันที!</small>
               </div>
             </li>
+            <li>
+              <span class="ih-step-ico share">🔑</span>
+              <div>
+                <b>4. เข้าสู่ระบบในแอปไม่ให้เด้งไป Safari</b>
+                <small>ติดตั้งเสร็จแล้ว กดรับ <b>รหัส 6 หลักเข้าแอป</b> ด้านล่าง แล้วนำไปวางในแอปครั้งเดียว ระบบจะจำบัญชีในแอปไว้ให้ตลอดครับ</small>
+              </div>
+            </li>
           </ol>
+          ${window.AreWarinAPI?.sb ? '<button type="button" class="ih-native-btn" data-ih-pwacode>🔑 สร้างรหัส 6 หลักสำหรับเข้าแอปทันที</button>' : ''}
           ${!needSafariHint ? `
             <div class="ih-sub-copy">
               <span>ถ้าเปิดจาก LINE หรือแอปอื่น ให้คัดลอกลิงก์ไปเปิดใน Safari ก่อนนะ</span>
@@ -166,6 +229,7 @@
       d.querySelectorAll('[data-ih-close]').forEach((b) => (b.onclick = () => d.close()));
       d.querySelectorAll('[data-ih-tab]').forEach((b) => (b.onclick = () => renderTab(b.dataset.ihTab)));
       d.querySelectorAll('[data-ih-copy]').forEach((b) => (b.onclick = () => copyCurrentUrl(b)));
+      d.querySelector('[data-ih-pwacode]')?.addEventListener('click', () => openPwaCodeModal());
       d.querySelector('[data-ih-native]')?.addEventListener('click', async () => {
         if (!promptEvent) return;
         const ev = promptEvent;
@@ -191,6 +255,10 @@
     const btn = e.target.closest('[data-install]');
     if (!btn) return;
     const mode = (btn.getAttribute('data-install') || '').trim().toLowerCase();
+    if (mode === 'pwa-code') {
+      openPwaCodeModal();
+      return;
+    }
     if (mode === 'ios') {
       openInstallModal('ios');
       return;
