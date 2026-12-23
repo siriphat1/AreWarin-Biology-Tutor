@@ -2,7 +2,8 @@
 (async () => {
   const endpoint = 'https://bioare.online/Notify/index.html';
   const params = new URLSearchParams(location.search);
-  const KEEP_KEYS = ['login', 'link', 'course', 'title', 'return', 'section', 'class', 'code', 'group'];
+  const KEEP_KEYS = ['login', 'link', 'course', 'title', 'return', 'section', 'class', 'code', 'group', 'pwa_code'];
+  const isStandalone = !!window.navigator.standalone || window.matchMedia?.('(display-mode: standalone)')?.matches === true;
   const redirect = new URL(endpoint);
   for (const k of KEEP_KEYS) {
     if (params.has(k)) redirect.searchParams.set(k, params.get(k));
@@ -84,6 +85,8 @@
   const saved = cached('bioare-login-target');
   const prev = saved ? new URL(saved, location.href).searchParams : new URLSearchParams();
   const login = params.get('login') === '1' || (!params.has('link') && callback && !!saved && !!cached('bioare-line-return'));
+  const pwaCodeMode = params.get('pwa_code') === '1' || (callback && cached('bioare-pwa-code-mode') === '1');
+  if (params.get('pwa_code') === '1') save('bioare-pwa-code-mode', '1');
   const dest = new URL('../register/index.html', location.href);
 
   for (const k of ['course', 'title', 'return', 'section', 'class', 'code', 'group']) {
@@ -91,6 +94,95 @@
     if (value) dest.searchParams.set(k, value);
   }
   if (!callback) save('bioare-login-target', login ? dest.pathname + dest.search : null);
+
+  // Anti-freeze guard: if a standalone installed PWA lands on ?login=1 without callback,
+  // send it back to the in-app 6-digit LINE pairing screen instead of bouncing into Safari and freezing!
+  if (login && isStandalone && !callback && !pwaCodeMode) {
+    const appLogin = new URL('../register/index.html', location.href);
+    appLogin.searchParams.set('view', 'login');
+    appLogin.searchParams.set('pwa_line', '1');
+    for (const [k, v] of dest.searchParams) appLogin.searchParams.set(k, v);
+    location.replace(appLogin.href);
+    return;
+  }
+
+  // Also unfreeze cleanly if standalone PWA returns to foreground while stuck on Notify
+  let leftForLine = false;
+  const unfreezeStandalone = () => {
+    if (!isStandalone || !leftForLine || document.hidden) return;
+    leftForLine = false;
+    msg.innerHTML =
+      '<div style="padding:14px;border-radius:20px;background:#f4efff;color:#302956;text-align:center;line-height:1.6">' +
+      '<b>ระบบเปิดหน้ายืนยัน LINE ไปที่เบราว์เซอร์แล้ว</b><br>' +
+      '<small style="color:#605694">หากได้รหัส 6 หลักจาก Safari/เบราว์เซอร์แล้ว กดปุ่มด้านล่างเพื่อกลับไปกรอกเข้าสู่ระบบในแอปได้เลยครับ</small>' +
+      '</div>';
+    control('🔑 กลับไปใส่รหัส 6 หลักในแอป BioAre', () => {
+      location.replace('../register/index.html?view=login&pwa_line=1');
+    });
+  };
+  document.addEventListener('visibilitychange', unfreezeStandalone);
+  window.addEventListener('pageshow', unfreezeStandalone);
+
+  async function showPwaCodeHandoff() {
+    save('bioare-pwa-code-mode', null);
+    save('bioare-login-target', null);
+    save('bioare-line-return', null);
+    btn.hidden = true;
+    const h2 = document.querySelector('#account h2');
+    const p1 = document.querySelector('#account p');
+    const p2 = document.querySelector('#account p+p');
+    if (h2) h2.textContent = 'รหัสเข้าแอป BioAre Classphere';
+    if (p1) p1.textContent = 'ยืนยันตัวตนด้วย LINE เรียบร้อยแล้ว! นำรหัส 6 หลักด้านล่างไปกรอกในแอปบนหน้าจอโฮมของคุณได้เลย';
+    if (p2) p2.textContent = '';
+    msg.textContent = 'กำลังสร้างรหัสเข้าแอป 6 หลัก…';
+    try {
+      const { data, error } = await db.functions.invoke('bioare-notify', { body: { action: 'issue-pwa-code' } });
+      if (error || !data?.ok || !data?.code) {
+        throw new Error(data?.message || 'สร้างรหัสเข้าแอปไม่สำเร็จ');
+      }
+      const rawCode = String(data.code);
+      const pretty = rawCode.slice(0, 3) + ' ' + rawCode.slice(3);
+      msg.innerHTML =
+        '<div style="padding:18px 16px;border-radius:24px;background:linear-gradient(135deg,#f4efff,#fcecff);text-align:center;box-shadow:0 14px 32px -18px #6942c660">' +
+          '<div style="font-size:12px;font-weight:750;color:#097361;margin-bottom:6px">✅ ยืนยัน LINE สำเร็จแล้ว (ใช้ได้ภายใน ' + Number(data.expiresInMinutes || 10) + ' นาที)</div>' +
+          '<div style="font:800 34px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em;color:#5136aa;background:#fff;padding:14px 18px;border-radius:18px;margin:8px 0 12px;box-shadow:0 8px 20px -14px #5136aa70;user-select:all">' + pretty + '</div>' +
+          '<button type="button" id="copyPwaCodeBtn" class="primary" style="width:100%;border-radius:99px;margin:0 0 10px">📋 คัดลอกรหัส 6 หลัก</button>' +
+          '<div style="font-size:12.5px;color:#5a4d82;line-height:1.6"><b>ขั้นตอนถัดไป:</b> สลับกลับไปที่แอป <b>BioAre Classphere</b> บนหน้าจอโฮม แล้ววางรหัสนี้เพื่อเข้าสู่ระบบทันที (ครั้งต่อไปไม่ต้องกรอกอีก)</div>' +
+          '<button type="button" id="regenPwaCodeBtn" class="link" style="margin-top:8px;font-size:12px">↻ ขอรหัสใหม่</button>' +
+        '</div>';
+      const copyBtn = document.getElementById('copyPwaCodeBtn');
+      copyBtn.onclick = async () => {
+        let copied = false;
+        try { if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(rawCode); copied = true; } } catch {}
+        if (!copied) {
+          try {
+            const ta = document.createElement('textarea'); ta.value = rawCode;
+            ta.style.cssText = 'position:fixed;opacity:0'; document.body.append(ta);
+            ta.select(); copied = document.execCommand('copy'); ta.remove();
+          } catch {}
+        }
+        copyBtn.textContent = copied ? '✓ คัดลอกแล้ว! สลับกลับไปที่แอป BioAre ได้เลย' : 'รหัสของคุณ: ' + rawCode;
+      };
+      document.getElementById('regenPwaCodeBtn').onclick = () => showPwaCodeHandoff();
+      const bottomLink = document.querySelector('#account a:last-child');
+      if (bottomLink) {
+        bottomLink.hidden = false;
+        bottomLink.textContent = 'หรือเปิดหน้าสมาชิกบนเบราว์เซอร์นี้ต่อ →';
+        bottomLink.href = dest.href;
+        bottomLink.onclick = null;
+      }
+    } catch (err) {
+      msg.textContent = err?.message || 'สร้างรหัสเข้าแอปไม่สำเร็จ กำลังเปิดหน้าสมาชิกบนเบราว์เซอร์นี้…';
+      control('ลองสร้างรหัส 6 หลักอีกครั้ง', () => showPwaCodeHandoff());
+      const bottomLink = document.querySelector('#account a:last-child');
+      if (bottomLink) {
+        bottomLink.hidden = false;
+        bottomLink.textContent = 'เข้าหน้าสมาชิกบนเบราว์เซอร์นี้แทน →';
+        bottomLink.href = dest.href;
+        bottomLink.onclick = null;
+      }
+    }
+  }
 
   function retry(error) {
     const liff = window.liff;
@@ -270,6 +362,7 @@
     const current = await db.auth.getSession();
     if (!current.data?.session?.user?.id || current.data.session.user.id !== result.data.session.user.id) throw Error('session');
     if (pendingProfile) await saveMemberProfile(pendingProfile);
+    if (pwaCodeMode) return showPwaCodeHandoff();
     msg.textContent = 'เข้าสู่ระบบแล้ว กำลังเปิดหน้าสมาชิก…';
     finish();
   }
@@ -292,9 +385,12 @@
     if (!window.liff.isLoggedIn()) {
       if (params.has('code') || params.has('error')) throw Error('callback');
       save('bioare-line-return', '1');
+      if (pwaCodeMode) save('bioare-pwa-code-mode', '1');
       const uri = new URL(endpoint);
       uri.searchParams.set(login ? 'login' : 'link', '1');
+      if (pwaCodeMode) uri.searchParams.set('pwa_code', '1');
       for (const [k, v] of dest.searchParams) uri.searchParams.set(k, v);
+      leftForLine = true;
       return window.liff.login({ redirectUri: uri.href });
     }
     if (!window.liff.getIDToken() && !(version === 18 && window.liff.getAccessToken?.())) throw Error('openid');
@@ -399,7 +495,7 @@
       emailLink.onclick = (e) => { e.preventDefault(); finish(true); };
       msg.textContent = 'กำลังเข้าสู่ระบบด้วย LINE…';
       if (params.has('error')) throw Error('callback');
-      if ((await db.auth.getSession()).data.session) return finish();
+      if ((await db.auth.getSession()).data.session) return pwaCodeMode ? showPwaCodeHandoff() : finish();
       const config = await request('config');
       version = config?.authVersion || 0;
       const liffId = config?.liffId;
