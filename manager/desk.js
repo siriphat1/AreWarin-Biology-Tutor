@@ -761,6 +761,30 @@
     if (pending(e)) act.append(button(plan.type === 'installment' ? 'อนุมัติงวด 1' : plan.type === 'late' && plan.v26Req ? 'เปิดค้างชำระ' : 'อนุมัติ', () => review(e, 'approve'), 'bd-primary', 'check'));
     else if (needsOpen(e)) act.append(button('เปิดคอร์ส', () => review(e, 'repair'), 'bd-primary', 'check'));
     else if (isOpenedOnly(e)) act.append(button('เชื่อมบัญชี', () => review(e, 'repair'), 'bd-secondary', 'link'));
+    if (!demo && booked(e)) {
+      const resendBtn = button('📲 ส่ง LINE', async () => {
+        resendBtn.disabled = true;
+        const orig = resendBtn.textContent;
+        resendBtn.textContent = 'กำลังส่ง…';
+        try {
+          const { data: res, error } = await window.AreWarinAPI.sb.functions.invoke('bioare-notify', {
+            body: { action: 'push-enrollment-confirm', enrollmentId: e.id, force: true }
+          });
+          if (error) throw error;
+          message(
+            res?.delivered ? 'ส่งการ์ดยืนยันเข้า LINE แล้ว ✓' : 'ส่ง LINE ไม่สำเร็จ',
+            res?.message || 'ตรวจสอบว่า deploy bioare-notify และรัน BIOARE_21_0_PRO_FEATURES.sql แล้ว'
+          );
+        } catch (ex) {
+          message('ส่ง LINE ไม่สำเร็จ', ex?.message || 'กรุณาตรวจสอบการเชื่อมต่อและลองใหม่');
+        } finally {
+          resendBtn.disabled = false;
+          resendBtn.textContent = orig;
+        }
+      }, 'bd-secondary');
+      resendBtn.title = 'ส่ง/ส่งซ้ำการ์ดยืนยันการสมัครเข้า LINE ของนักเรียนคนนี้ทันที';
+      act.append(resendBtn);
+    }
     row.append(person, course, cost, act);
     return row;
   }
@@ -885,7 +909,7 @@
       by('bdBackfillLine').onclick = async () => {
         if (demo) return;
         open('📲 ส่งการ์ดยืนยันเข้า LINE ย้อนหลัง');
-        const infoBox = el('div', 'bd-muted', 'กำลังตรวจสอบรายชื่อนักเรียนที่ยืนยันใบสมัครแล้วแต่ยังไม่ได้รับการ์ด LINE…');
+        const infoBox = el('div', 'bd-muted', 'กำลังตรวจสอบรายชื่อนักเรียนที่ยืนยันใบสมัครแล้ว…');
         dialog.append(infoBox);
         try {
           const { data: preview, error } = await window.AreWarinAPI.sb.functions.invoke('bioare-notify', {
@@ -895,43 +919,161 @@
           if (!preview?.ok) throw new Error(preview?.message || 'ตรวจสอบไม่สำเร็จ');
           infoBox.remove();
 
+          const readyList = Array.isArray(preview.ready) ? preview.ready : [];
+          const unlinkedList = Array.isArray(preview.unlinked) ? preview.unlinked : [];
+          // Support both new backend alreadySent array and current backend fallback (derived from loaded confirmed enrollments)
+          let alreadySentList = Array.isArray(preview.alreadySent) ? preview.alreadySent : [];
+          if (!alreadySentList.length && Number(preview.alreadySentCount || 0) > 0) {
+            const readyIds = new Set(readyList.map((x) => String(x.enrollment_id)));
+            const unlinkedKeys = new Set(
+              unlinkedList.map((x) => `${String(x.student_name || '').trim()}|${String(x.course_name || '').trim()}`)
+            );
+            const cutoff = Date.now() - 90 * 86400000;
+            alreadySentList = (model()?.enrollments || [])
+              .filter((en) => booked(en) && (!en.created_at || Date.parse(en.created_at) >= cutoff))
+              .filter((en) => !readyIds.has(String(en.id)))
+              .filter((en) => {
+                const nm = String(en.fullname || '').trim();
+                const cs = String(en.course_text || 'คอร์สเรียน BioAre').trim();
+                return !unlinkedKeys.has(`${nm}|${cs}`) && !unlinkedList.some((u) => String(u.student_name || '').trim() === nm && (!u.course_name || String(u.course_name).trim() === cs));
+              })
+              .map((en) => {
+                const p = payment(en);
+                const pl = planInfo(en, p);
+                return {
+                  enrollment_id: en.id,
+                  student_name: en.fullname || 'นักเรียน',
+                  course_name: en.course_text || 'คอร์สเรียน BioAre',
+                  receipt_no: en.receipt_no || '',
+                  card_type: pl.type === 'installment' ? 'ยืนยันงวด 1 (แบ่งชำระ)' : Number(p?.verified_amount || p?.amount_submitted || 0) > 0 ? 'ยืนยันยอด / ใบเสร็จ PDF' : 'เปิดคอร์สเรียนแล้ว'
+                };
+              });
+          }
+
           const stat = el('div', 'bd-plan-banner inst');
           stat.innerHTML =
             `<div class="bd-pb-head"><b>สรุปรายการยืนยันแล้ว (90 วันล่าสุด · ทั้งหมด ${preview.totalConfirmed} รายการ)</b></div>` +
             `<div class="bd-pb-grid">` +
-            `<div class="hl"><small>พร้อมส่งเข้า LINE ทันที</small><b>${preview.readyCount} คน</b></div>` +
-            `<div><small>เคยส่งยืนยันแล้ว</small><b>${preview.alreadySentCount} คน</b></div>` +
+            `<div class="hl"><small>ยังไม่เคยส่ง</small><b>${preview.readyCount} คน</b></div>` +
+            `<div><small>เคยส่งแล้ว (ส่งซ้ำได้)</small><b>${preview.alreadySentCount} คน</b></div>` +
             `<div><small>ยังไม่เชื่อม LINE OA</small><b>${preview.unlinkedCount} คน</b></div>` +
             `</div>`;
           dialog.append(stat);
 
-          if (preview.ready?.length) {
+          const statusOut = el('div', '');
+          statusOut.style.cssText = 'font-size:12.5px;margin:8px 0;white-space:pre-line;line-height:1.5';
+
+          const sendOneForce = async (item, btnEl) => {
+            if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'กำลังส่ง…'; }
+            try {
+              const { data: res, error: sErr } = await window.AreWarinAPI.sb.functions.invoke('bioare-notify', {
+                body: { action: 'push-enrollment-confirm', enrollmentId: item.enrollment_id, force: true }
+              });
+              if (sErr) throw sErr;
+              const ok = Boolean(res?.delivered);
+              if (btnEl) {
+                btnEl.textContent = ok ? 'ส่งแล้ว ✓' : 'ลองใหม่';
+                btnEl.disabled = false;
+              }
+              return { ok, message: res?.message || (ok ? `ส่งให้ ${item.student_name} แล้ว ✓` : `ส่งให้ ${item.student_name} ไม่สำเร็จ`) };
+            } catch (ex) {
+              if (btnEl) { btnEl.textContent = 'ลองใหม่'; btnEl.disabled = false; }
+              return { ok: false, message: `${item.student_name}: ${ex?.message || 'ส่งไม่สำเร็จ'}` };
+            }
+          };
+
+          const checkboxes = [];
+          const buildSelectableList = (titleText, items, defaultChecked, bgColor, borderColor, badgeColor) => {
+            if (!items.length) return;
+            const headRow = el('div', '');
+            headRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin:10px 0 6px;font-size:12.5px;font-weight:700;color:#3b2768';
+            headRow.append(el('span', '', titleText));
+            const toggleAll = el('button', '', defaultChecked ? 'ยกเลิกเลือกกลุ่มนี้' : 'เลือกทั้งหมดในกลุ่มนี้');
+            toggleAll.type = 'button';
+            toggleAll.style.cssText = 'border:none;background:none;color:#6d28d9;font:700 12px/1 inherit;cursor:pointer;padding:2px 4px';
+            headRow.append(toggleAll);
+            dialog.append(headRow);
+
+            const groupChecks = [];
             const listBox = el('div', '');
-            listBox.style.cssText = 'max-height:220px;overflow:auto;display:grid;gap:6px;margin:10px 0';
-            for (const item of preview.ready) {
+            listBox.style.cssText = 'max-height:200px;overflow:auto;display:grid;gap:6px;margin-bottom:8px';
+            for (const item of items) {
               const row = el('div', '');
-              row.style.cssText = 'padding:8px 10px;border-radius:10px;background:#f8f5ff;border:1px solid #e4dbfa;font-size:12.5px;display:flex;justify-content:space-between;gap:8px;align-items:center';
-              const left = el('span', '');
-              const bold = el('b', '', item.student_name || 'นักเรียน');
-              left.append(bold, document.createTextNode(' · ' + (item.course_name || 'คอร์สเรียน')));
-              const right = el('span', '', item.card_type || 'ยืนยันคอร์ส');
-              right.style.cssText = 'color:#6d28d9;font-weight:700;white-space:nowrap';
-              row.append(left, right);
+              row.style.cssText = `padding:8px 10px;border-radius:10px;background:${bgColor};border:1px solid ${borderColor};font-size:12.5px;display:flex;justify-content:space-between;gap:8px;align-items:center`;
+              const left = el('label', '');
+              left.style.cssText = 'display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;min-width:0';
+              const cb = el('input', '');
+              cb.type = 'checkbox';
+              cb.checked = defaultChecked;
+              cb.onchange = () => refreshBulkLabel();
+              groupChecks.push(cb);
+              checkboxes.push({ cb, item });
+              const infoSpan = el('span', '');
+              infoSpan.style.cssText = 'min-width:0;overflow-wrap:anywhere';
+              infoSpan.append(
+                el('b', '', item.student_name || 'นักเรียน'),
+                document.createTextNode(' · ' + (item.course_name || 'คอร์สเรียน'))
+              );
+              left.append(cb, infoSpan);
+
+              const rightWrap = el('div', '');
+              rightWrap.style.cssText = 'display:flex;align-items:center;gap:6px;flex-shrink:0';
+              const tag = el('span', '', item.card_type || 'ยืนยันคอร์ส');
+              tag.style.cssText = `color:${badgeColor};font-weight:700;font-size:11.5px;white-space:nowrap`;
+              const oneBtn = el('button', '', 'ส่งซ้ำ');
+              oneBtn.type = 'button';
+              oneBtn.style.cssText = 'border:1px solid #d8b4fe;background:#fff;color:#5b21b6;border-radius:8px;padding:4px 8px;font:700 11.5px/1.1 inherit;cursor:pointer;white-space:nowrap';
+              oneBtn.onclick = async () => {
+                const r = await sendOneForce(item, oneBtn);
+                statusOut.style.color = r.ok ? '#097361' : '#b91c1c';
+                statusOut.textContent = (r.ok ? '✅ ' : '❌ ') + r.message;
+              };
+              rightWrap.append(tag, oneBtn);
+              row.append(left, rightWrap);
               listBox.append(row);
             }
+            toggleAll.onclick = () => {
+              const allChecked = groupChecks.every((c) => c.checked);
+              groupChecks.forEach((c) => (c.checked = !allChecked));
+              toggleAll.textContent = allChecked ? 'เลือกทั้งหมดในกลุ่มนี้' : 'ยกเลิกเลือกกลุ่มนี้';
+              refreshBulkLabel();
+            };
             dialog.append(listBox);
-          } else {
-            dialog.append(el('p', 'bd-ok-note', '✓ นักเรียนที่เชื่อม LINE ทุกคนได้รับแจ้งเตือนยืนยันครบหมดแล้ว (ไม่มีรายการตกค้าง)'));
+          };
+
+          let bulkBtn = null;
+          const refreshBulkLabel = () => {
+            if (!bulkBtn) return;
+            const n = checkboxes.filter((x) => x.cb.checked).length;
+            bulkBtn.disabled = n === 0;
+            bulkBtn.textContent = n > 0
+              ? (readyList.length > 0 ? `🚀 ส่งการ์ดยืนยันเข้า LINE ตามที่เลือก (${n} คน)` : `🔁 ส่งการ์ดยืนยันซ้ำเข้า LINE (${n} คน)`)
+              : 'กรุณาติ๊กเลือกรายชื่อที่จะส่ง';
+          };
+
+          buildSelectableList(`🟣 พร้อมส่งทันที · ยังไม่เคยส่ง (${readyList.length} คน)`, readyList, true, '#f8f5ff', '#e4dbfa', '#6d28d9');
+          buildSelectableList(
+            `🔁 เคยส่งแล้ว · ติ๊กเพื่อส่งซ้ำเข้า LINE ใหม่ (${alreadySentList.length} คน)`,
+            alreadySentList,
+            readyList.length === 0,
+            '#f8fafc',
+            '#e2e8f0',
+            '#475569'
+          );
+
+          if (!readyList.length && !alreadySentList.length) {
+            dialog.append(el('p', 'bd-ok-note', 'ยังไม่มีรายการยืนยันที่เชื่อม LINE OA ในช่วง 90 วันล่าสุด'));
           }
 
-          if (preview.unlinked?.length) {
+          if (unlinkedList.length) {
             const ul = el('details', '');
+            ul.open = !readyList.length && !alreadySentList.length;
             ul.style.cssText = 'margin:8px 0;font-size:12px;color:#64748b';
-            const sum = el('summary', '', `ดูรายชื่อที่ยังไม่เชื่อม LINE (${preview.unlinked.length} คน)`);
+            const sum = el('summary', '', `ดูรายชื่อที่ยังไม่เชื่อม LINE (${unlinkedList.length} คน)`);
             sum.style.cssText = 'cursor:pointer;font-weight:700';
             const wrap = el('div', '');
             wrap.style.cssText = 'margin-top:6px;display:grid;gap:4px';
-            for (const x of preview.unlinked) {
+            for (const x of unlinkedList) {
               const d = el('div', '');
               d.append(document.createTextNode('• '), el('b', '', x.student_name || 'นักเรียน'), document.createTextNode(` (${x.course_name || 'คอร์สเรียน'}) — ${x.reason || 'ยังไม่เชื่อม LINE'}`));
               wrap.append(d);
@@ -940,40 +1082,37 @@
             dialog.append(ul);
           }
 
-          const statusOut = el('div', '');
-          statusOut.style.cssText = 'font-size:12.5px;margin:8px 0;white-space:pre-line';
           dialog.append(statusOut);
 
-          if (preview.readyCount > 0) {
-            const goBtn = button(
-              `🚀 ส่งการ์ดยืนยันเข้า LINE ทันที (${preview.readyCount} คน)`,
+          if (checkboxes.length > 0) {
+            bulkBtn = button(
+              '',
               async () => {
-                goBtn.disabled = true;
-                goBtn.textContent = `กำลังส่งเข้า LINE (${preview.readyCount} คน)…`;
-                try {
-                  const { data: run, error: rErr } = await window.AreWarinAPI.sb.functions.invoke('bioare-notify', {
-                    body: { action: 'backfill-confirm-push', dryRun: false, days: 90 }
-                  });
-                  if (rErr) throw rErr;
-                  if (!run?.ok) throw new Error(run?.message || 'ส่งไม่สำเร็จ');
-                  const lines = [
-                    `✓ ส่งสำเร็จ ${run.sentCount} คน${run.failCount ? ` · ส่งไม่สำเร็จ ${run.failCount} คน` : ''}`,
-                    ...(run.results || []).map((r) => `${r.status === 'sent' ? '✅' : '❌'} ${r.message}`)
-                  ];
-                  statusOut.style.color = run.failCount ? '#b45309' : '#097361';
-                  statusOut.textContent = lines.join('\n');
-                  goBtn.textContent = `✓ ส่งเรียบร้อยแล้ว (${run.sentCount}/${preview.readyCount})`;
-                } catch (ex) {
-                  statusOut.style.color = '#b91c1c';
-                  statusOut.textContent = 'ส่งไม่สำเร็จ: ' + (ex?.message || ex);
-                  goBtn.disabled = false;
-                  goBtn.textContent = `ลองส่งอีกครั้ง (${preview.readyCount} คน)`;
+                const selected = checkboxes.filter((x) => x.cb.checked).map((x) => x.item);
+                if (!selected.length) return;
+                bulkBtn.disabled = true;
+                const lines = [];
+                let sentCount = 0;
+                let failCount = 0;
+                for (let i = 0; i < selected.length; i++) {
+                  bulkBtn.textContent = `กำลังส่งเข้า LINE (${i + 1}/${selected.length})…`;
+                  const r = await sendOneForce(selected[i], null);
+                  if (r.ok) sentCount++;
+                  else failCount++;
+                  lines.push(`${r.ok ? '✅' : '❌'} ${r.message}`);
+                  statusOut.style.color = failCount ? '#b45309' : '#097361';
+                  statusOut.textContent = [`กำลังส่ง… สำเร็จ ${sentCount} · ไม่สำเร็จ ${failCount}`, ...lines].join('\n');
                 }
+                statusOut.style.color = failCount ? '#b45309' : '#097361';
+                statusOut.textContent = [`✓ เสร็จสิ้น: ส่งสำเร็จ ${sentCount} คน${failCount ? ` · ส่งไม่สำเร็จ ${failCount} คน` : ''}`, ...lines].join('\n');
+                bulkBtn.disabled = false;
+                bulkBtn.textContent = `🔁 ส่งซ้ำอีกครั้ง (${selected.length} คน)`;
               },
               'bd-primary bd-full',
               'check'
             );
-            dialog.append(goBtn);
+            refreshBulkLabel();
+            dialog.append(bulkBtn);
           }
           dialog.append(button('ปิด', () => dialog.close(), 'bd-secondary bd-full'));
         } catch (ex) {
