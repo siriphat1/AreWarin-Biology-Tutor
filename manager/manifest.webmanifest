@@ -1,0 +1,27 @@
+{
+  "id": "/bioare-manager",
+  "name": "BioAre Manager · ศูนย์จัดการรวมทุกงาน",
+  "short_name": "BioAre Manager",
+  "description": "ระบบจัดการหลังบ้าน BioAre — อนุมัติใบสมัคร ลงเวลาเรียน คลาสกลุ่ม การเงิน และแจ้งเตือน LINE",
+  "lang": "th",
+  "start_url": "/manager/index.html",
+  "scope": "/manager/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "background_color": "#f6f3ff",
+  "theme_color": "#6942c6",
+  "icons": [
+    {
+      "src": "/student/mito-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/student/mito-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
