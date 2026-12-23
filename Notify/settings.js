@@ -2,7 +2,7 @@
 (async () => {
   const endpoint = 'https://bioare.online/Notify/index.html';
   const params = new URLSearchParams(location.search);
-  const KEEP_KEYS = ['login', 'link', 'course', 'title', 'return', 'section', 'class', 'code'];
+  const KEEP_KEYS = ['login', 'link', 'course', 'title', 'return', 'section', 'class', 'code', 'group'];
   const redirect = new URL(endpoint);
   for (const k of KEEP_KEYS) {
     if (params.has(k)) redirect.searchParams.set(k, params.get(k));
@@ -86,7 +86,7 @@
   const login = params.get('login') === '1' || (!params.has('link') && callback && !!saved && !!cached('bioare-line-return'));
   const dest = new URL('../register/index.html', location.href);
 
-  for (const k of ['course', 'title', 'return', 'section', 'class', 'code']) {
+  for (const k of ['course', 'title', 'return', 'section', 'class', 'code', 'group']) {
     const value = params.get(k) ?? (callback ? prev.get(k) : null);
     if (value) dest.searchParams.set(k, value);
   }
@@ -98,7 +98,7 @@
     const uri = new URL(endpoint);
     uri.searchParams.set(login ? 'login' : 'link', '1');
     for (const [key, value] of dest.searchParams) {
-      if (['course', 'title', 'return', 'section', 'class', 'code'].includes(key)) uri.searchParams.set(key, value);
+      if (['course', 'title', 'return', 'section', 'class', 'code', 'group'].includes(key)) uri.searchParams.set(key, value);
     }
     save('bioare-line-return', null);
     if (reset && appId && liff?.isInClient?.() && /^\d+-[a-zA-Z0-9]+$/.test(appId)) {
