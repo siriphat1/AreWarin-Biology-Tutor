@@ -9,7 +9,7 @@ qrImage.addEventListener('error',()=>{
 });
 
 const memberCheckout = {
-  active:false, user:null, profile:null, memberCourses:[], selection:null, action:'', returningIntent:false,
+  active:false, user:null, profile:null, memberCourses:[], selection:null, preselectedGroup:null, action:'', returningIntent:false,
   showProgress(step){
     if(step==='step4')this.updateProfile?.();
     const rail=document.getElementById('enProgress');
@@ -35,9 +35,10 @@ const memberCheckout = {
     const db=window.AreWarinAPI?.sb;
     if(!db){this.fail();return false}
     const {data,error}=await db.auth.getUser();
-    if(error||!data?.user||(!query.has('course')&&query.get('service')!=='status'&&query.get('source')!=='bioare')){
+    if(error||!data?.user||(!query.has('course')&&!query.has('group')&&query.get('service')!=='status'&&query.get('source')!=='bioare')){
       const target=new URL('index.html',location.href);
       target.search=location.search;
+      if(query.has('group'))target.searchParams.set('return','enroll');
       if(!data?.user)target.searchParams.set('view','login');
       location.replace(target);
       return false;
@@ -74,11 +75,35 @@ const memberCheckout = {
     }catch{}
     this.active=true;
     this.selection=window.AW_PRESELECTED_COURSE;
+    this.preselectedGroup=null;
+    const reqGroupKey=query.get('group');
+    if(reqGroupKey){
+      try{
+        let gRow=null;
+        const r1=await db.rpc('public_group_class_by_key21',{p_key:reqGroupKey});
+        if(!r1.error&&r1.data?.id)gRow=r1.data;
+        if(!gRow){
+          const r2=await db.rpc('biogroup_public_classes20');
+          if(!r2.error&&Array.isArray(r2.data)){
+            gRow=r2.data.find(x=>String(x.id)===reqGroupKey||String(x.group_code||'').toLowerCase()===reqGroupKey.toLowerCase())||null;
+          }
+        }
+        if(gRow){
+          this.preselectedGroup=gRow;
+        }else{
+          this.active=false;
+          this.fail('ไม่พบคลาสกลุ่มที่เปิดรับสมัคร');
+          return Swal.fire('ไม่พบคลาสกลุ่มนี้','คลาสกลุ่มนี้อาจปิดรับสมัครหรือเต็มแล้ว กรุณาเลือกคลาสอื่นในหน้าสมาชิก','info');
+        }
+      }catch{}
+    }
     if(query.get('course')&&!this.selection&&this.action!=='renew'){
       this.active=false;
       this.fail('ไม่พบคอร์สที่เปิดรับ');return Swal.fire('ไม่พบคอร์สที่เปิดรับ','กรุณากลับหน้าสมาชิกเพื่อเลือกคอร์สอีกครั้ง','info');
     }
-    const heading=this.selection?.course?.name || (this.action==='renew'?'ต่อคอร์สเรียน (นักเรียนเก่า)':this.profile||this.returningIntent?'ลงเรียนเพิ่ม (นักเรียนเก่า)':'สมัครเรียน');
+    const heading=this.preselectedGroup
+      ? `คลาสกลุ่ม · ${this.preselectedGroup.name}${Number(this.preselectedGroup.remaining_seats)>0?' (เหลือ '+this.preselectedGroup.remaining_seats+' ที่)':' (เต็มแล้ว)'}`
+      : this.selection?.course?.name || (this.action==='renew'?'ต่อคอร์สเรียน (นักเรียนเก่า)':this.profile||this.returningIntent?'ลงเรียนเพิ่ม (นักเรียนเก่า)':'สมัครเรียน');
     document.getElementById('memberCourse').textContent=heading;
     const meta=this.user.user_metadata||{};
     document.getElementById('fullname').value=meta.card_name||meta.full_name||'';
@@ -174,6 +199,12 @@ const memberCheckout = {
   },
   async continue(){
     const isExisting=Boolean(this.profile?.id||this.memberCourses?.length||this.returningIntent);
+    if(this.preselectedGroup&&!isExisting){
+      studentType='new';
+      groupClassOptions=[this.preselectedGroup];
+      selectExistingGroupClass(this.preselectedGroup.id);
+      return;
+    }
     if(!isExisting) return selectStudentType('new');
 
     // Automatically enter Returning Student flow!
@@ -206,6 +237,11 @@ const memberCheckout = {
     const mail=document.getElementById('oldEmail');
     if(mail&&this.user.email&&!this.lineOnly){mail.value=this.user.email;mail.readOnly=true}
 
+    if(this.preselectedGroup){
+      groupClassOptions=[this.preselectedGroup];
+      selectExistingGroupClass(this.preselectedGroup.id);
+      return;
+    }
     // If renewing a specific course (clicked "ต่อคอร์สนี้" on a course card)
     if(this.selection){
       courseCart=[this.selectedItem()];

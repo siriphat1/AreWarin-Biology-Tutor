@@ -24,7 +24,19 @@ f.onsubmit=async e=>{
  if(page<2){page++;draw();$('request').scrollIntoView();return}
  sending=$('next').disabled=$('prev').disabled=true;
  try{
-   const result=await window.AreWarinAPI.submitSpeakerRequest(payload);
+   let result=null;
+   const sb=window.AreWarinAPI?.sb;
+   if(sb?.functions?.invoke){
+     const r1=await sb.functions.invoke('create-speaker-request',{body:payload}).catch(()=>({error:true}));
+     if(!r1.error&&r1.data?.success)result=r1.data;
+     else{
+       const r2=await sb.functions.invoke('create-enrollment',{body:{...payload,action:'speaker_request'}}).catch(()=>({error:true}));
+       if(!r2.error&&r2.data?.success)result=r2.data;
+     }
+   }
+   if(!result?.success&&window.AreWarinAPI?.submitSpeakerRequest){
+     result=await window.AreWarinAPI.submitSpeakerRequest(payload);
+   }
    if(!result?.success)throw Error();
    $('request').hidden=true;$('received').hidden=false;$('received').scrollIntoView();
  }catch{$('problem').textContent='ยังยืนยันการรับคำขอไม่ได้ โปรดติดต่อ 080-508-5157 เพื่อตรวจสอบก่อนส่งอีกครั้ง'}

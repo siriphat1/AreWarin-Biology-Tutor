@@ -36,7 +36,7 @@ function showAuth(view){
     line.innerHTML='<i class="fa-brands fa-line"></i> '+(signup?'สมัครด้วย LINE':'เข้าสู่ระบบด้วย LINE');
     const target=new URL('https://bioare.online/Notify/index.html');
     target.searchParams.set('login','1');
-    for(const k of ['course','title','return','section'])if(params.has(k))target.searchParams.set(k,params.get(k));
+    for(const k of ['course','title','return','section','group'])if(params.has(k))target.searchParams.set(k,params.get(k));
     line.href=target.href;byId('auth').before(line);
     const sep=document.createElement('small');sep.className='separate';sep.textContent='หรือใช้อีเมล';line.after(sep);
   }
@@ -206,13 +206,13 @@ async function boot(quiet=false){
       user=result.data.user;
     }
     if(params.get('connect_line')==='1'){location.replace('https://bioare.online/Notify/index.html');return}
-    if(params.get('return')==='enroll'){
+    if(params.get('return')==='enroll'||params.has('group')){
       let synced={data:null};
       try{synced=await db.rpc('bioare_sync_membership')}catch{}
       const target=new URL('enroll.html',location.href);
       target.searchParams.set('source','bioare');
       if(synced?.data?.linked||params.get('returning')==='1')target.searchParams.set('returning','1');
-      for(const k of ['course','title','action'])if(params.has(k))target.searchParams.set(k,params.get(k));
+      for(const k of ['course','title','action','group'])if(params.has(k))target.searchParams.set(k,params.get(k));
       location.replace(target);return;
     }
     if(params.get('return')==='library'){location.replace('../library/index.html?section='+encodeURIComponent(params.get('section')||''));return}

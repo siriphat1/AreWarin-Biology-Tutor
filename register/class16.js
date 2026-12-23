@@ -224,6 +224,10 @@ async function pay(x,noticeId){
      const {error}=await db().storage.from('payment-slips').upload(start.object_path,f,{contentType:f.type,cacheControl:'3600',upsert:false});if(error)throw error;
      const done=await rpc('public_v267_finalize_late_slip_upload',{...args,p_upload_token:String(start.upload_token),p_slip_path:String(start.object_path)});if(!done?.ok&&!done?.success)throw Error();
     }
+    // Notify Teacher LINE immediately after late slip upload (non-blocking)
+    if(!demo){
+     db().functions?.invoke('bioare-notify',{body:{action:'student-slip-alert',event:'v26_slip',courseName:x.title||'ค่าเรียน BioAre',amount:Number(v.amount||0),planLabel:'แนบสลิปชำระล่าช้า',receiptNo:x.number||''}}).catch(()=>{});
+    }
     x.sent=true;send.hidden=true;file.disabled=true;status.textContent='ส่งแล้ว · รอตรวจสลิป';mount(ctx);
    }catch{send.disabled=false;status.textContent='ยังยืนยันการส่งไม่ได้ ตรวจสอบสถานะก่อนลองอีกครั้ง'}
   });
@@ -359,6 +363,8 @@ async function payV26Installment(order,inst){
    if(upErr)throw upErr;
    const {error:rpcErr}=await db().rpc('student_v26_submit_tuition_slip',{p_installment_id:inst.id,p_storage_path:path,p_original_filename:prepared.name,p_note:noteInput.value.trim()});
    if(rpcErr){await db().storage.from('portal-slips').remove([path]).catch(()=>{});throw rpcErr}
+   // Notify Teacher LINE immediately after V26 installment/late slip upload (non-blocking)
+   db().functions?.invoke('bioare-notify',{body:{action:'student-slip-alert',event:'v26_slip',courseName:order.course_text||order.title||'ค่าเรียน BioAre',amount:remain,planLabel:isInst?`แบ่งชำระ · งวดที่ ${inst.installment_no}/${totalCount}`:'ชำระค่าเรียนค้างชำระ',receiptNo:order.receipt_no||order.order_no||''}}).catch(()=>{});
    inst.status='pending_verification';
    order.status='slip_submitted';
    send.hidden=true;file.disabled=true;noteInput.disabled=true;

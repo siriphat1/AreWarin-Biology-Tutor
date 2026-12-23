@@ -3623,7 +3623,7 @@ html body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
     <script src="../config.js"></script>
     <script src="./prices.js?v=15"></script><script src="../js/supabase-bridge.js?v=rates8"></script>
     <script src="../js/receipt.js?v=16"></script>
-    <script src="./checkout.js?v=20.5"></script>
+    <script src="./checkout.js?v=21.0"></script>
 
     <script>
         // --- UTILITY FUNCTIONS ---
@@ -7735,10 +7735,18 @@ html body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
                         try { google.script.run.withSuccessHandler(done).withFailureHandler(fail).submitSpeakerRequest(fd); }
                         catch(e) {fail(e)}
                     } else if (window.AreWarinAPI?.sb?.functions?.invoke) {
-                        // Requires the deployed create-speaker-request Edge Function. Never simulate storage.
-                        window.AreWarinAPI.sb.functions.invoke('create-speaker-request',{body:fd})
-                            .then(({data,error})=>{if(error)throw error;if(!data?.success)throw new Error(data?.message||'เซิร์ฟเวอร์ยังไม่ยืนยันการส่งคำขอ');done(data)})
-                            .catch(fail);
+                        // Try dedicated create-speaker-request first, then auto-fallback to create-enrollment (action: speaker_request)
+                        (async()=>{
+                            try{
+                                let r=await window.AreWarinAPI.sb.functions.invoke('create-speaker-request',{body:fd});
+                                if(r.error||!r.data?.success){
+                                    r=await window.AreWarinAPI.sb.functions.invoke('create-enrollment',{body:{...fd,action:'speaker_request'}});
+                                }
+                                if(r.error)throw r.error;
+                                if(!r.data?.success)throw new Error(r.data?.message||'เซิร์ฟเวอร์ยังไม่ยืนยันการส่งคำขอ');
+                                done(r.data);
+                            }catch(err){fail(err)}
+                        })();
                     } else {fail(new Error('ยังไม่ได้เชื่อมต่อระบบรับคำขอวิทยากร'));}
                 }
             });
