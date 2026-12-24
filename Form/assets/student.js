@@ -297,7 +297,7 @@ async function submit() {
     steps.forEach(line => { line.removeAttribute('aria-current'); line.classList.add('done'); });
     $('success').hidden = false;
     $('receipt').textContent = data.submission_ref;
-    renderPromoCourses(data.grade || session?.grade || '');
+    renderPromoCourses(data.grade || session?.grade || '', data.school || session?.school_name || '');
     $('success').querySelector('h2').focus();
     window.scrollTo(0,0);
   } catch {
@@ -349,19 +349,49 @@ async function loadPromoCourses() {
   } catch {}
 }
 
-function renderPromoCourses(studentGrade, fromRetry) {
+function formatGroupSchedule(schedules) {
+  if (!Array.isArray(schedules) || !schedules.length) return '';
+  const days = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+  const s = schedules[0];
+  const d = days[Number(s?.weekday)] || '';
+  const t = s?.start_time && s?.end_time ? s.start_time + '–' + s.end_time : '';
+  return [d, t].filter(Boolean).join(' ');
+}
+
+function classifyCourse(c) {
+  const name = c.name || '';
+  if (/สอวน|posn|ijso|แข่งขัน|biocontest/i.test(name)) return { cat: 'posn', label: '🏆 สอวน. / แข่งขัน' };
+  if (/a-level/i.test(name)) return { cat: 'bio', label: '🧬 A-Level ชีวะ' };
+  if (/net-?sat/i.test(name)) return { cat: 'bio', label: '🎯 NET-SAT ชีวะ' };
+  if (/ม\.ต้น|สอบเข้า\s*ม\.4/i.test(name)) return { cat: 'junior', label: '📘 ม.ต้น & สอบเข้า' };
+  if (/เคมี|chem/i.test(name) && !/ชีวเคมี/i.test(name)) return { cat: 'chem', label: '⚗️ เคมี' };
+  return { cat: 'bio', label: '🧬 ชีววิทยา' };
+}
+
+function renderPromoCourses(studentGrade, studentSchool, fromRetry) {
   const wrap = $('promo-courses');
   if (!wrap) return;
   if (promoTimer) { clearInterval(promoTimer); promoTimer = null; }
   if (!openCourses.length && !openGroups.length && promoPromise && !fromRetry) {
     promoPromise.finally(() => {
-      if ((openCourses.length || openGroups.length) && !$('success').hidden) renderPromoCourses(studentGrade, true);
+      if ((openCourses.length || openGroups.length) && !$('success').hidden) {
+        renderPromoCourses(studentGrade, studentSchool, true);
+      }
     });
     return;
   }
-  const isJunior = /ป\.|ม\.1|ม\.2|ม\.3|ม\.ต้น/i.test(studentGrade || '');
 
-  // Build ordered promo cards: open group classes first, then active courses prioritized by relevance
+  const isJunior = /ป\.|ม\.1|ม\.2|ม\.3|ม\.ต้น/i.test(studentGrade || '');
+  const schoolKey = clean(studentSchool || '').replace(/^(โรงเรียน|รร\.)\s*/, '');
+
+  // Rank open groups: prioritize matching student's school first
+  const rankedGroups = [...openGroups].sort((a, b) => {
+    const mA = schoolKey && (a.name || '').includes(schoolKey) ? 1 : 0;
+    const mB = schoolKey && (b.name || '').includes(schoolKey) ? 1 : 0;
+    return mB - mA;
+  });
+
+  // Rank active courses by grade & biology relevance
   const scoredCourses = [...openCourses].sort((a, b) => {
     const score = (c) => {
       const t = (c.name || '') + ' ' + (c.target_text || '');
@@ -375,81 +405,226 @@ function renderPromoCourses(studentGrade, fromRetry) {
     return score(b) - score(a);
   });
 
-  const cards = [];
-  for (const g of openGroups.slice(0, 4)) {
+  if (!rankedGroups.length && !scoredCourses.length) { wrap.hidden = true; return; }
+  wrap.hidden = false;
+
+  const countEl = wrap.querySelector('.promo-count');
+  const totalOpen = openCourses.length + openGroups.length;
+  if (countEl) countEl.textContent = 'เปิดรับสมัครอยู่ตอนนี้ · ' + totalOpen + ' คอร์ส';
+
+  // 1. Featured Spotlight Banner for top open group class (if available)
+  const spotSlot = wrap.querySelector('.promo-spotlight-slot');
+  if (spotSlot) {
+    spotSlot.replaceChildren();
+    const topGroup = rankedGroups[0];
+    if (topGroup) {
+      const seats = Number(topGroup.remaining_seats ?? topGroup.seats_left ?? 0);
+      const price = Number(topGroup.price_amount || 0);
+      const sched = formatGroupSchedule(topGroup.schedules);
+      const isSchoolMatch = Boolean(schoolKey && (topGroup.name || '').includes(schoolKey));
+
+      const spot = document.createElement('a');
+      spot.className = 'promo-spotlight';
+      spot.href = '../register/enroll.html?group=' + encodeURIComponent(topGroup.group_code || topGroup.id);
+
+      const main = element('div', null, 'promo-spot-main');
+      const badgeTxt = isSchoolMatch
+        ? '🔥 พิเศษสำหรับน้องๆ รร.นี้' + (seats > 0 ? ' · เหลือ ' + seats + ' ที่นั่ง' : '')
+        : '🔥 คลาสกลุ่มเปิดรับสมัคร' + (seats > 0 ? ' · เหลือ ' + seats + ' ที่นั่ง' : '');
+      main.append(
+        element('span', badgeTxt, 'promo-spot-badge'),
+        element('h4', topGroup.name || 'คลาสกลุ่ม BioAre', 'promo-spot-title')
+      );
+
+      const chips = element('div', null, 'promo-spot-chips');
+      if (price > 0) {
+        chips.append(element('span', '💰 ฿' + price.toLocaleString('th-TH') + (topGroup.included_hours ? ' / ' + topGroup.included_hours + ' ชม.' : ''), 'promo-spot-chip'));
+      }
+      if (topGroup.installment_enabled) chips.append(element('span', '✨ แบ่งชำระได้', 'promo-spot-chip'));
+      if (sched) chips.append(element('span', '🗓 ' + sched, 'promo-spot-chip'));
+      if (chips.childElementCount) main.append(chips);
+
+      spot.append(main, element('span', 'จองที่นั่งเลย →', 'promo-spot-cta'));
+      spotSlot.append(spot);
+      spotSlot.hidden = false;
+    } else {
+      spotSlot.hidden = true;
+    }
+  }
+
+  // 2. Build all carousel cards (additional open groups + all active courses)
+  const allCards = [];
+  for (const g of rankedGroups.slice(1, 5)) {
     const seats = Number(g.remaining_seats ?? g.seats_left ?? 0);
     const price = Number(g.price_amount || 0);
-    const href = '../register/enroll.html?group=' + encodeURIComponent(g.group_code || g.id);
-    cards.push({
+    const sched = formatGroupSchedule(g.schedules);
+    allCards.push({
       kind: 'group',
+      cat: 'bio',
+      catLabel: price > 0 ? '฿' + price.toLocaleString('th-TH') + (g.installment_enabled ? ' · ผ่อนได้' : '') : '👥 คลาสกลุ่มสด',
       badge: seats > 0 ? '🔥 คลาสกลุ่ม · เหลือ ' + seats + ' ที่' : '🔥 คลาสกลุ่มเปิดรับ',
       title: g.name || 'คลาสกลุ่ม BioAre',
       desc: g.description || (price > 0 ? 'ค่าเรียน ' + price.toLocaleString('th-TH') + ' บาท' + (g.included_hours ? ' / ' + g.included_hours + ' ชม.' : '') : 'เรียนสดกลุ่มเล็กกับพี่อาร์'),
-      meta: price > 0 ? '฿' + price.toLocaleString('th-TH') + (g.installment_enabled ? ' · ผ่อนได้' : '') : 'คลาสกลุ่มสด',
+      target: sched ? '🗓 เรียนทุกวัน' + sched : '👥 เรียนสดกลุ่มเล็กกับพี่อาร์',
       img: g.image_url || '',
       fallback: '../website/assets/course.webp',
-      href,
-      cta: 'จองที่นั่ง →'
+      href: '../register/enroll.html?group=' + encodeURIComponent(g.group_code || g.id),
+      cta: 'จองที่นั่งคลาสกลุ่ม'
     });
   }
-  for (const c of scoredCourses.slice(0, 8)) {
+
+  scoredCourses.forEach((c, i) => {
+    const info = classifyCourse(c);
     const fallback = '../website/assets/' + (/net-?sat/i.test(c.name) ? 'exam' : /เคมี|chem/i.test(c.name) ? 'dna' : /สอวน|posn|a-level/i.test(c.name) ? 'course' : 'books') + '.webp';
     const u = new URL('../register/enroll.html', location.href);
     u.searchParams.set('source', 'bioare');
     u.searchParams.set('course', c.id);
     u.searchParams.set('title', c.name || '');
-    cards.push({
-      kind: 'course',
-      badge: '✦ เปิดรับสมัคร',
+    const isPick = i < 2;
+    allCards.push({
+      kind: isPick ? 'pick' : 'course',
+      cat: info.cat,
+      catLabel: info.label,
+      badge: isPick ? (studentGrade ? '✨ แนะนำสำหรับ ' + clean(studentGrade) : '✨ คอร์สยอดนิยม') : '✦ เปิดรับสมัคร',
       title: c.name || 'คอร์สเรียน BioAre',
       desc: c.short_detail || 'เรียนสดเข้าใจง่าย พร้อมชีทสรุปและระบบติดตามเวลาเรียน',
-      meta: c.target_text ? '🎯 ' + clean(c.target_text).slice(0, 44) : 'เรียนเดี่ยว / เรียนกลุ่ม',
+      target: c.target_text ? '🎯 ' + clean(c.target_text) : '🎓 เรียนเดี่ยว / เรียนกลุ่ม',
       img: c.image_url || '',
       fallback,
       href: u.href,
-      cta: 'ดูรายละเอียด & สมัคร →'
+      cta: 'ดูรายละเอียด & สมัคร'
     });
-  }
-
-  if (!cards.length) { wrap.hidden = true; return; }
-  wrap.hidden = false;
-
-  const track = wrap.querySelector('.promo-track');
-  const countEl = wrap.querySelector('.promo-count');
-  if (countEl) countEl.textContent = 'เปิดรับ ' + (openCourses.length + openGroups.length) + ' คอร์ส';
-  track.replaceChildren();
-
-  cards.forEach((item, idx) => {
-    const a = document.createElement('a');
-    a.className = 'promo-slide tone-' + (idx % 3) + (item.kind === 'group' ? ' is-group' : '');
-    a.href = item.href;
-
-    const top = element('div', null, 'promo-top');
-    const thumb = document.createElement('img');
-    thumb.className = 'promo-thumb';
-    thumb.alt = '';
-    thumb.loading = 'lazy';
-    thumb.referrerPolicy = 'no-referrer';
-    thumb.onerror = () => { thumb.onerror = null; thumb.src = item.fallback; };
-    thumb.src = /^https:\/\//i.test(item.img) ? item.img : item.fallback;
-    top.append(thumb, element('span', item.badge, 'promo-badge'));
-
-    const body = element('div', null, 'promo-body');
-    body.append(element('strong', item.title), element('p', item.desc));
-
-    const foot = element('div', null, 'promo-foot');
-    foot.append(element('span', item.meta, 'promo-meta'), element('span', item.cta, 'promo-go'));
-
-    a.append(top, body, foot);
-    track.append(a);
   });
 
+  const tabsEl = wrap.querySelector('.promo-tabs');
+  const track = wrap.querySelector('.promo-track');
+  const dotsEl = wrap.querySelector('.promo-dots');
+  if (!track) return;
+
+  const tabDefs = [
+    { key: 'all', label: 'ทั้งหมด (' + allCards.length + ')' },
+    { key: 'bio', label: '🧬 ชีววิทยา' },
+    { key: 'posn', label: '🏆 สอวน. / แข่งขัน' },
+    { key: 'junior', label: '📘 ม.ต้น & สอบเข้า' },
+    { key: 'chem', label: '⚗️ เคมี' }
+  ].filter(t => t.key === 'all' || allCards.some(c => c.cat === t.key));
+
+  let activeTab = 'all';
+  let visibleCards = allCards;
+  let paused = false;
+  let rafId = 0;
+
+  const syncDots = () => {
+    if (!dotsEl || !dotsEl.children.length) return;
+    const maxLeft = Math.max(1, track.scrollWidth - track.clientWidth);
+    const ratio = Math.max(0, Math.min(1, track.scrollLeft / maxLeft));
+    const idx = Math.round(ratio * (dotsEl.children.length - 1));
+    [...dotsEl.children].forEach((d, i) => d.classList.toggle('active', i === idx));
+  };
+
+  const renderSlides = () => {
+    visibleCards = activeTab === 'all' ? allCards : allCards.filter(c => c.cat === activeTab);
+    track.replaceChildren();
+    visibleCards.forEach((item, idx) => {
+      const a = document.createElement('a');
+      a.className = 'promo-slide tone-' + (idx % 3) + (item.kind === 'group' ? ' is-group' : item.kind === 'pick' ? ' is-pick' : '');
+      a.href = item.href;
+
+      const cover = element('div', null, 'promo-cover');
+      const img = document.createElement('img');
+      img.alt = '';
+      img.loading = 'lazy';
+      img.referrerPolicy = 'no-referrer';
+      const useRemote = /^https:\/\//i.test(item.img);
+      if (!useRemote) cover.classList.add('is-art');
+      img.onerror = () => {
+        img.onerror = null;
+        cover.classList.add('is-art');
+        img.src = item.fallback;
+      };
+      img.src = useRemote ? item.img : item.fallback;
+      cover.append(img, element('span', item.badge, 'promo-badge'), element('span', item.catLabel, 'promo-cat'));
+
+      const body = element('div', null, 'promo-body');
+      const cta = element('span', null, 'promo-cta');
+      cta.append(document.createTextNode(item.cta), element('i', '→'));
+      body.append(
+        element('strong', item.title),
+        element('p', item.desc),
+        element('span', item.target, 'promo-target'),
+        cta
+      );
+
+      a.append(cover, body);
+      track.append(a);
+    });
+
+    track.scrollTo({ left: 0, behavior: 'auto' });
+
+    if (dotsEl) {
+      dotsEl.replaceChildren();
+      const dotCount = Math.min(visibleCards.length, 6);
+      if (dotCount > 1) {
+        for (let i = 0; i < dotCount; i++) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'promo-dot' + (i === 0 ? ' active' : '');
+          b.setAttribute('aria-label', 'สไลด์ที่ ' + (i + 1));
+          b.onclick = () => {
+            const maxLeft = Math.max(0, track.scrollWidth - track.clientWidth);
+            const targetLeft = dotCount > 1 ? (i / (dotCount - 1)) * maxLeft : 0;
+            track.scrollTo({ left: targetLeft, behavior: 'smooth' });
+          };
+          dotsEl.append(b);
+        }
+        dotsEl.hidden = false;
+      } else {
+        dotsEl.hidden = true;
+      }
+    }
+  };
+
+  if (tabsEl) {
+    tabsEl.replaceChildren();
+    if (tabDefs.length > 2) {
+      tabDefs.forEach(t => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'promo-tab' + (t.key === activeTab ? ' active' : '');
+        btn.setAttribute('role', 'tab');
+        btn.setAttribute('aria-selected', String(t.key === activeTab));
+        btn.textContent = t.label;
+        btn.onclick = () => {
+          activeTab = t.key;
+          [...tabsEl.children].forEach(el => {
+            const on = el === btn;
+            el.classList.toggle('active', on);
+            el.setAttribute('aria-selected', String(on));
+          });
+          renderSlides();
+        };
+        tabsEl.append(btn);
+      });
+      tabsEl.hidden = false;
+    } else {
+      tabsEl.hidden = true;
+    }
+  }
+
+  renderSlides();
+
   const stepScroll = (dir) => {
-    const cardW = (track.firstElementChild?.getBoundingClientRect().width || 240) + 10;
+    const cardW = (track.firstElementChild?.getBoundingClientRect().width || 264) + 12;
     const maxLeft = track.scrollWidth - track.clientWidth - 6;
+    if (maxLeft <= 0) return;
     if (dir > 0 && track.scrollLeft >= maxLeft) track.scrollTo({ left: 0, behavior: 'smooth' });
     else if (dir < 0 && track.scrollLeft <= 6) track.scrollTo({ left: maxLeft, behavior: 'smooth' });
     else track.scrollBy({ left: dir * cardW, behavior: 'smooth' });
+  };
+
+  track.onscroll = () => {
+    if (rafId) return;
+    rafId = requestAnimationFrame(() => { rafId = 0; syncDots(); });
   };
 
   const prevBtn = wrap.querySelector('.promo-prev');
@@ -457,14 +632,12 @@ function renderPromoCourses(studentGrade, fromRetry) {
   if (prevBtn) prevBtn.onclick = () => stepScroll(-1);
   if (nextBtn) nextBtn.onclick = () => stepScroll(1);
 
-  // Gentle auto-advance every 4.5s (pauses on hover/touch)
-  let paused = false;
-  track.onmouseenter = track.ontouchstart = () => { paused = true; };
-  track.onmouseleave = track.ontouchend = () => { paused = false; };
-  if (cards.length > 1 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  track.onmouseenter = track.ontouchstart = track.onfocusin = () => { paused = true; };
+  track.onmouseleave = track.ontouchend = track.onfocusout = () => { paused = false; };
+  if (allCards.length > 1 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     promoTimer = setInterval(() => {
       if (!paused && !document.hidden && !wrap.hidden) stepScroll(1);
-    }, 4500);
+    }, 5000);
   }
 }
 function formatSchoolTitle(raw) {
