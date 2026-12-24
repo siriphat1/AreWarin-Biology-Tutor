@@ -177,28 +177,104 @@ function answers() {
 function showReview() {
   const data = answers();
   const choiceText = key => document.querySelector('input[name="' + key + '"]:checked + span')?.textContent;
-  const groups = [
-    about.map(([key,label]) => [label, data[key]]),
-    criteria.map(([key,label]) => [label, data[key] + ' / 5']),
-    [['ความเร็ว', choiceText('pace')], ['ความยาก', choiceText('difficulty')],
-     ['ข้อความถึงพี่อาร์', data.message_to_are], ...questions.map(q => [q.label, data.custom_answers[q.id]])]
-  ];
+  const scores = criteria.map(([key]) => Number(data[key] || 0));
+  const avg = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
+  const avgStr = avg.toFixed(1);
+  const fullStars = Math.round(avg);
+  const moodText = avg >= 4.5 ? 'ประทับใจสุดๆ เลย 💜' : avg >= 3.8 ? 'ขอบคุณสำหรับคะแนนนะ ✦' : 'ขอบคุณทุกคำแนะนำจากใจเลยครับ 🧬';
+
+  const makeHeader = (ico, title, stepIndex) => {
+    const h = element('div', null, 'rv-sec-head');
+    const left = element('div', null, 'rv-sec-title');
+    left.append(element('span', ico, 'rv-sec-ico'), element('h3', title));
+    const edit = element('button', '✏️ แก้ไข', 'rv-edit-btn');
+    edit.type = 'button';
+    edit.setAttribute('aria-label', 'แก้ไข' + title);
+    edit.onclick = () => { review.close(); showStep(stepIndex); };
+    h.append(left, edit);
+    return h;
+  };
+
   $('summary').replaceChildren();
-  groups.forEach((rows, i) => {
-    const section = element('section');
-    const header = element('div', null, 'between');
-    const edit = element('button', 'แก้ไข', 'link');
-    edit.setAttribute('aria-label', 'แก้ไข' + steps[i].textContent);
-    edit.onclick = () => { review.close(); showStep(i); };
-    header.append(element('h3', steps[i].textContent), edit);
-    const list = element('dl');
-    for (const [key, value] of rows) {
-      const long = value?.length > 40 || key.length > 40;
-      list.append(element('dt', key, long ? 'long' : ''), element('dd', value || '—'));
+
+  // Top Score Hero Pill
+  const hero = element('div', null, 'rv-score-hero');
+  const scoreBox = element('div', null, 'rv-score-num');
+  scoreBox.append(element('b', avgStr), element('small', '/ 5.0'));
+  const heroCopy = element('div', null, 'rv-score-copy');
+  const starRow = element('div', null, 'rv-stars-big');
+  for (let n = 1; n <= 5; n++) starRow.append(element('span', '★', n <= fullStars ? 'on' : ''));
+  const schoolBadge = [formatSchoolTitle(data.school), data.grade].filter(Boolean).join(' · ');
+  heroCopy.append(
+    element('div', moodText, 'rv-mood'),
+    starRow,
+    schoolBadge ? element('div', schoolBadge, 'rv-school-meta') : element('div', '', '')
+  );
+  hero.append(scoreBox, heroCopy);
+  $('summary').append(hero);
+
+  // Card 1: About / Student Info
+  const sec1 = element('section', null, 'rv-card');
+  sec1.append(makeHeader('🎓', steps[0]?.textContent || 'ข้อมูลผู้ประเมิน', 0));
+  const infoGrid = element('div', null, 'rv-info-grid');
+  for (const [key, label] of about) {
+    const val = data[key];
+    const chip = element('div', null, 'rv-info-chip' + (key === 'school' || key === 'topic' ? ' wide' : ''));
+    chip.append(element('small', label), element('b', val || 'ไม่ระบุ', val ? '' : 'muted'));
+    infoGrid.append(chip);
+  }
+  sec1.append(infoGrid);
+  $('summary').append(sec1);
+
+  // Card 2: 6 Rating Criteria with Visual Stars
+  const sec2 = element('section', null, 'rv-card');
+  sec2.append(makeHeader('⭐', steps[1]?.textContent || 'คะแนนประเมิน', 1));
+  const rateList = element('div', null, 'rv-rate-list');
+  for (const [key, label] of criteria) {
+    const sc = Number(data[key] || 0);
+    const row = element('div', null, 'rv-rate-row');
+    const right = element('div', null, 'rv-rate-right');
+    const stars = element('span', null, 'rv-stars');
+    stars.setAttribute('aria-hidden', 'true');
+    for (let n = 1; n <= 5; n++) stars.append(element('i', '★', n <= sc ? 'on' : ''));
+    const pill = element('span', sc + '/5', 'rv-score-pill ' + (sc >= 5 ? 'top' : sc >= 4 ? 'good' : 'mid'));
+    right.append(stars, pill);
+    row.append(element('span', label, 'rv-rate-label'), right);
+    rateList.append(row);
+  }
+  sec2.append(rateList);
+  $('summary').append(sec2);
+
+  // Card 3: Pace, Difficulty, Heartfelt Message & Extra Questions
+  const sec3 = element('section', null, 'rv-card');
+  sec3.append(makeHeader('💬', steps[2]?.textContent || 'ความคิดเห็นเพิ่มเติม', 2));
+  const tagsRow = element('div', null, 'rv-tag-grid');
+  const paceChip = element('div', null, 'rv-info-chip');
+  paceChip.append(element('small', 'ความเร็วในการสอน'), element('b', choiceText('pace') || 'ไม่ระบุ', choiceText('pace') ? '' : 'muted'));
+  const diffChip = element('div', null, 'rv-info-chip');
+  diffChip.append(element('small', 'ระดับความยากของเนื้อหา'), element('b', choiceText('difficulty') || 'ไม่ระบุ', choiceText('difficulty') ? '' : 'muted'));
+  tagsRow.append(paceChip, diffChip);
+  sec3.append(tagsRow);
+
+  const msgBox = element('div', null, 'rv-quote-box');
+  msgBox.append(
+    element('small', '💌 ข้อความถึงพี่อาร์'),
+    element('p', data.message_to_are ? '“' + data.message_to_are + '”' : 'ไม่ได้พิมพ์ข้อความเพิ่มเติม', data.message_to_are ? '' : 'muted')
+  );
+  sec3.append(msgBox);
+
+  if (questions.length) {
+    const extraWrap = element('div', null, 'rv-extra-list');
+    for (const q of questions) {
+      const ans = data.custom_answers[q.id];
+      const qCard = element('div', null, 'rv-extra-item');
+      qCard.append(element('small', q.label), element('b', ans || 'ไม่ระบุ', ans ? '' : 'muted'));
+      extraWrap.append(qCard);
     }
-    section.append(header, list);
-    $('summary').append(section);
-  });
+    sec3.append(extraWrap);
+  }
+  $('summary').append(sec3);
+
   $('submit-error').hidden = true;
   review.showModal();
   $('summary').scrollTop = 0;
