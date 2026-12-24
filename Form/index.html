@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="./assets/survey.css">
   <link rel="stylesheet" href="./assets/dream.css">
   <script src="./assets/config.js" defer></script>
-  <script src="./assets/student.js" defer></script>
+  <script src="./assets/student.js?v=21.10" defer></script>
   <style>
     .bio-cta-card{margin:20px auto 16px;padding:22px 20px;border-radius:26px;text-align:center;background:radial-gradient(65% 95% at 95% 5%,#fcecff,transparent 65%),radial-gradient(60% 90% at 5% 100%,#e4eaff,transparent 65%),linear-gradient(135deg,#f6f2ff,#ffffff);border:1.5px solid #e7dffd;box-shadow:0 16px 38px -20px rgba(104,72,198,.38)}
     .bio-cta-kicker{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:99px;background:#ffffffd9;border:1px solid #e5dcfb;color:#6848c6;font-size:12px;font-weight:750;margin-bottom:10px}
@@ -25,6 +25,20 @@
     .bio-cta-portal:hover{background:#f5f0ff}
     .bio-sub-actions{margin-top:8px!important;opacity:.92}
     @media(max-width:520px){.bio-cta-card{padding:18px 14px}.bio-cta-btns{flex-direction:column}.bio-cta-btns a{width:100%}}
+    .sw-overlay{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:18px;background:radial-gradient(ellipse 80% 60% at 90% 10%,#e4eafff0,transparent),radial-gradient(ellipse 70% 65% at 10% 90%,#fcecffef,transparent),rgba(245,241,255,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);animation:swFadeIn .32s ease both;transition:opacity .25s ease}
+    .sw-overlay.is-leaving{opacity:0;pointer-events:none}
+    .sw-card{width:min(94vw,460px);padding:28px 24px 24px;border-radius:32px;text-align:center;background:radial-gradient(60% 80% at 95% 5%,#fcecff,transparent 60%),radial-gradient(60% 80% at 5% 100%,#e4eaff,transparent 60%),#fffffffa;border:2px solid #fff;box-shadow:0 26px 70px -22px rgba(81,54,170,.42);animation:swPop .45s cubic-bezier(.34,1.56,.64,1) both}
+    .sw-mito{width:136px;height:136px;margin:-6px auto 6px;background:url(./assets/moods.webp) 0 0/200% auto no-repeat;filter:drop-shadow(0 12px 10px rgba(104,72,198,.24));animation:bob 5s ease-in-out infinite}
+    .sw-kicker{display:inline-flex;align-items:center;gap:6px;padding:5px 14px;border-radius:99px;background:#f3eeff;color:#6848c6;font-size:12px;font-weight:750;margin-bottom:10px}
+    .sw-heading{margin:0 0 10px;font-size:clamp(22px,5vw,28px);font-weight:800;color:#302956;line-height:1.38}
+    .sw-school{display:inline-block;margin-top:2px;color:transparent;background:linear-gradient(110deg,#8b5cf6,#6848c6,#cc407d);-webkit-background-clip:text;background-clip:text}
+    .sw-pills{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 0 14px}
+    .sw-pill{padding:5px 12px;border-radius:99px;background:#f5f1ff;border:1px solid #e6defb;color:#5136aa;font-size:12.5px;font-weight:700}
+    .sw-sub{margin:0 auto 18px;max-width:360px;font-size:14px;line-height:1.65;color:#5d5580}
+    .sw-enter{width:100%;min-height:50px;border-radius:99px!important;font-size:15.5px!important;font-weight:750!important;justify-content:center}
+    @keyframes swFadeIn{from{opacity:0}to{opacity:1}}
+    @keyframes swPop{from{opacity:0;transform:translateY(18px) scale(.94)}to{opacity:1;transform:none}}
+    @media(max-width:440px){.sw-card{padding:22px 18px 20px}.sw-mito{width:112px;height:112px}}
   </style>
 </head>
 <body>
