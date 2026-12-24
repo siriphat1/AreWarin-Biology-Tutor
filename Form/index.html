@@ -10,6 +10,22 @@
   <link rel="stylesheet" href="./assets/dream.css">
   <script src="./assets/config.js" defer></script>
   <script src="./assets/student.js" defer></script>
+  <style>
+    .bio-cta-card{margin:20px auto 16px;padding:22px 20px;border-radius:26px;text-align:center;background:radial-gradient(65% 95% at 95% 5%,#fcecff,transparent 65%),radial-gradient(60% 90% at 5% 100%,#e4eaff,transparent 65%),linear-gradient(135deg,#f6f2ff,#ffffff);border:1.5px solid #e7dffd;box-shadow:0 16px 38px -20px rgba(104,72,198,.38)}
+    .bio-cta-kicker{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:99px;background:#ffffffd9;border:1px solid #e5dcfb;color:#6848c6;font-size:12px;font-weight:750;margin-bottom:10px}
+    .bio-cta-card h3{margin:0 0 6px;font-size:clamp(18px,3.2vw,22px);font-weight:800;color:#342b5c;line-height:1.4}
+    .bio-cta-card p{margin:0 auto 16px;max-width:460px;font-size:14px;line-height:1.65;color:#5d5580}
+    .bio-cta-btns{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+    .bio-cta-btns a{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 20px;border-radius:99px;font-size:14.5px;font-weight:750;text-decoration:none;transition:transform .22s cubic-bezier(.34,1.56,.64,1),box-shadow .2s,filter .2s}
+    .bio-cta-btns a:hover{transform:translateY(-2px)}
+    .bio-cta-btns a:active{transform:scale(.97)}
+    .bio-cta-enroll{background:linear-gradient(115deg,#8b62e6,#6848c6);color:#fff!important;box-shadow:0 12px 24px -12px rgba(104,72,198,.72)}
+    .bio-cta-enroll:hover{filter:brightness(1.06)}
+    .bio-cta-portal{background:#fff;color:#5136aa!important;border:1.5px solid #dfd6fb;box-shadow:0 8px 18px -12px rgba(81,54,170,.35)}
+    .bio-cta-portal:hover{background:#f5f0ff}
+    .bio-sub-actions{margin-top:8px!important;opacity:.92}
+    @media(max-width:520px){.bio-cta-card{padding:18px 14px}.bio-cta-btns{flex-direction:column}.bio-cta-btns a{width:100%}}
+  </style>
 </head>
 <body>
 <header>
@@ -17,6 +33,7 @@
     <a class="brand" href="./index.html"><img src="./assets/mito.svg" alt="" width="46" height="46">BioAre</a>
     <nav>
       <a href="../index.html#home"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10H3Z M9 20v-7h6v7"/></svg>เว็บหลัก</a>
+      <a href="../register/index.html"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M22 10 12 5 2 10l10 5 10-5ZM6 12v5c3 3 9 3 12 0v-5"/></svg>ระบบนักเรียน</a>
       <a class="manager" href="./manager.html"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21v-2c0-6 16-6 16 0v2"/></svg>ผู้ดูแลระบบ</a>
     </nav>
   </div>
@@ -116,7 +133,16 @@
         <p>ส่งคำตอบเรียบร้อยแล้ว</p>
         <p class="hint">เก็บรหัสนี้ไว้สำหรับขอใช้สิทธิข้อมูลส่วนบุคคล</p>
         <div id="receipt"></div>
-        <div class="actions"><button class="btn" id="copy-receipt">คัดลอกรหัส</button><button class="primary" id="again-btn">กลับหน้าต้อนรับ</button></div>
+        <div class="bio-cta-card">
+          <div class="bio-cta-kicker">✦ ชวนมาเรียนชีวะด้วยกันนะ</div>
+          <h3>หากสนใจเรียนกับพี่อาร์ สมัครเรียนได้เลยนะ!</h3>
+          <p>มีทั้งคลาสเดี่ยวและคลาสกลุ่ม พร้อมระบบนักเรียน BioAre สำหรับดูตารางเรียน โหลดชีทสรุป ถามน้อง Mito AI และสะสม Mito Coin แลกรางวัลครบในที่เดียว</p>
+          <div class="bio-cta-btns">
+            <a class="bio-cta-enroll" href="../register/enroll.html">✨ สมัครเรียนกับพี่อาร์ →</a>
+            <a class="bio-cta-portal" href="../register/index.html">🎓 เข้าระบบนักเรียน BioAre</a>
+          </div>
+        </div>
+        <div class="actions bio-sub-actions"><button class="btn" id="copy-receipt">คัดลอกรหัส</button><button class="btn" id="again-btn">กลับหน้าต้อนรับ</button></div>
       </section>
     </section>
   </section>
