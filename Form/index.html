@@ -11,6 +11,39 @@
   <script src="./assets/config.js" defer></script>
   <script src="./assets/student.js?v=21.13" defer></script>
   <style>
+    /* Responsive Single-Line Header Bar (v21.15) */
+    header .bar{gap:10px;flex-wrap:nowrap}
+    header .brand{flex:none;white-space:nowrap}
+    header nav{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;min-width:0}
+    header nav a{white-space:nowrap;flex:none;min-height:36px;padding:7px 13px;border-radius:99px;font-size:13.5px;font-weight:700;line-height:1.2;gap:6px;text-decoration:none!important;background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.92);color:#544b7a;box-shadow:0 4px 14px -8px rgba(100,69,155,.18);transition:background .16s,color .16s,transform .16s}
+    header nav a:hover{background:#f2ecff;color:#6848c6;text-decoration:none!important}
+    header nav a.nav-student{background:#f3eeff;border-color:#e6ddfb;color:#6848c6}
+    header nav a.nav-student:hover{background:#e9dfff}
+    header nav a.manager{padding:7px 14px;background:rgba(255,255,255,.88);border-color:#e6ddfb;color:#6848c6}
+    header nav .icon{width:15px;height:15px;flex:none}
+    @media(max-width:720px){
+      header .bar{height:64px;gap:8px}
+      header .brand{font-size:21px}
+      header .brand img{width:34px;height:34px;margin-right:6px}
+      header nav{gap:6px}
+      header nav a,header nav a.manager{font-size:12.5px;padding:6px 11px;min-height:33px;gap:4px}
+      header nav .icon{width:14px;height:14px}
+    }
+    @media(max-width:580px){
+      header .bar{height:60px;gap:6px}
+      header .brand{font-size:19.5px}
+      header .brand img{width:31px;height:31px;margin-right:5px}
+      header nav{gap:5px}
+      header nav .icon{display:none}
+      header nav a,header nav a.manager{font-size:12px;padding:6px 10px;min-height:32px}
+    }
+    @media(max-width:390px){
+      header .brand{font-size:18px}
+      header .brand img{width:28px;height:28px;margin-right:4px}
+      header nav{gap:4px}
+      header nav a,header nav a.manager{font-size:11.5px;padding:5px 8px;min-height:30px}
+    }
+
     .bio-cta-card{margin:20px auto 16px;padding:22px 20px;border-radius:26px;text-align:center;background:radial-gradient(65% 95% at 95% 5%,#fcecff,transparent 65%),radial-gradient(60% 90% at 5% 100%,#e4eaff,transparent 65%),linear-gradient(135deg,#f6f2ff,#ffffff);border:1.5px solid #e7dffd;box-shadow:0 16px 38px -20px rgba(104,72,198,.38)}
     .bio-cta-kicker{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:99px;background:#ffffffd9;border:1px solid #e5dcfb;color:#6848c6;font-size:12px;font-weight:750;margin-bottom:10px}
     .bio-cta-card h3{margin:0 0 6px;font-size:clamp(18px,3.2vw,22px);font-weight:800;color:#342b5c;line-height:1.4}
@@ -171,7 +204,7 @@
     <a class="brand" href="./index.html"><img src="./assets/mito.svg" alt="" width="46" height="46">BioAre</a>
     <nav>
       <a href="../index.html#home"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10H3Z M9 20v-7h6v7"/></svg>เว็บหลัก</a>
-      <a href="../register/index.html"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M22 10 12 5 2 10l10 5 10-5ZM6 12v5c3 3 9 3 12 0v-5"/></svg>ระบบนักเรียน</a>
+      <a class="nav-student" href="../register/index.html"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M22 10 12 5 2 10l10 5 10-5ZM6 12v5c3 3 9 3 12 0v-5"/></svg>ระบบนักเรียน</a>
       <a class="manager" href="./manager.html"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21v-2c0-6 16-6 16 0v2"/></svg>ผู้ดูแลระบบ</a>
     </nav>
   </div>
