@@ -240,10 +240,69 @@ async function loadWall() {
   $('public-wall').replaceChildren(...data.map(r => element('div', '“' + r.excerpt + '”', 'wall-quote')));
   $('wall-section').hidden = false;
 }
+function formatSchoolTitle(raw) {
+  const name = clean(raw);
+  if (!name) return '';
+  if (/^(โรงเรียน|รร\.|วิทยาลัย|มหาวิทยาลัย|สถาบัน|ศูนย์|คณะ)/.test(name)) return name;
+  return 'โรงเรียน' + name;
+}
+
+function showSchoolWelcomeSplash(item, schoolLabel) {
+  if (!schoolLabel) return;
+  document.getElementById('school-welcome-splash')?.remove();
+  const overlay = document.createElement('div');
+  overlay.id = 'school-welcome-splash';
+  overlay.className = 'sw-overlay';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-label', 'ยินดีต้อนรับน้องๆ ' + schoolLabel);
+
+  const card = document.createElement('div');
+  card.className = 'sw-card';
+
+  const cheer = document.createElement('div');
+  cheer.className = 'sw-mito';
+  cheer.setAttribute('aria-hidden', 'true');
+
+  const kicker = element('div', '✦ BioAre · ยินดีต้อนรับสู่รอบบรรยายพิเศษ', 'sw-kicker');
+  const h = document.createElement('h2');
+  h.className = 'sw-heading';
+  h.append(document.createTextNode('ยินดีต้อนรับน้องๆ'), document.createElement('br'), element('span', schoolLabel, 'sw-school'));
+
+  const pills = document.createElement('div');
+  pills.className = 'sw-pills';
+  if (item.title && clean(item.title) !== clean(item.school_name)) pills.append(element('span', '✨ ' + clean(item.title), 'sw-pill'));
+  if (item.grade) pills.append(element('span', '🎓 ' + clean(item.grade), 'sw-pill'));
+  if (item.topic) pills.append(element('span', '🧬 ' + clean(item.topic), 'sw-pill'));
+  if (item.starts_at && Number.isFinite(Date.parse(item.starts_at))) {
+    const dt = new Date(item.starts_at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', timeZone: 'Asia/Bangkok' });
+    pills.append(element('span', '📅 ' + dt, 'sw-pill'));
+  }
+
+  const sub = element('p', 'พี่อาร์ดีใจมากที่ได้มาเจอน้องๆ วันนี้ มาช่วยเล่าความประทับใจหลังฟังบรรยายกันหน่อยนะ (ใช้เวลาแค่ 2 นาทีเอง!)', 'sw-sub');
+
+  const enterBtn = element('button', 'เริ่มทำแบบประเมินเลย →', 'primary sw-enter');
+  enterBtn.type = 'button';
+  const dismiss = () => {
+    overlay.classList.add('is-leaving');
+    setTimeout(() => overlay.remove(), 260);
+  };
+  enterBtn.onclick = dismiss;
+  overlay.addEventListener('click', (ev) => { if (ev.target === overlay) dismiss(); });
+
+  card.append(cheer, kicker, h);
+  if (pills.childElementCount) card.append(pills);
+  card.append(sub, enterBtn);
+  overlay.append(card);
+  document.body.append(overlay);
+  requestAnimationFrame(() => enterBtn.focus({ preventScroll: true }));
+}
+
 function applySession(item) {
   session = item;
+  const schoolLabel = formatSchoolTitle(item.school_name);
   $('session-banner').hidden = $('session-info').hidden = false;
-  $('session-banner').textContent = $('session-info').textContent = [item.title, item.school_name, item.grade].filter(Boolean).join(' · ');
+  $('session-banner').textContent = $('session-info').textContent = [item.title, schoolLabel || item.school_name, item.grade].filter(Boolean).join(' · ');
   $('school').value = item.school_name;
   $('school').readOnly = true;
   $('school-hint').textContent = 'กำหนดจากรอบบรรยาย';
@@ -256,6 +315,22 @@ function applySession(item) {
   if (item.topic) {
     $('topic').value = item.topic;
     $('topic').readOnly = true;
+  }
+  if (schoolLabel) {
+    document.title = 'ยินดีต้อนรับน้องๆ ' + schoolLabel + ' · BioAre';
+    const heroH1 = document.querySelector('#welcome .hero h1');
+    if (heroH1) {
+      heroH1.replaceChildren(document.createTextNode('ยินดีต้อนรับน้องๆ'), document.createElement('br'), element('em', schoolLabel));
+    }
+    const heroP = document.querySelector('#welcome .hero p');
+    if (heroP) {
+      heroP.textContent = item.topic
+        ? 'รอบบรรยายหัวข้อ “' + clean(item.topic) + '” · เล่าความประทับใจให้พี่อาร์ฟังหน่อยนะ'
+        : 'พี่อาร์ดีใจมากที่ได้มาเจอน้องๆ ' + schoolLabel + ' วันนี้ · เล่าความประทับใจให้พี่อาร์ฟังหน่อยนะ';
+    }
+    const successH2 = document.querySelector('#success h2');
+    if (successH2) successH2.textContent = 'ขอบคุณน้องๆ ' + schoolLabel + ' จากใจพี่อาร์';
+    showSchoolWelcomeSplash(item, schoolLabel);
   }
 }
 async function loadPublic() {
