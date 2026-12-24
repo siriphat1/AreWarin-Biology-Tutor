@@ -18,7 +18,7 @@ const steps = all('aside li');
 const form = $('feedback-form');
 const review = $('review');
 const consent = $('privacy-consent');
-let step = 0, session = null, questions = [], version, busy = false;
+let step = 0, session = null, questions = [], version, busy = false, openCourses = [], openGroups = [], promoTimer = null, promoPromise = null;
 
 function element(tag, text, className) {
   const el = document.createElement(tag);
@@ -297,6 +297,7 @@ async function submit() {
     steps.forEach(line => { line.removeAttribute('aria-current'); line.classList.add('done'); });
     $('success').hidden = false;
     $('receipt').textContent = data.submission_ref;
+    renderPromoCourses(data.grade || session?.grade || '');
     $('success').querySelector('h2').focus();
     window.scrollTo(0,0);
   } catch {
@@ -315,6 +316,156 @@ async function loadWall() {
   if (!data?.length) return;
   $('public-wall').replaceChildren(...data.map(r => element('div', '“' + r.excerpt + '”', 'wall-quote')));
   $('wall-section').hidden = false;
+}
+
+async function loadPromoCourses() {
+  try {
+    const list = await request('courses?select=id,name,short_detail,target_text,image_url,active&active=eq.true&order=created_at.desc&limit=20');
+    if (Array.isArray(list)) openCourses = list;
+    // Also check open public group classes for top courses (best-effort, non-blocking)
+    const bioFirst = openCourses.filter(c => /ชีว|bio|a-level|สอวน|netsat/i.test(c.name || '')).slice(0, 6);
+    const grpResults = await Promise.all(
+      bioFirst.map(c =>
+        fetch(cfg.url + '/rest/v1/rpc/public_group_classes_for_course', {
+          method: 'POST',
+          headers: { apikey: cfg.publishableKey, Authorization: 'Bearer ' + cfg.publishableKey, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ p_course_id: c.id })
+        })
+          .then(r => (r.ok ? r.json() : []))
+          .catch(() => [])
+      )
+    );
+    const seen = new Set();
+    openGroups = [];
+    for (const arr of grpResults) {
+      if (!Array.isArray(arr)) continue;
+      for (const g of arr) {
+        if (!g?.id || seen.has(g.id)) continue;
+        if (g.status && g.status !== 'open') continue;
+        seen.add(g.id);
+        openGroups.push(g);
+      }
+    }
+  } catch {}
+}
+
+function renderPromoCourses(studentGrade, fromRetry) {
+  const wrap = $('promo-courses');
+  if (!wrap) return;
+  if (promoTimer) { clearInterval(promoTimer); promoTimer = null; }
+  if (!openCourses.length && !openGroups.length && promoPromise && !fromRetry) {
+    promoPromise.finally(() => {
+      if ((openCourses.length || openGroups.length) && !$('success').hidden) renderPromoCourses(studentGrade, true);
+    });
+    return;
+  }
+  const isJunior = /ป\.|ม\.1|ม\.2|ม\.3|ม\.ต้น/i.test(studentGrade || '');
+
+  // Build ordered promo cards: open group classes first, then active courses prioritized by relevance
+  const scoredCourses = [...openCourses].sort((a, b) => {
+    const score = (c) => {
+      const t = (c.name || '') + ' ' + (c.target_text || '');
+      let s = 0;
+      if (/ชีว|bio/i.test(t)) s += 5;
+      if (isJunior && /ม\.ต้น|ม\.4|ijso|วิทย์/i.test(t)) s += 6;
+      if (!isJunior && /a-level|สอวน|posn|net-?sat/i.test(t)) s += 6;
+      if (/a-level/i.test(t)) s += 2;
+      return s;
+    };
+    return score(b) - score(a);
+  });
+
+  const cards = [];
+  for (const g of openGroups.slice(0, 4)) {
+    const seats = Number(g.remaining_seats ?? g.seats_left ?? 0);
+    const price = Number(g.price_amount || 0);
+    const href = '../register/enroll.html?group=' + encodeURIComponent(g.group_code || g.id);
+    cards.push({
+      kind: 'group',
+      badge: seats > 0 ? '🔥 คลาสกลุ่ม · เหลือ ' + seats + ' ที่' : '🔥 คลาสกลุ่มเปิดรับ',
+      title: g.name || 'คลาสกลุ่ม BioAre',
+      desc: g.description || (price > 0 ? 'ค่าเรียน ' + price.toLocaleString('th-TH') + ' บาท' + (g.included_hours ? ' / ' + g.included_hours + ' ชม.' : '') : 'เรียนสดกลุ่มเล็กกับพี่อาร์'),
+      meta: price > 0 ? '฿' + price.toLocaleString('th-TH') + (g.installment_enabled ? ' · ผ่อนได้' : '') : 'คลาสกลุ่มสด',
+      img: g.image_url || '',
+      fallback: '../website/assets/course.webp',
+      href,
+      cta: 'จองที่นั่ง →'
+    });
+  }
+  for (const c of scoredCourses.slice(0, 8)) {
+    const fallback = '../website/assets/' + (/net-?sat/i.test(c.name) ? 'exam' : /เคมี|chem/i.test(c.name) ? 'dna' : /สอวน|posn|a-level/i.test(c.name) ? 'course' : 'books') + '.webp';
+    const u = new URL('../register/enroll.html', location.href);
+    u.searchParams.set('source', 'bioare');
+    u.searchParams.set('course', c.id);
+    u.searchParams.set('title', c.name || '');
+    cards.push({
+      kind: 'course',
+      badge: '✦ เปิดรับสมัคร',
+      title: c.name || 'คอร์สเรียน BioAre',
+      desc: c.short_detail || 'เรียนสดเข้าใจง่าย พร้อมชีทสรุปและระบบติดตามเวลาเรียน',
+      meta: c.target_text ? '🎯 ' + clean(c.target_text).slice(0, 44) : 'เรียนเดี่ยว / เรียนกลุ่ม',
+      img: c.image_url || '',
+      fallback,
+      href: u.href,
+      cta: 'ดูรายละเอียด & สมัคร →'
+    });
+  }
+
+  if (!cards.length) { wrap.hidden = true; return; }
+  wrap.hidden = false;
+
+  const track = wrap.querySelector('.promo-track');
+  const countEl = wrap.querySelector('.promo-count');
+  if (countEl) countEl.textContent = 'เปิดรับ ' + (openCourses.length + openGroups.length) + ' คอร์ส';
+  track.replaceChildren();
+
+  cards.forEach((item, idx) => {
+    const a = document.createElement('a');
+    a.className = 'promo-slide tone-' + (idx % 3) + (item.kind === 'group' ? ' is-group' : '');
+    a.href = item.href;
+
+    const top = element('div', null, 'promo-top');
+    const thumb = document.createElement('img');
+    thumb.className = 'promo-thumb';
+    thumb.alt = '';
+    thumb.loading = 'lazy';
+    thumb.referrerPolicy = 'no-referrer';
+    thumb.onerror = () => { thumb.onerror = null; thumb.src = item.fallback; };
+    thumb.src = /^https:\/\//i.test(item.img) ? item.img : item.fallback;
+    top.append(thumb, element('span', item.badge, 'promo-badge'));
+
+    const body = element('div', null, 'promo-body');
+    body.append(element('strong', item.title), element('p', item.desc));
+
+    const foot = element('div', null, 'promo-foot');
+    foot.append(element('span', item.meta, 'promo-meta'), element('span', item.cta, 'promo-go'));
+
+    a.append(top, body, foot);
+    track.append(a);
+  });
+
+  const stepScroll = (dir) => {
+    const cardW = (track.firstElementChild?.getBoundingClientRect().width || 240) + 10;
+    const maxLeft = track.scrollWidth - track.clientWidth - 6;
+    if (dir > 0 && track.scrollLeft >= maxLeft) track.scrollTo({ left: 0, behavior: 'smooth' });
+    else if (dir < 0 && track.scrollLeft <= 6) track.scrollTo({ left: maxLeft, behavior: 'smooth' });
+    else track.scrollBy({ left: dir * cardW, behavior: 'smooth' });
+  };
+
+  const prevBtn = wrap.querySelector('.promo-prev');
+  const nextBtn = wrap.querySelector('.promo-next');
+  if (prevBtn) prevBtn.onclick = () => stepScroll(-1);
+  if (nextBtn) nextBtn.onclick = () => stepScroll(1);
+
+  // Gentle auto-advance every 4.5s (pauses on hover/touch)
+  let paused = false;
+  track.onmouseenter = track.ontouchstart = () => { paused = true; };
+  track.onmouseleave = track.ontouchend = () => { paused = false; };
+  if (cards.length > 1 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    promoTimer = setInterval(() => {
+      if (!paused && !document.hidden && !wrap.hidden) stepScroll(1);
+    }, 4500);
+  }
 }
 function formatSchoolTitle(raw) {
   const name = clean(raw);
@@ -440,6 +591,7 @@ async function loadPublic() {
     questions = items.filter(q => !q.session_id || q.session_id === session?.id);
     renderQuestions();
     if (config.wall_enabled === true) loadWall().catch(() => {});
+    promoPromise = loadPromoCourses().catch(() => {});
     consent.disabled = false;
   } catch (error) {
     console.warn('BioAre public config unavailable', error);
