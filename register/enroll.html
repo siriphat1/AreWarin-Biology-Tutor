@@ -4437,6 +4437,10 @@ html body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
         }
 
         function showStep(s) {
+            if(window.BioCourse27?.current){
+                if(s==='step5')return BioCourse27.summary();
+                if(s==='stepCourseCart'||s==='stepCategory')return BioCourse27.back();
+            }
             if(s==='step1')return location.assign(memberCheckout.speaker?'../index.html#contact':'index.html');
             if(s!=='stepSpeaker'&&!memberCheckout.active)return;
             if (s === 'step2' || s === 'step5') loadAppConfig();
@@ -5931,6 +5935,7 @@ html body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
         }
 
         function editOldCourses() {
+            if(window.BioCourse27?.current)return BioCourse27.back();
             if(!existingStudentRecord) return showStep('stepOldLookup');
             renderCategories();
             renderCartItems();
@@ -5985,7 +5990,7 @@ html body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
 
         function validatePDPA() {
             if (!document.getElementById('pdpaCheck').checked) return Swal.fire('เตือน','ยอมรับเงื่อนไข','warning');
-            if (memberCheckout.active) return memberCheckout.continue();
+            if (memberCheckout.active) return BioCourse27.choices();
             showStep('step3');
         }
         
@@ -6013,7 +6018,8 @@ html body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
             } else showStep('step4');
         }
 
-        function backToSummarySource() { 
+        function backToSummarySource() {
+            if(window.BioCourse27?.current)return showStep(studentType==='old'?'stepOldInfo':'step4'); 
             showStep('step5'); 
         }
 
@@ -7590,6 +7596,7 @@ html body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
                 // finalize the late/installment request with a public RPC protected by
                 // the private receipt token returned for that new enrollment.
                 if(memberCheckout.lineOnly)fd.bioareLineMember=memberCheckout.user.id;
+            if(BioCourse27.current) BioCourse27.fill(fd);
             if(fd.paymentPlanMode==='late'){
                     if(window.awv261LateEnabled===false){
                         window.awRegistrationFailed('ปิดระบบชำระล่าช้า','ขณะนี้ระบบปิดรับการสมัครแบบชำระล่าช้าชั่วคราว');
@@ -7689,7 +7696,7 @@ html body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
                         const r=await window.AreWarinAPI.sb.functions.invoke('create-enrollment',{body:{...fd,action:'group_class_enroll'}});
                         if(r.error)throw new Error(await readFnError(r.error,'สมัครคลาสกลุ่มไม่สำเร็จ'));if(!r.data?.success)throw new Error(r.data?.message||'สมัครคลาสกลุ่มไม่สำเร็จ');callback&&callback(r.data);
                     }catch(err){window.awRegistrationFailed('สมัครคลาสกลุ่มไม่สำเร็จ',err?.message||String(err))}})();
-                }else if(typeof google!=='undefined' && google.script?.run){
+                }else if(!BioCourse27.current && typeof google!=='undefined' && google.script?.run){
                     google.script.run.withSuccessHandler(callback).withFailureHandler(err=>{window.awRegistrationFailed('ส่งใบสมัครไม่สำเร็จ',err.message)}).processApplication(fd);
                 }else if(window.AreWarinAPI?.sb?.functions){
                     (async()=>{try{
@@ -8412,6 +8419,7 @@ if (typeof window.escapeHTML !== 'function') {
   function install(){
     const oldCalc=window.calcPriceNew;
     window.calcPriceNew=function(){
+      if(window.BioCourse27?.current){currentPrice=finalPrice=Number(BioCourse27.current.price);updatePriceUI();return;}
       try{
         if(typeof selectedGroupClass!=='undefined' && selectedGroupClass) return calcV4();
         if(R.loaded && courseCart?.length) return calcV4();
@@ -8816,5 +8824,5 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </script>
 
 <script defer src="../website/mito.js?v=gem12" data-area="สมัครเรียน"></script>
-</body>
+<link rel="stylesheet" href="video27.css"><script src="video27.js"></script></body>
 </html>

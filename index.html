@@ -11,7 +11,7 @@
     if ((authReturn.has('access_token')&&['signup','recovery'].includes(authReturn.get('type')))||authReturn.get('error_code')==='otp_expired'){
       location.replace('register/index.html'+location.hash);
     }else if (incoming.get('source')==='student-portal'||incoming.has('student')||incoming.has('course')){
-      incoming.set('return','enroll'); location.replace('register/index.html?'+incoming.toString()+location.hash);
+      location.replace('register/enroll.html'+location.search+location.hash);
     }
   </script>
   <title>BioAre • เรียนชีววิทยากับครูพี่อาร์</title>
@@ -41,7 +41,8 @@
   <link rel="stylesheet" href="website/news.css?v=19">
   <script src="website/news.js?v=19" defer></script>
   <script src="website/community.js?v=19" defer></script>
-<style>#team,#tutors{scroll-margin-top:94px}#faculty26{min-height:370px}.quick26{display:inline-block;margin:12px 16px;font-weight:750;color:#5335a0;text-decoration:none}</style></head>
+<link rel="stylesheet" href="website/team27.css">
+</head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
@@ -90,7 +91,7 @@
         <span class="eyebrow"><svg><use href="#spark"/></svg> Welcome to BioAre</span>
         <h1>ชีวะเข้าใจง่าย<br>ไปกับ <em>BioAre<svg viewBox="0 0 280 22" preserveAspectRatio="none"><path d="M4 18Q116 -3 273 12M55 19Q140 7 227 15"/></svg></em></h1>
         <p>เรียนชีววิทยาให้เข้าใจตั้งแต่พื้นฐาน<br>จนพร้อมลุยทุกสนามสอบกับครูพี่อาร์</p>
-        <a class="primary" href="#home">เข้าสู่เว็บไซต์ <svg><use href="#arrow"/></svg></a><a class="quick26" href="#tutors">รู้จักทีมติวเตอร์ ↗</a>
+        <a class="primary" href="#home">เข้าสู่เว็บไซต์ <svg><use href="#arrow"/></svg></a>
       </div>
       <div class="visual"><img class="mascot" src="website/assets/welcome.webp" alt="น้องไมโทถือขวดทดลองบนกองหนังสือ"></div>
     </article>
@@ -197,10 +198,7 @@
     <div id="teachers" class="cards"></div>
   </section>
 
-  <section class="block" id="tutors" aria-label="ทีมติวเตอร์ในสถาบัน"><div id="faculty26"><template shadowrootmode="open"><link rel="stylesheet" href="./website/team26.css">
- <style>:host{display:block;color:#262041;--purple:#6243cf;--line:#e6e5f2;--muted:#716e8c}.faculty{width:100%;padding-top:4px;font-size:16px;line-height:1.55}.label{font-family:inherit}.teacher .info h3{font-size:23px}</style>
- <section class="wrap faculty" id="faculty-list"><div class="row"><div><small class="label">OUR TUTORS</small><h2>ทีมติวเตอร์ในสถาบัน</h2></div><span class="hint">3 ผู้สอน · 6 วิชา</span></div><div class="cards">
- <a class="teacher tor" href="./team/tor/"><div class="art"><span>ฟิสิกส์</span><svg class="friend" viewBox="0 0 220 210" aria-hidden="true"><defs><radialGradient id="art1" cx=".32" cy=".21" r=".83"><stop offset="0" stop-color="#dbf9ff"/><stop offset="0.62" stop-color="#6599ff"/><stop offset="1" stop-color="#5260ce"/></radialGradient></defs>
+  <section class="block" id="tutors"><h2 class="dream-title">ทีมติวเตอร์ในสถาบัน <svg><use href="#spark"/></svg></h2><div class="ba-team"><a class="card teacher ba-tutor ba-tor" href="./team/tor/index.html"><div class="ba-art"><svg class="friend" viewBox="0 0 220 210" aria-hidden="true"><defs><radialGradient id="art1" cx=".32" cy=".21" r=".83"><stop offset="0" stop-color="#dbf9ff"/><stop offset="0.62" stop-color="#6599ff"/><stop offset="1" stop-color="#5260ce"/></radialGradient></defs>
  <g fill="url(#art1)"><ellipse cx="136" cy="179" rx="18" ry="13"/><ellipse cx="86" cy="179" rx="18" ry="13"/>
  <circle cx="110" cy="111" r="68"/>
  <path d="M43 113C-49 221 252 78 172 89" fill="none" stroke="#ffe4a1" stroke-width="14" stroke-linecap="round" transform="rotate(11 100 140) translate(0 13)"/>
@@ -208,24 +206,25 @@
  <g transform="translate(0 0)"><g fill="#ff97a6" opacity=".8"><ellipse cx="75" cy="116" rx="10" ry="6"/><ellipse cx="145" cy="116" rx="10" ry="6"/></g>
  <g fill="#342752"><ellipse cx="88" cy="100" rx="7" ry="10"/><ellipse cx="132" cy="100" rx="7" ry="10"/><path d="M101 110Q110 113 119 110C118 127 102 127 101 110"/></g>
  <g fill="white"><circle cx="86" cy="96" r="3"/><circle cx="130" cy="96" r="3"/></g><path d="M106 119Q110 115 114 119" fill="none" stroke="#fa8599" stroke-width="4"/></g>
- <path d="M32 37Q33 49 46 51Q33 53 32 66Q30 53 18 51Q30 49 32 37M182 28Q183 46 201 47Q183 48 182 66Q180 48 163 47Q180 46 182 28" fill="#ffcb63"/></svg></div><div class="info"><div class="row"><h3>พี่ต่อ</h3><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M14 6L20 12 14 18"/></svg></div><p>กิตติศักดิ์ จันทะวัตร์</p><div class="badges"><span>ฟิสิกส์</span><span>คณิตศาสตร์</span><span>ดาราศาสตร์</span></div></div></a><a class="teacher emmy" href="./team/emmy/"><div class="art"><span>วิทยาศาสตร์</span><svg class="friend" viewBox="0 0 220 210" aria-hidden="true"><defs><radialGradient id="art2" cx=".32" cy=".21" r=".83"><stop offset="0" stop-color="#e5ffc5"/><stop offset="0.62" stop-color="#73dfba"/><stop offset="1" stop-color="#2ca597"/></radialGradient></defs>
- <g fill="url(#art2)"><ellipse cx="136" cy="179" rx="18" ry="13"/><ellipse cx="86" cy="179" rx="18" ry="13"/>
+ <path d="M32 37Q33 49 46 51Q33 53 32 66Q30 53 18 51Q30 49 32 37M182 28Q183 46 201 47Q183 48 182 66Q180 48 163 47Q180 46 182 28" fill="#ffcb63"/></svg></div><div class="ba-info"><small>ฟิสิกส์ · คณิตศาสตร์ · ดาราศาสตร์</small><h3>พี่ต่อ</h3><strong>กิตติศักดิ์ จันทะวัตร์</strong><p>วิศวกรรมเคมี มหาวิทยาลัยขอนแก่น · ฟิสิกส์สัประยุทธ์ เหรียญทองระดับชาติ</p><span class="ba-more">ดูประวัติเต็ม <svg class="ne"><use href="#arrow"/></svg></span></div></a>
+<a class="card teacher ba-tutor ba-emmy" href="./team/emmy/index.html"><div class="ba-art"><svg class="friend" viewBox="0 0 220 210" aria-hidden="true"><defs><radialGradient id="art3" cx=".32" cy=".21" r=".83"><stop offset="0" stop-color="#e5ffc5"/><stop offset="0.62" stop-color="#73dfba"/><stop offset="1" stop-color="#2ca597"/></radialGradient></defs>
+ <g fill="url(#art3)"><ellipse cx="136" cy="179" rx="18" ry="13"/><ellipse cx="86" cy="179" rx="18" ry="13"/>
  <path d="M108 47C192 34 210 171 135 180Q90 191 57 168C22 142 33 58 108 47Z"/>
  <path d="M109 55Q100 6 52 12Q61 54 109 55M109 55Q119 9 164 12Q161 48 109 55" fill="#4bba83"/>
  <ellipse cx="56" cy="141" rx="14" ry="19" transform="rotate(-31 56 141)"/><ellipse cx="166" cy="141" rx="14" ry="19" transform="rotate(31 166 141)"/></g>
  <g transform="translate(0 0)"><g fill="#ff97a6" opacity=".8"><ellipse cx="75" cy="116" rx="10" ry="6"/><ellipse cx="145" cy="116" rx="10" ry="6"/></g>
  <g fill="#342752"><ellipse cx="88" cy="100" rx="7" ry="10"/><ellipse cx="132" cy="100" rx="7" ry="10"/><path d="M101 110Q110 113 119 110C118 127 102 127 101 110"/></g>
  <g fill="white"><circle cx="86" cy="96" r="3"/><circle cx="130" cy="96" r="3"/></g><path d="M106 119Q110 115 114 119" fill="none" stroke="#fa8599" stroke-width="4"/></g>
- <path d="M32 37Q33 49 46 51Q33 53 32 66Q30 53 18 51Q30 49 32 37M182 28Q183 46 201 47Q183 48 182 66Q180 48 163 47Q180 46 182 28" fill="#ffcb63"/></svg></div><div class="info"><div class="row"><h3>พี่เอมมี่</h3><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M14 6L20 12 14 18"/></svg></div><p>กีรติยาพร ศิริภัทราณิชา</p><div class="badges"><span>วิทยาศาสตร์</span><span>ชีววิทยา (ปฏิบัติการ)</span></div></div></a><a class="teacher tong" href="./team/tong/"><div class="art"><span>เคมี</span><svg class="friend" viewBox="0 0 220 210" aria-hidden="true"><defs><radialGradient id="art3" cx=".32" cy=".21" r=".83"><stop offset="0" stop-color="#ffefb0"/><stop offset="0.62" stop-color="#ffad6e"/><stop offset="1" stop-color="#eb6778"/></radialGradient></defs>
- <g fill="url(#art3)"><ellipse cx="136" cy="179" rx="18" ry="13"/><ellipse cx="86" cy="179" rx="18" ry="13"/>
+ <path d="M32 37Q33 49 46 51Q33 53 32 66Q30 53 18 51Q30 49 32 37M182 28Q183 46 201 47Q183 48 182 66Q180 48 163 47Q180 46 182 28" fill="#ffcb63"/></svg></div><div class="ba-info"><small>วิทยาศาสตร์ · ชีววิทยา (ปฏิบัติการ)</small><h3>พี่เอมมี่</h3><strong>กีรติยาพร ศิริภัทราณิชา</strong><p>เรียนรู้วิทยาศาสตร์ผ่านการสังเกตและการทดลองทางชีววิทยา</p><span class="ba-more">ดูประวัติเต็ม <svg class="ne"><use href="#arrow"/></svg></span></div></a>
+<a class="card teacher ba-tutor ba-tong" href="./team/tong/index.html"><div class="ba-art"><svg class="friend" viewBox="0 0 220 210" aria-hidden="true"><defs><radialGradient id="art5" cx=".32" cy=".21" r=".83"><stop offset="0" stop-color="#ffefb0"/><stop offset="0.62" stop-color="#ffad6e"/><stop offset="1" stop-color="#eb6778"/></radialGradient></defs>
+ <g fill="url(#art5)"><ellipse cx="136" cy="179" rx="18" ry="13"/><ellipse cx="86" cy="179" rx="18" ry="13"/>
  <path d="M84 51H136V86L176 146Q191 179 152 181H68Q29 179 44 146L84 86Z"/>
  <rect x="74" y="40" width="72" height="21" rx="10"/><circle cx="104" cy="18" r="10"/><circle cx="131" cy="26" r="6"/>
  <ellipse cx="56" cy="141" rx="14" ry="19" transform="rotate(-31 56 141)"/><ellipse cx="166" cy="141" rx="14" ry="19" transform="rotate(31 166 141)"/></g>
  <g transform="translate(0 26)"><g fill="#ff97a6" opacity=".8"><ellipse cx="75" cy="116" rx="10" ry="6"/><ellipse cx="145" cy="116" rx="10" ry="6"/></g>
  <g fill="#342752"><ellipse cx="88" cy="100" rx="7" ry="10"/><ellipse cx="132" cy="100" rx="7" ry="10"/><path d="M101 110Q110 113 119 110C118 127 102 127 101 110"/></g>
  <g fill="white"><circle cx="86" cy="96" r="3"/><circle cx="130" cy="96" r="3"/></g><path d="M106 119Q110 115 114 119" fill="none" stroke="#fa8599" stroke-width="4"/></g>
- <path d="M32 37Q33 49 46 51Q33 53 32 66Q30 53 18 51Q30 49 32 37M182 28Q183 46 201 47Q183 48 182 66Q180 48 163 47Q180 46 182 28" fill="#ffcb63"/></svg></div><div class="info"><div class="row"><h3>พี่ต้อง</h3><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M14 6L20 12 14 18"/></svg></div><p>ปราการ บุญใส</p><div class="badges"><span>เคมี</span></div></div></a></div></section></template>
- <div><a class="primary" href="./team/tor/">พี่ต่อ ↗</a> <a class="primary" href="./team/emmy/">พี่เอมมี่ ↗</a> <a class="primary" href="./team/tong/">พี่ต้อง ↗</a></div></div></section>
+ <path d="M32 37Q33 49 46 51Q33 53 32 66Q30 53 18 51Q30 49 32 37M182 28Q183 46 201 47Q183 48 182 66Q180 48 163 47Q180 46 182 28" fill="#ffcb63"/></svg></div><div class="ba-info"><small>เคมี</small><h3>พี่ต้อง</h3><strong>ปราการ บุญใส</strong><p>โอลิมปิกเคมี ค่าย 2 · เภสัชศาสตร์ มหาวิทยาลัยอุบลราชธานี</p><span class="ba-more">ดูประวัติเต็ม <svg class="ne"><use href="#arrow"/></svg></span></div></a></div></section>
   <section id="courses" class="block">
     <div class="course-header">
       <div><h2 class="dream-title">คอร์สแนะนำ</h2><p>เรียนสด ถามตอบกับพี่อาร์ได้ทุกคาบ</p></div>
@@ -418,7 +417,7 @@
         <a id="registry" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v5q1 8 9 11 8-3 9-11V6ZM8 12l3 3 5-6"/></svg>ตรวจสอบทะเบียนพาณิชย์ ↗</a>
       </section>
       <nav aria-label="เกี่ยวกับเรา"><h3>เกี่ยวกับเรา</h3>
-        <button data-topic="about">รู้จัก BioAre</button><a href="#team">ครูพี่อาร์</a><a href="#tutors">ทีมติวเตอร์</a>
+        <button data-topic="about">รู้จัก BioAre</button><a href="#team">ครูพี่อาร์และทีม</a>
         <a href="./register/speaker.html">เชิญวิทยากร ↗</a><a href="./Form/index.html">แบบประเมินการบรรยาย</a><a href="./tutor-apply/index.html">สมัครเป็นติวเตอร์</a>
       </nav>
       <nav aria-label="นโยบาย"><h3>นโยบาย</h3>

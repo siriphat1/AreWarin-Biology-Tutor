@@ -1,27 +1,71 @@
-<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>พี่เอมมี่ · กีรติยาพร ศิริภัทราณิชา | BioAre</title><link rel="icon" href="../../website/assets/mito.svg"><link rel="stylesheet" href="../../website/team26.css"></head>
- <body><header class="top wrap"><a class="logo" href="../../index.html"><img src="../../website/assets/mito.svg" alt="">BioAre</a><nav><a href="../../index.html#home">หน้าหลัก</a><a href="../../index.html#tutors">ทีมติวเตอร์</a><a href="../../register/index.html">บัญชีของฉัน</a></nav><a class="btn" href="../../register/index.html?return=enroll&source=main-website&from=emmy">สมัครเรียน <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M14 6L20 12 14 18"/></svg></a></header>
- <main><article class="wrap bio minisite emmy">
- <nav class="localnav"><a href="../../index.html#tutors">‹ ทีมติวเตอร์</a><a href="#about">รู้จักพี่เอมมี่</a><a href="#classes">คอร์สเรียน</a><a href="#timetable">เวลาเรียน</a></nav>
- <section class="biohead"><div class="art"><svg class="friend" viewBox="0 0 220 210" aria-hidden="true"><defs><radialGradient id="art5" cx=".32" cy=".21" r=".83"><stop offset="0" stop-color="#e5ffc5"/><stop offset="0.62" stop-color="#73dfba"/><stop offset="1" stop-color="#2ca597"/></radialGradient></defs>
- <g fill="url(#art5)"><ellipse cx="136" cy="179" rx="18" ry="13"/><ellipse cx="86" cy="179" rx="18" ry="13"/>
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>ครูพี่เอมมี่ · กีรติยาพร ศิริภัทราณิชา | BioAre</title><link rel="icon" href="../../website/assets/mito.svg">
+ <link rel="stylesheet" href="../../website/dream.css">
+<link rel="stylesheet" href="../../website/learning-preview.css">
+<link rel="stylesheet" href="../../website/plus.css?v=rates9">
+<link rel="stylesheet" href="../../website/calendar.css?v=19">
+<link rel="stylesheet" href="../../website/stories.css">
+<link rel="stylesheet" href="../../website/community.css?v=rates9">
+<link rel="stylesheet" href="../../website/footer.css?v=19">
+<link rel="stylesheet" href="../../website/nav-account.css">
+<link rel="stylesheet" href="../../website/gifts.css?v=19">
+<link rel="stylesheet" href="../../website/news.css?v=19"><link rel="stylesheet" href="../../website/team27.css">
+ <script src="../../config.js" defer></script><script src="../../register/supabase.min.js" defer></script><script src="../../supabase-bridge.js?v=rates9" defer></script><script defer src="../../website/team-nav27.js"></script></head>
+ <body class="home ba-profile ba-tutor ba-emmy"><svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+ <symbol id="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+ <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="3.4" d="M8 5v14m8-14v14"/></symbol>
+ <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l13-8z"/></symbol>
+ <symbol id="spark" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M10 3Q11 12 20 13Q11 14 10 23Q9 14 0 13Q9 12 10 3M19 0Q19.6 4.4 24 5Q19.6 5.6 19 10Q18.4 5.6 14 5Q18.4 4.4 19 0"/></symbol>
+ <symbol id="cap" viewBox="0 0 24 24"><path d="m1 9 11-5 11 5-11 5zM5 11v6q7 5 14 0v-6m3 0v6"/></symbol>
+ <symbol id="tutor" viewBox="0 0 24 24"><path d="M3 10V4h18v13h-6M2 21a5 5 0 0 1 10 0m-2-5 6-6"/><circle cx="7" cy="12" r="3"/></symbol>
+ <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></symbol>
+ <symbol id="note" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8m-8 4h8m-8 4h4"/></symbol>
+ <symbol id="star" viewBox="0 0 24 24"><path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></symbol>
+ <symbol id="menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+</svg>
+
+<header id="navbar">
+  <a class="brand" href="../../index.html#welcome"><img src="../../website/assets/mito.svg" alt="">BioAre</a>
+  <button id="burger" class="circle" aria-label="เมนูหลัก" aria-controls="links" aria-expanded="false"><svg><use href="#menu"/></svg></button>
+  <nav id="links" aria-label="เมนูหลัก">
+    <a href="../../index.html#home">หน้าแรก</a>
+    <a href="../../index.html#courses">คอร์สเรียน</a>
+    <a href="../../index.html#team">ผู้สอน</a>
+    <div class="library">
+      <button id="shelf" aria-expanded="false" aria-controls="submenu">ห้องสมุด <svg class="down"><use href="#chev"/></svg></button>
+      <div id="submenu" hidden>
+        <a href="../../library/index.html?section=exams"><svg><use href="#note"/></svg>คลังข้อสอบ</a>
+        <a href="../../library/index.html?section=books"><svg><use href="#book"/></svg>ตำรา</a>
+        <a href="../../library/index.html?section=sheets"><svg><use href="#spark"/></svg>ชีทสรุป</a>
+      </div>
+    </div>
+    <a href="../../index.html#reviews">รีวิว</a>
+    <button id="login">เข้าสู่ระบบ</button>
+    <a class="primary" href="../../register/index.html">สมัครเรียน <svg class="ne"><use href="#arrow"/></svg></a>
+  </nav>
+</header>
+ <main class="ba-sub">
+ <section class="ba-cover"><div class="ba-wrap">
+ <a href="../../index.html#tutors" class="ba-back"><svg class="back"><use href="#arrow"/></svg> ทีมติวเตอร์</a>
+ <div class="ba-title-row">
+ <div class="ba-title"><small>BioAre Tutor</small><h1>พี่เอมมี่<svg><use href="#spark"/></svg></h1><p>กีรติยาพร ศิริภัทราณิชา</p></div>
+ <div class="ba-world"><svg class="ba-trail" viewBox="0 0 340 255" aria-hidden="true"><path d="M1 184Q144 253 302 48" stroke="#fff" stroke-width="2.5" stroke-dasharray="3 8"/><path d="M12 101L55 55 101 65 114 20M264 228L279 181 327 164" stroke="#fff" stroke-width="2.2"/><g fill="#fff" stroke="#ffffff70" stroke-width="6"><circle cx="12" cy="101" r="3"/><circle cx="55" cy="55" r="4"/><circle cx="101" cy="65" r="3"/><circle cx="114" cy="20" r="4"/><circle cx="264" cy="228" r="3"/><circle cx="279" cy="181" r="4"/><circle cx="327" cy="164" r="3"/></g></svg><b></b><i></i><svg class="friend" viewBox="0 0 220 210" aria-hidden="true"><defs><radialGradient id="art4" cx=".32" cy=".21" r=".83"><stop offset="0" stop-color="#e5ffc5"/><stop offset="0.62" stop-color="#73dfba"/><stop offset="1" stop-color="#2ca597"/></radialGradient></defs>
+ <g fill="url(#art4)"><ellipse cx="136" cy="179" rx="18" ry="13"/><ellipse cx="86" cy="179" rx="18" ry="13"/>
  <path d="M108 47C192 34 210 171 135 180Q90 191 57 168C22 142 33 58 108 47Z"/>
  <path d="M109 55Q100 6 52 12Q61 54 109 55M109 55Q119 9 164 12Q161 48 109 55" fill="#4bba83"/>
  <ellipse cx="56" cy="141" rx="14" ry="19" transform="rotate(-31 56 141)"/><ellipse cx="166" cy="141" rx="14" ry="19" transform="rotate(31 166 141)"/></g>
  <g transform="translate(0 0)"><g fill="#ff97a6" opacity=".8"><ellipse cx="75" cy="116" rx="10" ry="6"/><ellipse cx="145" cy="116" rx="10" ry="6"/></g>
  <g fill="#342752"><ellipse cx="88" cy="100" rx="7" ry="10"/><ellipse cx="132" cy="100" rx="7" ry="10"/><path d="M101 110Q110 113 119 110C118 127 102 127 101 110"/></g>
  <g fill="white"><circle cx="86" cy="96" r="3"/><circle cx="130" cy="96" r="3"/></g><path d="M106 119Q110 115 114 119" fill="none" stroke="#fa8599" stroke-width="4"/></g>
- <path d="M32 37Q33 49 46 51Q33 53 32 66Q30 53 18 51Q30 49 32 37M182 28Q183 46 201 47Q183 48 182 66Q180 48 163 47Q180 46 182 28" fill="#ffcb63"/></svg><i>✦</i><b>✧</b></div>
- <div><small class="label">BIOARE &nbsp; / &nbsp; วิทยาศาสตร์</small><h1>เรียนกับ<em>พี่เอมมี่</em></h1><h3>กีรติยาพร ศิริภัทราณิชา</h3><div class="badges"><span>วิทยาศาสตร์</span><span>ชีววิทยา (ปฏิบัติการ)</span></div>
- <p>วิทยาศาสตร์ และชีววิทยาภาคปฏิบัติการ</p>
- <div class="actions"><a class="btn" href="../../register/index.html?return=enroll&source=main-website&from=emmy">สมัครเรียนกับพี่เอมมี่ <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M14 6L20 12 14 18"/></svg></a><a class="soft" href="#classes">ดูคอร์สเรียน <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21"/></svg></a></div></div></section>
- <section id="about"><small class="label">ABOUT ME</small><h2>รู้จักพี่เอมมี่ <em>✦</em></h2>
- <p>กีรติยาพร ศิริภัทราณิชา · วิทยาศาสตร์ และ ชีววิทยา (ปฏิบัติการ)</p>
+ <path d="M32 37Q33 49 46 51Q33 53 32 66Q30 53 18 51Q30 49 32 37M182 28Q183 46 201 47Q183 48 182 66Q180 48 163 47Q180 46 182 28" fill="#ffcb63"/></svg></div></div>
+ <div class="ba-bio">
+ <div class="ba-summary"><div class="ba-subjects" aria-label="วิชาที่สอน"><span>วิทยาศาสตร์</span><span>ชีววิทยา (ปฏิบัติการ)</span></div>
+ <h2>Science · Biology Lab</h2>
+ <p>วิทยาศาสตร์ และชีววิทยาภาคปฏิบัติการ</p></div>
+ <div class="ba-highlights"><div><i><svg><use href="#book"/></svg></i><div><strong>วิทยาศาสตร์</strong><span>ทำความเข้าใจปรากฏการณ์รอบตัว</span></div></div><div><i><svg><use href="#tutor"/></svg></i><div><strong>ชีววิทยาปฏิบัติการ</strong><span>เรียนรู้ผ่านการสังเกตและการทดลอง</span></div></div></div>
+ <div class="ba-buttons"><a class="primary" href="../../register/index.html?return=enroll&amp;source=main-website">สมัครเรียนกับพี่เอมมี่<svg><use href="#arrow"/></svg></a><a class="ba-line" href="https://lin.ee/JLiQSeC" aria-label="สอบถามทาง LINE"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11c0 5-4 8-9 8l-5 2 1-4A8 8 0 1 1 20 11Z"/><path d="M9 9h6M9 12h4"/></svg><span>สอบถามทาง LINE</span></a></div>
+ </div></div></section>
  
- <div class="history"></div></section>
- <section id="classes"><small class="label">BIOCOURSE</small><h2>เลือกเรียนกับพี่เอมมี่</h2>
- <div class="catalog26"><a class="panel" href="../../register/index.html?return=enroll&source=main-website&from=emmy&subject=sci"><small><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M12 7V12L16 14"/></svg> เรียนสดออนไลน์</small><h3>วิทยาศาสตร์</h3><span>ดูรอบที่เปิดรับ <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M14 6L20 12 14 18"/></svg></span></a><a class="panel" href="../../register/index.html?return=enroll&source=main-website&from=emmy&subject=lab"><small><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M12 7V12L16 14"/></svg> เรียนสดออนไลน์</small><h3>ชีววิทยา (ปฏิบัติการ)</h3><span>ดูรอบที่เปิดรับ <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M14 6L20 12 14 18"/></svg></span></a>
- </div></section>
- <section id="timetable" class="panel row"><div><small class="label">LIVE CLASS</small><h2>นัดเวลาเรียนกับพี่เอมมี่</h2><p>ตรวจสอบคอร์สที่เปิดรับในระบบสมัครเรียน หรือติดต่อทีมงานเพื่อนัดเวลา</p></div><a class="btn" href="../../register/index.html?return=enroll&source=main-website&from=emmy&mode=live">ดูรอบที่เปิดรับ <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M12 7V12L16 14"/></svg></a></section>
- <section><h2>คำถามที่พบบ่อย</h2><details class="panel"><summary>สมัครเรียนกับพี่เอมมี่อย่างไร?</summary><p>เลือกวิชาในหน้านี้ อ่านข้อตกลงในระบบสมัครเรียน BioAre แล้วตรวจสอบชื่อผู้สอนก่อนส่งใบสมัคร</p></details>
- <details class="panel"><summary>อยากสอบถามเพิ่มเติม ติดต่อได้ที่ไหน?</summary><p>ติดต่อทีม BioAre ผ่าน <a href="https://lin.ee/JLiQSeC">LINE</a> หรือ <a href="tel:0805085157">080-508-5157</a></p></details></section>
- <div class="actions"><a class="soft" href="../../index.html#tutors">ดูทีมติวเตอร์ <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M4 21Q4 14 12 14T20 21"/></svg></a><a class="btn" href="../../register/index.html?return=enroll&source=main-website&from=emmy">สมัครเรียนกับพี่เอมมี่ <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M14 6L20 12 14 18"/></svg></a></div></article></main><footer class="wrap row"><span>© BioAre</span><a href="../../index.html#tutors">กลับไปดูทีมติวเตอร์ ↗</a></footer></body></html>
+ <div class="ba-wrap ba-end"><a href="../../index.html#tutors">ดูทีมติวเตอร์ทั้งหมด <svg><use href="#arrow"/></svg></a><span>© BioAre</span></div></main></body></html>
