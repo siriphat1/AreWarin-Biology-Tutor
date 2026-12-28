@@ -38,7 +38,7 @@ const memberCheckout = {
     if(error||!data?.user||(!query.has('course')&&!query.has('group')&&query.get('service')!=='status'&&query.get('source')!=='bioare')){
       const target=new URL('index.html',location.href);
       target.search=location.search;
-      if(query.has('group'))target.searchParams.set('return','enroll');
+      if(query.has('group')||query.has('course')||query.get('returning')==='1')target.searchParams.set('return','enroll');
       if(!data?.user)target.searchParams.set('view','login');
       location.replace(target);
       return false;
@@ -68,7 +68,7 @@ const memberCheckout = {
     }
     this.profile={...(profile.data?.student||{}),...(mine.data?.student||{})};
     if(!this.profile.id)this.profile=null;
-    this.memberCourses=mine.data?.enrollments||profile.data?.enrollments||[];
+    this.memberCourses=[...(mine.data?.enrollments||[]),...(profile.data?.enrollments||[])].filter(c=>!['cancelled','rejected','inactive'].includes(c.status));
     try{
       const {data}=await db.rpc('bioare_plan16');
       for(const id of ['dreamFaculty','oldDreamFaculty']){const input=document.getElementById(id);if(input&&!input.value&&data?.goal)input.value=data.goal}
@@ -97,7 +97,7 @@ const memberCheckout = {
         }
       }catch{}
     }
-    if(query.get('course')&&!this.selection&&this.action!=='renew'){
+    if(query.get('course')&&!this.selection){
       this.active=false;
       this.fail('ไม่พบคอร์สที่เปิดรับ');return Swal.fire('ไม่พบคอร์สที่เปิดรับ','กรุณากลับหน้าสมาชิกเพื่อเลือกคอร์สอีกครั้ง','info');
     }

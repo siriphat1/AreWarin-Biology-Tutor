@@ -350,15 +350,8 @@
     const nEmail = norm(email);
     const aliases = getAliases();
 
-    const pickBestCourse = (st, preferredEid = '') => {
-      const list = st?.courses || [];
-      if (!list.length) return '';
-      if (preferredEid && list.some((c) => c.id === preferredEid)) return preferredEid;
-      const withSlot = list.find((c) => c.slots?.length > 0);
-      if (withSlot) return withSlot.id;
-      const withHours = list.find((c) => c.unlimited || c.hourly || Number(c.remaining || 0) > 0);
-      return (withHours || list[0]).id;
-    };
+    // A Meet name identifies a person, never the course for a particular lesson.
+    const pickBestCourse = st => st?.courses?.length === 1 ? st.courses[0].id : '';
 
     if (nEmail) {
       const byEm = aliases.find((a) => a.nEmail && a.nEmail === nEmail);
@@ -366,16 +359,16 @@
       if (st) return { studentId: st.id, enrollmentId: pickBestCourse(st, byEm.enrollmentId), confidence: 'verified', reason: 'จดจำอีเมล Meet ไว้แล้ว' };
     }
     if (nName) {
-      const byNm = aliases.find((a) => a.nName && a.nName === nName);
+      const matches = aliases.filter(a=>a.nName===nName && (!nEmail || a.nEmail===nEmail));
+      const byNm = matches.length===1 ? matches[0] : null;
       const st = byNm && students.find((s) => s.id === byNm.studentId);
       if (st) return { studentId: st.id, enrollmentId: pickBestCourse(st, byNm.enrollmentId), confidence: 'verified', reason: 'จดจำชื่อ Meet ไว้แล้ว' };
     }
 
-    for (const s of students) {
-      const sEmail = norm(s.email || '');
-      if (nEmail && sEmail && nEmail === sEmail) {
-        return { studentId: s.id, enrollmentId: pickBestCourse(s), confidence: 'high', reason: 'ตรงกับอีเมลนักเรียน' };
-      }
+    const byEmail = students.filter(s => nEmail && norm(s.email)===nEmail);
+    if(byEmail.length===1){
+      const s=byEmail[0];
+      return {studentId:s.id,enrollmentId:pickBestCourse(s),confidence:'high',reason:'ตรงกับอีเมลนักเรียน'};
     }
 
     const tokens = nName.split(' ').filter((t) => t.length >= 2);
@@ -396,11 +389,12 @@
         const hits = tokens.filter((t) => full.includes(t));
         if (hits.length) { score = 55 + hits.length * 15; reason = 'คล้ายชื่อในระบบ'; }
       }
+      if(score>0 && score===best?.score)best.ambiguous=true;
       if (score > (best?.score || 0)) {
         best = { score, studentId: s.id, enrollmentId: pickBestCourse(s), confidence: score >= 85 ? 'high' : 'suggest', reason };
       }
     }
-    if (best) return best;
+    if (best && !best.ambiguous) return best;
     return { studentId: '', enrollmentId: '', confidence: 'none', reason: 'ยังไม่รู้จักชื่อนี้ · เลือกนักเรียนด้านขวา' };
   }
 
@@ -487,7 +481,7 @@
         enrollmentId: match.enrollmentId,
         matchConfidence: match.confidence,
         matchReason: match.reason,
-        include: !tutor && Boolean(match.enrollmentId),
+        include: !tutor && Boolean(match.enrollmentId) && match.confidence !== 'suggest',
         rememberAlias: !tutor && match.confidence !== 'verified',
         manualMinutes: null,
         status: 'present'

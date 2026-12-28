@@ -34,11 +34,11 @@ function showAuth(view){
   if(view==='login'||signup){
     const target=new URL('../Notify/index.html',location.href);
     target.searchParams.set('login','1');
-    for(const k of ['course','title','return','section','group'])if(params.has(k))target.searchParams.set(k,params.get(k));
+    for(const k of ['course','title','return','section','group','returning','action'])if(params.has(k))target.searchParams.set(k,params.get(k));
     const pwaTarget=new URL('https://bioare.online/Notify/index.html');
     pwaTarget.searchParams.set('login','1');
     pwaTarget.searchParams.set('pwa_code','1');
-    for(const k of ['course','title','return','section','group'])if(params.has(k))pwaTarget.searchParams.set(k,params.get(k));
+    for(const k of ['course','title','return','section','group','returning','action'])if(params.has(k))pwaTarget.searchParams.set(k,params.get(k));
 
     const line=document.createElement('a');
     line.className='line-login';

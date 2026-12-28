@@ -288,7 +288,13 @@
       }
       const amtLbl = el('label', 'bd-label', plan.type === 'installment' ? `ยอดที่รับชำระจริง · งวดที่ 1 (บาท)` : 'ยอดที่รับชำระจริง (บาท)');
       amountInput.type = 'number';
-      amountInput.min = '0';
+      amountInput.required = true;
+      amountInput.min = Number(e.amount_quoted)>0 ? '0.01' : '0';
+      if (plan.type === 'installment' && plan.v26Req) {
+        // The V26 RPC takes the original installment amount, not an editable value.
+        amountInput.readOnly = true;
+        amtLbl.textContent = 'ยอดตามคำขอผ่อนงวดแรก (ตรวจให้ตรงกับสลิป)';
+      }
       amountInput.step = '0.01';
       amountInput.value = String(suggested);
       amtLbl.append(amountInput);
@@ -326,6 +332,7 @@
     const studentSelect = el('select', 'bd-input');
     const userSelect = el('select', 'bd-input');
     const diagBox = el('div', 'bd-diag-box');
+    let diagnosing = !reject && !demo;
     if (!reject && !demo) {
       diagBox.innerHTML = '<small class="bd-muted">กำลังตรวจทะเบียนนักเรียนและบัญชีสมาชิกที่ตรงกัน…</small>';
       dialog.append(diagBox);
@@ -334,7 +341,7 @@
         .then(({ data, error }) => {
           if (!diagBox.isConnected) return;
           if (error || !data) {
-            diagBox.innerHTML = '<small class="bd-muted">กดปุ่มยืนยันด้านล่างเพื่ออนุมัติและเปิดคอร์สได้เลย</small>';
+            diagBox.innerHTML = '<small class="bd-muted">ตรวจทะเบียนอัตโนมัติไม่ได้ กรุณาตรวจชื่อและเลขใบสมัครก่อนทำรายการ</small>';
             return;
           }
           diagBox.replaceChildren();
@@ -375,7 +382,7 @@
               )
             );
           } else {
-            userSelect.add(new Option('เปิดคอร์สไว้ก่อน (ยังไม่ผูกบัญชีเว็บตอนนี้)', ''));
+            userSelect.add(new Option('ใช้บัญชีที่ระบบตรวจพบจากใบสมัคร ถ้าไม่พบจะเปิดเฉพาะคอร์ส', ''));
           }
           for (const cu of data.candidate_users || []) {
             if (data.linked_account && cu.user_id === data.linked_account.user_id) continue;
@@ -388,7 +395,9 @@
               .filter(Boolean)
               .join(' · ');
             const opt = new Option(`${cu.name} (${flags})`, cu.user_id);
-            if (!cu.is_staff && !cu.linked_student_id && !data.linked_account) opt.selected = true;
+            opt.disabled = !!cu.is_staff;
+            opt.dataset.student = cu.linked_student_id || '';
+            if(!cu.is_staff && !data.linked_account && cu.linked_student_id && cu.linked_student_id===studentSelect.value)opt.selected=true;
             userSelect.add(opt);
           }
           uLabel.append(userSelect);
@@ -403,7 +412,11 @@
           diagBox.append(tip, stLabel, uLabel);
         })
         .catch(() => {
-          if (diagBox.isConnected) diagBox.innerHTML = '';
+          if (diagBox.isConnected) diagBox.textContent = 'ตรวจทะเบียนอัตโนมัติไม่ได้ กรุณาตรวจชื่อและเลขใบสมัคร';
+        }).finally(()=>{
+          diagnosing=false;
+          send.disabled=busy;
+          if(send.lastChild?.nodeType===3)send.lastChild.textContent=btnText;
         });
     }
 
@@ -433,7 +446,15 @@
     const send = button(
       btnText,
       async () => {
-        if (busy) return;
+        if (busy || diagnosing) return;
+        if(approve && amountInput.isConnected && !amountInput.reportValidity())return;
+        if(approve && plan.type==='installment' && plan.v26Req && !(Number(amountInput.value)>0)){
+          err.textContent='ไม่พบยอดงวดแรก กรุณาตรวจคำขอแบ่งชำระก่อนอนุมัติ';return;
+        }
+        const bound=userSelect.selectedOptions[0]?.dataset.student;
+        if(bound && bound!==studentSelect.value){
+          err.textContent='บัญชีนี้ผูกทะเบียนอื่นอยู่ กรุณาตรวจทะเบียนนักเรียนและบัญชีให้ตรงกัน';return;
+        }
         if (reject && (!reasonInput.reportValidity() || !reasonInput.value.trim())) return;
         busy = true;
         err.textContent = '';
@@ -468,7 +489,12 @@
                 p_student_id: studentSelect.value || null,
                 p_user_id: userSelect.value || null
               });
-              data = !linkRes.error && linkRes.data ? linkRes.data : { ok: true, link: 'opened', student_name: e.fullname };
+              if(linkRes.error || !linkRes.data?.link || linkRes.data.ok===false){
+                message('รับงวดแรกแล้ว · ยังยืนยันการเปิดคอร์สไม่ได้',linkRes.error?.message || 'กรุณาตรวจทะเบียนอีกครั้ง ไม่ต้องรับยอดซ้ำ',
+                  button('ตรวจการเชื่อมคอร์ส',()=>review(e,'repair'),'bd-primary bd-full'));
+                return;
+              }
+              data=linkRes.data;
             } else {
               await Promise.resolve(window.AreWarinAPI.sb.rpc('bioare_confirm_enrollment19', {
                 p_eid: e.id,
@@ -528,10 +554,11 @@
             }
           }
 
-          if (!reject) links[e.id] = data?.link === 'linked' ? 'linked' : data?.link === 'opened' ? 'opened' : 'review';
+          if(!data || data.ok===false)throw new Error(data?.message||'ยังยืนยันผลไม่ได้ กรุณาตรวจสถานะก่อนทำซ้ำ');
+          if (!reject) links[e.id] = data.link === 'linked' ? 'linked' : data.link === 'opened' ? 'opened' : 'review';
           // Push confirmation card directly to this student's LINE + drain any queued alerts & report exact delivery result!
           let lineSummary = '';
-          if (!reject && !demo && window.AreWarinAPI?.sb?.functions?.invoke) {
+          if (!reject && !demo && ['linked','opened'].includes(data.link) && window.AreWarinAPI?.sb?.functions?.invoke) {
             try {
               const directRes = await window.AreWarinAPI.sb.functions.invoke('bioare-notify', {
                 body: { action: 'push-enrollment-confirm', enrollmentId: e.id }
@@ -573,7 +600,7 @@
               [`${e.fullname} · ${e.course_text || 'คอร์สเรียน'}`, `สร้างแผนค้างชำระยอด ${money(plan.total)} แล้ว (ยังไม่ลงรับเงิน)`, lineSummary].filter(Boolean).join('\n'),
               button('💳 ดูในหน้าการชำระเงิน →', () => { dialog.close(); go('payments'); }, 'bd-primary bd-full', 'wallet')
             );
-          } else if (data?.link === 'linked' || data?.link === 'opened' || data?.ok) {
+          } else if (data?.link === 'linked' || data?.link === 'opened' || (!data?.link && data?.ok)) {
             const detailMsg = [
               `${data.student_name || e.fullname} · ${e.course_text || 'คอร์สเรียน'}`,
               plan.type === 'installment'
@@ -636,6 +663,10 @@
       },
       (reject ? 'bd-danger' : 'bd-primary') + ' bd-full'
     );
+    if(diagnosing){
+      send.disabled=true;
+      if(send.lastChild?.nodeType===3)send.lastChild.textContent='กำลังตรวจทะเบียน…';
+    }
     dialog.append(err, send);
   }
 

@@ -2,7 +2,7 @@
 (async () => {
   const endpoint = 'https://bioare.online/Notify/index.html';
   const params = new URLSearchParams(location.search);
-  const KEEP_KEYS = ['login', 'link', 'course', 'title', 'return', 'section', 'class', 'code', 'group', 'pwa_code'];
+  const KEEP_KEYS = ['login', 'link', 'course', 'title', 'return', 'section', 'class', 'code', 'group', 'returning', 'action', 'pwa_code'];
   const isStandalone = !!window.navigator.standalone || window.matchMedia?.('(display-mode: standalone)')?.matches === true;
   const redirect = new URL(endpoint);
   for (const k of KEEP_KEYS) {
@@ -89,7 +89,7 @@
   if (params.get('pwa_code') === '1') save('bioare-pwa-code-mode', '1');
   const dest = new URL('../register/index.html', location.href);
 
-  for (const k of ['course', 'title', 'return', 'section', 'class', 'code', 'group']) {
+  for (const k of ['course', 'title', 'return', 'section', 'class', 'code', 'group', 'returning', 'action']) {
     const value = params.get(k) ?? (callback ? prev.get(k) : null);
     if (value) dest.searchParams.set(k, value);
   }
@@ -190,7 +190,7 @@
     const uri = new URL(endpoint);
     uri.searchParams.set(login ? 'login' : 'link', '1');
     for (const [key, value] of dest.searchParams) {
-      if (['course', 'title', 'return', 'section', 'class', 'code', 'group'].includes(key)) uri.searchParams.set(key, value);
+      if (['course', 'title', 'return', 'section', 'class', 'code', 'group', 'returning', 'action'].includes(key)) uri.searchParams.set(key, value);
     }
     save('bioare-line-return', null);
     if (reset && appId && liff?.isInClient?.() && /^\d+-[a-zA-Z0-9]+$/.test(appId)) {
@@ -355,6 +355,28 @@
     return accept(data);
   }
 
+  async function checkFriend(data) {
+    if (data?.notice !== 'accepted' || !window.liff?.getFriendship) return;
+    try {
+      const rel = await Promise.race([window.liff.getFriendship(), new Promise(resolve => setTimeout(resolve, 1800))]);
+      if (rel?.friendFlag === false) data.notice = 'friend';
+    } catch { /* Some LINE Login channels have no linked OA. Keep sign-in available. */ }
+  }
+  function noticeText(data) {
+    if (data.notifications === false) return 'พักการแจ้งเตือนอยู่';
+    if (data.pushConfigured === false) return 'รอแอดมินเปิดระบบส่งข้อความ LINE';
+    const messages = {
+      setup: 'กรุณาแจ้งครูให้ตรวจการตั้งค่า LINE',
+      friend: 'กรุณาเพิ่มเพื่อนหรือปลดบล็อก LINE OA ของ BioAre แล้วทดสอบส่งข้อความอีกครั้ง',
+      wait: 'ตรวจว่าเปิดแจ้งเตือนแล้วและรอ 1 นาทีก่อนทดสอบอีกครั้ง',
+      network: 'ติดต่อ LINE ไม่สำเร็จ ลองทดสอบอีกครั้งภายหลัง',
+      quota: 'ส่งข้อความไม่ได้ชั่วคราว กรุณาแจ้งครูตรวจโควตา LINE',
+      accepted: 'LINE รับคำขอแล้ว หากยังไม่ได้รับข้อความ ให้เพิ่มเพื่อนหรือปลดบล็อก LINE OA แล้วกดทดสอบ',
+      rejected: 'ยังส่งไม่ได้ กรุณาเพิ่มเพื่อน LINE OA แล้วกดทดสอบอีกครั้ง'
+    };
+    return messages[data.notice] || (data.delivered === false ? messages.rejected : 'เปิดรับการแจ้งเตือนแล้ว');
+  }
+
   async function accept(data, pendingProfile = null) {
     if (!data?.token_hash) throw Error('account');
     const result = await db.auth.verifyOtp({ type: 'email', token_hash: data.token_hash });
@@ -363,6 +385,23 @@
     if (!current.data?.session?.user?.id || current.data.session.user.id !== result.data.session.user.id) throw Error('session');
     if (pendingProfile) await saveMemberProfile(pendingProfile);
     if (pwaCodeMode) return showPwaCodeHandoff();
+    await checkFriend(data);
+    if (data.notice && data.notice !== 'muted' && data.notice !== 'accepted') {
+      msg.textContent = 'สมัครเรียบร้อยแล้ว · ' + noticeText(data);
+      const test = document.createElement('button');
+      test.type = 'button';
+      test.className = 'link';
+      test.textContent = 'ทดสอบส่ง LINE ถึงฉัน';
+      test.onclick = async () => {
+        test.disabled = true;
+        try { msg.textContent = noticeText(await request('test-my-line')); }
+        catch { msg.textContent = 'ยังทดสอบไม่ได้ ลองใหม่ที่ตั้งค่า LINE'; }
+        finally { test.disabled = false; }
+      };
+      btn.before(test);
+      control('เข้าหน้าสมาชิก', () => finish());
+      return;
+    }
     msg.textContent = 'เข้าสู่ระบบแล้ว กำลังเปิดหน้าสมาชิก…';
     finish();
   }
@@ -441,6 +480,7 @@
         const profile = { name, phone, grade, school };
         await saveMemberProfile(profile);
         const data = await lineRequest('link', profile);
+        await checkFriend(data);
         save('bioare-line-return', null);
         render(data);
       } catch (err) {
@@ -453,20 +493,41 @@
 
   function render(data) {
     version = data.authVersion || 0;
-    if (data.linked && data.lineOnly) {
-      const enabled = data.notifications !== false;
-      msg.textContent = 'ใช้ LINE เข้าสู่ระบบอยู่ · ' + (enabled ? 'เปิดรับการแจ้งเตือนแล้ว' : 'พักการแจ้งเตือนอยู่');
-      document.querySelector('#account p+p').textContent = 'บัญชีนี้ใช้ LINE เข้าสู่ระบบ คุณเปิดหรือพักการแจ้งเตือนได้โดยไม่เสียสิทธิ์เข้าเรียน';
-      control(enabled ? 'พักการแจ้งเตือน' : 'เปิดรับการแจ้งเตือน', async () => render(await request('preferences', undefined, { notifications: !enabled })));
-      return;
-    }
+    document.getElementById('lineTest218')?.remove();
     if (data.linked) {
-      msg.textContent =
-        data.pushConfigured === false
-          ? 'ผูกบัญชีเพื่อเข้าเรียนแล้ว รอเปิดระบบส่งข้อความ'
-          : data.delivered === false
-          ? 'เชื่อมแล้ว แต่ยังส่งการ์ดไม่ได้ กรุณาตรวจว่าได้เพิ่มเพื่อน LINE OA แล้ว'
-          : 'เชื่อม LINE แล้ว ✓';
+      const enabled = data.notifications !== false;
+      msg.textContent = 'เชื่อม LINE แล้ว ✓ · ' + noticeText(data);
+      const tools = document.createElement('div');
+      tools.id = 'lineTest218';
+      btn.before(tools);
+      const toggle = async () => render(await request('preferences', undefined, { notifications: !enabled }));
+      if (enabled) {
+        const test = document.createElement('button');
+        test.className = 'primary';
+        test.type = 'button';
+        test.textContent = 'ทดสอบส่ง LINE ถึงฉัน';
+        tools.append(test);
+        test.onclick = async () => {
+          test.disabled = btn.disabled = true;
+          msg.textContent = 'กำลังทดสอบ…';
+          try { msg.textContent = noticeText(await request('test-my-line')); }
+          catch { msg.textContent = 'ยังทดสอบไม่ได้ กรุณาแจ้งครูตรวจระบบส่ง LINE'; }
+          finally { test.disabled = btn.disabled = false; }
+        };
+      }
+      if (data.lineOnly) {
+        document.querySelector('#account p+p').textContent = 'บัญชีนี้ใช้ LINE เข้าสู่ระบบ คุณเปิดหรือพักการแจ้งเตือนได้โดยไม่เสียสิทธิ์เข้าเรียน';
+        control(enabled ? 'พักการแจ้งเตือน' : 'เปิดรับการแจ้งเตือน', toggle);
+        return;
+      }
+      const pref = document.createElement('button');
+      pref.className = 'link';
+      pref.textContent = enabled ? 'พักการแจ้งเตือน' : 'เปิดรับการแจ้งเตือน';
+      pref.onclick = async () => {
+        pref.disabled = true;
+        try { await toggle(); } catch { msg.textContent = 'บันทึกไม่ได้ กรุณาลองอีกครั้ง'; pref.disabled = false; }
+      };
+      tools.append(pref);
       control('ยกเลิกการเชื่อมต่อ', async () => {
         if (!confirm('หยุดแจ้งเตือนและลบรหัส LINE ที่เชื่อมไว้หรือไม่?')) return;
         await request('unlink');

@@ -48,7 +48,7 @@
     // Meet state
     meetQueue: [],
     meetIndex: 0,
-    meetSyncAll: true,
+    meetSyncAll: false,
     meetSaving: false,
     meetMessage: '',
     // History filter
@@ -72,7 +72,7 @@
     legacyMode: false
   };
 
-  let loadEpoch = 0;
+  let loadEpoch = 0, loadedDay = '';
 
   function findStudent(sid) {
     return S.students.find((x) => x.id === sid) || null;
@@ -88,24 +88,24 @@
   }
 
   function filteredStudents() {
-    const q = S.search.trim().toLowerCase();
+    const terms = S.search.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return S.students.filter((st) => {
       if (S.filter === 'today' && !st.has_slot_today) return false;
       if (S.filter === 'low' && !st.courses.some((c) => !c.unlimited && !c.hourly && Number(c.remaining || 0) <= 4)) return false;
       if (S.filter === 'hourly' && !st.courses.some((c) => c.hourly)) return false;
-      if (!q) return true;
+      if (!terms.length) return true;
       const hay = [
         st.name,
         st.nickname,
         st.code,
-        st.phone,
+        st.phone, String(st.phone||'').replace(/\D/g,''), st.email,
         st.grade,
         st.school,
         ...st.courses.map((c) => `${c.course} ${c.tutor}`)
       ]
         .join(' ')
         .toLowerCase();
-      return hay.includes(q);
+      return terms.every(term => hay.includes(term) || (/^[+()0-9-]+$/.test(term) && term.match(/\d/) && hay.includes(term.replace(/\D/g,''))));
     });
   }
 
@@ -116,6 +116,7 @@
     try {
       const { data, error } = await db.rpc('bioare_time_students19', { p_day: S.day });
       if (rev !== loadEpoch) return;
+      if (error && error.code !== 'PGRST202' && error.code !== '42883') throw error;
       if (error || !data || !Array.isArray(data.students)) {
         // Graceful fallback to old bioare_time_roster if BIOARE_19.sql v19.2 hasn't been run yet
         const old = await db.rpc('bioare_time_roster', { p_day: S.day, p_search: '' });
@@ -167,15 +168,17 @@
       }
 
       if (keepSelection && S.selectedStudentId) {
-        const st = findStudent(S.selectedStudentId);
+        const st = currentStudent();
         if (!st) {
-          S.selectedStudentId = '';
-          S.selectedCourseId = '';
-        } else if (!findCourse(st.id, S.selectedCourseId)) {
-          S.selectedCourseId = st.courses[0]?.id || '';
+          S.selectedStudentId = S.selectedCourseId = '';
+        } else if (!currentCourse()) {
+          S.selectedCourseId = st.courses.length === 1 ? st.courses[0].id : '';
+          syncCourseDefaults();
+        } else if(loadedDay !== S.day || (S.selectedSlotId && !currentCourse().slots?.some(x=>x.id===S.selectedSlotId))){
           syncCourseDefaults();
         }
       }
+      loadedDay=S.day;
       S.loading = false;
       render();
       if (S.selectedStudentId && S.selectedCourseId) enrichSelectedCourse();
@@ -199,13 +202,13 @@
       S.topic = first.title || '';
     } else {
       S.selectedSlotId = '';
-      if (!S.startTime) S.startTime = '18:00';
-      if (!S.endTime) S.endTime = '19:30';
+      S.startTime = '18:00';
+      S.endTime = '19:30';
       S.topic = '';
     }
     S.status = 'present';
     const st = currentStudent();
-    S.notifyLine = st ? !!st.line_linked && st.notify_enabled !== false : true;
+    S.notifyLine = !!st?.line_linked && st.notify_enabled !== false;
   }
 
   async function enrichSelectedCourse() {
@@ -226,7 +229,7 @@
       saved: c.saved || [],
       rate: S.rate
     };
-    const isStillCurrent = () => S.selectedStudentId === st.id && S.selectedCourseId === c.id;
+    const isStillCurrent = () => currentCourse()===c && pairHost?.isConnected && loadedDay===S.day;
     try {
       if (pairHost && window.ClubManager?.enrich) {
         await window.ClubManager.enrich(row, S.day);
@@ -250,6 +253,7 @@
     const st = currentStudent();
     const c = currentCourse();
     if (!st || !c) return { ok: false, text: 'เลือกนักเรียนและคอร์สก่อนบันทึก' };
+    if (S.loading || S.day !== loadedDay) return {ok:false,text:'กรุณาโหลดตารางของวันที่เลือกก่อนบันทึก'};
     if (!S.day) return { ok: false, text: 'กรุณาเลือกวันที่เรียน' };
     if (S.day > todayBkk()) return { ok: false, text: 'ไม่สามารถลงเวลาเรียนล่วงหน้าได้ เลือกวันนี้หรือย้อนหลัง' };
     if (!S.startTime || !S.endTime) return { ok: false, text: 'กรุณาระบุเวลาเข้า–ออก' };
@@ -329,7 +333,7 @@
         });
         resData = { hours: v.hours, coins: v.coins };
       } else if (!S.legacyMode) {
-        const { data, error } = await db.rpc('bioare_log_time19', {
+        const { data, error } = await db.rpc(S.notifyLine?'bioare_log_time19':'bioare_quiet_time218', {
           p_enrollment: c.id,
           p_day: S.day,
           p_start: S.startTime,
@@ -339,6 +343,7 @@
           p_topic: S.topic.trim(),
           p_source: 'manual'
         });
+        if(error?.code==='PGRST202' && /bioare_quiet/.test(error.message||''))throw Error('กรุณาติดตั้ง BIOARE_21_8_1.sql เพื่อบันทึกแบบไม่แจ้ง LINE');
         if (error) throw error;
         resData = data;
       } else {
@@ -351,6 +356,7 @@
           p_slot: S.selectedSlotId || null,
           p_topic: S.topic.trim()
         });
+        if(error?.code==='PGRST202' && /bioare_quiet/.test(error.message||''))throw Error('กรุณาติดตั้ง BIOARE_21_8_1.sql เพื่อบันทึกแบบไม่แจ้ง LINE');
         if (error) throw error;
         resData = data;
       }
@@ -407,7 +413,11 @@
     const errs = [];
     for (const f of files) {
       try {
-        loaded.push(await M.parseMeetFile(f, { students: S.students, teacherEmail }));
+        const parsed=await M.parseMeetFile(f,{students:S.students,teacherEmail});
+        if(parsed.fingerprint && [...S.meetQueue,...loaded].some(q=>q.fingerprint===parsed.fingerprint)){
+          errs.push(f.name+' · มีไฟล์นี้ในรายการแล้ว');continue;
+        }
+        loaded.push(parsed);
       } catch (err) {
         errs.push(`${f.name}: ${err?.message || 'อ่านไฟล์ไม่สำเร็จ'}`);
       }
@@ -428,16 +438,16 @@
 
   function syncMeetParticipantAcrossQueue(sourceDraft, sourceRow) {
     if (!S.meetSyncAll || S.meetQueue.length <= 1) return;
-    const srcName = normMeetId(sourceRow.meetName);
+
     const srcEmail = normMeetId(sourceRow.meetEmail);
-    const srcSingle = (sourceDraft.people || []).filter((x) => !x.isTutor).length === 1;
+    if(!srcEmail || !sourceRow.studentId || !sourceRow.enrollmentId)return;
     for (const q of S.meetQueue) {
       if (q === sourceDraft || q.saved) continue;
       const nonTutors = (q.people || []).filter((x) => !x.isTutor);
       for (const row of nonTutors) {
-        const sameName = srcName && normMeetId(row.meetName) === srcName;
-        const sameEmail = srcEmail && normMeetId(row.meetEmail) === srcEmail;
-        if (sameName || sameEmail || (srcSingle && nonTutors.length === 1)) {
+        // Match the same email only. Never infer identity from class size.
+        if (row.persisted || row.studentId && row.studentId !== sourceRow.studentId) continue;
+        if (normMeetId(row.meetEmail)===srcEmail && (!row.enrollmentId || row.enrollmentId===sourceRow.enrollmentId)) {
           row.studentId = sourceRow.studentId;
           row.enrollmentId = sourceRow.enrollmentId;
           row.include = Boolean(sourceRow.enrollmentId);
@@ -450,10 +460,15 @@
   async function saveMeetDraft(idx, opts = {}) {
     const M = window.AWT_MEET;
     const draft = S.meetQueue[idx];
-    if (!draft || !M || S.meetSaving) return false;
-    const checked = draft.people.filter((p) => p.include && !p.isTutor);
+    if (!draft || !M || S.meetSaving || draft.saved || draft.sampleOnly || S.loading) return false;
+    if(draft.duplicateInfo && !confirm('ไฟล์นี้เคยบันทึกแล้ว ตรวจประวัติและวันที่ให้แน่ใจก่อนทำต่อ ต้องการดำเนินการต่อหรือไม่?'))return false;
+    const checked = draft.people.filter((p) => p.include && !p.isTutor && !p.persisted);
     if (!checked.length) { if (!opts.silent) { S.meetMessage = 'กรุณาติ๊กเลือกนักเรียนอย่างน้อย 1 คน'; render(); } return false; }
-    if (checked.some((p) => !p.studentId || !p.enrollmentId)) {
+    if(!draft.lessonDate||draft.lessonDate>todayBkk()||new Set(checked.map(p=>p.studentId)).size!==checked.length||
+      checked.some(p=>draft.people.some(x=>x.persisted && x.studentId===p.studentId))){
+      S.meetMessage='ตรวจวันเรียนและรายชื่อนักเรียนซ้ำในไฟล์ก่อนบันทึก';render();return false;
+    }
+    if (checked.some((p) => !findCourse(p.studentId,p.enrollmentId))) {
       if (!opts.silent) { S.meetMessage = 'กรุณาเลือกนักเรียนและคอร์สให้ครบทุกคนที่ติ๊กเลือก'; render(); }
       return false;
     }
@@ -470,12 +485,12 @@
       for (const p of checked) {
         const st = findStudent(p.studentId);
         const c = findCourse(p.studentId, p.enrollmentId);
-        if (!st || !c) continue;
+        if (!st || !c) {errors.push('ไม่พบทะเบียนหรือคอร์สที่เลือก');continue}
         const clk = M.effectiveRowClock(draft, p);
         try {
           let resData;
           if (!S.legacyMode) {
-            const { data, error } = await db.rpc('bioare_log_time19', {
+            const { data, error } = await db.rpc(draft.notifyLine?'bioare_log_time19':'bioare_quiet_time218', {
               p_enrollment: c.id,
               p_day: draft.lessonDate,
               p_start: clk.checkIn,
@@ -485,7 +500,8 @@
               p_topic: draft.topic || `คลาส Google Meet (${draft.lessonDate})`,
               p_source: 'meet'
             });
-            if (error) throw error;
+            if(error?.code==='PGRST202' && /bioare_quiet/.test(error.message||''))throw Error('กรุณาติดตั้ง BIOARE_21_8_1.sql เพื่อบันทึกแบบไม่แจ้ง LINE');
+        if (error) throw error;
             resData = data;
           } else {
             const { data, error } = await db.rpc('bioare_log_time', {
@@ -497,9 +513,13 @@
               p_slot: null,
               p_topic: draft.topic || `คลาส Google Meet (${draft.lessonDate})`
             });
-            if (error) throw error;
+            if(error?.code==='PGRST202' && /bioare_quiet/.test(error.message||''))throw Error('กรุณาติดตั้ง BIOARE_21_8_1.sql เพื่อบันทึกแบบไม่แจ้ง LINE');
+        if (error) throw error;
             resData = data;
           }
+          if(resData?.ok===false || !resData)throw new Error(resData?.message || 'ไม่พบผลยืนยันการบันทึก');
+          p.persisted=true;
+          p.include=false;
           okCount += 1;
           if (p.rememberAlias) {
             M.saveAlias({ meetName: p.meetName, meetEmail: p.meetEmail, studentId: st.id, enrollmentId: c.id });
@@ -529,7 +549,8 @@
       }
 
       if (okCount > 0) {
-        draft.saved = true;
+        draft.saved = errors.length === 0;
+        if(draft.saved)
         M.recordImportFingerprint(draft.fingerprint, { filename: draft.filename, lessonDate: draft.lessonDate, savedCount: okCount });
         db.functions?.invoke('bioare-notify', { body: { action: 'dispatch-now' } }).catch(() => {});
       }
@@ -542,7 +563,7 @@
             : `✓ บันทึกจาก Google Meet สำเร็จ ${okCount} คน${draft.notifyLine ? ` · ส่งการ์ด LINE ${lineSent} คน` : ''}${errors.length ? ` · ⚠️ ข้าม ${errors.length} รายการ (${errors[0]})` : ''}`;
         render();
       }
-      return okCount > 0;
+      return draft.saved===true;
     } catch (err) {
       S.meetSaving = false;
       S.meetMessage = `บันทึกไม่สำเร็จ: ${err?.message || 'ตรวจสอบข้อมูล'}`;
@@ -555,7 +576,7 @@
     if (S.meetSaving) return;
     const ready = S.meetQueue
       .map((q, idx) => ({ q, idx }))
-      .filter(({ q }) => !q.saved && (q.people || []).some((p) => p.include && !p.isTutor && p.studentId && p.enrollmentId))
+      .filter(({ q }) => !q.saved && !q.sampleOnly && (q.people || []).some((p) => p.include && !p.isTutor && p.studentId && p.enrollmentId))
       .map((x) => x.idx);
     if (!ready.length) { S.meetMessage = 'ยังไม่มีไฟล์ที่พร้อมบันทึก'; render(); return; }
     let okFiles = 0;
@@ -564,7 +585,7 @@
       if (await saveMeetDraft(idx, { silent: true })) okFiles += 1;
     }
     await loadData(true);
-    S.meetMessage = `✓ บันทึก Google Meet ครบ ${okFiles}/${ready.length} ไฟล์เรียบร้อยแล้ว`;
+    S.meetMessage = 'บันทึก Google Meet สำเร็จครบ '+okFiles+' จาก '+ready.length+' ไฟล์'+(okFiles<ready.length?' · ตรวจแถวที่ยังไม่บันทึกก่อนลองใหม่':'');
     render();
   }
 
@@ -586,7 +607,7 @@
       if (Array.isArray(data)) recipients = data;
     } catch {}
 
-    const pre = preselectStudentId ? recipients.find((r) => r.student_id === preselectStudentId) : recipients[0];
+    const pre = preselectStudentId ? recipients.find((r) => r.student_id === preselectStudentId) : null;
     testDlg.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px">
         <h3>🧪 ทดสอบส่งแจ้งเตือน LINE</h3>
@@ -597,7 +618,7 @@
         recipients.length
           ? `<form id="ctTestLineForm">
               <label>เลือกผู้รับที่เชื่อม LINE แล้ว (${recipients.length} บัญชี)
-                <select name="userId" required>
+                <select name="userId" required><option value="">เลือกบัญชีผู้รับก่อนทดสอบ</option>
                   ${recipients
                     .map(
                       (r) =>
@@ -693,6 +714,7 @@
         const fd = new FormData(form);
         const sel = form.querySelector('select[name=userId]');
         const optName = sel?.selectedOptions?.[0]?.dataset?.name || '';
+        if(!fd.get('userId') || !confirm('ส่งข้อความทดสอบจริงเข้า LINE ของ '+sel.selectedOptions[0].textContent+' หรือไม่?'))return;
         doSend(
           { userId: fd.get('userId'), studentName: optName, cardType: fd.get('cardType'), note: fd.get('note') },
           testDlg.querySelector('#ctSendTestBtn')
@@ -911,7 +933,7 @@
 
     let reviewHtml = '';
     if (draft && M) {
-      const checkedRows = draft.people.filter((p) => p.include && !p.isTutor);
+      const checkedRows = draft.people.filter((p) => p.include && !p.isTutor && !p.persisted);
       const tutorRows = draft.people.filter((p) => p.isTutor);
       const showTutors = !!draft.showTutors;
       let totalDeductHrs = 0;
@@ -1027,7 +1049,7 @@
       const isWhole = totals.planMin > 0 && remMod === 0;
       const floorH = Math.floor(totals.planMin / 60);
       const ceilH = Math.ceil(totals.planMin / 60);
-      const unsavedReady = queue.filter((q) => !q.saved && (q.people || []).some((p) => p.include && !p.isTutor && p.studentId && p.enrollmentId)).length;
+      const unsavedReady = queue.filter((q) => !q.saved && !q.sampleOnly && (q.people || []).some((p) => p.include && !p.isTutor && p.studentId && p.enrollmentId)).length;
 
       reviewHtml = `
         ${
@@ -1041,7 +1063,7 @@
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 14px;border-radius:14px;background:#f3efff;border:1px solid #dcd0fb;margin-bottom:10px">
                 <label style="display:inline-flex;align-items:center;gap:8px;margin:0;font-size:13px;font-weight:700;cursor:pointer">
                   <input type="checkbox" id="meetSyncAllChk" ${S.meetSyncAll ? 'checked' : ''} style="width:16px;height:16px;accent-color:#6b44ca">
-                  ⚡ โหมดหลายไฟล์ (${queue.length} ไฟล์): เลือกนักเรียนแล้วซิงก์ชื่อให้ทุกไฟล์อัตโนมัติ
+                  ⚡ โหมดหลายไฟล์ (${queue.length} ไฟล์): ใช้คอร์สเดียวกันเฉพาะผู้ที่มีอีเมล Meet ตรงกัน
                 </label>
               </div>`
             : ''
@@ -1158,8 +1180,8 @@
                   ? `<button type="button" class="ct-btn teal" id="saveAllMeetBtn" ${S.meetSaving ? 'disabled' : ''}>⚡ บันทึกทุกไฟล์พร้อมกัน (${unsavedReady} ไฟล์)</button>`
                   : ''
               }
-              <button type="button" class="ct-btn primary" id="saveMeetBtn" ${S.meetSaving || !checkedRows.length || missingRows.length || lowBalNames.length ? 'disabled' : ''}>
-                ${S.meetSaving ? 'กำลังบันทึก…' : `✓ บันทึก${queue.length > 1 ? 'ไฟล์นี้' : 'ทั้งหมด'} (${checkedRows.length} คน)`}
+              <button type="button" class="ct-btn primary" id="saveMeetBtn" ${S.meetSaving || S.loading || draft.saved || draft.sampleOnly || !checkedRows.length || missingRows.length || lowBalNames.length ? 'disabled' : ''}>
+                ${draft.sampleOnly ? 'ตัวอย่างเท่านั้น · ไม่บันทึกจริง' : draft.saved ? 'บันทึกไฟล์นี้แล้ว ✓' : S.meetSaving ? 'กำลังบันทึก…' : `✓ บันทึก${queue.length > 1 ? 'ไฟล์นี้' : 'ทั้งหมด'} (${checkedRows.length} คน)`}
               </button>
             </div>
           </div>
@@ -1270,7 +1292,8 @@
     render();
     try {
       const { data, error } = await db.rpc('bioare_group_attendance_roster21', { p_day: S.groupDay });
-      if (error) throw error;
+      if(error?.code==='PGRST202' && /bioare_quiet/.test(error.message||''))throw Error('กรุณาติดตั้ง BIOARE_21_8_1.sql เพื่อบันทึกแบบไม่แจ้ง LINE');
+        if (error) throw error;
       S.groups = Array.isArray(data?.groups) ? data.groups : [];
       S.groupWeekday = Number(data?.weekday || 1);
       if (!keepSelection || !S.selectedGroupId || !S.groups.some((x) => x.id === S.selectedGroupId)) {
@@ -1331,7 +1354,7 @@
     render();
 
     try {
-      const { data, error } = await db.rpc('bioare_log_group_time21', {
+      const { data, error } = await db.rpc(S.groupNotifyLine?'bioare_log_group_time21':'bioare_quiet_group218', {
         p_group_id: g.id,
         p_day: S.groupDay,
         p_start: S.groupStart,
@@ -1339,7 +1362,8 @@
         p_topic: S.groupTopic.trim() || g.name,
         p_entries: entries
       });
-      if (error) throw error;
+      if(error?.code==='PGRST202' && /bioare_quiet/.test(error.message||''))throw Error('กรุณาติดตั้ง BIOARE_21_8_1.sql เพื่อบันทึกแบบไม่แจ้ง LINE');
+        if (error) throw error;
       const results = Array.isArray(data?.results) ? data.results : [];
       const okRows = results.filter((r) => r.ok);
       const failRows = results.filter((r) => !r.ok);
@@ -1562,6 +1586,16 @@
 
       ${S.mode === 'manual' ? renderManualTab() : S.mode === 'group' ? renderGroupTab() : S.mode === 'meet' ? renderMeetTab() : renderHistoryTab()}
     `;
+    root.inert = Boolean(S.saving || S.meetSaving);
+    if(S.mode==='meet'){
+      const draft=S.meetQueue[S.meetIndex];
+      root.querySelectorAll('[data-meet-inc]').forEach(input=>{
+        if(!draft?.people[input.dataset.meetInc]?.persisted)return;
+        const row=input.closest('tr');
+        row?.querySelectorAll('select,input,button').forEach(c=>c.disabled=true);
+        if(row)row.cells[0].textContent='บันทึกแล้ว ✓';
+      });
+    }
     bindEvents();
   }
 
@@ -1652,7 +1686,7 @@
         b.onclick = () => {
           S.selectedStudentId = b.dataset.pickStudent;
           const st = currentStudent();
-          S.selectedCourseId = st?.courses?.length === 1 ? st.courses[0].id : st?.courses?.[0]?.id || '';
+          S.selectedCourseId = st?.courses?.length === 1 ? st.courses[0].id : '';
           S.message = '';
           syncCourseDefaults();
           render();
@@ -1679,7 +1713,7 @@
         };
       });
       root.querySelector('#ctDay')?.addEventListener('change', (e) => {
-        if (e.target.value) { S.day = e.target.value; loadData(true); }
+        if(e.target.value && e.target.checkValidity()){S.day=e.target.value;loadData(true)}else{e.target.value=S.day}
       });
       root.querySelectorAll('[data-pick-slot]').forEach((b) => {
         b.onclick = () => {
@@ -1724,7 +1758,7 @@
         if (!window.AWT_MEET) return;
         if (!S.students.length) await loadData(true);
         const sample = await window.AWT_MEET.createSampleMeetDraft({ students: S.students });
-        S.meetQueue.push(sample);
+        sample.sampleOnly=true;sample.notifyLine=false;S.meetQueue.push(sample);
         S.meetIndex = S.meetQueue.length - 1;
         S.meetMessage = '🧪 โหลดไฟล์ตัวอย่าง Google Meet แล้ว — ลองปรับจับคู่นักเรียนหรือเวลาดูได้เลย';
         render();
@@ -1770,7 +1804,7 @@
             const row = draft.people[Number(el.dataset.meetStudent)];
             row.studentId = el.value;
             const st = findStudent(row.studentId);
-            row.enrollmentId = st?.courses?.[0]?.id || '';
+            row.enrollmentId = st?.courses?.length === 1 ? st.courses[0].id : '';
             row.include = Boolean(row.enrollmentId);
             row.rememberAlias = Boolean(row.enrollmentId);
             syncMeetParticipantAcrossQueue(draft, row);
@@ -1858,7 +1892,8 @@
             const { error } = await db.rpc('bioare_mgr_attendance_action20', {
               p_session_id: sid, p_student_id: stid, p_action: 'update_hours', p_hours: num, p_reason: reason
             });
-            if (error) throw error;
+            if(error?.code==='PGRST202' && /bioare_quiet/.test(error.message||''))throw Error('กรุณาติดตั้ง BIOARE_21_8_1.sql เพื่อบันทึกแบบไม่แจ้ง LINE');
+        if (error) throw error;
             if (window.Swal?.fire) Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: `แก้เป็น ${num} ชม. และปรับยอดคืนแล้ว`, showConfirmButton: false, timer: 2400 });
             await loadData(true);
           } catch (e) { alert(e?.message || 'แก้ชั่วโมงไม่สำเร็จ (กรุณารัน BIOARE_20_5_BACKOFFICE.sql)'); }
@@ -1872,7 +1907,8 @@
             const { error } = await db.rpc('bioare_mgr_attendance_action20', {
               p_session_id: sid, p_student_id: stid, p_action: 'delete', p_reason: 'ลบคาบลงเวลาผิด'
             });
-            if (error) throw error;
+            if(error?.code==='PGRST202' && /bioare_quiet/.test(error.message||''))throw Error('กรุณาติดตั้ง BIOARE_21_8_1.sql เพื่อบันทึกแบบไม่แจ้ง LINE');
+        if (error) throw error;
             if (window.Swal?.fire) Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: `ลบคาบและคืน +${oldH} ชม. แล้ว`, showConfirmButton: false, timer: 2400 });
             await loadData(true);
           } catch (e) { alert(e?.message || 'ลบไม่สำเร็จ (กรุณารัน BIOARE_20_5_BACKOFFICE.sql)'); }
@@ -1901,7 +1937,7 @@
       const pick = () => {
         const st = findStudent(studentId);
         if (st) {
-          S.selectedCourseId = st.courses?.[0]?.id || '';
+          S.selectedCourseId = st.courses?.length === 1 ? st.courses[0].id : '';
           syncCourseDefaults();
           render();
           enrichSelectedCourse();

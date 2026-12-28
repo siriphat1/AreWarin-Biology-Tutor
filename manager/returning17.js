@@ -8,61 +8,7 @@ const label=(name,i)=>{const l=node('label',name);l.append(i);return l};
 const rpc=async(name,args)=>{const {data,error}=await window.AreWarinAPI.sb.rpc(name,args);if(error)throw error;return data};
 const DAYS=[[1,'จันทร์'],[2,'อังคาร'],[3,'พุธ'],[4,'พฤหัสบดี'],[5,'ศุกร์'],[6,'เสาร์'],[7,'อาทิตย์']];
 
-function buildSlotsEditor(initial=[]){
- const wrap=node('div');
- wrap.style.cssText='grid-column:1/-1;background:#faf8ff;border:1px solid #e4dcfb;border-radius:16px;padding:12px 14px;display:grid;gap:8px';
- const head=node('div');
- head.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap';
- const title=node('strong','📅 วันและเวลาเรียนประจำ (ไม่บังคับ · แก้ทีหลังได้)');
- title.style.cssText='font-size:13px;color:#4c1d95';
- const addBtn=node('button','+ เพิ่มวันเรียน');
- addBtn.type='button';
- addBtn.style.cssText='border:1px solid #d8b4fe;background:#fff;color:#6d28d9;border-radius:10px;padding:5px 11px;font-size:12px;font-weight:700;cursor:pointer';
- head.append(title,addBtn);
- const list=node('div');
- list.style.cssText='display:grid;gap:7px';
- wrap.append(head,list);
-
- const slots=(Array.isArray(initial)?initial:[]).map(x=>({weekday:Number(x.weekday||x.day||1),start:String(x.start||x.start_time||'18:00').slice(0,5),end:String(x.end||x.end_time||'19:30').slice(0,5)}));
-
- function renderSlots(){
-  list.replaceChildren();
-  if(!slots.length){
-   const empty=node('div','ยังไม่ได้ระบุวันเรียน — กด "+ เพิ่มวันเรียน" เพื่อเลือกวันและเวลาประจำสัปดาห์');
-   empty.style.cssText='font-size:12px;color:#7c6fa1';
-   list.append(empty);
-   return;
-  }
-  slots.forEach((sl,idx)=>{
-   const row=node('div');
-   row.style.cssText='display:grid;grid-template-columns:minmax(105px,1fr) minmax(96px,1fr) minmax(96px,1fr) auto;gap:6px;align-items:center';
-   const sel=node('select');
-   sel.style.cssText='min-height:38px;border:1px solid #ddd6fe;border-radius:10px;padding:0 8px;background:#fff;font-size:13px';
-   for(const [v,lbl] of DAYS)sel.add(new Option('วัน'+lbl,String(v)));
-   sel.value=String(sl.weekday||1);
-   sel.onchange=()=>{sl.weekday=Number(sel.value)};
-   const st=input('','time');st.value=sl.start||'18:00';
-   st.style.cssText='min-height:38px;border:1px solid #ddd6fe;border-radius:10px;padding:0 8px;background:#fff;font-size:13px';
-   st.onchange=()=>{sl.start=st.value};
-   const en=input('','time');en.value=sl.end||'19:30';
-   en.style.cssText='min-height:38px;border:1px solid #ddd6fe;border-radius:10px;padding:0 8px;background:#fff;font-size:13px';
-   en.onchange=()=>{sl.end=en.value};
-   const rm=node('button','✕');
-   rm.type='button';rm.title='ลบวันนี้';
-   rm.style.cssText='width:34px;height:36px;border:1px solid #fecdd3;background:#fff1f2;color:#be123c;border-radius:10px;font-weight:700;cursor:pointer';
-   rm.onclick=()=>{slots.splice(idx,1);renderSlots()};
-   row.append(sel,st,en,rm);
-   list.append(row);
-  });
- }
- addBtn.onclick=()=>{slots.push({weekday:slots.length?((slots[slots.length-1].weekday%7)+1):6,start:'18:00',end:'19:30'});renderSlots()};
- renderSlots();
- return {
-  el:wrap,
-  getSlots:()=>slots.filter(x=>x.weekday>=1&&x.weekday<=7&&x.start&&x.end),
-  formatText:()=>slots.filter(x=>x.weekday>=1&&x.weekday<=7).map(x=>{const d=DAYS.find(k=>k[0]===x.weekday)?.[1]||'';return `${d} ${x.start}–${x.end} น.`}).join(', ')
- };
-}
+const buildSlotsEditor = initial=>window.BioStudyDays.create(initial);
 
 const code=input('BA-… หรือรหัสนักเรียน'),details=node('div'),msg=node('p');msg.role='status';
 const demo=!!window.BioDemo;
@@ -174,7 +120,7 @@ function draw(u,key){
  const save=action('ยืนยันการเชื่อม',async()=>{
   if(save.disabled||!checked.checked)return;
   const cleanPhone=phone.value.replace(/\D/g,'');
-  const studySlots=slotsEditor.getSlots();
+  let studySlots;try{studySlots=slotsEditor.getSlots()}catch(e){msg.textContent=e.message;return}
   const schedTxt=slotsEditor.formatText();
   const info={student_code:old.value.trim(),name:name.value.trim(),phone:cleanPhone,grade:grade.value.trim(),school:school.value.trim(),course:catalog.value,type:kind.value,total:+total.value,used:+used.value,rate:+rate.value,verified:verified.checked,checked:true,study_slots:studySlots,study_schedule_text:schedTxt};
   if(!confirm('บันทึกให้ '+u.name+' · '+catalog.selectedOptions[0].text+(schedTxt?'\nวันเรียน: '+schedTxt:'')+'\n'+summary.textContent+'\nไม่มีการรับเงินหรือออกใบเสร็จใหม่'))return;
@@ -182,8 +128,17 @@ function draw(u,key){
   try{
    const data=await rpc('bioare_transfer17',{p_code:key,p_uid:u.uid,p_mode:mode.value,p_info:info});
    if(!data?.ok)throw Error('ยังไม่ยืนยัน กรุณาตรวจทะเบียนก่อนทำซ้ำ');
-   window.AreWarinAPI?.sb?.functions?.invoke('bioare-notify',{body:{action:'dispatch-now'}}).catch(()=>{});
-   msg.textContent='เชื่อมสำเร็จและส่งแจ้งเตือนเข้า LINE แล้ว · '+data.name+(data.course?' · '+data.course:'')+(data.schedule?' ('+data.schedule+')':'')+' ให้นักเรียนกดรีเฟรชคอร์สของฉัน';
+   let delivery='';
+   if(!demo){
+     delivery=data.notification_id?' · บันทึกในกล่องข่าวแล้ว ยังไม่ยืนยันการส่ง LINE':' · กรุณาอัปเดตฐานข้อมูล 21.8.1 เพื่อส่งข่าวการเชื่อมบัญชี';
+     if(data.notification_id)try{
+       const res=await window.AreWarinAPI.sb.functions.invoke('bioare-notify',{body:{action:'dispatch-now',notificationId:data.notification_id}});
+       if(res?.data?.accepted)delivery=' · LINE รับคำขอส่งแล้ว';
+       else if(res?.data?.queueEnabled===false)delivery+=' · ระบบส่งอัตโนมัติปิดอยู่ ตรวจที่ตั้งค่าแจ้งเตือนใน Manager';
+       else delivery+=' ตรวจการเปิดรับ LINE และคิวส่ง ไม่ต้องเชื่อมซ้ำ';
+     }catch{}
+   }
+   msg.textContent='เชื่อมสำเร็จ · '+data.name+(data.course?' · '+data.course:'')+(data.schedule?' ('+data.schedule+')':'')+delivery;
    details.replaceChildren();
    try{
     const fresh=await rpc('bioare_lookup17',{p_code:key});

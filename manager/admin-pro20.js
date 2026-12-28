@@ -49,44 +49,9 @@
     onBind?.(dlg.querySelector('.bp-mbody'), () => dlg.close());
   }
 
-  function buildSlotsWidget(host, initial = []) {
-    const slots = (Array.isArray(initial) ? initial : []).map((x) => ({
-      weekday: Number(x.weekday || x.day || 1),
-      start: String(x.start || x.start_time || '18:00').slice(0, 5),
-      end: String(x.end || x.end_time || '19:30').slice(0, 5)
-    }));
-    const wrap = document.createElement('div');
-    wrap.style.cssText = 'background:#faf8ff;border:1px solid #e4dcfb;border-radius:14px;padding:12px;display:grid;gap:8px';
-    wrap.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:13px;color:#4c1d95">📅 วันและเวลาเรียนประจำ</b><button type="button" class="bp-btn sm" data-add-slot>+ เพิ่มวันเรียน</button></div><div data-slot-list style="display:grid;gap:6px"></div>`;
-    const list = wrap.querySelector('[data-slot-list]');
-    function draw() {
-      list.innerHTML = '';
-      if (!slots.length) {
-        list.innerHTML = '<div style="font-size:12px;color:#786a9e">ยังไม่ได้ระบุวันเรียน — กด "+ เพิ่มวันเรียน" ด้านบน</div>';
-        return;
-      }
-      slots.forEach((sl, i) => {
-        const row = document.createElement('div');
-        row.style.cssText = 'display:grid;grid-template-columns:1.1fr 1fr 1fr auto;gap:6px;align-items:center';
-        row.innerHTML = `
-          <select data-d>${DAYS.map(([v, l]) => `<option value="${v}" ${sl.weekday === v ? 'selected' : ''}>วัน${l}</option>`).join('')}</select>
-          <input type="time" data-s value="${esc(sl.start)}">
-          <input type="time" data-e value="${esc(sl.end)}">
-          <button type="button" class="bp-btn danger sm" data-rm title="ลบ">✕</button>`;
-        row.querySelector('[data-d]').onchange = (e) => { sl.weekday = Number(e.target.value); };
-        row.querySelector('[data-s]').onchange = (e) => { sl.start = e.target.value; };
-        row.querySelector('[data-e]').onchange = (e) => { sl.end = e.target.value; };
-        row.querySelector('[data-rm]').onclick = () => { slots.splice(i, 1); draw(); };
-        list.append(row);
-      });
-    }
-    wrap.querySelector('[data-add-slot]').onclick = () => {
-      slots.push({ weekday: slots.length ? ((slots[slots.length - 1].weekday % 7) + 1) : 6, start: '18:00', end: '19:30' });
-      draw();
-    };
-    draw();
-    host.append(wrap);
-    return () => slots.filter((x) => x.weekday >= 1 && x.weekday <= 7 && x.start && x.end);
+  function buildSlotsWidget(host,initial=[]){
+    const widget=window.BioStudyDays.create(initial);
+    host.append(widget.el);return widget.getSlots;
   }
 
   // Inject nav item + section + tidy cluttered legacy sidebar items
@@ -280,7 +245,7 @@
           if (error) throw error;
           db()?.functions?.invoke('bioare-notify', { body: { action: 'dispatch-now' } }).catch(() => {});
           close();
-          toast('เพิ่มคอร์สและส่งแจ้งเตือนเข้า LINE แล้ว ✓');
+          toast('เพิ่มคอร์สแล้ว · ตรวจผลแจ้งเตือนในเมนู LINE');
           await loadTab();
         } catch (err) { body.querySelector('#bpErr').textContent = err?.message || 'เพิ่มคอร์สไม่สำเร็จ'; }
       };
@@ -291,7 +256,7 @@
     openModal(`📅 แก้ไขวันเรียน · ${c.course_name}`, `
       <div style="font-size:13px;color:#5f5382">นักเรียน: <b>${esc(s.display_name)}</b>${c.study_schedule_text ? `<br>ตารางเดิม: <b>${esc(c.study_schedule_text)}</b>` : ''}</div>
       <div id="bpSlotsMount"></div>
-      <label>ข้อความวันเรียนเพิ่มเติม (กรณีไม่ฟิกซ์วันประจำ)<input id="bpCustomSched" value="${esc(c.study_schedule_text || '')}" placeholder="เช่น นัดเรียนตามสะดวก หรือปล่อยว่างให้สร้างจากวันด้านบน"></label>
+      <label>กรณีไม่เลือกวันประจำ ระบุวิธีนัดเรียน<input id="bpCustomSched" value="" placeholder="เช่น นัดเรียนตามสะดวก หรือปล่อยว่างให้สร้างจากวันด้านบน"></label>
       <p class="bp-err" id="bpErr"></p>
       <div class="bp-mfoot">
         <button type="button" class="bp-btn" data-cancel>ยกเลิก</button>
@@ -301,10 +266,13 @@
       const getSlots = buildSlotsWidget(body.querySelector('#bpSlotsMount'), c.study_slots || []);
       body.querySelector('#bpSaveSched').onclick = async () => {
         try {
-          const { error } = await db().rpc('bioare_mgr_course_action20', {
+          const slots=getSlots();
+          const note=body.querySelector('#bpCustomSched').value.trim();
+          if(!slots.length && !note && !confirm('ล้างตารางเดิมแล้วเปลี่ยนเป็นยังไม่กำหนดวันเรียน?'))return;
+          const { data, error } = await db().rpc('bioare_mgr_course_action20', {
             p_enrollment_id: c.id,
             p_action: 'update_schedule',
-            p_payload: { study_slots: getSlots(), study_schedule_text: body.querySelector('#bpCustomSched').value.trim() }
+            p_payload: { study_slots: slots, study_schedule_text: slots.length ? '' : note||'ยังไม่กำหนดวันเรียน' }
           });
           if (error) throw error;
           close();
@@ -531,7 +499,7 @@
                   <div class="bp-course-info">
                     <b>${esc(c.course_name)} <span class="bp-badge ${c.status === 'active' ? 'line' : c.status === 'paused' ? 'warn' : 'grey'}">${c.status === 'active' ? 'กำลังเรียน' : c.status === 'paused' ? 'พักคอร์ส' : c.status === 'transferred' ? 'โอนสิทธิ์แล้ว' : c.status === 'cancelled' ? 'ยกเลิก' : esc(c.status)}</span></b>
                     <small>ผู้สอน: ${esc(c.tutor_name)} · ใช้ไป <b>${fmt(c.hours_used)}</b> / ${c.unlimited ? 'ไม่จำกัด' : fmt(c.hours_total) + ' ชม.'}${!c.unlimited && !c.hourly ? ` · คงเหลือ <b>${fmt(c.remaining)} ชม.</b>` : c.hourly ? ' · รายชั่วโมง' : ''}</small>
-                    <div class="bp-sched-pill">📅 ${esc(c.study_schedule_text || 'ยังไม่กำหนดวันเรียน')}</div>
+                    <div class="bp-sched-pill">📅 ${esc(c.study_slots?.length ? window.BioStudyDays.describe(c.study_slots) : c.study_schedule_text || 'ยังไม่กำหนดวันเรียน')}</div>
                   </div>
                   <div class="bp-actions">
                     <button type="button" class="bp-btn sm" data-c-sched="${s.id}|${c.id}">📅 แก้วันเรียน</button>
