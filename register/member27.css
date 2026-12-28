@@ -1,0 +1,57 @@
+/* Presentation only. Card printing and authentication remain in the original member app. */
+@media screen {
+ body:not(.signed){background:radial-gradient(ellipse 75% 80% at 3% 0%,#eee7ff90,transparent),linear-gradient(#fbfaff33,#f8f5ff73),url(../website/assets/sky.webp) center/cover fixed}
+ body:not(.signed) #intro .eyebrow{border:1px solid white;background:#ffffffcf;box-shadow:0 4px 15px #593b9210}
+ body:not(.signed) #intro h1{line-height:1.26;letter-spacing:-.025em;text-wrap:balance}
+ body:not(.signed) #intro #pass{border:2px solid white;box-shadow:0 22px 42px -12px #6648a64a;transform:rotate(-3deg)}
+ body:not(.signed) #account{background:#fffefffa;border:1px solid white;box-shadow:0 20px 55px #5c40961c,0 0 0 1px #633cac0a;padding:clamp(22px,2.65vw,40px);border-radius:32px;min-width:0}
+ body:not(.signed) #account .switch{margin-bottom:21px;background:#f3effd;padding:5px;border-radius:20px}
+ body:not(.signed) .switch button{border-radius:16px;min-height:45px;font-weight:700;color:#625879}
+ body:not(.signed) .switch button[aria-pressed=true]{background:#fff;color:#663fc9;box-shadow:0 3px 10px #49329718}
+ #account #body:has(#auth)>h2{font-size:clamp(24px,2.1vw,31px);margin:0 0 3px;color:#302458}
+ #account #body:has(#auth)>p{font-size:15px;line-height:1.6;color:#665d80;margin:0 0 17px}
+ #account .line-login{border-radius:16px;background:#e6faef;border:1px solid #c4efd9;color:#086a3c;font-weight:700;min-height:50px}
+ #account .line-login i{color:#069e54}
+ #account .line-login:hover{background:#d7f8e6}
+ #account #auth label{font-size:15px;font-weight:650;line-height:1.6;color:#403558}
+ #account #auth input{background:#faf9fe;border-radius:14px;border:1px solid #ded8ee;min-height:48px;font-size:16px;font-weight:450;padding:12px 15px}
+ #account #auth input:focus{outline:3px solid #875ff623;border-color:#8661ce;background:#fff}
+ #account #auth .primary{border-radius:16px;min-height:51px;box-shadow:0 8px 18px #6d41c831}
+ #account #auth+.link{display:block;text-align:center;line-height:1.6;margin-top:18px}
+ body.signed #hello{position:relative;padding:24px;background:radial-gradient(ellipse at 100% 0%,#dfebff,transparent 54%),linear-gradient(130deg,#fff 36%,#f3edff);border:1px solid white;box-shadow:0 0 0 1px #7058bf0d,0 10px 32px #5e428611;border-radius:28px}
+ body.signed #hello .identity{min-width:0}
+ body.signed #hello .profile-art{margin:0;background:linear-gradient(130deg,#e4dbff,#ffe1f0);box-shadow:0 0 0 1px #e7ddff,0 7px 14px #6848b721}
+ body.signed #hello #myName{line-height:1.42;text-wrap:balance;overflow-wrap:anywhere;color:#342659}
+ body.signed #hello #identity16{background:transparent;box-shadow:none;border:0;font-size:14px;color:#64597a;margin:0;padding:0;min-width:0;overflow-wrap:anywhere}
+ body.signed #hello .profile-goal{color:#5734ad;background:#efe9ff}
+ body.signed #hello :is(.profile-goal,#showCard){min-height:44px;font-size:14px;border:1px solid #e8e0fa;line-height:1.5}
+ body.signed #hub #upNext{background:linear-gradient(115deg,#f0e8ffef,#e4edffc7),url(../website/assets/sky.webp) center/cover;padding:22px;border:1px solid white;min-height:166px;border-radius:26px}
+ body.signed #hub #lessonName{font-size:clamp(19px,2vw,26px);line-height:1.45;color:#382865;padding-right:32%;overflow-wrap:anywhere}
+ body.signed #hub #lessonTopic{font-size:14px;color:#514573;line-height:1.6;padding-right:32%}
+ body.signed #hub #upNext>img{width:31%;height:85%;top:7%;right:2%}
+ body.signed #hub .tools :is(a,button){border-radius:20px;box-shadow:0 6px 20px #5232990b;border:1px solid #e9e3f8}
+}
+@media screen and (max-width:850px){
+ body:not(.signed) main{gap:16px;padding-top:4px}
+ body:not(.signed) #intro{display:flex;position:relative;align-items:center;text-align:left;min-height:125px;padding:12px 0 12px 6px}
+ body:not(.signed) #intro #pass{display:none}
+ body:not(.signed) #intro:after{content:"";position:absolute;width:44%;height:100%;right:0;top:0;background:url(../website/assets/welcome.webp) center/contain no-repeat;filter:drop-shadow(0 7px 10px #59478d14)}
+ body:not(.signed) #intro h1{font-size:clamp(22px,6.7vw,32px);max-width:58%;margin:0;letter-spacing:-.025em;line-height:1.36}
+ body:not(.signed) #intro h1 br{display:block}
+ body:not(.signed) #account{padding:clamp(16px,5vw,25px);border-radius:26px}
+ body:not(.signed) #account .switch{margin-bottom:16px}
+ body:not(.signed) #bioare-mito{display:block;transform:translateZ(0);min-height:calc(90px + env(safe-area-inset-bottom))}
+ body.signed #hello{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"person person bell" "goal goal goal" "coins card card";gap:12px 8px;padding:18px;align-items:center}
+ body.signed #hello .identity{padding:0;margin:0;gap:12px}
+ body.signed #hello #bell{position:relative;inset:auto;grid-area:bell;min-width:42px;height:42px}
+ body.signed #hello .profile-art{width:clamp(50px,15vw,68px)}
+ body.signed #hello #myName{font-size:clamp(20px,5.7vw,26px)}
+ body.signed #hello #identity16{font-size:13px}
+ body.signed #hello .profile-actions{display:contents}
+ body.signed #hello .profile-goal{width:100%;justify-content:center}
+ body.signed #hello #showCard{min-width:118px}
+ body.signed #hello .coins{width:100%;min-height:44px}
+ body.signed #hub #upNext{padding:17px;min-height:150px}
+ body.signed #hub #upNext>img{top:12%;height:66%;right:2%}
+ body.signed #hub #lessonTime{max-width:100%}
+}

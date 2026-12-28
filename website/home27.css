@@ -1,0 +1,31 @@
+/* The welcome slide, navigation and AreWarin section keep the original theme. */
+#home>.hero{isolation:isolate;box-shadow:0 16px 38px #5945930f,inset 0 0 0 1px #fff;background:linear-gradient(110deg,#f6edfff2,#e3eaff91 74%,#ffe5f276),url(assets/sky.webp) center bottom/cover}
+#home>.hero .slide:first-child .visual{isolation:isolate}
+#home>.hero .slide:first-child .visual:before{content:"";position:absolute;width:74%;aspect-ratio:1;border-radius:50%;border:1px solid white;background:#ffffff30;box-shadow:0 0 0 26px #ffffff26,0 0 0 53px #ffffff18;z-index:-1}
+#home>.hero .slide:first-child .visual:after{content:"✦";position:absolute;top:6%;right:9%;color:#ffbc44;text-shadow:1px 1px white;font-size:clamp(28px,4vw,62px)}
+#home>.hero .eyebrow{background:#ffffffbe;box-shadow:0 5px 16px #6047a110;border:1px solid white}
+#home>.hero .copy h2{text-wrap:balance;line-height:1.23}
+#home>.hero .copy .primary{box-shadow:0 8px 20px #6541c837}
+#explore .tile,#why .card,#courses #catalog>.card{border:1px solid white;box-shadow:0 0 0 1px #7654b509,0 9px 26px #5533910c}
+#explore .tile{background-image:linear-gradient(145deg,#ffffff83,transparent 84%)}
+#explore .course-tile{background:radial-gradient(ellipse 56% 86% at 70% 80%,#ded1ff,transparent),linear-gradient(135deg,#f3eeff,#f4e9ff)}
+#explore .student-hub{background:linear-gradient(135deg,#eaf6ff,#dfdeff)}
+#explore .tutor-hub{background:linear-gradient(135deg,#fff0f5,#f3dbf7)}
+#explore .resources{background:linear-gradient(120deg,#f2f0ff,#e5edff)}
+#explore .tile img{filter:drop-shadow(0 5px 9px #483b8e17)}
+#explore a.tile:after{display:grid;place-items:center;background:#ffffffc9;color:#704bc5;border-radius:50%;width:32px;height:32px;top:14px;right:14px;font-size:18px}
+#courses .course-header{border:1px solid #fff;box-shadow:0 8px 28px #52369d0d}
+#courses .formats a{border:1px solid white;background:#ffffffd9}
+#courses .chips button{min-height:44px}
+#why .why-icon{border:1px solid white;box-shadow:0 6px 17px #6245a011}
+@media(hover:hover){
+ #explore a.tile:hover,#courses #catalog>.card:hover{box-shadow:0 14px 32px #5f40981c}
+ #explore a.tile:hover:after{color:white;background:#7250d7}
+}
+@media(max-width:760px){
+ #home>.hero .slide:first-child .visual:before{width:min(58%,42vw);box-shadow:0 0 0 14px #ffffff29,0 0 0 31px #ffffff1a}
+ #explore a.tile:after{width:24px;height:24px;font-size:15px;top:10px;right:10px}
+ #explore a.tile>span{padding-right:16px}
+ #courses .chips{display:flex;flex-wrap:wrap;gap:6px}
+ #courses .chips button{padding:9px 12px;font-size:14px}
+}

@@ -5,76 +5,172 @@ window.BioCourse27=(()=>{
  const clock=d=>[Math.floor(d/3600)||null,Math.floor(d/60)%60,d%60].filter(n=>n!==null).map((n,i)=>i?String(n).padStart(2,'0'):String(n)).join(':');
  let selected=null,version=0,courses=[],saveQueue=Promise.resolve();
  const valid=()=>memberCheckout.active&&memberCheckout.user?.id&&$('pdpaCheck').checked;
- const back=label=>`<button type="button" class="piv4-btn piv4-back" id="back27"><i class="fas fa-arrow-left"></i> ${label}</button>`;
+
+ const icon=(kind)=>{
+  const paths={
+   play:'M8 5v14l11-7Z',next:'M6 5v14l10-7Z M19 5v14',video:'M3 6h12v12H3z M15 10l6-3v10l-6-3',
+   arrow:'M4 12h16m-7-7 7 7-7 7',back:'M20 12H4m7-7-7 7 7 7',chev:'M6 9l6 6 6-6',
+   clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M12 6v6l4 2',check:'m5 12 4 4 10-10',
+   book:'M3 5Q7 3 12 6Q17 3 21 5v14q-4-2-9 1-5-3-9-1zM12 6v14',
+   file:'M5 3h9l5 5v13H5z M14 3v6h5M9 13h6M9 17h4',
+   lock:'M5 10h14v10H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v2',
+   screen:'M2 4h20v13H2zM8 21h8M12 17v4M10 8l4 2.5-4 2.5Z',
+   search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6'
+  };
+  return `<svg class="vc-i" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[kind]}"/></svg>`
+ };
+ const money=c=>Number(c.price).toLocaleString('th-TH',{maximumFractionDigits:2})+' บาท';
+ const totalTime=list=>{
+  const m=Math.ceil(list.reduce((a,l)=>a+Math.max(0,Number(l.duration)||0),0)/60);
+  return m>=60?Math.floor(m/60)+' ชม.'+(m%60?' '+m%60+' นาที':''):m?m+' นาที':'';
+ };
+ const completed=c=>c.lessons.filter(l=>l.done).length;
+ const percent=c=>Math.round(100*completed(c)/Math.max(1,c.lessons.length));
+ const art=c=>{
+  const f=String(c.teacher||'').replace(/\s+/g,'');
+  return f.includes('พี่ต่อ')?'tor':f.includes('พี่ต้อง')?'tong':/พี่เ[อเ]ม/.test(f)?'emmy':'ar'
+ };
+ const hero=(key)=>key==='ar'?'../website/assets/course.webp':'../website/subjects/'+key+'.webp';
  const panel=document.createElement('div');
  panel.className='step-content onb-v3-shell p-4 md:p-6 rounded-b-[2.5rem]';panel.id='stepCourse27';$('step2').after(panel);
- function draw(title,desc,body,prev){
+ const control=(label,id,kind='arrow')=>`<button class="vc-cta" type="button" id="${id}">${esc(label)}${icon(kind)}</button>`;
+ function draw(title,desc,body,prev,stage='choose',badge='BioCourse',tone='ar'){
   if(!valid())return showStep('step2');
   version++;panel.querySelector('video')?.pause();
-  panel.innerHTML=`<section class="onb3-hero"><div class="onb3-hero-row"><div class="onb3-hero-icon"><i class="fas fa-book-open-reader"></i></div><div><p class="onb3-kicker">BioAre · BioCourse</p><h2 class="onb3-title">${esc(title)}</h2><p class="onb3-subtitle">${esc(desc)}</p></div></div></section>
-  ${body}<div class="vc-foot">${back('ย้อนกลับ')}</div>`;
+  panel.dataset.stage=stage;panel.dataset.tone=tone;
+  panel.innerHTML=`<div class="vc-shell"><div class="vc-trail">
+    <button type="button" id="back27">${icon('back')}${stage==='choose'?'ข้อตกลง':stage==='list'?'รูปแบบการเรียน':'วิดีโอคอร์ส'}</button>
+    <span>${esc(badge)}</span></div>
+    <div class="vc-head"><h2>${esc(title)}</h2><p>${esc(desc)}</p></div>${body}</div>`;
   $('back27').onclick=prev;showStep(panel.id)
  }
  function choices(){
   if(selected){appearance(false);courseCart=[];selected=null;selectedMode='monthly';selectedTimes=[];selectedScheduleSlots=[]}
-  const card=(live,title,desc)=>`<button type="button" class="onb3-study-card vc-mode" id="${live?'vcLive':'vcVideo'}"><span class="onb3-study-surface"><img src="../website/assets/${live?'welcome':'course'}.webp" alt=""><span class="onb3-study-name">${title}</span><span class="onb3-study-desc">${desc}</span><span class="vc-next">เลือกเรียน <i class="fas fa-arrow-right"></i></span></span></button>`;
-  draw('เลือกรูปแบบการเรียน','เลือกวิธีเรียนที่เหมาะกับเวลาของน้อง',`<div class="onb3-grid">${card(false,'วิดีโอคอร์ส','ดูตัวอย่าง เลือกบทเรียนและทบทวนได้ตามเวลา') }${card(true,'เรียนสด','เรียนกับติวเตอร์ เลือกเรียนเดี่ยวหรือกลุ่มตามรอบที่เปิด')}</div>`,()=>showStep('step2'));
-  $('vcLive').onclick=()=>{if(valid()){ $('vcLive').disabled=true;return memberCheckout.continue()}};
+  const card=(live,title,desc)=>`<button type="button" class="vc-mode" id="${live?'vcLive':'vcVideo'}">
+    <span class="vc-scene"><img src="../website/assets/${live?'welcome':'course'}.webp" alt=""><i>${icon(live?'video':'screen')}</i></span>
+    <span class="vc-copy"><small>${live?'LIVE CLASS':'VIDEO COURSE'}</small><strong>${title}</strong>
+    <span class="vc-description">${desc}</span><span class="vc-link">${live?'เลือกรอบเรียน':'สำรวจคอร์ส'}${icon('arrow')}</span></span></button>`;
+  draw('อยากเรียนแบบไหน?','เลือกวิธีเรียนที่เหมาะกับตารางของน้อง',`<div class="vc-modes">${card(false,'วิดีโอคอร์ส','เลือกบทเรียน ดูซ้ำ และเรียนต่อจากจุดที่ค้างไว้') }${card(true,'เรียนสด','ถามตอบกับติวเตอร์ได้ทันที เลือกเรียนเดี่ยวหรือกลุ่ม')}</div>`,()=>showStep('step2'));
+  $('vcLive').onclick=async()=>{if(!valid())return;const btn=$('vcLive');btn.disabled=true;try{await memberCheckout.continue()}finally{btn.disabled=false}};
   $('vcVideo').onclick=catalog;
+ }
+ const stats=c=>`<span class="vc-meta"><span>${icon('book')}${c.lessons.length} บทเรียน</span>${totalTime(c.lessons)?'<span>'+icon('clock')+totalTime(c.lessons)+'</span>':''}</span>`;
+ function listing(c,i){
+  const key=art(c);
+  return `<button type="button" class="vc-course" data-course="${i}" data-tint="${key}">
+   <span class="vc-cover"><img src="${hero(key)}" alt=""></span><span class="vc-copy">
+   <small>${esc(c.teacher)}${!c.owned&&!c.pending&&c.lessons.some(l=>l.preview)?'<b class="vc-free">มีบทเรียนฟรี</b>':''}</small>
+   <strong>${esc(c.title)}</strong>${stats(c)}
+   ${c.owned?`<span class="vc-meter"><progress aria-label="ความคืบหน้า" value="${percent(c)}" max="100"></progress>${percent(c)}%</span>`:''}
+   <span class="vc-action">${c.owned?(percent(c)===100?'ทบทวนบทเรียน':'เข้าเรียน'):c.pending?'รอตรวจสอบ':money(c)}${icon('arrow')}</span></span></button>`
  }
  async function catalog(){
   if(!valid())return showStep('step2');
-  draw('วิดีโอคอร์ส','เลือกคอร์สเพื่อดูเนื้อหาและบทเรียนตัวอย่าง','<div id="list27" role="status">กำลังโหลดคอร์ส…</div>',choices);
+  draw('วิดีโอคอร์ส','เลือกคอร์สเพื่อดูเนื้อหาและบทเรียนตัวอย่าง','<div id="list27" role="status"><p class="vc-empty">กำลังโหลดคอร์ส…</p></div>',choices,'list');
   const request=version;
   try{
    const {data,error}=await db().rpc('bioare_video_list27');
    if(request!==version)return;
    if(error||!Array.isArray(data))throw Error();
-   courses=data;
-   $('list27').innerHTML=data.map((c,i)=>`<button type="button" class="renew-card vc-row" data-course="${i}"><span><small>${esc(c.teacher)} · ${c.lessons.length} บทเรียน</small><strong>${esc(c.title)}</strong>${esc(c.about)}</span><b>${c.owned?'เข้าเรียน':c.pending?'รอตรวจสอบ':Number(c.price).toLocaleString('th-TH')+' บาท'} ›</b></button>`).join('')||'<div class="renew-card">ยังไม่มีวิดีโอคอร์สเปิดรับในขณะนี้</div>';
-   panel.querySelectorAll('[data-course]').forEach(b=>b.onclick=()=>outline(courses[b.dataset.course]));
+   courses=data.filter(c=>c.lessons?.length).sort((a,b)=>Number(!!b.owned)-Number(!!a.owned));
+   $('list27').innerHTML=courses.length?`${courses.length>3?`<label class="vc-search">${icon('search')}<input id="search27" type="search" aria-label="ค้นหาคอร์สหรือชื่อผู้สอน" placeholder="ค้นหาคอร์สหรือชื่อผู้สอน"></label>`:''}<div id="results27"></div>`:'<p class="vc-empty">ยังไม่มีวิดีโอคอร์สเปิดรับในขณะนี้</p>';
+   const render=()=>{
+    const query=$('search27')?.value.trim().toLowerCase()||'';
+    $('results27').innerHTML=courses.map((c,i)=>(c.title+' '+c.teacher).toLowerCase().includes(query)?listing(c,i):'').join('')||'<p class="vc-empty">ไม่พบคอร์สที่ตรงกับคำค้น</p>';
+    panel.querySelectorAll('[data-course]').forEach(b=>b.onclick=()=>outline(courses[b.dataset.course]));
+   };
+   if($('search27'))$('search27').oninput=render;
+   if(courses.length)render();
   }catch{
    if(request!==version)return;
-   $('list27').innerHTML='<p>ยังโหลดวิดีโอคอร์สไม่ได้ ลองใหม่อีกครั้งหรือกลับไปเลือกเรียนสด</p><button type="button" class="vc-next" id="retry27">ลองอีกครั้ง</button>';
+   $('list27').innerHTML=`<div class="vc-empty"><p>ยังโหลดคอร์สไม่ได้ กรุณาลองอีกครั้ง</p>${control('โหลดใหม่','retry27')}</div>`;
    $('retry27').onclick=catalog
   }
  }
  function outline(c){
-  const groups=new Map();c.lessons.forEach((l,i)=>{if(!groups.has(l.chapter))groups.set(l.chapter,[]);groups.get(l.chapter).push([i,l])});
-  const chapters=[...groups.entries()].map(([title,items],index)=>`<details ${index?'':'open'}><summary>${esc(title)}</summary>${items.map(([i,l])=>`<button type="button" class="vc-clip" data-clip="${i}" ${l.path?'':'disabled'}><i class="fas fa-${l.path?'video':'lock'}"></i><span>${esc(l.title)} ${l.preview?'<b>เรียนฟรี</b>':''} <em>${l.done?'✓':''}</em></span><time>${clock(l.duration)}</time></button>`).join('')}</details>`).join('');
-  draw(c.title,c.teacher+' · เรียนได้ '+c.days+' วัน',`<div class="vc-body"><p>${esc(c.about)}</p><div id="watch27"></div>${c.owned?'<progress id="progress27"></progress>':''}${chapters}${c.owned?'':c.pending?'<p>ส่งใบสมัครแล้ว รอตรวจสอบการชำระเงิน</p>':`<button type="button" class="piv4-btn piv4-next" id="join27">สมัครคอร์สนี้ · ${Number(c.price).toLocaleString('th-TH')} บาท</button>`}</div>`,catalog);
-  const progress=()=>{if($('progress27'))$('progress27').value=c.lessons.filter(l=>l.done).length/c.lessons.length};progress();
+  const groups=new Map();
+  c.lessons.forEach((l,i)=>{if(!groups.has(l.chapter))groups.set(l.chapter,[]);groups.get(l.chapter).push([i,l])});
+  const resume=()=>{const partial=c.lessons.findIndex(l=>l.path&&!l.done&&l.seconds>0);if(partial>=0)return partial;
+    const todo=c.lessons.findIndex(l=>l.path&&!l.done);return todo>=0?todo:c.lessons.findIndex(l=>l.path)};
+  const row=(i,l)=>`<button type="button" class="vc-clip" data-clip="${i}" data-done="${Boolean(l.done)}" ${l.path?'':'disabled'}>
+    <i>${icon(l.done?'check':l.path?'play':'lock')}</i><span>${esc(l.title)}
+    ${l.preview&&!c.owned?'<b class="vc-free">เรียนฟรี</b>':''}
+    ${l.seconds>0&&!l.done?`<small>ดูถึง ${clock(l.seconds)}</small>`:''}</span>
+    <time>${l.duration?clock(l.duration):''}</time></button>`;
+  const chapters=[...groups.entries()].map(([title,items],idx)=>{
+   const open=items.some(([i])=>i===resume())||(resume()<0&&!idx);
+   return `<details ${open?'open':''}><summary><span class="vc-chapno">${String(idx+1).padStart(2,'0')}</span>
+    <span>${esc(title)}<small>${[items.length+' บทเรียน',totalTime(items.map(x=>x[1]))].filter(Boolean).join(' · ')}</small></span>${icon('chev')}</summary>
+    ${items.map(([i,l])=>row(i,l)).join('')}</details>`
+  }).join('');
+  const info=c.owned?`<div class="vc-resume"><div class="vc-ring" id="ring27"></div><div class="vc-resume-text"><b id="done27"></b><span id="target27"></span></div></div>${control('เรียนต่อ','continue27','play')}`:
+   `<div class="vc-offer">${stats(c)}<p>${esc(c.about)}</p>${c.pending?'<strong>ส่งใบสมัครแล้ว · รอตรวจสอบการชำระเงิน</strong>':control('สมัครคอร์สนี้ · '+money(c),'join27')}</div>`;
+  draw(c.title,c.teacher+' · เรียนได้ '+c.days+' วัน',`<div class="vc-body"><div class="vc-summary" id="summary27">${info}</div>
+    <div id="watch27"></div><div class="vc-heading"><h3>เนื้อหาในคอร์ส</h3><span>${groups.size} หัวข้อ</span></div>${chapters}</div>`,catalog,'outline',c.owned?'ห้องเรียนของฉัน':'รายละเอียดคอร์ส',art(c));
+  const progress=()=>{
+   if(!c.owned||!$('ring27'))return;
+   const n=percent(c),i=resume();
+   $('ring27').textContent=n+'%';$('ring27').style.setProperty('--pct',n+'%');
+   $('done27').textContent='เรียนจบแล้ว '+completed(c)+' จาก '+c.lessons.length+' บท';
+   $('target27').textContent=n===100?'เรียนครบทุกบทแล้ว':c.lessons[i]?.title||'';
+   $('continue27').innerHTML=(n===100?'ทบทวนบทเรียน':completed(c)||c.lessons[i]?.seconds?'เรียนต่อ':'เริ่มเรียน')+icon('play');
+   $('continue27').disabled=i<0;$('continue27').onclick=()=>play(i)
+  };progress();
   const file=async path=>{
    const result=await db().storage.from('bioare-course27').createSignedUrl(path,3600);
    if(result.error||!result.data?.signedUrl)throw Error();return result.data.signedUrl
   };
   async function play(i){
    const lesson=c.lessons[i],slot=$('watch27');if(!lesson?.path||!slot)return;
-   const request=++version;slot.querySelector('video')?.pause();slot.textContent='กำลังเปิดบทเรียน…';
+   const request=++version;slot.querySelector('video')?.pause();
+   slot.textContent='กำลังเปิดบทเรียน…';
+   const active=panel.querySelector('[data-clip="'+i+'"]');
+   panel.querySelector('[aria-current]')?.removeAttribute('aria-current');
+   active.setAttribute('aria-current','true');active.closest('details').open=true;
    try{
     const videoURL=await file(lesson.path);if(request!==version)return;
-    slot.innerHTML=`<strong>${esc(lesson.title)}</strong><video controls playsinline controlslist="nodownload" preload="metadata"></video><div class="vc-row"><small id="save27"></small>${lesson.sheet?'<a id="sheet27" target="_blank" rel="noopener">เปิดชีท ↗</a>':''}${c.lessons[i+1]?.path?'<button type="button" id="next27">บทถัดไป →</button>':''}</div>`;
+    slot.innerHTML=`<div class="vc-player"><video controls playsinline controlslist="nodownload" preload="metadata" aria-label="${esc(lesson.title)}"></video>
+     <div class="vc-now"><small>บทเรียนที่ ${i+1} / ${c.lessons.length}</small><strong>${esc(lesson.title)}</strong>
+     <span role="status" id="save27"></span></div>
+     <div class="vc-tools">${lesson.sheet?`<button type="button" id="sheet27">${icon('file')} ดาวน์โหลดชีท</button>`:''}
+     ${c.lessons[i+1]?.path?control('บทถัดไป','next27','next'):''}</div></div>`;
     const video=slot.querySelector('video'),note=$('save27');
     let last=lesson.seconds||0;
     video.onloadedmetadata=()=>{if(!lesson.done&&last<video.duration)video.currentTime=last};
     const save=done=>{
      if(!c.owned)return;
-     lesson.seconds=last=Math.floor(video.currentTime);lesson.done=lesson.done||done;
+     const seconds=Math.floor(video.currentTime);
+     if(!Number.isFinite(seconds)||(!done&&seconds===last))return;
+     lesson.seconds=last=seconds;lesson.done=lesson.done||done;
      const row={clip_id:lesson.id,member_id:memberCheckout.user.id,seconds:last,done:lesson.done};
      saveQueue=saveQueue.then(async()=>{
       const {error}=await db().from('bioare_video_progress27').upsert(row);
       if(error)throw error;
-      note.textContent=row.done?'เรียนจบแล้ว ✓':'บันทึกตำแหน่งแล้ว';progress();
-      if(row.done)panel.querySelector('[data-clip="'+i+'"] em').textContent='✓'
+      note.textContent=row.done?'เรียนจบแล้ว ✓':'บันทึกที่ '+clock(row.seconds)+' แล้ว';
+      if(!active.isConnected)return;
+      progress();
+      if(row.done){active.dataset.done='true';active.querySelector('i').innerHTML=icon('check');active.querySelector('small')?.remove()}
+      else{
+       const stamp=active.querySelector('small')||document.createElement('small');
+       stamp.textContent='ดูถึง '+clock(row.seconds);active.querySelector('span').append(stamp)
+      }
      }).catch(()=>note.textContent='บันทึกความคืบหน้าไม่ได้');
     };
     video.ontimeupdate=()=>{if(Math.abs(video.currentTime-last)>=15)save(false)};
-    video.onpause=()=>save(video.ended);video.onended=()=>save(true);
+    video.onpause=()=>save(video.ended);video.onended=()=>{if(!lesson.done)save(true)};
     video.onerror=()=>note.textContent='เปิดคลิปไม่ได้ กรุณาเลือกบทเรียนอีกครั้ง';
     video.src=videoURL;
     if($('next27'))$('next27').onclick=()=>play(i+1);
+    const sheet=$('sheet27');
+    if(sheet)sheet.onclick=async()=>{
+     sheet.disabled=true;
+     try{
+      const {data,error}=await db().storage.from('bioare-course27').createSignedUrl(lesson.sheet,300,{download:true});
+      if(error||!data?.signedUrl)throw Error();
+      const a=document.createElement('a');a.href=data.signedUrl;a.rel='noopener';a.download='';a.click()
+     }catch{note.textContent='ยังดาวน์โหลดชีทไม่ได้ กรุณาลองใหม่'}finally{sheet.disabled=false}
+    };
     slot.scrollIntoView({block:'center'});
-    const sheet=$('sheet27');if(sheet)sheet.href=await file(lesson.sheet)
    }catch{if(request===version)slot.textContent='เปิดสื่อไม่ได้ กรุณาตรวจสอบสิทธิ์หรือลองใหม่'}
   }
   panel.querySelectorAll('[data-clip]').forEach(b=>b.onclick=()=>play(Number(b.dataset.clip)));
