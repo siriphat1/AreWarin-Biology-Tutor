@@ -55,3 +55,32 @@
  body.signed #hub #upNext>img{top:12%;height:66%;right:2%}
  body.signed #hub #lessonTime{max-width:100%}
 }
+
+@media screen{
+ body:not(.signed) main:has(#auth){gap:clamp(28px,6vw,86px);width:min(92%,1130px)}
+ body:not(.signed) #intro .eyebrow{color:#6544c3;font-weight:750}
+ body:not(.signed) #intro h1{font-weight:800;color:#302458}
+ body:not(.signed) #intro #pass{border-radius:26px}
+ body:not(.signed) #account .switch{border-radius:18px;padding:5px;background:#f1eefb}
+ body:not(.signed) #account .switch [aria-pressed=true]{background:linear-gradient(118deg,#8659e4,#633fca);color:#fff;box-shadow:0 5px 12px #673acf26}
+ body:not(.signed) #account :is(.switch button,.primary):focus-visible{outline:3px solid #9671ed;outline-offset:3px}
+ body:not(.signed) #body:has(#auth) h2{display:flex;align-items:center;gap:9px}
+ body:not(.signed) #body:has(#auth) h2:after{content:"✦";color:#ad8aef;font-size:.82em}
+ #account #local-info{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:14px;color:#5a5080;background:#f6f4fe;margin:16px 0 0;line-height:1.55;font-size:13px}
+ #account #local-info:before{content:"i";font:bold 14px/22px Georgia,serif;flex:0 0 22px;text-align:center;background:#e5deff;color:#6341b9;border-radius:50%}
+ #account #auth input{background:#fcfbff;border-color:#e2ddf1}
+ #account #auth .primary{margin-top:5px}
+ #account #body #room{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:15px;background:#eeeaff;color:#563caf;text-align:center;font-weight:700}
+ #account #body:has(#room) h2{font-size:clamp(25px,3vw,32px);overflow-wrap:anywhere;line-height:1.45}
+ #account #body:has(#room) #enroll{width:100%;justify-content:center;border-radius:16px;margin-top:14px}
+ body:not(.signed) main:has(#room) #intro h1{font-size:clamp(26px,3.3vw,46px)}
+}
+@media screen and (max-width:850px){
+ body:not(.signed) main:has(#auth){gap:13px;max-width:530px}
+ body:not(.signed) main:has(#auth) #intro{min-height:142px;padding:16px 0 16px 12px;isolation:isolate}
+ body:not(.signed) main:has(#auth) #intro:before{content:"";position:absolute;right:4%;width:32%;aspect-ratio:1;border-radius:50%;border:1px solid #fffd;background:#fff3;box-shadow:0 0 0 12px #ffffff32;z-index:-1}
+ body:not(.signed) main:has(#room) #intro{display:grid;justify-items:center;gap:8px;padding:0}
+ body:not(.signed) main:has(#room) #intro:after{display:none}
+ body:not(.signed) main:has(#room) #intro #pass{display:block;transform:none}
+ body:not(.signed) main:has(#room) #intro h1{display:none}
+}

@@ -103,3 +103,64 @@ body #step6 div.flex:has(>div>#sumPrice){background:linear-gradient(120deg,#4832
 body #receiptBoxPrint{max-width:540px!important;padding:clamp(18px,4vw,34px)!important;border-radius:26px!important;border:1px solid #e2dafa!important;background:linear-gradient(#f0edff,white 190px)!important;box-shadow:0 15px 40px #3d287517!important;overflow-wrap:anywhere}
 body #receiptBoxPrint h3{font-size:21px!important;color:#422481!important}body #receiptBoxPrint .fa-receipt{background:white;border-radius:20px;color:#7250cb!important;padding:16px}body #receiptBoxPrint p{font-size:13px!important;color:#61567d!important}
 @media(max-width:540px){body .package-picker-v6 .pkgv6-grid{display:grid!important;grid-template-columns:1fr!important}body .pkgv6-label{grid-column:1!important}body .pkgv6-card{flex-wrap:wrap}body #step6 .grid{min-width:0}body #step6 span{overflow-wrap:anywhere}}
+
+/* Shared visual layer for the member checkout. Keep the policy and prices in the form. */
+@media screen{
+ body:has(#mainForm){background:radial-gradient(ellipse 65% 550px at 2% 0,#f0e5ff,transparent),radial-gradient(ellipse 55% 590px at 96% 1%,#e2ecff,transparent),#f9f8ff}
+ .checkout-layout #enProgress,.checkout-layout .glass-card{border:1px solid #fff;border-radius:28px;box-shadow:0 12px 32px #4e33860b}
+ #enProgress .en-cue strong{line-height:1.4;text-wrap:pretty}
+ #enProgress ol li{line-height:1.5}
+ #mainForm #step2 .pv2-head,#mainForm #stepOldInfo .renew-hero,#mainForm #choose26 .renew-hero{isolation:isolate;position:relative;overflow:hidden;padding:24px!important;border-radius:23px!important;background:linear-gradient(115deg,#f2ecffeb,#e7efffa8),url(../website/assets/sky.webp) bottom/cover!important;border:0!important}
+ #mainForm #step2 .pv2-head{display:grid;grid-template-columns:minmax(0,1fr) 26%;gap:10px;align-items:center}
+ #mainForm #step2 .pv2-head .pv2-shield{background:url(../website/assets/course.webp) center/contain no-repeat!important;width:100%;height:140px;border:none!important;box-shadow:none!important;border-radius:0;filter:drop-shadow(0 7px 9px #53447d13)}
+ #mainForm #step2 .pv2-shield i,#mainForm #step2 .pv2-title>span[aria-hidden]{display:none}
+ #mainForm #step2 .pv2-title{letter-spacing:0!important;line-height:1.4!important;text-wrap:balance}
+ #mainForm #step2 .pv2-quick-item{border-radius:18px;border:1px solid #eeeafa;box-shadow:0 4px 13px #50318505}
+ #mainForm #step2 .pv2-quick-item strong{font-size:15px;color:#3c3459}
+ #mainForm #step2 .pv2-quick-item span{font-size:13px;line-height:1.5;color:#746c86}
+ #mainForm #step2 .pv2-card{border-radius:21px;box-shadow:0 5px 18px #54389608;border:1px solid #ede8fa}
+ #mainForm #step2 .pv2-card .pv2-list{font-size:15px;line-height:1.7;color:#514669}
+ #mainForm #step2 .pv2-consent{border-radius:16px;background:#faf8ff;border:1px solid #dcd4fa}
+ #mainForm #step2 .pv2-consent:has(:checked){background:#f0ebff;border-color:#8064db}
+ #mainForm :is(#step4,#stepOldInfo,#choose26) :is(input:not([type=radio],[type=checkbox],[type=hidden]),select,textarea){border-radius:14px!important;border:1px solid #e0dbee!important;background-color:#fbfaff!important;min-height:46px;line-height:1.5;font-size:16px!important;font-weight:500;color:#362c59}
+ #mainForm :is(#step4,#stepOldInfo,#choose26) input[readonly]{background-color:#f2f1f8!important;color:#746988}
+ #mainForm :is(#step4,#stepOldInfo,#choose26,#step2) :is(button,input,select,textarea,a):focus-visible{outline:3px solid #8e68f551;outline-offset:2px}
+ #mainForm :is(#stepOldInfo,#choose26) .renew-card{border-radius:22px;border:1px solid #ece7f8;box-shadow:0 5px 18px #54389606}
+ #mainForm :is(#stepOldInfo,#choose26) .renew-title{letter-spacing:0!important;text-wrap:pretty}
+ #mainForm :is(#step2,#choose26,#stepOldInfo) .pv2-btn{min-height:48px;border-radius:15px!important;line-height:1.45}
+ #mainForm #step6 .bg-white,#mainForm #step7 .bg-white{border-color:#e8e3f6;box-shadow:0 6px 16px #4b35740a}
+ #mainForm #step6 #sumPrice{font-variant-numeric:tabular-nums;color:#fff}
+}
+@media screen and (max-width:680px){
+ .checkout-layout #enProgress,.checkout-layout .glass-card{border-radius:22px}
+ #mainForm #step2 .pv2-head,#mainForm #stepOldInfo .renew-hero,#mainForm #choose26 .renew-hero{padding:16px!important}
+ #mainForm #step2 .pv2-head{display:block;min-height:0}
+ #mainForm #step2 .pv2-title{font-size:21px!important;margin-right:24%;margin-bottom:14px}
+ #mainForm #step2 .pv2-head .pv2-shield{position:absolute;width:28%;height:82px;right:3%;top:9px}
+ #mainForm #step2 .pv2-sub{font-size:14px!important}
+ #mainForm #step2 .pv2-quick-item{padding:12px;gap:10px}
+ #mainForm #step2 .pv2-card .pv2-list{font-size:14px}
+ #mainForm #step2 .pv2-quick-item strong{font-size:14px}
+ #mainForm #step2 .pv2-quick-item span{font-size:12.5px}
+}
+
+@media screen{
+ #mainForm #step2 .pv2-head .pv2-shield{filter:drop-shadow(0 4px 9px #53447d12);background-color:transparent!important}
+ #mainForm #step2 .pv2-head .pv2-shield:before,#mainForm #step2 .pv2-head .pv2-shield:after{display:none}
+ #mainForm #step2 .pv2-head .pv2-sub{margin-top:7px}
+ #mainForm #step2 .pv2-head .pv2-title{line-height:1.45!important}
+ #mainForm #step2 .pv2-quick-item{min-width:0}
+ #mainForm #step6 #sumPrice{letter-spacing:0}
+}
+@media screen and (max-width:365px){
+ #mainForm #step2 .pv2-head .pv2-title{font-size:19px!important;margin-right:21%}
+ #mainForm #step2 .pv2-head .pv2-shield{width:24%;height:74px}
+}
+
+@media screen{
+ #mainForm #step6 div:has(> div > #sumPrice){background:linear-gradient(120deg,#5435a9,#7651ce)!important;flex-wrap:wrap;gap:12px}
+ #mainForm #step6 #sumPrice{color:#fff!important;white-space:nowrap;filter:none!important}
+}
+@media screen and (max-width:900px){
+ body:has(#mainForm) #bioare-mito{display:block;transform:translateZ(0);height:calc(94px + env(safe-area-inset-bottom))}
+}
