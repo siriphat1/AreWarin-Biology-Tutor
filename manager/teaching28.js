@@ -74,20 +74,31 @@ function form(op,row={},lesson){
   if(!roster.length)return status('ยังไม่มีนักเรียนที่มีคอร์สสดและครูในรายการนี้');
   html='<label>นักเรียนและคอร์สที่ลงเรียน<select required name="id">'+option('','เลือกรายการ')+roster.map(x=>option(x.id,x.name+' · '+x.course+' · '+find(x.tutor)?.name+' · '+x.id.slice(-6))).join('')+'</select></label>'+field('title','หัวข้อคาบเรียน','text','required')+field('day','วันที่เรียน (เวลาไทย)','date','required')+'<div class="pair">'+field('start','เริ่ม','time','required')+field('end','สิ้นสุด','time','required')+'</div>';
  }else if(op==='invite'){
-  html='<p>'+esc(row.name)+' · บัญชีใหม่เท่านั้น ครูจะได้รับอีเมลสำหรับตั้งรหัสผ่าน</p>'+field('email','อีเมลครู','email','required');
+  html='<p>'+esc(row.name)+' · กรอกรหัสผ่านเพื่อสร้างบัญชีให้ครูใช้งานได้ทันที หรือเว้นว่างเพื่อส่งลิงก์ทางอีเมล</p>'+field('email','อีเมลครู','email','required')+field('password','รหัสผ่านครู (อย่างน้อย 8 ตัว · เว้นว่างเพื่อส่งเมลเชิญ)','password','minlength="8" autocomplete="new-password"','');
  }else if(op==='link'){
-  html='<p>'+esc(row.name)+' · ใช้อีเมลบัญชีครูที่ยืนยันแล้วในระบบสมาชิก ห้ามใช้บัญชีนักเรียน</p>'+field('email','อีเมลครู','email','required');
+  html='<p>'+esc(row.name)+' · ใช้อีเมลบัญชีครูเดิม (ห้ามใช้บัญชีนักเรียน) สามารถตั้งรหัสผ่านใหม่ให้ครูพร้อมเชื่อมบัญชีได้ทันที</p>'+field('email','อีเมลครู','email','required')+field('password','ตั้ง/รีเซ็ตรหัสผ่านให้ครู (อย่างน้อย 8 ตัว · เว้นว่างเพื่อใช้รหัสเดิม)','password','minlength="8" autocomplete="new-password"','');
  }else{
   if(!teacher&&op!=='clip')html+=row.id||!state.manager?'<p>ผู้สอน · '+name(row.tutor||state.self)+'</p>':'<label>ผู้สอน'+teacherSelect(filter)+'</label>';
   html+=field('title',teacher?'ชื่อแสดงผล':op==='clip'?'ชื่อบทเรียน':'ชื่อคอร์ส','text','required maxlength="180"',teacher?item.name:item.title);
-  if(op==='live'||op==='video')html+=field('subject','วิชาที่แสดงบนหน้าหลัก','text','required list="subjects28" maxlength="90"')+'<datalist id="subjects28">'+[...new Set([...state.teachers.flatMap(t=>t.subjects),...state.live.map(c=>c.subject),...state.video.map(c=>c.subject)])].filter(Boolean).map(s=>option(s,s)).join('')+'</datalist>';
+  if(op==='live'||op==='video')html+=field('subject','วิชาที่แสดงบนหน้าหลัก','text','required list="subjects28" maxlength="90"')+'<datalist id="subjects28">'+[...new Set([...state.teachers.flatMap(t=>t.subjects),...state.live.map(c=>c.subject),...state.video.map(c=>c.subject)])].filter(Boolean).map(s=>option(s,s)).join('')+'</datalist>'+field('cover','ลิงก์ภาพปกคอร์ส (รองรับลิงก์แชร์ Google Drive หรือ URL รูปภาพ https://)','url','placeholder="https://drive.google.com/file/d/.../view"','')+'<div class="coverPreview30" id="coverPreview30" hidden><img alt="ตัวอย่างภาพปก"></div>'+field('target','เหมาะสำหรับ / ระดับชั้น (เช่น ม.4–ม.6 · เตรียมสอบ A-Level)','text','maxlength="180"');
   if(teacher)html+=field('full','ชื่อและนามสกุล')+(state.manager?field('subjects','วิชา (คั่นด้วยจุลภาค)','text','',item.subjects?.join(', ')):'');
-  if(op!=='clip')html+='<label>รายละเอียด<textarea name="about">'+esc(row.about)+'</textarea></label>';
+  if(op!=='clip')html+='<label>'+(op==='live'||op==='video'?'คำอธิบายสั้น (แสดงบนการ์ดคอร์ส)':'รายละเอียด')+'<textarea name="about">'+esc(row.about)+'</textarea></label>';
+  if(op==='live'||op==='video')html+='<label>รายละเอียดคอร์สฉบับเต็ม<textarea name="fullDesc" placeholder="อธิบายแนวทางการสอน จุดเด่น สิ่งที่นักเรียนจะได้รับ...">'+esc(row.fullDesc)+'</textarea></label><label>หัวข้อ / โครงสร้างเนื้อหาที่เรียน (ขึ้นบรรทัดใหม่ต่อ 1 หัวข้อ)<textarea name="syllabus" placeholder="บทที่ 1 ...&#10;บทที่ 2 ...">'+esc(row.syllabus)+'</textarea></label>';
   if(op==='live')html+='<label>ประเภท<select name="type">'+option('content','เนื้อหา',item.type)+option('exam','ตะลุยโจทย์',item.type)+'</select></label>'+check('university','ระดับมหาวิทยาลัย')+check('active','เปิดรับสมัคร');
   if(op==='video')html+='<div class="pair">'+field('price','ราคา (บาท)','number','min="0.01" step="0.01" required')+field('days','สิทธิ์เรียน (วัน)','number','min="1" max="3650" required',item.days||180)+'</div>'+(row.id?check('active','เปิดรับสมัคร'):'<p>บันทึกร่างก่อน แล้วเพิ่มวิดีโอเพื่อเปิดรับสมัคร</p>');
-  if(op==='clip')html+=field('chapter','ชื่อบท','text','required')+field('duration','ความยาว (วินาที)','number','required min="1"')+field('path',lesson?'แทนที่วิดีโอ (เว้นไว้เพื่อใช้ไฟล์เดิม)':'วิดีโอ','file','accept=".mp4,.webm" '+(lesson?'':'required'),'')+field('sheet','ชีทประกอบ (ถ้ามี)','file','accept=".pdf"','')+check('free','เปิดให้สมาชิกดูเป็นตัวอย่าง');
+  if(op==='clip')html+=field('chapter','ชื่อบท','text','required')+field('duration','ความยาว (วินาที)','number','required min="1"')+field('videoUrl','ลิงก์วิดีโอ (YouTube / Google Drive / Cloudflare Stream / R2 · เว้นว่างถ้าอัปโหลดไฟล์)','url','placeholder="https://youtu.be/... หรือ https://drive.google.com/file/d/..."',item.videoUrl||'')+field('path',lesson?'หรืออัปโหลดไฟล์วิดีโอแทนที่ (เว้นว่างเพื่อใช้เดิม/ลิงก์ด้านบน)':'หรืออัปโหลดไฟล์วิดีโอ (.mp4 / .webm)','file','accept=".mp4,.webm"','')+field('sheet','ชีทประกอบ (ถ้ามี)','file','accept=".pdf"','')+check('free','เปิดให้สมาชิกดูเป็นตัวอย่าง');
  }
  shell(btn('‹ ย้อนกลับ','cancel')+'<div class="editHead30"><em>BIOARE &nbsp; / &nbsp; MANAGER</em><img alt="" src="../website/assets/books.webp"><h3>'+({clip:'บทเรียนวิดีโอ',profile:'แก้ไขโปรไฟล์',teacher:'เพิ่มติวเตอร์',invite:'สร้างบัญชีครู',link:'เชื่อมบัญชีติวเตอร์',event:'นัดคาบเรียนสด',live:'คอร์สสด',video:'วิดีโอคอร์ส'})[op]+'</h3></div><form>'+html+'<button class="primary" type="submit">บันทึก'+(op==='video'&&!row.id?'และเพิ่มบทเรียน':'')+'</button></form>');
+ const coverInp=hub.querySelector('form input[name=cover]'),coverBox=hub.querySelector('#coverPreview30');
+ if(coverInp&&coverBox){
+  coverInp.value=row.cover||'';
+  const showPreview=()=>{
+   const src=window.BioCards30?.resolveCover?window.BioCards30.resolveCover(coverInp.value):coverInp.value.trim();
+   coverBox.hidden=!src;
+   if(src)coverBox.querySelector('img').src=src;
+  };
+  coverInp.addEventListener('input',showPreview);showPreview();
+ }
  const selector=hub.querySelector('form select[name=tutor]');
  if(selector){
   const info=document.createElement('div');info.className='teachInfo30';selector.closest('label').after(info);
@@ -114,15 +125,26 @@ async function save(f){
  if(row.id)p.id=row.id;
  if(p.subjects!==undefined)p.subjects=p.subjects.split(',').map(x=>x.trim()).filter(Boolean);
  if(op==='invite'){
-  if(!confirm('สร้างบัญชี '+row.name+' ด้วย '+p.email+' และส่งคำเชิญ?'))return;
-  const {data,error}=await client().functions.invoke('invite-tutor28',{body:{tutor:row.id,email:p.email}});
+  if(!confirm('สร้างบัญชี '+row.name+' ด้วย '+p.email+(p.password?' พร้อมตั้งรหัสผ่านให้ทันที?':' และส่งคำเชิญทางอีเมล?')))return;
+  const {data,error}=await client().functions.invoke('invite-tutor28',{body:{mode:'invite',tutor:row.id,email:p.email,password:p.password||''}});
   if(error){let msg=error.message;try{msg=(await error.context.json()).message||msg}catch{}throw Error(msg)}
   await refresh();status(data.message);return;
  }
- if(op==='link'){p.tutor=row.id;delete p.id}
+ if(op==='link'){
+  if(p.password){
+   const {data,error}=await client().functions.invoke('invite-tutor28',{body:{mode:'link',tutor:row.id,email:p.email,password:p.password}});
+   if(error){let msg=error.message;try{msg=(await error.context.json()).message||msg}catch{}throw Error(msg)}
+   await refresh();status(data.message);return;
+  }
+  p.tutor=row.id;delete p.id;delete p.password;
+ }
  if(['live','video','clip'].includes(op))p.tutor=row.tutor||p.tutor||state.self;
  if(op==='clip'){
   if(lesson)p.clip=lesson.id;
+  const videoUrl=p.videoUrl||'';delete p.videoUrl;
+  const videoFile=fd.get('path');
+  if(!lesson&&!videoUrl&&(!videoFile||!videoFile.size))throw Error('กรุณาวางลิงก์วิดีโอ (YouTube / Google Drive / Cloudflare) หรือเลือกไฟล์วิดีโอ');
+  if(videoUrl&&(!videoFile||!videoFile.size))p.path=videoUrl;
   for(const key of ['path','sheet']){
    const file=fd.get(key);if(!file?.size)continue;
    const ext=file.name.split('.').pop().toLowerCase();

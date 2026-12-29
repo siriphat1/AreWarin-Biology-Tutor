@@ -1,7 +1,26 @@
 (()=>{
  const host=document.getElementById('subjects28'),client=window.AreWarinAPI?.sb;
  if(!client||!host)return;
- const {cover,icon,esc}=BioCards30;
+ const {cover,icon,esc,resolveCover}=BioCards30;
+ const modal=document.createElement('dialog');modal.className='detail30';document.body.append(modal);
+ modal.onclick=e=>{if(e.target===modal)modal.close()};
+
+ function openDetail(c,enrollHref){
+  const sylLines=String(c.syllabus||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  const coverSrc=resolveCover(c.cover);
+  const priceText=c.kind==='video'&&c.price?Number(c.price).toLocaleString('th-TH')+' บาท'+(c.days?' · สิทธิ์เรียน '+c.days+' วัน':''):'คอร์สเรียนสด (เลือกแพ็กเกจในหน้าสมัคร)';
+  modal.innerHTML=(coverSrc?'<div class="cover30"><img class="coverImg30" src="'+esc(coverSrc)+'" alt="'+esc(c.title)+'" referrerpolicy="no-referrer"></div>':'')+
+   '<div class="detail30-body">'+
+    '<div class="detail30-top"><div><small style="color:#6745cc;font-weight:700">'+esc(c.subject||'BioAre')+' · '+esc(c.teacher)+'</small><h3 style="margin:4px 0 0;font-size:21px;line-height:1.3">'+esc(c.title)+'</h3></div><button type="button" class="detail30-close" aria-label="ปิด">×</button></div>'+
+    (c.target?'<div class="detail30-sec"><h4>เหมาะสำหรับ / ระดับชั้น</h4><p>'+esc(c.target)+'</p></div>':'')+
+    ((c.full_desc||c.about)?'<div class="detail30-sec"><h4>รายละเอียดคอร์ส</h4><p>'+esc(c.full_desc||c.about)+'</p></div>':'')+
+    (sylLines.length?'<div class="detail30-sec"><h4>หัวข้อ / โครงสร้างเนื้อหาที่เรียน</h4><ul>'+sylLines.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':'')+
+    '<div class="detail30-foot"><span style="font-size:14px;font-weight:700;color:#4f3ab0">'+esc(priceText)+'</span><a href="'+esc(enrollHref)+'">สมัครเรียนคอร์สนี้ '+icon('arrow')+'</a></div>'+
+   '</div>';
+  modal.querySelector('.detail30-close').onclick=()=>modal.close();
+  modal.showModal();
+ }
+
  async function team(){
   const {data,error}=await client.rpc('bioare_team_directory30');
   if(error||!Array.isArray(data))return;
@@ -18,6 +37,7 @@
   }
  }
  team().catch(()=>{});
+
  async function render(){
   const {data,error}=await client.rpc('bioare_directory28');
   if(error||!data?.length)return;
@@ -38,11 +58,19 @@
    const items=data.filter(x=>(!subject||x.subject===subject)&&(!kind||x.kind===kind));
    find('size30').textContent=items.length;
    for(const b of host.querySelectorAll('[data-mode30]'))b.setAttribute('aria-pressed',String(b.dataset.mode30===kind));
-   find('list30').innerHTML=items.map(c=>{
+   find('list30').innerHTML=items.map((c,idx)=>{
     const u=new URL('register/index.html',location.href);u.searchParams.set('return','enroll');u.searchParams.set(c.kind==='live'?'course':'vc',c.id);u.searchParams.set('title',c.title);
-    const info=c.kind==='live'?'เรียนสด':('วิดีโอ · '+Number(c.price).toLocaleString('th-TH')+' บาท');
-    return '<article class="tile30">'+cover(c,'./')+'<div class="tilefoot30"><span>'+icon(c.kind)+info+'</span><a href="'+esc(u.href)+'">สมัครเรียน '+icon('arrow')+'</a></div></article>';
+    const info=c.kind==='live'?'เรียนสด':(Number(c.price).toLocaleString('th-TH')+' บาท');
+    const hasDetail=Boolean(c.full_desc||c.target||c.syllabus||c.about);
+    return '<article class="tile30">'+cover(c,'./')+'<div class="tilefoot30"><span>'+icon(c.kind)+info+'</span><div class="tilefootActions30">'+(hasDetail?'<button type="button" class="detailBtn30" data-detail30="'+idx+'">รายละเอียด</button>':'')+'<a href="'+esc(u.href)+'">สมัครเรียน '+icon('arrow')+'</a></div></div></article>';
    }).join('')||'<p>ยังไม่มีคอร์สรูปแบบนี้ในวิชาที่เลือก</p>';
+   find('list30').querySelectorAll('[data-detail30]').forEach(btn=>{
+    btn.onclick=()=>{
+     const c=items[Number(btn.dataset.detail30)];
+     const u=new URL('register/index.html',location.href);u.searchParams.set('return','enroll');u.searchParams.set(c.kind==='live'?'course':'vc',c.id);u.searchParams.set('title',c.title);
+     openDetail(c,u.href);
+    };
+   });
   }
   select.onchange=()=>{subject=select.value;update(true)};
   host.querySelectorAll('[data-mode30]').forEach(b=>b.onclick=()=>{kind=b.dataset.mode30;update(true)});

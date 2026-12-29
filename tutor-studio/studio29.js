@@ -313,8 +313,18 @@
     } else if (op === 'invite' || op === 'link') {
       fieldsHtml =
         `<p style="margin:0;font-size:0.88rem;color:var(--ink-2)">${esc(row.name)} · ${
-          op === 'invite' ? 'ระบบจะส่งอีเมลเชิญให้ครูตั้งรหัสผ่านสำหรับเข้า Tutor Studio' : 'ใช้อีเมลบัญชีครูที่ยืนยันแล้ว (ห้ามใช้บัญชีนักเรียน)'
-        }</p>` + field('email', 'อีเมลครู', 'email', 'required');
+          op === 'invite'
+            ? 'กรอกรหัสผ่านเพื่อสร้างบัญชีให้ครูเข้าใช้งานได้ทันที หรือเว้นว่างเพื่อส่งอีเมลคำเชิญ'
+            : 'ใช้อีเมลบัญชีครูเดิม (ห้ามใช้บัญชีนักเรียน) สามารถตั้ง/รีเซ็ตรหัสผ่านให้ครูพร้อมเชื่อมบัญชีได้'
+        }</p>` +
+        field('email', 'อีเมลครู', 'email', 'required') +
+        field(
+          'password',
+          op === 'invite' ? 'รหัสผ่านครู (อย่างน้อย 8 ตัว · เว้นว่างเพื่อส่งเมลเชิญ)' : 'ตั้ง/รีเซ็ตรหัสผ่านให้ครู (อย่างน้อย 8 ตัว · เว้นว่างเพื่อใช้รหัสเดิม)',
+          'password',
+          'minlength="8" autocomplete="new-password"',
+          ''
+        );
     } else {
       if (!isTeacherOp && op !== 'clip') {
         fieldsHtml +=
@@ -333,13 +343,21 @@
         const subjectList = [...new Set([...state.teachers.flatMap((t) => t.subjects || []), ...state.live.map((c) => c.subject), ...state.video.map((c) => c.subject)])].filter(Boolean);
         fieldsHtml +=
           field('subject', 'วิชาที่แสดงบนหน้าหลัก', 'text', 'required list="s29Subjects" maxlength="90"') +
-          `<datalist id="s29Subjects">${subjectList.map((s) => `<option value="${esc(s)}"></option>`).join('')}</datalist>`;
+          `<datalist id="s29Subjects">${subjectList.map((s) => `<option value="${esc(s)}"></option>`).join('')}</datalist>` +
+          field('cover', 'ลิงก์ภาพปกคอร์ส (รองรับลิงก์แชร์ Google Drive หรือ URL รูปภาพ https://)', 'url', 'placeholder="https://drive.google.com/file/d/.../view"', row.cover || '') +
+          `<div class="coverPreview30" id="s29CoverPreview" hidden><img alt="ตัวอย่างภาพปก"></div>` +
+          field('target', 'เหมาะสำหรับ / ระดับชั้น (เช่น ม.4–ม.6 · เตรียมสอบ A-Level)', 'text', 'maxlength="180"', row.target || '');
       }
       if (isTeacherOp) {
         fieldsHtml += field('full', 'ชื่อ–นามสกุลจริง') + (isMgr ? field('subjects', 'วิชาที่สอน (คั่นด้วยเครื่องหมายจุลภาค ,)', 'text', '', (item.subjects || []).join(', ')) : '');
       }
       if (op !== 'clip') {
-        fieldsHtml += `<label class="s29-field">รายละเอียด<textarea name="about">${esc(row.about || '')}</textarea></label>`;
+        fieldsHtml += `<label class="s29-field">${op === 'live' || op === 'video' ? 'คำอธิบายสั้น (แสดงบนการ์ดคอร์ส)' : 'รายละเอียด'}<textarea name="about">${esc(row.about || '')}</textarea></label>`;
+      }
+      if (op === 'live' || op === 'video') {
+        fieldsHtml +=
+          `<label class="s29-field">รายละเอียดคอร์สฉบับเต็ม<textarea name="fullDesc" placeholder="อธิบายแนวทางการสอน จุดเด่น สิ่งที่นักเรียนจะได้รับ...">${esc(row.fullDesc || '')}</textarea></label>` +
+          `<label class="s29-field">หัวข้อ / โครงสร้างเนื้อหาที่เรียน (ขึ้นบรรทัดใหม่ต่อ 1 หัวข้อ)<textarea name="syllabus" placeholder="บทที่ 1 ...&#10;บทที่ 2 ...">${esc(row.syllabus || '')}</textarea></label>`;
       }
       if (op === 'live') {
         fieldsHtml +=
@@ -356,7 +374,8 @@
         fieldsHtml +=
           field('chapter', 'ชื่อบท', 'text', 'required') +
           field('duration', 'ความยาวคลิป (วินาที)', 'number', 'required min="1"') +
-          field('path', lesson ? 'แทนที่ไฟล์วิดีโอ (เว้นว่างเพื่อใช้เดิม)' : 'ไฟล์วิดีโอ (.mp4 / .webm)', 'file', `accept=".mp4,.webm" ${lesson ? '' : 'required'}`, '') +
+          field('videoUrl', 'ลิงก์วิดีโอ (YouTube / Google Drive / Cloudflare Stream / R2 · เว้นว่างถ้าอัปโหลดไฟล์)', 'url', 'placeholder="https://youtu.be/... หรือ https://drive.google.com/file/d/..."', item.videoUrl || '') +
+          field('path', lesson ? 'หรืออัปโหลดไฟล์วิดีโอแทนที่ (เว้นว่างเพื่อใช้เดิม/ลิงก์ด้านบน)' : 'หรืออัปโหลดไฟล์วิดีโอ (.mp4 / .webm)', 'file', 'accept=".mp4,.webm"', '') +
           field('sheet', 'ชีทประกอบการเรียน (.pdf · ไม่บังคับ)', 'file', 'accept=".pdf"', '') +
           check('free', 'เปิดให้สมาชิกดูเป็นบทตัวอย่างฟรี');
       }
@@ -388,6 +407,18 @@
       </div>
     `;
 
+    const coverInp = $('#s29Form input[name="cover"]');
+    const coverBox = $('#s29CoverPreview');
+    if (coverInp && coverBox) {
+      const showPreview = () => {
+        const src = window.BioCards30?.resolveCover ? window.BioCards30.resolveCover(coverInp.value) : coverInp.value.trim();
+        coverBox.hidden = !src;
+        if (src) coverBox.querySelector('img').src = src;
+      };
+      coverInp.addEventListener('input', showPreview);
+      showPreview();
+    }
+
     $('#s29Form').onsubmit = (e) => {
       e.preventDefault();
       runSafe(() => submitForm(e.target));
@@ -404,25 +435,43 @@
     if (p.subjects !== undefined) p.subjects = p.subjects.split(',').map((s) => s.trim()).filter(Boolean);
 
     if (op === 'invite') {
-      if (!confirm(`สร้างบัญชี ${row.name} ด้วย ${p.email} และส่งอีเมลคำเชิญ?`)) return;
-      const { data, error } = await client().functions.invoke('invite-tutor28', { body: { tutor: row.id, email: p.email } });
+      if (!confirm(`สร้างบัญชี ${row.name} ด้วย ${p.email}${p.password ? ' พร้อมตั้งรหัสผ่านให้ทันที?' : ' และส่งอีเมลคำเชิญ?'}`)) return;
+      const { data, error } = await client().functions.invoke('invite-tutor28', { body: { mode: 'invite', tutor: row.id, email: p.email, password: p.password || '' } });
       if (error) {
         let msg = error.message;
         try { msg = (await error.context.json()).message || msg; } catch {}
         throw Error(msg);
       }
-      await loadStudioState(data.message || 'ส่งคำเชิญแล้ว');
+      await loadStudioState(data.message || 'สร้างบัญชีแล้ว');
       return;
     }
 
     if (op === 'link') {
+      if (p.password) {
+        const { data, error } = await client().functions.invoke('invite-tutor28', { body: { mode: 'link', tutor: row.id, email: p.email, password: p.password } });
+        if (error) {
+          let msg = error.message;
+          try { msg = (await error.context.json()).message || msg; } catch {}
+          throw Error(msg);
+        }
+        await loadStudioState(data.message || 'เชื่อมบัญชีและตั้งรหัสผ่านแล้ว');
+        return;
+      }
       p.tutor = row.id;
       delete p.id;
+      delete p.password;
     }
     if (['live', 'video', 'clip'].includes(op)) p.tutor = row.tutor || p.tutor || state.self;
 
     if (op === 'clip') {
       if (lesson) p.clip = lesson.id;
+      const videoUrl = p.videoUrl || '';
+      delete p.videoUrl;
+      const videoFile = fd.get('path');
+      if (!lesson && !videoUrl && (!videoFile || !videoFile.size)) {
+        throw Error('กรุณาวางลิงก์วิดีโอ (YouTube / Google Drive / Cloudflare) หรือเลือกไฟล์วิดีโอ');
+      }
+      if (videoUrl && (!videoFile || !videoFile.size)) p.path = videoUrl;
       for (const key of ['path', 'sheet']) {
         const file = fd.get(key);
         if (!file?.size) continue;

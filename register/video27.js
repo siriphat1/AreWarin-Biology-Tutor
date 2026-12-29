@@ -160,8 +160,32 @@ const library=$('library30');
    $('continue27').disabled=i<0;$('continue27').onclick=()=>play(i)
   };progress();
   const file=async path=>{
+   if(/^https:\/\//i.test(path))return path;
    const result=await db().storage.from('bioare-course27').createSignedUrl(path,3600);
    if(result.error||!result.data?.signedUrl)throw Error();return result.data.signedUrl
+  };
+  const parseEmbed=url=>{
+   if(!/^https:\/\//i.test(url))return null;
+   try{
+    const u=new URL(url),h=u.hostname.toLowerCase();
+    // YouTube (watch, youtu.be, shorts, embed)
+    if(h.includes('youtu.be')||h.includes('youtube.com')||h.includes('youtube-nocookie.com')){
+     let id=u.searchParams.get('v')||'';
+     if(!id){const m=u.pathname.match(/^\/(?:embed|shorts|live)\/([a-zA-Z0-9_-]{6,})/)|| (h.includes('youtu.be')&&u.pathname.match(/^\/([a-zA-Z0-9_-]{6,})/));if(m)id=m[1]}
+     if(id)return 'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'?rel=0&modestbranding=1';
+    }
+    // Google Drive (file/d/ID/view or open?id=ID)
+    if(h==='drive.google.com'){
+     const m=u.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+     const id=(m&&m[1])||u.searchParams.get('id')||'';
+     if(id)return 'https://drive.google.com/file/d/'+encodeURIComponent(id)+'/preview';
+    }
+    // Cloudflare Stream iframe
+    if((h.includes('cloudflarestream.com')||h.includes('videodelivery.net'))&&!/\.(mp4|webm|m3u8)(\?|$)/i.test(u.pathname)){
+     return url.includes('/iframe')?url:url.replace(/\/+$/,'')+'/iframe';
+    }
+   }catch{}
+   return null;
   };
   async function play(i){
    const lesson=c.lessons[i],slot=$('watch27');if(!lesson?.path||!slot)return;
@@ -171,18 +195,21 @@ const library=$('library30');
    panel.querySelector('[aria-current]')?.removeAttribute('aria-current');
    active.setAttribute('aria-current','true');active.closest('details').open=true;
    try{
-    const videoURL=await file(lesson.path);if(request!==version)return;
-    slot.innerHTML=`<div class="vc-player"><video controls playsinline controlslist="nodownload" preload="metadata" aria-label="${esc(lesson.title)}"></video>
+    const embedURL=parseEmbed(lesson.path);
+    const videoURL=embedURL?embedURL:await file(lesson.path);if(request!==version)return;
+    const mediaHtml=embedURL
+     ?`<iframe src="${esc(videoURL)}" title="${esc(lesson.title)}" style="display:block;width:100%;aspect-ratio:16/9;border:0;background:#19172e" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`
+     :`<video controls playsinline controlslist="nodownload" preload="metadata" aria-label="${esc(lesson.title)}"></video>`;
+    slot.innerHTML=`<div class="vc-player">${mediaHtml}
      <div class="vc-now"><small>บทเรียนที่ ${i+1} / ${c.lessons.length}</small><strong>${esc(lesson.title)}</strong>
      <span role="status" id="save27"></span></div>
-     <div class="vc-tools">${lesson.sheet?`<button type="button" id="sheet27">${icon('file')} ดาวน์โหลดชีท</button>`:''}
+     <div class="vc-tools">${embedURL&&c.owned&&!lesson.done?`<button type="button" id="markDone27">${icon('check')} ทำเครื่องหมายว่าเรียนจบแล้ว</button>`:''}${lesson.sheet?`<button type="button" id="sheet27">${icon('file')} ดาวน์โหลดชีท</button>`:''}
      ${c.lessons[i+1]?.path?control('บทถัดไป','next27','next'):''}</div></div>`;
     const video=slot.querySelector('video'),note=$('save27');
     let last=lesson.seconds||0;
-    video.onloadedmetadata=()=>{if(!lesson.done&&last<video.duration)video.currentTime=last};
-    const save=done=>{
+    const save=(done,secOverride)=>{
      if(!c.owned)return;
-     const seconds=Math.floor(video.currentTime);
+     const seconds=secOverride!==undefined?secOverride:Math.floor(video?.currentTime||0);
      if(!Number.isFinite(seconds)||(!done&&seconds===last))return;
      lesson.seconds=last=seconds;lesson.done=lesson.done||done;
      const row={clip_id:lesson.id,member_id:library?viewerId:memberCheckout.user.id,seconds:last,done:lesson.done};
@@ -192,17 +219,22 @@ const library=$('library30');
       note.textContent=row.done?'เรียนจบแล้ว ✓':'บันทึกที่ '+clock(row.seconds)+' แล้ว';
       if(!active.isConnected)return;
       progress();
-      if(row.done){active.dataset.done='true';active.querySelector('i').innerHTML=icon('check');active.querySelector('small')?.remove()}
+      if(row.done){active.dataset.done='true';active.querySelector('i').innerHTML=icon('check');active.querySelector('small')?.remove();$('markDone27')?.remove()}
       else{
        const stamp=active.querySelector('small')||document.createElement('small');
        stamp.textContent='ดูถึง '+clock(row.seconds);active.querySelector('span').append(stamp)
       }
      }).catch(()=>note.textContent='บันทึกความคืบหน้าไม่ได้');
     };
-    video.ontimeupdate=()=>{if(Math.abs(video.currentTime-last)>=15)save(false)};
-    video.onpause=()=>save(video.ended);video.onended=()=>{if(!lesson.done)save(true)};
-    video.onerror=()=>note.textContent='เปิดคลิปไม่ได้ กรุณาเลือกบทเรียนอีกครั้ง';
-    video.src=videoURL;if(library)video.play().catch(()=>{});
+    if(video){
+     video.onloadedmetadata=()=>{if(!lesson.done&&last<video.duration)video.currentTime=last};
+     video.ontimeupdate=()=>{if(Math.abs(video.currentTime-last)>=15)save(false)};
+     video.onpause=()=>save(video.ended);video.onended=()=>{if(!lesson.done)save(true)};
+     video.onerror=()=>note.textContent='เปิดคลิปไม่ได้ กรุณาเลือกบทเรียนอีกครั้ง';
+     video.src=videoURL;if(library)video.play().catch(()=>{});
+    }else if($('markDone27')){
+     $('markDone27').onclick=()=>save(true,lesson.duration||0);
+    }
     if($('next27'))$('next27').onclick=()=>play(i+1);
     const sheet=$('sheet27');
     if(sheet)sheet.onclick=async()=>{
