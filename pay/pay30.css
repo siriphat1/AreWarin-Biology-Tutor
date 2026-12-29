@@ -1,6 +1,7 @@
 @font-face{font-family:Anuphan;src:url(../website/assets/Anuphan.ttf) format("truetype");font-weight:100 900;font-display:swap}
 *{box-sizing:border-box}
-body{margin:0;min-height:100dvh;background:radial-gradient(circle at 12% 0%,#e5dcff,transparent 48%),radial-gradient(circle at 90% 95%,#fde5f5,transparent 45%),#f7f4ff;font:500 15px/1.6 "Anuphan","IBM Plex Sans Thai","Leelawadee UI",Tahoma,sans-serif;color:#2a214b}
+body{margin:0;min-height:100dvh;background:radial-gradient(circle at 12% 0%,#e8e0ff,transparent 48%),radial-gradient(circle at 90% 95%,#e6f7f2,transparent 45%),#faf9ff;font:500 15px/1.6 "IBM Plex Sans Thai","Anuphan","Leelawadee UI",Tahoma,sans-serif;color:#2a214b}
+h1,h2,h3,.pay30-brand,.pay30-btn{font-family:"Anuphan","IBM Plex Sans Thai",sans-serif}
 .pay30-bar{max-width:520px;margin:0 auto;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .pay30-brand{display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:#382673;font-weight:800;font-size:17px}
 .pay30-brand img{width:32px;height:32px}
@@ -12,12 +13,52 @@ body{margin:0;min-height:100dvh;background:radial-gradient(circle at 12% 0%,#e5d
 .pay30-box{background:#fff;border:1px solid #e7e1f7;border-radius:22px;padding:24px 18px;text-align:center;box-shadow:0 12px 30px -20px #3c2a7a26}
 .pay30-card-stage{display:grid;place-items:center}
 .pay30-canvas{width:100%;max-width:440px;height:auto;border-radius:24px;box-shadow:0 20px 44px -18px #33207036;border:1px solid #e5ddf9;background:#fff;display:block}
-.pay30-cta-row{display:grid;grid-template-columns:1fr;gap:10px}
+.pay30-cta-row{display:grid;grid-template-columns:1fr;gap:10px;margin-top:14px}
 .pay30-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:11px 18px;border-radius:16px;border:1px solid #dfd7f7;background:#fff;color:#4f39ad;font:750 15px/1.3 inherit;text-decoration:none;cursor:pointer;width:100%}
 .pay30-btn.primary{background:linear-gradient(120deg,#7c54e0,#5d38c2);color:#fff;border:0;box-shadow:0 10px 22px -10px #5d38c266}
 .pay30-btn.line{background:#e7faef;color:#0b6d3f;border-color:#bdecd3}
 .pay30-btn:disabled{opacity:.55;cursor:not-allowed}
-.pay30-slip-box{background:#fff;border:1px solid #e6dff7;border-radius:20px;overflow:hidden;box-shadow:0 10px 24px -18px #3c2a7a22}
+.pay30-hist-box{
+  margin-top:14px;background:#ffffff;border:1px solid #e6dff7;border-radius:24px;
+  padding:20px 18px;box-shadow:0 16px 36px -24px rgba(58,40,124,.26);
+  display:grid;gap:16px;
+}
+.pay30-hist-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pay30-hist-kicker{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.12em;color:#6c49ca;background:#f3eeff;padding:3px 10px;border-radius:999px}
+.pay30-hist-title h2{margin:6px 0 2px;font-size:18.5px;font-weight:800;color:#291d4f;line-height:1.3}
+.pay30-hist-title p{margin:0;font-size:13px;color:#695d8f}
+.pay30-hist-stats{display:flex;gap:8px;flex:none}
+.pay30-stat{
+  min-width:74px;padding:8px 12px;border-radius:16px;text-align:center;
+  background:#f6f3ff;border:1px solid #e4dcf9;
+}
+.pay30-stat.is-mint{background:#edf9f4;border-color:#c6ebd9}
+.pay30-stat b{display:block;font-size:19px;font-weight:800;color:#5132b5;line-height:1.15;font-family:"Anuphan",sans-serif}
+.pay30-stat.is-mint b{color:#0f7556}
+.pay30-stat small{display:block;font-size:11px;font-weight:700;color:#6b5f90;margin-top:2px}
+.pay30-timeline{list-style:none;margin:0;padding:0;display:grid;gap:10px;position:relative}
+.pay30-timeline::before{content:"";position:absolute;left:15px;top:18px;bottom:18px;width:2px;background:linear-gradient(180deg,#cbb8fa,#bfeadb)}
+.pay30-tl-item{display:grid;grid-template-columns:32px minmax(0,1fr);gap:11px;align-items:start;position:relative}
+.pay30-tl-dot{
+  width:32px;height:32px;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(135deg,#7650dc,#5a37bd);color:#fff;font-size:12px;font-weight:800;
+  box-shadow:0 6px 14px -8px rgba(90,55,189,.7);position:relative;z-index:1;margin-top:6px;
+}
+.pay30-tl-card{
+  padding:12px 14px;border-radius:17px;background:#faf8ff;border:1px solid #ebe5fb;
+  display:grid;gap:5px;min-width:0;
+}
+.pay30-tl-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pay30-tl-date{font-size:12.5px;font-weight:700;color:#5b43ad}
+.pay30-tl-badge{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:750}
+.pay30-tl-badge.is-ok{background:#e2f8ee;color:#0a6f45}
+.pay30-tl-badge.is-warn{background:#fff4df;color:#9f5b08}
+.pay30-tl-badge.is-info{background:#e7f2ff;color:#1d4ed8}
+.pay30-tl-badge.is-err{background:#ffedf2;color:#b2224c}
+.pay30-tl-topic{font-size:14.5px;font-weight:750;color:#271c4b;line-height:1.4;overflow-wrap:anywhere}
+.pay30-tl-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;color:#6c6091;padding-top:4px;border-top:1px dashed #e7e0f8}
+.pay30-tl-foot b{color:#4d2fb0;font-weight:800;white-space:nowrap}
+.pay30-slip-box{margin-top:14px;background:#fff;border:1px solid #e6dff7;border-radius:20px;overflow:hidden;box-shadow:0 10px 24px -18px #3c2a7a22}
 .pay30-slip-box summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 18px;cursor:pointer;font-weight:750;color:#352767}
 .pay30-slip-box summary::-webkit-details-marker{display:none}
 .pay30-slip-box summary b{color:#6f6494;font-weight:600;font-size:13px}
@@ -29,4 +70,5 @@ body{margin:0;min-height:100dvh;background:radial-gradient(circle at 12% 0%,#e5d
 .pay30-slip-prev{text-align:center}
 .pay30-slip-prev img{max-width:220px;max-height:260px;border-radius:14px;border:1px solid #e5ddf9}
 .pay30-msg{min-height:1.2em;font-size:13.5px;font-weight:700;color:#0f6f47}
-.pay30-foot{text-align:center;padding:8px 16px 26px;font-size:12.5px;color:#8278a4}
+.pay30-foot{text-align:center;padding:8px 16px 26px;font-size:12.5px;color:#8278a4;line-height:1.6}
+.pay30-foot span{display:inline-block;margin-top:4px;padding:3px 12px;border-radius:999px;background:#fff;border:1px solid #e8e1f8;color:#6049ad;font-weight:700;font-size:11.5px}

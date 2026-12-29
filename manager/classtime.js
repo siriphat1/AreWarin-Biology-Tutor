@@ -24,6 +24,67 @@
     }
   };
   const STATUS_TH = { present: 'มาเรียน', late: 'มาสาย', leave: 'ลา', absent: 'ขาดเรียน' };
+  const PKG_LABEL_TH = {
+    yearly: 'แพ็กเกจรายปี',
+    monthly: 'แพ็กเกจ 30 ชม.',
+    pack20: 'แพ็กเกจ 20 ชม.',
+    pack10: 'แพ็กเกจ 10 ชม.',
+    hourly: 'เรียนรายชั่วโมง'
+  };
+  const PKG_EST_PRICE = { yearly: 12500, monthly: 4500, pack20: 3200, pack10: 1650, hourly: 200 };
+
+  function getCourseSessions(st, c) {
+    if (!st || !c) return [];
+    const out = [];
+    const seen = new Set();
+    const pushItem = (raw) => {
+      const day = String(raw.day || raw.session_date || '').slice(0, 10);
+      const start = String(raw.start || raw.start_time || '').slice(0, 5);
+      const end = String(raw.end || raw.end_time || '').slice(0, 5);
+      const key = raw.session_id || raw.id || `${day}|${start}|${end}`;
+      if (!day || seen.has(key)) return;
+      seen.add(key);
+      out.push({
+        session_id: raw.session_id || raw.id || '',
+        day,
+        start,
+        end,
+        hours: Number(raw.hours || 0),
+        status: raw.status || 'present',
+        topic: raw.topic || raw.title || c.course || 'คอร์สเรียนสด',
+        tutor: raw.tutor || raw.tutor_name || c.tutor || '',
+        source: raw.source || raw.duration_source || 'manual'
+      });
+    };
+    if (Array.isArray(c.history) && c.history.length) {
+      c.history.forEach(pushItem);
+    } else {
+      (S.recentLogs || [])
+        .filter((lg) => {
+          if (lg.student_id && st.id && lg.student_id !== st.id) return false;
+          if (!lg.student_id && lg.student_name !== st.name) return false;
+          if (c.course_id && lg.course_id) return lg.course_id === c.course_id;
+          return !lg.course_name || lg.course_name === c.course;
+        })
+        .forEach(pushItem);
+    }
+    if (Array.isArray(c.saved) && c.saved.length) {
+      c.saved.forEach((sv) => pushItem({ ...sv, day: S.day }));
+    }
+    out.sort((a, b) => `${b.day} ${b.start}`.localeCompare(`${a.day} ${a.start}`));
+    return out;
+  }
+
+  function buildCycleSummary(sessions) {
+    const list = Array.isArray(sessions) ? sessions : [];
+    const totalHours = Math.round(list.reduce((s, x) => s + Number(x.hours || 0), 0) * 100) / 100;
+    if (!list.length) return { count: 0, totalHours: 0, rangeText: '', periodLabel: '' };
+    const newest = list[0]?.day || '';
+    const oldest = list[list.length - 1]?.day || newest;
+    const rangeText = oldest && newest && oldest !== newest ? `${fmtThaiDate(oldest)} – ${fmtThaiDate(newest)}` : fmtThaiDate(newest);
+    const periodLabel = `รอบเรียน ${rangeText} · ${list.length} คาบ (${fmt(totalHours)} ชม.)`;
+    return { count: list.length, totalHours, rangeText, periodLabel };
+  }
 
   const S = {
     mode: 'manual', // 'manual' | 'meet' | 'history'
@@ -49,6 +110,8 @@
     meetQueue: [],
     meetIndex: 0,
     meetSyncAll: false,
+    meetBulkStudentId: '',
+    meetBulkEnrollmentId: '',
     meetSaving: false,
     meetMessage: '',
     // History filter
@@ -752,6 +815,14 @@
             const active = item.id === S.selectedStudentId;
             const totalSavedToday = item.courses.reduce((sum, k) => sum + (k.saved?.length || 0), 0);
             const firstChar = Array.from(item.nickname || item.name || 'น')[0];
+            const firstCourse = item.courses?.[0];
+            const remQuick = firstCourse
+              ? firstCourse.hourly
+                ? `<span class="ct-pill info">⏱ รายชม.</span>`
+                : firstCourse.unlimited
+                ? `<span class="ct-pill ok">∞ ไม่จำกัด</span>`
+                : `<span class="ct-pill ${Number(firstCourse.remaining || 0) <= 4 ? 'warn' : ''}">เหลือ ${fmt(firstCourse.remaining)} ชม.</span>`
+              : '';
             return `
             <button type="button" class="ct-student-card ${active ? 'active' : ''}" data-pick-student="${esc(item.id)}">
               <div class="ct-avatar">${esc(firstChar)}</div>
@@ -760,6 +831,7 @@
                 <small>${esc([item.code || 'ไม่มีรหัส', item.grade, item.phone].filter(Boolean).join(' · '))}</small>
                 <div class="ct-badges">
                   <span class="ct-pill">${item.courses.length} คอร์ส</span>
+                  ${remQuick}
                   ${item.has_slot_today ? `<span class="ct-pill info">📅 มีคาบวันนี้</span>` : ''}
                   ${totalSavedToday ? `<span class="ct-pill ok">✓ ลงเวลาแล้ว ${totalSavedToday}</span>` : ''}
                   ${item.line_linked ? `<span class="ct-pill ok">LINE ✓</span>` : ''}
@@ -830,6 +902,112 @@
             </div>`
           : '';
 
+      const courseSessions = c ? getCourseSessions(st, c) : [];
+      const cycleSum = buildCycleSummary(courseSessions);
+      const enrolledIso = c?.enrolled_at ? String(c.enrolled_at).slice(0, 10) : (courseSessions[courseSessions.length - 1]?.day || '');
+      const hoursTotal = Number(c?.hours_total || 0);
+      const hoursUsed = Number(c?.hours_used || 0);
+      const hoursRem = Number(c?.remaining || 0);
+      const usedPct = !c?.unlimited && !c?.hourly && hoursTotal > 0 ? Math.min(100, Math.max(0, Math.round((hoursUsed / hoursTotal) * 100))) : 0;
+      const isLow = c && !c.unlimited && !c.hourly && hoursRem <= 4;
+      const courseStatusPill = !c
+        ? ''
+        : c.hourly
+        ? `<span class="ct-pill info">⏱ เรียนรายชั่วโมง</span>`
+        : c.unlimited
+        ? `<span class="ct-pill ok">∞ ไม่จำกัดชั่วโมง</span>`
+        : isLow
+        ? `<span class="ct-pill warn">⏳ ใกล้หมดชั่วโมง (${fmt(hoursRem)} ชม.)</span>`
+        : `<span class="ct-pill ok">● กำลังเรียนปกติ</span>`;
+      const pkgText = c ? (PKG_LABEL_TH[c.package_code] || (c.hourly ? 'เรียนรายชั่วโมง' : hoursTotal ? `แพ็กเกจ ${fmt(hoursTotal)} ชม.` : 'คอร์สเรียนสด')) : '';
+
+      const courseOverviewHtml = c
+        ? `<section class="ct-course-overview30" aria-label="ภาพรวมคอร์สและสถานะการเรียน">
+            <div class="ct-ov-head30">
+              <div>
+                <div class="ct-ov-kicker30">ภาพรวมคอร์สครบวงจร</div>
+                <strong>${esc(c.course)}</strong>
+              </div>
+              <div class="ct-badges" style="margin-top:0">
+                ${courseStatusPill}
+                <span class="ct-pill">${esc(pkgText)}</span>
+              </div>
+            </div>
+            <div class="ct-ov-grid30">
+              <div class="ct-ov-kpi30">
+                <small>วันลงทะเบียน / เริ่มเรียน</small>
+                <strong>${enrolledIso ? fmtThaiDate(enrolledIso) : '—'}</strong>
+                <span>${c.status === 'active' || !c.status ? 'สถานะ: เปิดเรียนอยู่' : esc(c.status)}</span>
+              </div>
+              <div class="ct-ov-kpi30 ${isLow ? 'is-warn' : 'is-accent'}">
+                <small>${c.hourly ? 'ชั่วโมงสะสม' : 'ชั่วโมงคงเหลือ'}</small>
+                <strong>${c.hourly ? `${fmt(hoursUsed)} ชม.` : c.unlimited ? 'ไม่จำกัด' : `${fmt(hoursRem)} ชม.`}</strong>
+                <span>${c.hourly ? 'คิดตามชั่วโมงเรียนจริง' : c.unlimited ? `เรียนแล้ว ${fmt(hoursUsed)} ชม.` : `ใช้ไป ${fmt(hoursUsed)} / ${fmt(hoursTotal)} ชม.`}</span>
+              </div>
+              <div class="ct-ov-kpi30">
+                <small>บันทึกการเรียนในคอร์ส</small>
+                <strong>${cycleSum.count} คาบ (${fmt(cycleSum.totalHours)} ชม.)</strong>
+                <span>${courseSessions[0]?.day ? `ล่าสุด ${fmtThaiDate(courseSessions[0].day)}` : 'ยังไม่มีบันทึกการเรียน'}</span>
+              </div>
+              <div class="ct-ov-kpi30">
+                <small>ผู้สอน &amp; การแจ้งเตือน</small>
+                <strong>${esc(c.tutor || 'ผู้สอน BioAre')}</strong>
+                <span>${st.line_linked ? 'เชื่อม LINE แล้ว ✓' : 'ยังไม่เชื่อม LINE · ส่ง QR ได้'}</span>
+              </div>
+            </div>
+            ${
+              !c.unlimited && !c.hourly && hoursTotal > 0
+                ? `<div class="ct-ov-progress30">
+                    <div class="ct-ov-prog-meta30">
+                      <span>ความคืบหน้าชั่วโมงเรียน</span>
+                      <b>ใช้ไป ${usedPct}% (${fmt(hoursUsed)} / ${fmt(hoursTotal)} ชม.)</b>
+                    </div>
+                    <div class="ct-ov-bar30"><i class="${isLow ? 'is-warn' : ''}" style="width:${usedPct}%"></i></div>
+                  </div>`
+                : ''
+            }
+          </section>`
+        : '';
+
+      const studentHistoryHtml = c
+        ? `<section class="ct-st-history30" aria-label="ประวัติการเรียนของนักเรียน">
+            <div class="ct-st-hist-head30">
+              <div>
+                <strong>📚 ประวัติการเรียนของ ${esc(st.nickname || st.name)}</strong>
+                <small>${cycleSum.count ? `${cycleSum.count} คาบเรียน · รวม ${fmt(cycleSum.totalHours)} ชม. (${esc(cycleSum.rangeText)})` : 'ยังไม่มีประวัติการลงเวลาในคอร์สนี้'}</small>
+              </div>
+              <button type="button" class="qr30-trigger" data-qr-bill-student="${esc(st.id)}" title="ออกใบแจ้งยอด QR พร้อมแนบประวัติการเรียนรอบนี้">🧾 ออก QR รอบนี้</button>
+            </div>
+            ${
+              courseSessions.length
+                ? `<div class="ct-st-hist-list30">
+                    ${courseSessions
+                      .map((hs) => {
+                        const stTone = hs.status === 'present' ? 'ok' : hs.status === 'late' ? 'warn' : hs.status === 'leave' ? 'info' : 'err';
+                        const srcTxt = hs.source === 'meet' ? 'Meet' : 'ลงเวลาเอง';
+                        return `
+                        <div class="ct-st-hist-row30">
+                          <div class="ct-st-hist-date30">
+                            <b>${fmtThaiDate(hs.day)}</b>
+                            <small>${hs.start && hs.end ? `${esc(hs.start)}–${esc(hs.end)}` : '—'}</small>
+                          </div>
+                          <div class="ct-st-hist-body30">
+                            <strong>${esc(hs.topic)}</strong>
+                            <small>${esc([hs.tutor ? 'ผู้สอน: ' + hs.tutor : '', srcTxt].filter(Boolean).join(' · '))}</small>
+                          </div>
+                          <div class="ct-st-hist-right30">
+                            <span class="ct-pill ${stTone}">${esc(STATUS_TH[hs.status] || hs.status)}</span>
+                            <b>${fmt(hs.hours)} ชม.</b>
+                          </div>
+                        </div>`;
+                      })
+                      .join('')}
+                  </div>`
+                : `<div class="ct-st-hist-empty30">เมื่อบันทึกเวลาเรียนด้านบน ประวัติการเรียนทั้งหมดของคอร์สนี้จะแสดงที่นี่และแนบไปกับใบแจ้งยอด QR อัตโนมัติครับ</div>`
+            }
+          </section>`
+        : '';
+
       rightHtml = `
         <div class="ct-selected-student">
           <div>
@@ -842,12 +1020,14 @@
                 ? `<span class="ct-pill ok">LINE เชื่อมแล้ว ✓</span>${S.isManager ? `<button type="button" class="ct-btn small line" data-test-line-student="${esc(st.id)}">🧪 ทดสอบ LINE</button>` : ''}`
                 : `<span class="ct-pill grey">ยังไม่เชื่อม LINE</span>`
             }
-            <button type="button" class="qr30-trigger" data-qr-bill-student="${esc(st.id)}" title="สร้างการ์ด QR แจ้งยอดผู้ปกครอง"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg> QR แจ้งผู้ปกครอง</button>
+            ${window.BioGrowth30?.open ? `<button type="button" class="ct-btn small" data-progress-report-student="${esc(st.id)}" title="สร้างการ์ดรายงานผลการเรียนส่งผู้ปกครอง">📊 การ์ดรายงานผล</button>` : ''}
+            <button type="button" class="qr30-trigger" data-qr-bill-student="${esc(st.id)}" title="สร้างการ์ด QR แจ้งยอดผู้ปกครองพร้อมประวัติการเรียนรอบนี้"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg> QR แจ้งผู้ปกครอง</button>
           </div>
         </div>
 
         <span class="ct-step-kicker">ขั้นที่ 2 · เลือกคอร์สที่จะลงเวลา</span>
         <div class="ct-course-grid">${coursesHtml}</div>
+        ${courseOverviewHtml}
 
         ${
           c
@@ -905,6 +1085,7 @@
               </form>
               <div class="ct-msg ${S.messageTone}" role="status">${esc(S.message)}</div>
               ${savedTodayHtml}
+              ${studentHistoryHtml}
               <div id="ctPair"></div>
               <div id="ctBillingAnchor"></div>`
             : `<p style="color:#6c5e94">เลือกคอร์สของนักเรียนด้านบนเพื่อเริ่มลงเวลา</p>`
@@ -924,6 +1105,10 @@
             <button type="button" class="ct-chip ${S.filter === 'today' ? 'active' : ''}" data-st-filter="today">📅 มีคาบ (${todayCount})</button>
             <button type="button" class="ct-chip ${S.filter === 'low' ? 'active' : ''}" data-st-filter="low">⏳ ใกล้หมดชม. (${lowCount})</button>
             <button type="button" class="ct-chip ${S.filter === 'hourly' ? 'active' : ''}" data-st-filter="hourly">⏱ รายชม. (${hrCount})</button>
+          </div>
+          <div class="ct-list-meta30">
+            <span>แสดง <b>${list.length}</b> จาก ${S.students.length} คน</span>
+            ${list.length > 4 ? `<span class="ct-scroll-cue30">↕ เลื่อนดูรายชื่อทั้งหมด</span>` : ''}
           </div>
           <div id="ctStudentList">${studentCardsHtml}</div>
         </div>
@@ -1058,7 +1243,45 @@
       const ceilH = Math.ceil(totals.planMin / 60);
       const unsavedReady = queue.filter((q) => !q.saved && !q.sampleOnly && (q.people || []).some((p) => p.include && !p.isTutor && p.studentId && p.enrollmentId)).length;
 
+      const bulkStudent = findStudent(S.meetBulkStudentId);
+      const bulkCourses = bulkStudent?.courses || [];
+      if (bulkStudent && !bulkCourses.some((c) => String(c.id) === String(S.meetBulkEnrollmentId))) {
+        S.meetBulkEnrollmentId = bulkCourses[0]?.id ? String(bulkCourses[0].id) : '';
+      }
+      const bulkStudentOpts = S.students
+        .map(
+          (st) =>
+            `<option value="${esc(st.id)}" ${String(st.id) === String(S.meetBulkStudentId) ? 'selected' : ''}>${esc(st.name)}${st.nickname ? ` (${esc(st.nickname)})` : ''}${st.student_code ? ` · ${esc(st.student_code)}` : ''}</option>`
+        )
+        .join('');
+      const bulkCourseOpts = bulkCourses
+        .map(
+          (c) =>
+            `<option value="${esc(c.id)}" ${String(c.id) === String(S.meetBulkEnrollmentId) ? 'selected' : ''}>${esc(c.course_label || c.course_name || c.title || c.label || c.name || 'คอร์สเรียน')}${c.unlimited ? ' (ไม่จำกัด ชม.)' : ` (เหลือ ${fmt(c.remaining)} ชม.)`}</option>`
+        )
+        .join('');
+
       reviewHtml = `
+        <div class="meet-bulk-bar">
+          <div class="meet-bulk-head">
+            <span class="meet-bulk-kicker">⚡ เลือกผู้เรียนครั้งเดียว · ใช้กับทุกไฟล์ที่อัปโหลด</span>
+            <small>เหมาะสำหรับเรียนเดี่ยวหรืออัปโหลดหลายไฟล์ของน้องคนเดียวกัน ไม่ต้องกดเลือกทีละไฟล์</small>
+          </div>
+          <div class="meet-bulk-controls">
+            <select id="meetBulkStudentSel" aria-label="เลือกนักเรียนใช้กับทุกไฟล์">
+              <option value="">① เลือกนักเรียนครั้งเดียว...</option>
+              ${bulkStudentOpts}
+            </select>
+            <select id="meetBulkCourseSel" aria-label="เลือกคอร์สใช้กับทุกไฟล์" ${bulkCourses.length ? '' : 'disabled'}>
+              <option value="">${bulkStudent ? (bulkCourses.length ? '② เลือกคอร์ส...' : 'ไม่พบคอร์สที่ใช้งานอยู่') : '② เลือกนักเรียนก่อน...'}</option>
+              ${bulkCourseOpts}
+            </select>
+            <button type="button" class="ct-btn primary" id="meetBulkApplyBtn" ${S.meetBulkStudentId && S.meetBulkEnrollmentId ? '' : 'disabled'}>
+              ⚡ ใช้กับทุกไฟล์ (${queue.length} ไฟล์)
+            </button>
+          </div>
+        </div>
+
         ${
           queue.length > 1
             ? `<div class="meet-file-tabs">${queue
@@ -1766,6 +1989,11 @@
       root.querySelectorAll('[data-test-line-student]').forEach((b) => {
         b.onclick = () => openLineTestModal(b.dataset.testLineStudent);
       });
+      root.querySelectorAll('[data-progress-report-student]').forEach((b) => {
+        b.onclick = () => {
+          window.BioGrowth30?.open?.('progress');
+        };
+      });
       root.querySelectorAll('[data-qr-bill-student]').forEach((b) => {
         b.onclick = () => {
           const stObj = findStudent(b.dataset.qrBillStudent);
@@ -1773,19 +2001,29 @@
           if (!stObj || !window.BioParentQR) return;
           const used = Number(curC?.hours_used || 0);
           const rem = Number(curC?.remaining || 0);
+          const sessions = getCourseSessions(stObj, curC);
+          const cyc = buildCycleSummary(sessions);
           const detail = curC?.hourly
-            ? `เรียนรายชั่วโมง · รอชำระ ${fmt(used)} ชม.`
+            ? `เรียนรายชั่วโมง · รอชำระ ${fmt(used || cyc.totalHours)} ชม.${cyc.count ? ` (${cyc.count} คาบ)` : ''}`
             : curC && !curC.unlimited && rem <= 4
             ? `ชั่วโมงเรียนคงเหลือ ${fmt(rem)} ชม. (แจ้งเติมชั่วโมง / ต่อคอร์ส)`
+            : cyc.count
+            ? `สรุปการเรียนรอบนี้ ${cyc.count} คาบ (${fmt(cyc.totalHours)} ชม.) · เหลือ ${fmt(rem)} ชม.`
             : 'แจ้งยอดชำระค่าเรียน';
-          const estAmount = curC?.hourly && used > 0 ? Math.round(used * 200) : '';
+          const rate = Number(curC?.hourly_rate || 200);
+          const estAmount = curC?.hourly
+            ? Math.max(rate, Math.round((used || cyc.totalHours || 1) * rate))
+            : (PKG_EST_PRICE[curC?.package_code] || 1650);
           window.BioParentQR.open({
             studentId: stObj.id,
             enrollmentId: curC?.id || '',
             studentName: stObj.name + (stObj.nickname ? ' (' + stObj.nickname + ')' : ''),
             courseName: curC?.course || 'คอร์สเรียน BioAre',
             detail,
-            amount: estAmount
+            periodLabel: cyc.periodLabel,
+            sessions,
+            amount: estAmount,
+            autoCreate: true
           });
         };
       });
@@ -1851,6 +2089,40 @@
       if (draft) {
         root.querySelectorAll('[data-meet-tab]').forEach((b) => {
           b.onclick = () => { S.meetIndex = Number(b.dataset.meetTab); render(); };
+        });
+        root.querySelector('#meetBulkStudentSel')?.addEventListener('change', (e) => {
+          S.meetBulkStudentId = e.target.value;
+          const st = findStudent(S.meetBulkStudentId);
+          S.meetBulkEnrollmentId = st?.courses?.length ? String(st.courses[0].id) : '';
+          render();
+        });
+        root.querySelector('#meetBulkCourseSel')?.addEventListener('change', (e) => {
+          S.meetBulkEnrollmentId = e.target.value;
+          render();
+        });
+        root.querySelector('#meetBulkApplyBtn')?.addEventListener('click', () => {
+          if (!S.meetBulkStudentId || !S.meetBulkEnrollmentId) return;
+          const st = findStudent(S.meetBulkStudentId);
+          const course = st?.courses?.find((c) => String(c.id) === String(S.meetBulkEnrollmentId));
+          let touchedFiles = 0;
+          let touchedRows = 0;
+          S.meetQueue.forEach((q) => {
+            if (q.saved) return;
+            let fileHit = false;
+            (q.people || []).forEach((p) => {
+              if (p.isTutor || p.persisted) return;
+              p.studentId = String(S.meetBulkStudentId);
+              p.enrollmentId = String(S.meetBulkEnrollmentId);
+              p.include = true;
+              p.rememberAlias = true;
+              touchedRows++;
+              fileHit = true;
+            });
+            if (fileHit) touchedFiles++;
+          });
+          const label = [st?.name || 'นักเรียน', course?.course_label || course?.course_name || course?.title || course?.label || ''].filter(Boolean).join(' · ');
+          S.meetMessage = `✓ จับคู่ “${label}” ให้ครบ ${touchedFiles} ไฟล์ (${touchedRows} รายการ) เรียบร้อยแล้ว — กดบันทึกได้เลย!`;
+          render();
         });
         root.querySelector('#meetSyncAllChk')?.addEventListener('change', (e) => { S.meetSyncAll = e.target.checked; });
         root.querySelector('#clearMeetBtn')?.addEventListener('click', () => { S.meetQueue = []; S.meetIndex = 0; S.meetMessage = ''; render(); });

@@ -1,7 +1,76 @@
 'use strict';
 (() => {
   const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const STATUS_META = {
+    present: { label: '✓ มาเรียน', cls: 'is-ok' },
+    late: { label: '⏱ มาสาย', cls: 'is-warn' },
+    leave: { label: '📝 ลา', cls: 'is-info' },
+    absent: { label: '✕ ขาดเรียน', cls: 'is-err' }
+  };
+  const fmtThaiDate = (iso) => {
+    if (!iso) return '—';
+    try {
+      return new Date(String(iso).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('th-TH', {
+        day: 'numeric', month: 'short', year: '2-digit', timeZone: 'UTC'
+      });
+    } catch { return iso; }
+  };
+  const fmtHrs = (n) => Number(n || 0).toLocaleString('th-TH', { maximumFractionDigits: 2 });
   const token = (new URLSearchParams(location.search).get('t') || '').trim();
+
+  function renderCycleHistory(data) {
+    const box = $('payHistoryBox');
+    if (!box) return;
+    const list = Array.isArray(data?.sessions) ? data.sessions : [];
+    if (!list.length) {
+      box.hidden = true;
+      return;
+    }
+    const totalHours = Math.round(list.reduce((s, x) => s + Number(x.hours || 0), 0) * 100) / 100;
+    const newest = list[0]?.day || '';
+    const oldest = list[list.length - 1]?.day || newest;
+    const autoPeriod = oldest && newest && oldest !== newest ? `${fmtThaiDate(oldest)} – ${fmtThaiDate(newest)}` : fmtThaiDate(newest);
+    const periodText = data.periodLabel || (autoPeriod ? `รอบเรียน ${autoPeriod}` : 'สรุปรอบการเรียนปัจจุบัน');
+
+    box.hidden = false;
+    box.innerHTML = `
+      <div class="pay30-hist-head">
+        <div class="pay30-hist-title">
+          <span class="pay30-hist-kicker">LEARNING CYCLE SUMMARY</span>
+          <h2>📚 ประวัติการเรียนของรอบนี้</h2>
+          <p>${esc(periodText)}</p>
+        </div>
+        <div class="pay30-hist-stats">
+          <div class="pay30-stat"><b>${list.length}</b><small>คาบเรียน</small></div>
+          <div class="pay30-stat is-mint"><b>${fmtHrs(totalHours)}</b><small>ชั่วโมงรวม</small></div>
+        </div>
+      </div>
+      <ol class="pay30-timeline">
+        ${list
+          .map((item, idx) => {
+            const st = STATUS_META[item.status] || STATUS_META.present;
+            const timeTxt = item.start && item.end ? `${esc(item.start)}–${esc(item.end)} น.` : item.start ? `${esc(item.start)} น.` : 'บันทึกเวลาเรียน';
+            return `
+            <li class="pay30-tl-item">
+              <div class="pay30-tl-dot" aria-hidden="true">${list.length - idx}</div>
+              <div class="pay30-tl-card">
+                <div class="pay30-tl-top">
+                  <span class="pay30-tl-date">${esc(fmtThaiDate(item.day))} · ${timeTxt}</span>
+                  <span class="pay30-tl-badge ${st.cls}">${st.label}</span>
+                </div>
+                <strong class="pay30-tl-topic">${esc(item.topic || data.courseName || 'คาบเรียน BioAre')}</strong>
+                <div class="pay30-tl-foot">
+                  <span>${item.tutor ? 'ผู้สอน: ' + esc(item.tutor) : esc(data.courseName || 'BioAre Academy')}</span>
+                  <b>${fmtHrs(item.hours)} ชม.</b>
+                </div>
+              </div>
+            </li>`;
+          })
+          .join('')}
+      </ol>
+    `;
+  }
 
   function setStatus(status, hasSlip) {
     const pill = $('payStatusPill');
@@ -75,7 +144,8 @@
     setStatus(data.status, data.hasSlip);
 
     const canvas = $('payCanvas');
-    window.BioParentQR.drawBillCard(canvas, data);
+    window.BioParentQR.drawBillCard(canvas, { ...data, hideLinkQr: true });
+    renderCycleHistory(data);
 
     $('paySavePng').onclick = () => {
       const a = document.createElement('a');

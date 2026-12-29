@@ -4,14 +4,17 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <meta name="theme-color" content="#f5f2ff" />
-  <title>ใบแจ้งยอดชำระค่าเรียน · BioAre</title>
+  <title>ใบแจ้งยอดชำระค่าเรียน &amp; ประวัติการเรียน · BioAre</title>
   <link rel="icon" href="../website/assets/mito.svg" />
-  <link rel="stylesheet" href="pay30.css?v=30.5" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700;800&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="pay30.css?v=30.11" />
   <script src="../config.js" defer></script>
   <script src="../register/supabase.min.js" defer></script>
   <script src="../supabase-bridge.js" defer></script>
-  <script src="../manager/qr-bill30.js?v=30.5" defer></script>
-  <script src="pay30.js?v=30.5" defer></script>
+  <script src="../manager/qr-bill30.js?v=30.11" defer></script>
+  <script src="pay30.js?v=30.11" defer></script>
 </head>
 <body>
   <header class="pay30-bar">
@@ -33,6 +36,8 @@
         <button type="button" class="pay30-btn primary" id="paySavePng">📥 บันทึกรูป QR / การ์ดแจ้งยอด</button>
         <a class="pay30-btn line" href="https://lin.ee/JLiQSeC" target="_blank" rel="noopener">💬 ส่งสลิปทาง LINE OA ↗</a>
       </div>
+
+      <section class="pay30-hist-box" id="payHistoryBox" hidden aria-label="ประวัติการเรียนในรอบนี้"></section>
 
       <section class="pay30-slip-box" id="paySlipBox">
         <details id="paySlipDetails">
@@ -57,6 +62,6 @@
     </section>
   </main>
 
-  <footer class="pay30-foot">BioAre Academy · ระบบใบแจ้งยอดพร้อมเพย์อัตโนมัติ</footer>
+  <footer class="pay30-foot">BioAre Academy · ระบบใบแจ้งยอดพร้อมเพย์และประวัติการเรียนอัตโนมัติ<br><span>Powered by Corin Biosphere</span></footer>
 </body>
 </html>

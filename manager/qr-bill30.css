@@ -20,6 +20,14 @@ dialog.qr30-dlg::backdrop{background:#1c153878;backdrop-filter:blur(5px)}
 .qr30-btn:disabled{opacity:.55;cursor:not-allowed}
 .qr30-linkbox{display:grid;gap:8px;padding:12px 14px;border-radius:16px;background:#f2eeff;border:1px solid #ded4fb;width:100%;box-sizing:border-box}
 .qr30-linkbox code{display:block;font-size:12px;word-break:break-all;color:#442ea0;background:#fff;padding:8px 10px;border-radius:10px;border:1px solid #e5ddf9}
+.qr30-sessions-box{display:grid;gap:8px;padding:12px 14px;border-radius:16px;background:linear-gradient(145deg,#faf8ff,#eefaf5);border:1px solid #dfd6f9}
+.qr30-sess-chk{display:flex!important;align-items:center;gap:8px;margin:0!important;font-size:13px;font-weight:750;color:#432d98;cursor:pointer}
+.qr30-sess-chk input{width:17px!important;height:17px;accent-color:#6745cc;margin:0;flex:none}
+.qr30-sess-list{display:grid;gap:5px}
+.qr30-sess-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 10px;border-radius:11px;background:#fff;border:1px solid #eae3fb;font-size:12px;color:#4c3f73}
+.qr30-sess-item b{color:#4d31ab;white-space:nowrap}
+.qr30-sess-item span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qr30-sess-more{font-size:11.5px;color:#6c5e94;text-align:center;padding-top:2px}
 .qr30-msg{min-height:1.2em;font-size:13px;font-weight:700;color:#5539b5}
 
 /* Trigger button in Classtime & Manager Payments */

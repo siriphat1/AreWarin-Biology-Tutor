@@ -24,7 +24,18 @@
 #section-classtime .roster30 .ct-search-wrap{position:relative;margin-bottom:17px}
 #section-classtime .ct-search-wrap .ic30{position:absolute;top:50%;left:15px;transform:translateY(-50%);color:#7a709d}
 #section-classtime #ctStudentSearch{border-radius:16px;border:1px solid #e6e1f8;background:#fff;padding:12px 8px 12px 43px;font:500 15px Anuphan,sans-serif;width:100%;min-height:50px}
-#section-classtime #ctStudentList{display:grid;gap:13px;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));padding:0;max-height:none}
+#section-classtime #ctStudentList{
+  display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));
+  padding:2px 6px 6px 2px;max-height:580px;overflow-y:auto;
+  scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#9f84ea #f2edff;
+}
+#section-classtime .roster30.picked30 #ctStudentList{
+  grid-template-columns:minmax(0,1fr);max-height:640px;
+}
+#section-classtime #ctStudentList::-webkit-scrollbar{width:8px}
+#section-classtime #ctStudentList::-webkit-scrollbar-track{background:#f3efff;border-radius:999px}
+#section-classtime #ctStudentList::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#b49cf5,#8b68e4);border-radius:999px;border:1.5px solid #f3efff}
+#section-classtime #ctStudentList::-webkit-scrollbar-thumb:hover{background:#6b44ca}
 #section-classtime .ct-student-card{display:flex;align-items:center;background:#fff;gap:14px;border:1px solid #eae5fb;padding:18px 16px;border-radius:20px;box-shadow:0 6px 15px #49338009;text-align:left;min-width:0;margin:0;font-family:Anuphan,sans-serif}
 #section-classtime .ct-student-card:hover,#section-classtime .ct-student-card.active{border-color:#a898f9}
 #section-classtime .ct-avatar{width:50px;height:50px;flex-shrink:0;border-radius:50%;background:linear-gradient(135deg,#e1dbff,#ffdcef);color:#6344ad;font-size:22px}

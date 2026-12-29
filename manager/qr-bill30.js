@@ -250,7 +250,10 @@
   }
 
   function paintBillCard(canvas, bill, assets = {}) {
-    const W = 880, H = 1320;
+    const showLinkQr = Boolean(bill.token && !bill.hideLinkQr);
+    const sessions = Array.isArray(bill.sessions) ? bill.sessions : [];
+    const totalSessHours = Math.round(sessions.reduce((s, x) => s + Number(x.hours || 0), 0) * 100) / 100;
+    const W = 880, H = showLinkQr ? 1520 : 1320;
     canvas.width = W; canvas.height = H;
     const ctx = canvas.getContext('2d');
     const font = '"Anuphan","IBM Plex Sans Thai","Leelawadee UI",Tahoma,sans-serif';
@@ -528,6 +531,70 @@
     ctx.font = '600 19px ' + font;
     ctx.fillText('พร้อมเพย์: ' + maskPP(ppId) + '  ·  สแกนได้ทุกธนาคาร', W / 2, accY + 64);
 
+    // Optional Secondary QR Strip: Scan with Camera/LINE to view Cycle Learning History & Attach Slip
+    if (showLinkQr) {
+      const stripY = accY + 102;
+      const stripH = 166;
+      const stripGrad = ctx.createLinearGradient(bodyX, stripY, bodyX + bodyW, stripY + stripH);
+      stripGrad.addColorStop(0, '#f5f1ff');
+      stripGrad.addColorStop(1, '#eefaf5');
+      rrect(ctx, bodyX, stripY, bodyW, stripH, 24);
+      ctx.fillStyle = stripGrad;
+      ctx.fill();
+      ctx.strokeStyle = '#d9cdf8';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      const linkHref = payUrl(bill.token);
+      const lGrid = QR.encode(linkHref);
+      const ln = lGrid.length;
+      const lTarget = 128;
+      const lCell = Math.max(2, Math.floor(lTarget / (ln + 4)));
+      const lActual = lCell * (ln + 4);
+      const lQrX = bodyX + bodyW - lActual - 24;
+      const lQrY = stripY + Math.floor((stripH - lActual) / 2);
+
+      rrect(ctx, lQrX - 8, lQrY - 8, lActual + 16, lActual + 16, 14);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = '#dcd2f7';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = '#2a1d54';
+      for (let r = 0; r < ln; r++) {
+        for (let c = 0; c < ln; c++) {
+          if (lGrid[r][c]) ctx.fillRect(lQrX + (c + 2) * lCell, lQrY + (r + 2) * lCell, lCell, lCell);
+        }
+      }
+
+      ctx.textAlign = 'left';
+      const txtMaxW = lQrX - bodyX - 44;
+      rrect(ctx, bodyX + 22, stripY + 20, 278, 32, 16);
+      ctx.fillStyle = '#6745cc';
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 16px ' + font;
+      ctx.fillText('สแกนดูประวัติการเรียน & แนบสลิป', bodyX + 38, stripY + 42);
+
+      ctx.fillStyle = '#271c4d';
+      ctx.font = '800 23px ' + font;
+      const histTitle = sessions.length
+        ? `ประวัติเรียนรอบนี้ ${sessions.length} คาบ · รวม ${totalSessHours.toLocaleString('th-TH', { maximumFractionDigits: 2 })} ชม.`
+        : 'เปิดดูรายละเอียดคอร์ส & แนบสลิปออนไลน์';
+      ctx.fillText(wrapLines(ctx, histTitle, txtMaxW, 1)[0] || histTitle, bodyX + 22, stripY + 88);
+
+      ctx.fillStyle = '#5f5484';
+      ctx.font = '600 17px ' + font;
+      const subLines = wrapLines(
+        ctx,
+        bill.periodLabel || 'ใช้กล้องมือถือหรือ LINE สแกน QR ด้านขวา เพื่อดูตารางประวัติการเรียนของรอบนี้อย่างละเอียด',
+        txtMaxW,
+        2
+      );
+      subLines.forEach((lnTxt, idx) => ctx.fillText(lnTxt, bodyX + 22, stripY + 118 + idx * 24));
+      ctx.textAlign = 'center';
+    }
+
     // Friendly BioAre Sign-off
     ctx.fillStyle = '#7e73a2';
     ctx.font = '600 18px ' + font;
@@ -577,14 +644,21 @@
             <label>พร้อมเพย์ (PromptPay)<input name="promptpayId" value="${DEFAULT_PP}"></label>
             <label>ชื่อบัญชี<input name="accountName" value="${DEFAULT_ACC}"></label>
           </div>
-          <button type="submit" class="qr30-btn primary" id="qr30CreateBtn">สร้างลิงก์ให้ผู้ปกครอง + อัปเดตการ์ด</button>
+          <div class="qr30-sessions-box" id="qr30SessionsBox" hidden>
+            <label class="qr30-sess-chk">
+              <input type="checkbox" name="includeHistory" checked>
+              <span id="qr30SessTitle">แนบประวัติการเรียนรอบนี้ไปกับ QR อัตโนมัติ</span>
+            </label>
+            <div class="qr30-sess-list" id="qr30SessList"></div>
+          </div>
+          <button type="submit" class="qr30-btn primary" id="qr30CreateBtn">สร้าง / อัปเดตลิงก์ &amp; QR ให้ผู้ปกครอง</button>
           <div class="qr30-linkbox" id="qr30LinkBox" hidden>
-            <strong style="font-size:13px;color:#4a32a6">ลิงก์เฉพาะนักเรียนคนนี้ (เปิดสแกน QR + แนบสลิปได้ทันที):</strong>
+            <strong style="font-size:13px;color:#4a32a6">ลิงก์เฉพาะนักเรียนคนนี้ (เปิดดูประวัติเรียนรอบนี้ + สแกน QR + แนบสลิปได้ทันที):</strong>
             <code id="qr30LinkUrl"></code>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
               <button type="button" class="qr30-btn ok" id="qr30CopyLink" style="flex:1">คัดลอกลิงก์</button>
               <button type="button" class="qr30-btn" id="qr30CopyText" style="flex:1">คัดลอกข้อความแจ้งผู้ปกครอง</button>
-              <a class="qr30-btn" id="qr30OpenLink" target="_blank" rel="noopener">เปิดดู ↗</a>
+              <a class="qr30-btn" id="qr30OpenLink" target="_blank" rel="noopener">เปิดดูหน้าผู้ปกครอง ↗</a>
             </div>
           </div>
           <div class="qr30-msg" id="qr30Msg" role="status"></div>
@@ -611,18 +685,35 @@
     return new URL('../pay/?t=' + encodeURIComponent(token), location.href).href;
   }
 
+  function fmtDayShort(iso) {
+    if (!iso) return '—';
+    try {
+      return new Date(String(iso).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('th-TH', {
+        day: 'numeric', month: 'short', year: '2-digit', timeZone: 'UTC'
+      });
+    } catch { return iso; }
+  }
+
   function open(prefill = {}) {
     const modal = ensureModal();
     const form = modal.querySelector('#qr30Form');
     const canvas = modal.querySelector('#qr30Canvas');
     const linkBox = modal.querySelector('#qr30LinkBox');
+    const sessBox = modal.querySelector('#qr30SessionsBox');
+    const sessTitle = modal.querySelector('#qr30SessTitle');
+    const sessList = modal.querySelector('#qr30SessList');
     const msg = modal.querySelector('#qr30Msg');
+    const btn = modal.querySelector('#qr30CreateBtn');
+    const initSessions = Array.isArray(prefill.sessions) ? prefill.sessions : [];
     let currentBill = {
       studentId: prefill.studentId || '',
       enrollmentId: prefill.enrollmentId || '',
       studentName: prefill.studentName || '',
       courseName: prefill.courseName || 'คอร์สเรียน BioAre',
       detail: prefill.detail || '',
+      periodLabel: prefill.periodLabel || '',
+      sessions: initSessions,
+      includeHistory: prefill.includeHistory !== false,
       amount: Number(prefill.amount || 0) || '',
       promptpayId: prefill.promptpayId || DEFAULT_PP,
       accountName: prefill.accountName || DEFAULT_ACC,
@@ -637,19 +728,40 @@
     form.elements.amount.value = currentBill.amount;
     form.elements.promptpayId.value = currentBill.promptpayId;
     form.elements.accountName.value = currentBill.accountName;
+    if (form.elements.includeHistory) form.elements.includeHistory.checked = currentBill.includeHistory;
     msg.textContent = '';
 
-    const readForm = () => ({
-      ...currentBill,
-      studentId: form.elements.studentId.value.trim(),
-      enrollmentId: form.elements.enrollmentId.value.trim(),
-      studentName: form.elements.studentName.value.trim(),
-      courseName: form.elements.courseName.value.trim(),
-      detail: form.elements.detail.value.trim(),
-      amount: Number(form.elements.amount.value || 0),
-      promptpayId: form.elements.promptpayId.value.trim() || DEFAULT_PP,
-      accountName: form.elements.accountName.value.trim() || DEFAULT_ACC
-    });
+    if (initSessions.length) {
+      const sumHrs = Math.round(initSessions.reduce((s, x) => s + Number(x.hours || 0), 0) * 100) / 100;
+      sessBox.hidden = false;
+      sessTitle.textContent = `แนบประวัติการเรียนรอบนี้ (${initSessions.length} คาบ · รวม ${sumHrs.toLocaleString('th-TH', { maximumFractionDigits: 2 })} ชม.)`;
+      const previewRows = initSessions.slice(0, 4).map((x) => {
+        const hrs = Number(x.hours || 0).toLocaleString('th-TH', { maximumFractionDigits: 2 });
+        return `<div class="qr30-sess-item"><span><b>${esc(fmtDayShort(x.day))}</b>${x.start ? ' · ' + esc(x.start) + (x.end ? '–' + esc(x.end) : '') : ''}</span><span>${esc(x.topic || currentBill.courseName)}</span><b>${hrs} ชม.</b></div>`;
+      }).join('');
+      const more = initSessions.length > 4 ? `<div class="qr30-sess-more">+ อีก ${initSessions.length - 4} คาบเรียน (แสดงครบทั้งหมดเมื่อผู้ปกครองสแกนเปิดลิงก์)</div>` : '';
+      sessList.innerHTML = previewRows + more;
+    } else {
+      sessBox.hidden = true;
+      sessList.innerHTML = '';
+    }
+
+    const readForm = () => {
+      const inc = form.elements.includeHistory ? form.elements.includeHistory.checked : true;
+      return {
+        ...currentBill,
+        studentId: form.elements.studentId.value.trim(),
+        enrollmentId: form.elements.enrollmentId.value.trim(),
+        studentName: form.elements.studentName.value.trim(),
+        courseName: form.elements.courseName.value.trim(),
+        detail: form.elements.detail.value.trim(),
+        amount: Number(form.elements.amount.value || 0),
+        promptpayId: form.elements.promptpayId.value.trim() || DEFAULT_PP,
+        accountName: form.elements.accountName.value.trim() || DEFAULT_ACC,
+        includeHistory: inc,
+        sessions: inc ? currentBill.sessions : []
+      };
+    };
 
     const redraw = () => {
       try { drawBillCard(canvas, readForm()); } catch {}
@@ -667,17 +779,53 @@
       };
       modal.querySelector('#qr30CopyText').onclick = async () => {
         const b = readForm();
-        const txt = `เรียนผู้ปกครองของ ${b.studentName}\nแจ้งยอดชำระค่าเรียน BioAre\nคอร์ส: ${b.courseName}${b.detail ? '\nรายละเอียด: ' + b.detail : ''}\nยอดชำระสุทธิ: ${fmtMoney(b.amount)} บาท\n\nเปิดดูการ์ด QR สแกนชำระ (และแนบสลิป) ได้ที่ลิงก์นี้ครับ:\n${href}`;
+        const sessLine = b.sessions?.length
+          ? `\nประวัติการเรียนรอบนี้: ${b.sessions.length} คาบ (${Math.round(b.sessions.reduce((s, x) => s + Number(x.hours || 0), 0) * 100) / 100} ชม.)`
+          : '';
+        const txt = `เรียนผู้ปกครองของ ${b.studentName}\nแจ้งยอดชำระค่าเรียน BioAre\nคอร์ส: ${b.courseName}${b.detail ? '\nรายละเอียด: ' + b.detail : ''}${sessLine}\nยอดชำระสุทธิ: ${fmtMoney(b.amount)} บาท\n\nเปิดดูประวัติการเรียนรอบนี้ + การ์ด QR สแกนชำระ (และแนบสลิป) ได้ที่ลิงก์นี้ครับ:\n${href}`;
         try { await navigator.clipboard.writeText(txt); msg.textContent = '✓ คัดลอกข้อความพร้อมลิงก์แล้ว นำไปวางในแชตได้เลย'; }
         catch { prompt('คัดลอกข้อความ', txt); }
       };
       redraw();
     };
 
+    const createBill = async ({ auto = false } = {}) => {
+      const b = readForm();
+      if (!b.studentName || !(b.amount > 0)) {
+        if (!auto) msg.textContent = 'กรุณากรอกชื่อนักเรียนและยอดชำระให้ครบครับ';
+        return;
+      }
+      btn.disabled = true;
+      msg.textContent = auto
+        ? '✨ กำลังสร้าง QR และลิงก์ประวัติการเรียนอัตโนมัติ…'
+        : 'กำลังสร้างลิงก์ใบแจ้งยอดและอัปเดต QR…';
+      try {
+        const sb = sbClient();
+        if (!sb) throw Error('ไม่พบการเชื่อมต่อระบบ');
+        const { data, error } = await sb.rpc('bioare_parent_bill_create30', { p: b });
+        if (error || !data?.token) throw Error(error?.message || 'สร้างลิงก์ไม่สำเร็จ (กรุณารัน PATCH 30.10 ใน Supabase ก่อน)');
+        if (Array.isArray(data.sessions) && data.sessions.length && !currentBill.sessions.length) {
+          currentBill.sessions = data.sessions;
+        }
+        showLink(data.token);
+        msg.textContent = auto
+          ? '✓ สร้าง QR อัตโนมัติพร้อมลิงก์ประวัติการเรียนแล้ว ส่งให้ผู้ปกครองหรือปรับยอดใหม่ได้เลยครับ'
+          : '✓ อัปเดตลิงก์และบันทึกใบแจ้งยอดแล้ว ส่งให้ผู้ปกครองได้เลยครับ';
+        refreshAdminPanel();
+      } catch (err) {
+        msg.textContent = err?.message || 'สร้างลิงก์ไม่สำเร็จ';
+      } finally { btn.disabled = false; }
+    };
+
     if (currentBill.token) showLink(currentBill.token);
     else linkBox.hidden = true;
 
-    form.oninput = redraw;
+    form.oninput = () => {
+      redraw();
+      if (currentBill.token) {
+        msg.textContent = 'มีการแก้ไขข้อมูล · กดปุ่ม “สร้าง / อัปเดตลิงก์ & QR” เพื่อบันทึกยอดใหม่ลงลิงก์';
+      }
+    };
     modal.querySelector('#qr30Download').onclick = () => {
       const b = readForm();
       redraw();
@@ -688,27 +836,17 @@
       msg.textContent = '✓ ดาวน์โหลดการ์ด PNG เรียบร้อยแล้ว';
     };
 
-    form.onsubmit = async (ev) => {
+    form.onsubmit = (ev) => {
       ev.preventDefault();
-      const b = readForm();
-      if (!b.studentName || !(b.amount > 0)) { msg.textContent = 'กรุณากรอกชื่อนักเรียนและยอดชำระให้ครบครับ'; return; }
-      const btn = modal.querySelector('#qr30CreateBtn');
-      btn.disabled = true; msg.textContent = 'กำลังสร้างลิงก์ใบแจ้งยอดเฉพาะนักเรียน…';
-      try {
-        const sb = sbClient();
-        if (!sb) throw Error('ไม่พบการเชื่อมต่อระบบ');
-        const { data, error } = await sb.rpc('bioare_parent_bill_create30', { p: b });
-        if (error || !data?.token) throw Error(error?.message || 'สร้างลิงก์ไม่สำเร็จ (กรุณารัน PATCH 30.5 ใน Supabase ก่อน)');
-        showLink(data.token);
-        msg.textContent = '✓ สร้างลิงก์และบันทึกใบแจ้งยอดแล้ว ส่งให้ผู้ปกครองได้เลยครับ';
-        refreshAdminPanel();
-      } catch (err) {
-        msg.textContent = err?.message || 'สร้างลิงก์ไม่สำเร็จ';
-      } finally { btn.disabled = false; }
+      createBill({ auto: false });
     };
 
     redraw();
     if (!modal.open) modal.showModal();
+
+    if (prefill.autoCreate !== false && !currentBill.token && currentBill.studentName && Number(currentBill.amount) > 0) {
+      createBill({ auto: true });
+    }
   }
 
   /* ---------------- 5. Manager Payments Section Integration ---------------- */
