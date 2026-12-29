@@ -31542,12 +31542,14 @@ html,body{max-width:100%;overflow-x:clip}
 /* The menu now uses its own explicit layout on tablets and phones rather than the legacy horizontal nav hack. */
 @media(max-width:1023px){
  .manager-shell{display:block;padding:12px}
- .manager-sidebar{position:sticky!important;top:65px!important;z-index:35;height:auto!important;max-height:none!important;min-height:0!important;padding:9px!important;overflow:visible!important;border-radius:17px}
+ .manager-sidebar{position:relative!important;top:auto!important;z-index:20;height:auto!important;max-height:none!important;min-height:0!important;padding:9px!important;overflow:hidden!important;border-radius:17px;max-width:100%}
  .manager-sidebar>.sidebar-mini{display:none!important}
  .manager-sidebar>.manager-nav-scroll{display:none!important;min-width:0!important;width:100%;max-height:65vh;overflow-y:auto!important;overflow-x:hidden!important;padding:5px 2px!important;margin:0!important;flex-direction:column!important;align-items:stretch!important}
  .manager-sidebar.aw-nav-open>.manager-nav-scroll{display:block!important}
- .manager-sidebar>.aw-nav-tools{display:none!important}
- .manager-sidebar.aw-nav-open>.aw-nav-tools{display:block!important}
+ .manager-sidebar>.aw-nav-tools,.manager-sidebar .mgr-pwa-side{display:none!important}
+ .manager-sidebar.aw-nav-open>.aw-nav-tools,.manager-sidebar.aw-nav-open .mgr-pwa-side{display:block!important;max-width:100%!important;box-sizing:border-box}
+ .manager-sidebar .mgr-pwa-side,.manager-sidebar .mgr-pwa-side *,.manager-sidebar .mgr-pwa-btn{max-width:100%!important;box-sizing:border-box}
+ .manager-sidebar .mgr-pwa-btn{width:100%!important;white-space:normal!important}
  #awMobileNavToggle{width:100%;display:flex;align-items:center;gap:10px;min-height:43px;padding:8px 11px;background:#f5faf7;border:1px solid #e0ebe4;color:#173f34;border-radius:12px;font-weight:700;font-size:12px;text-align:left}
  #awMobileNavToggle .aw-nav-mobile-chev{margin-left:auto}
  .manager-sidebar.aw-nav-open .aw-nav-mobile-chev{transform:rotate(180deg)}
@@ -31557,10 +31559,12 @@ html,body{max-width:100%;overflow-x:clip}
  .manager-content{padding-top:12px}
 }
 @media(max-width:767px){
- .manager-topbar>div{padding:9px 10px}
- .manager-topbar>div>div:last-child{max-width:calc(100vw - 163px)}
- .manager-topbar .top-action{width:35px;min-width:35px;height:35px}
- .manager-content .page-head{gap:10px}
+ .manager-topbar>div{padding:9px 10px;gap:8px;overflow:hidden}
+ .manager-topbar>div>div:first-child{min-width:0;flex:1 1 auto;overflow:hidden}
+ .manager-topbar>div>div:last-child{flex:0 0 auto;max-width:none;gap:6px;overflow:visible}
+ .manager-topbar .top-action{width:35px;min-width:35px;height:35px;padding:0}
+ .manager-content .top-action{width:auto!important;min-width:0!important;height:auto!important;padding:8px 13px!important;white-space:nowrap}
+ .manager-content .page-head{gap:10px;flex-wrap:wrap}
  .manager-content .page-head :is(a,button){max-width:100%}
  .manager-content :is(.card,form.card){max-width:100%}
  .manager-content [class*="grid-cols-["]{grid-template-columns:minmax(0,1fr)!important}
@@ -32052,6 +32056,8 @@ html,body{max-width:100%;overflow-x:clip}
                   <label class="aw-tutor-check"><input type="checkbox" value="chem"> เคมี</label>
                   <label class="aw-tutor-check"><input type="checkbox" value="sci"> วิทยาศาสตร์</label>
                   <label class="aw-tutor-check"><input type="checkbox" value="math"> คณิตศาสตร์</label>
+                  <label class="aw-tutor-check"><input type="checkbox" value="physics"> ฟิสิกส์</label>
+                  <label class="aw-tutor-check"><input type="checkbox" value="astronomy"> ดาราศาสตร์</label>
                 </div>
                 <input id="tutorCategories" class="input mt-2 hidden" placeholder="categories">
               </div>
@@ -35941,7 +35947,7 @@ console.info('[BioAre Manager V27.4] Status SweetAlert reliability fix loaded');
 
   const $ = id => document.getElementById(id);
   const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const STATE = { tutors:[], identities:new Map(), applications:[], linkRequests:[], loading:false };
+  const STATE = { tutors:[], categories:new Map(), identities:new Map(), applications:[], linkRequests:[], loading:false };
 
   function client(){
     try{ if(typeof sb!=='undefined' && sb?.from) return sb; }catch(_){}
@@ -35990,8 +35996,15 @@ console.info('[BioAre Manager V27.4] Status SweetAlert reliability fix loaded');
   }
 
   function setChecks(root,values){
-    const s=new Set(Array.isArray(values)?values:[]);
-    document.querySelectorAll(root+' input[type="checkbox"]').forEach(x=>x.checked=s.has(x.value));
+    const s=new Set(Array.isArray(values)?values.map(String):[]);
+    document.querySelectorAll(root+' input[type="checkbox"]').forEach(x=>x.checked=s.has(String(x.value)));
+  }
+
+  function renderTutorCategoryChoices(cats){
+    const box=$('tutorCategoryChoices');
+    if(!box||!Array.isArray(cats)||!cats.length) return;
+    const prev=new Set(selected('#tutorCategoryChoices'));
+    box.innerHTML=cats.map(c=>`<label class="aw-tutor-check"><input type="checkbox" value="${esc(c.id)}"${prev.has(String(c.id))?' checked':''}> ${esc(c.name_th||c.id)}</label>`).join('');
   }
 
   function preview(url){
@@ -36189,7 +36202,7 @@ console.info('[BioAre Manager V27.4] Status SweetAlert reliability fix loaded');
           <div class="text-[10px] text-slate-500 mt-2">${esc(t.role_text||'ยังไม่ระบุวิชา')}</div>
           <div class="aw-tutor-meta">
             ${(t.levels||[]).map(x=>`<span>${esc(x)}</span>`).join('')}
-            ${(t.categories||[]).map(x=>`<span>${esc(x)}</span>`).join('')}
+            ${(t.categories||[]).map(x=>`<span>${esc(STATE.categories.get(String(x))||x)}</span>`).join('')}
             ${linked?`<span class="!bg-violet-50 !text-violet-600">Tutor OS ${esc(linked.status||'linked')}</span>`:''}
           </div>
         </div>
@@ -36209,6 +36222,13 @@ console.info('[BioAre Manager V27.4] Status SweetAlert reliability fix loaded');
   async function loadTutors(){
     const c=client();
     if(!c) return;
+    try{
+      const catRes=await c.from('subject_categories').select('id,name_th,active,sort_order').order('sort_order').order('name_th');
+      if(!catRes.error && Array.isArray(catRes.data) && catRes.data.length){
+        STATE.categories=new Map(catRes.data.map(x=>[String(x.id),x.name_th||x.id]));
+        renderTutorCategoryChoices(catRes.data.filter(x=>x.active!==false));
+      }
+    }catch(_){}
     const q=await c.from('tutors').select('*').order('sort_order').order('display_name');
     if(q.error){console.warn('[Tutor Manager] tutors:',q.error);return}
     STATE.tutors=q.data||[];

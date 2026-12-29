@@ -4,20 +4,89 @@ window.BioClub=(()=>{
   const make=(tag,text)=>{const node=document.createElement(tag);node.textContent=text;return node};
   const pick=(...values)=>values.map(v=>typeof v==='string'?v.trim():'').find(v=>v&&!['สมาชิก BioAre','นักเรียน','-','สมาชิก'].includes(v))||'';
   const full=s=>pick([s.first_name,s.last_name].filter(Boolean).join(' '),s.full_name,s.fullname,s.student_name,s.display_name,s.name);
+  const defaultAvatar='../website/assets/welcome.webp';
+  function resolveAvatar(raw){
+    const s=String(raw||'').trim();
+    if(!/^https:\/\//i.test(s))return '';
+    try{
+      const u=new URL(s);
+      if(u.hostname.toLowerCase()==='drive.google.com'){
+        const m=u.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+        const id=(m&&m[1])||u.searchParams.get('id')||'';
+        if(id)return 'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w400';
+      }
+    }catch{}
+    return s;
+  }
   function identity(user,data){
     const m=user.user_metadata||{},s=data?.student||{},p=data?.application_profile||{};
     const legal=pick(full(s),full(p));
-    return {name:pick(m.card_name,legal,full(m),s.nickname,m.nickname),nickname:pick(m.nickname,s.nickname,p.nickname),legal};
+    const avatar=String(m.avatar_url||s.avatar_url||'').trim();
+    return {name:pick(m.card_name,legal,full(m),s.nickname,m.nickname),nickname:pick(m.nickname,s.nickname,p.nickname),legal,avatar};
   }
   function draw(person,linked){
-    const {name,nickname}=person;
+    const {name,nickname,avatar}=person;
     const preferred=nickname||name.split(/\s+/)[0];
     el('myName').textContent=preferred?'สวัสดี '+preferred:'ยินดีต้อนรับ';
+    const artImg=document.querySelector('#hello .profile-art img');
+    if(artImg){
+      const src=resolveAvatar(avatar);
+      artImg.referrerPolicy='no-referrer';
+      artImg.onerror=()=>{artImg.onerror=null;artImg.src=defaultAvatar;artImg.classList.remove('has-avatar30')};
+      if(src){artImg.src=src;artImg.classList.add('has-avatar30')}
+      else{artImg.src=defaultAvatar;artImg.classList.remove('has-avatar30')}
+    }
     document.querySelector('#intro>p').textContent=name?(linked?'บัตรนักเรียนของฉัน':'บัตรสมาชิกของฉัน'):'เพิ่มชื่อเพื่อให้บัตรและใบสมัครแสดงชื่อของเรา';
     el('holder').textContent=name||'เพิ่มชื่อบนบัตร';
     el('holder').style.fontSize=name.length>38?'3.3cqw':name.length>23?'4.55cqw':'';
     el('print').disabled=!name;
     el('editName').lastChild.textContent=name?' แก้ไขโปรไฟล์':' เพิ่มชื่อบนบัตร';
+  }
+  let avatarPrompted=false;
+  function maybePromptAvatar(ctx){
+    const dlg=el('avatarPrompt30'),form=el('avatarPromptForm');
+    if(!dlg||!form||avatarPrompted||!ctx?.user?.id)return;
+    const currentAvatar=String(ctx.user?.user_metadata?.avatar_url||ctx.data?.student?.avatar_url||'').trim();
+    if(currentAvatar)return;
+    const dismissKey='bioare_avatar_prompt_later_'+ctx.user.id;
+    try{if(localStorage.getItem(dismissKey)==='1')return}catch{}
+    avatarPrompted=true;
+    const inp=form.elements.avatar_url,prevImg=el('promptAvatarPreview')?.querySelector('img'),msgEl=el('avatarPromptMsg');
+    if(inp)inp.value='';
+    if(msgEl)msgEl.textContent='';
+    if(prevImg)prevImg.src=defaultAvatar;
+    if(inp&&prevImg){
+      inp.oninput=()=>{
+        const src=resolveAvatar(inp.value);
+        prevImg.onerror=()=>{prevImg.onerror=null;prevImg.src=defaultAvatar};
+        prevImg.src=src||defaultAvatar;
+      };
+    }
+    el('avatarPromptLater').onclick=()=>{
+      try{localStorage.setItem(dismissKey,'1')}catch{}
+      dlg.close();
+    };
+    form.onsubmit=async ev=>{
+      ev.preventDefault();
+      const url=String(inp?.value||'').trim();
+      if(!url||!/^https:\/\//i.test(url)){
+        if(msgEl)msgEl.textContent='กรุณาวางลิงก์รูปภาพที่ขึ้นต้นด้วย https:// (หรือกด "ยังก่อนดีกว่า")';
+        return;
+      }
+      const btn=form.querySelector('.primary');btn.disabled=true;
+      if(msgEl)msgEl.textContent='กำลังบันทึกภาพโปรไฟล์…';
+      try{
+        const res=await ctx.db.auth.updateUser({data:{avatar_url:url}});
+        if(res.error||!res.data?.user)throw Error(res.error?.message||'บันทึกไม่ได้');
+        ctx.user=res.data.user;
+        if(ctx.data?.student)ctx.data.student.avatar_url=url;
+        draw(identity(ctx.user,ctx.data),ctx.linked);
+        dlg.close();
+      }catch(err){
+        if(msgEl)msgEl.textContent=err?.message||'บันทึกภาพโปรไฟล์ไม่สำเร็จ ลองใหม่อีกครั้ง';
+      }finally{btn.disabled=false}
+    };
+    setTimeout(()=>{if(!document.querySelector('dialog[open]'))dlg.showModal()},450);
   }
   function profile(ctx){
     const form=el('nameForm'),modal=el('profileEdit');
@@ -29,9 +98,16 @@ window.BioClub=(()=>{
       if(form.elements.phone)form.elements.phone.value=st.phone||hp.phone||m.phone||'';
       if(form.elements.grade)form.elements.grade.value=st.grade||hp.grade||m.grade||'';
       if(form.elements.school)form.elements.school.value=st.school||hp.school||m.school||'';
+      if(form.elements.avatar_url){
+        form.elements.avatar_url.value=p.avatar||'';
+        const box=el('profileAvatarPreview'),img=box?.querySelector('img');
+        const sync=()=>{const src=resolveAvatar(form.elements.avatar_url.value);if(box)box.hidden=!src;if(src&&img)img.src=src};
+        form.elements.avatar_url.oninput=sync;sync();
+      }
       el('saveMsg').textContent='';
       modal.showModal();
     };
+    maybePromptAvatar(ctx);
     el('dismiss').onclick=()=>modal.close();
     form.onsubmit=async ev=>{
       ev.preventDefault();
@@ -41,13 +117,16 @@ window.BioClub=(()=>{
       const phone=phoneDigits.length>6?phoneDigits.slice(0,3)+'-'+phoneDigits.slice(3,6)+'-'+phoneDigits.slice(6,10):rawPhone;
       const grade=form.elements.grade?form.elements.grade.value.trim():'';
       const school=form.elements.school?form.elements.school.value.trim():'';
+      const avatarUrl=form.elements.avatar_url?form.elements.avatar_url.value.trim():'';
       if(!pick(name))return el('saveMsg').textContent='กรุณาใส่ชื่อของคุณ';
+      if(avatarUrl&&!/^https:\/\//i.test(avatarUrl))return el('saveMsg').textContent='ลิงก์ภาพโปรไฟล์ต้องขึ้นต้นด้วย https:// (หรือเว้นว่างไว้)';
       if(rawPhone&&(phoneDigits.length<9||phoneDigits.length>10))return el('saveMsg').textContent='กรุณากรอกเบอร์โทรศัพท์ 9–10 หลักให้ถูกต้อง';
       const btn=form.querySelector('.primary');btn.disabled=true;
       try{
-        const res=await ctx.db.auth.updateUser({data:{full_name:name,card_name:name,nickname,phone,grade,school}});
+        const res=await ctx.db.auth.updateUser({data:{full_name:name,card_name:name,nickname,phone,grade,school,avatar_url:avatarUrl}});
         if(res.error||!res.data?.user)throw Error();
         ctx.user=res.data.user;
+        if(ctx.data?.student)ctx.data.student.avatar_url=avatarUrl;
         if(ctx.linked&&(grade||school||nickname||phone)){
           try{
             const r=await ctx.db.rpc('bioare_update_student_profile19',{

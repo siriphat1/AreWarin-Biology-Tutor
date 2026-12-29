@@ -15,6 +15,19 @@ if(chosen){
   byId('selection').hidden=false;
   byId('selection').textContent='คอร์สที่สนใจ · '+chosen;
 }
+const resolveAvatar30=raw=>{
+  const s=String(raw||'').trim();
+  if(!/^https:\/\//i.test(s))return '';
+  try{
+    const u=new URL(s);
+    if(u.hostname.toLowerCase()==='drive.google.com'){
+      const m=u.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+      const id=(m&&m[1])||u.searchParams.get('id')||'';
+      if(id)return 'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w400';
+    }
+  }catch{}
+  return s;
+};
 function showAuth(view){
   const signup=view==='signup',reset=view==='reset',recover=view==='recover';
   tabs.hidden=recover;
@@ -28,6 +41,7 @@ function showAuth(view){
     (!recover?'<label>อีเมล<input name="email" type="email" autocomplete="email" placeholder="name@example.com" required></label>':'')+
     (!reset?'<label>รหัสผ่าน<input name="password" type="password" autocomplete="'+(signup||recover?'new-password':'current-password')+'" placeholder="'+(signup||recover?'อย่างน้อย 8 ตัว มีตัวอักษรและตัวเลข':'กรอกรหัสผ่าน')+'" required></label>':'')+
     (recover||signup?'<label>ยืนยันรหัสผ่าน<input name="confirm" type="password" autocomplete="new-password" placeholder="กรอกรหัสผ่านอีกครั้ง" required></label>':'')+
+    (signup?'<label>ลิงก์ภาพโปรไฟล์ (ไม่บังคับ · รองรับ Google Drive หรือลิงก์รูป https://)<input name="avatar_url" type="url" maxlength="1200" placeholder="https://drive.google.com/file/d/.../view"></label><div class="avatarPreview30" id="signupAvatarPreview" hidden><img alt="ตัวอย่างภาพโปรไฟล์" referrerpolicy="no-referrer"><span>ตัวอย่างภาพโปรไฟล์</span></div>':'')+
     '<button class="primary" type="submit">'+submit+' →</button></form>'+
     (view==='login'?'<button id="forgot" class="link">ลืมรหัสผ่าน?</button> <button id="pendingEmail" class="link">ขอลิงก์ยืนยันอีเมลใหม่</button>':'')+
     (signup?'<a class="link" href="index.html?link=1&view=login">เคยเรียนแล้วแต่ยังไม่มีบัญชี? เชื่อมประวัติเดิม ↗</a>':'');
@@ -117,14 +131,21 @@ function showAuth(view){
     const field=byId('auth').elements.email;
     if(field.reportValidity())confirmEmail(field.value.trim().toLowerCase());
   };
+  const avInp=byId('auth')?.elements?.avatar_url,avBox=byId('signupAvatarPreview');
+  if(avInp&&avBox){
+    const syncAv=()=>{const src=resolveAvatar30(avInp.value);avBox.hidden=!src;if(src)avBox.querySelector('img').src=src};
+    avInp.addEventListener('input',syncAv);
+  }
   byId('auth').onsubmit=async e=>{
     e.preventDefault();
     const data=new FormData(e.currentTarget);
     const email=String(data.get('email')||'').trim().toLowerCase();
     const password=String(data.get('password')||'');
     const name=String(data.get('fullname')||'').trim();
+    const avatarUrl=String(data.get('avatar_url')||'').trim();
     if(!db)return note('ไม่สามารถเชื่อมระบบบัญชีได้ โปรดลองอีกครั้ง');
     if(signup&&!name)return note('กรุณาใส่ชื่อที่ใช้บนบัตร');
+    if(signup&&avatarUrl&&!/^https:\/\//i.test(avatarUrl))return note('ลิงก์ภาพโปรไฟล์ต้องขึ้นต้นด้วย https:// (หรือเว้นว่างไว้)');
     if(signup||recover){
       if(password.length<8||!/[0-9]/.test(password)||!/[a-zA-Zก-ฮ]/.test(password))return note('ใช้รหัสผ่านอย่างน้อย 8 ตัว มีทั้งตัวอักษรและตัวเลข');
       if(password!==data.get('confirm'))return note('รหัสผ่านทั้งสองช่องไม่ตรงกัน');
@@ -138,7 +159,7 @@ function showAuth(view){
         if(result.error)throw result.error;
         return note('ตรวจกล่องจดหมายและอีเมลขยะเพื่อเปิดลิงก์ที่ระบบส่งให้');
       }
-      const result=signup ? await db.auth.signUp({email,password,options:{emailRedirectTo:redirect(),data:{full_name:name,account_type:'bioare_member'}}})
+      const result=signup ? await db.auth.signUp({email,password,options:{emailRedirectTo:redirect(),data:{full_name:name,account_type:'bioare_member',...(avatarUrl?{avatar_url:avatarUrl}:{})}}})
         : recover ? await db.auth.updateUser({password}) : await db.auth.signInWithPassword({email,password});
       if(result.error)throw result.error;
       if(signup&&!result.data.session)return confirmEmail(email,true);

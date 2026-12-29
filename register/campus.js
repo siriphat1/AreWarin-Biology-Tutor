@@ -41,12 +41,35 @@ function advanced(tab,id){
  show('เครื่องมือการเรียน');
  const iframe=el('iframe');iframe.title='Classphere';iframe.src='../student/workspace.html?tab='+encodeURIComponent(tab)+(id?'&course='+encodeURIComponent(id):'');content.append(iframe);
 }
+function matchVideoCourse(entry){
+ const list=context?.videoCourses||[];
+ if(!entry||!list.length)return null;
+ const norm=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,' ');
+ const byId=list.find(v=>String(v.id)===String(entry.course_id)||String(v.id)===String(entry.video_course_id||''));
+ if(byId)return byId;
+ const names=[entry.info16?.name,entry.course_label,course(entry.course_id)].map(norm).filter(Boolean);
+ const byTitle=list.find(v=>names.includes(norm(v.title)));
+ if(byTitle)return byTitle;
+ return null;
+}
+function isVideoEnrollment(entry){
+ if(!entry)return false;
+ if(matchVideoCourse(entry))return true;
+ const meta=[entry.course_type,entry.mode_text,entry.study_mode,entry.info16?.type].join(' ').toLowerCase();
+ return /video|วิดีโอ/.test(meta);
+}
 function openRoom(id){
  const view=String(id||'');const entry=context.enrollments.find(e=>String(e.id||e.course_id)===view);
+ if(entry&&isVideoEnrollment(entry)){
+   const vc=matchVideoCourse(entry);
+   location.href='videos.html'+(vc?'?vc='+encodeURIComponent(vc.id):'');
+   return;
+ }
  if(!entry){
    show('ห้องเรียนของฉัน');
    for(const e of context.enrollments.filter(e=>['active','completed'].includes(e.status))){
-     content.append(act(course(e.course_id)+'  →',()=>openRoom(e.id||e.course_id),'room-entry'));
+     const vc=matchVideoCourse(e);
+     content.append(act(course(e.course_id)+(vc?' (วิดีโอคอร์ส)':'')+'  →',()=>openRoom(e.id||e.course_id),'room-entry'));
    }
    if(!content.childElementCount)content.append(el('p','ยังไม่มีคอร์สที่เปิดเรียน','no-data'),act('เลือกคอร์ส',()=>{dialog.close();$('enroll').click()}));
    return;
@@ -193,11 +216,12 @@ function schedule(list){
 }
 async function prepare(db,data){
  const out={...data};
- const [pRes,w,s,r]=await Promise.all([
+ const [pRes,w,s,r,vcRes]=await Promise.all([
   db.rpc('bioare_pairs').then(x=>x,()=>({data:[]})),
   db.rpc('bioare_wallet').then(x=>x,()=>({data:null})),
   db.from('bioare_sheets').select('id,title,object_key,course_id').eq('published',true).order('created_at',{ascending:false}).then(x=>x,()=>({data:[],error:true})),
-  db.rpc('bioare_receipts').then(x=>x,()=>({data:[]}))
+  db.rpc('bioare_receipts').then(x=>x,()=>({data:[]})),
+  db.rpc('bioare_video_list27').then(x=>x,()=>({data:[]}))
  ]);
  const maps=Array.isArray(pRes?.data)?pRes.data:[];
  out.maps=maps;
@@ -205,6 +229,7 @@ async function prepare(db,data){
  out.sheets=Array.isArray(s?.data)?s.data:[];
  out.sheetError=!!s?.error;
  out.receipts=Array.isArray(r?.data)?r.data:[];
+ out.videoCourses=Array.isArray(vcRes?.data)?vcRes.data.filter(v=>v.owned):[];
  // Run background syncs WITHOUT blocking login render! (PostgrestBuilder has .then, not .catch!)
  if(data?.student)Promise.resolve(db.rpc('bioare_my_alerts')).catch(()=>{});
  if(maps.length){
@@ -242,6 +267,21 @@ function mount(ctx){
  $('oldTools').onclick=()=>advanced('assignments');
  $('oldTools').hidden=demo||!ctx.linked;
  paintWallet();
+ // Upgrade "เข้าห้องเรียน →" buttons on video course cards to open the video player directly
+ const cards=[...document.querySelectorAll('#mine article.my-class')];
+ const activeItems=(ctx.enrollments||[]);
+ cards.forEach((card,idx)=>{
+   const e=activeItems[idx];
+   if(!e||!isVideoEnrollment(e))return;
+   const vc=matchVideoCourse(e);
+   const url='videos.html'+(vc?'?vc='+encodeURIComponent(vc.id):'');
+   const btn=card.querySelector('a.open-room');
+   if(btn){
+     btn.textContent='เข้าเรียนวิดีโอ →';
+     btn.href=url;
+     btn.onclick=null;
+   }
+ });
  if(!demo&&revision===1){
   const params=new URLSearchParams(location.search);
   if(params.get('class')){const selected=ctx.enrollments.find(e=>e.course_id===params.get('class'));openRoom(selected?.id)}

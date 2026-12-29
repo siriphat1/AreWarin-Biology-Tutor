@@ -147,3 +147,23 @@
  .ba-team .ba-tutor:has(.ba-cutout) .ba-whom{min-height:109px}
  .ba-team .ba-tutor:has(.ba-cutout) .ba-subjects{margin-top:10px}
 }
+
+/* Flexible Dynamic & International Faculty Tutor Blocks */
+.ba-arnold{--wash:#e2efff;--subject:#2955a8;--glow:#cfe3ff;--paper:#f4f8ff}
+.ba-rahmaga{--wash:#efe6ff;--subject:#5c38b8;--glow:#e3d4ff;--paper:#f8f5ff}
+.ba-intl30{--wash:#e4f4f8;--subject:#166678;--glow:#d1edf4;--paper:#f5fbfc}
+.ba-art-dyn30{position:relative}
+.ba-team .ba-tutor .ba-art.ba-art-dyn30 img.ba-dyn-photo30{width:132px;height:132px;aspect-ratio:1;border-radius:50%;object-fit:cover;object-position:50% 20%;border:4px solid #fff;box-shadow:0 12px 26px #3a2d7324;background:var(--wash);transform:none}
+.ba-monogram30{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:118px;height:118px;border-radius:50%;background:linear-gradient(145deg,#ffffff,var(--wash));border:4px solid #fff;box-shadow:0 12px 26px #3a2d731e;color:var(--subject);text-align:center}
+.ba-monogram30 span{font:800 34px/1 "Anuphan",Arial,sans-serif;letter-spacing:-1px}
+.ba-monogram30 small{font:800 9px/1 Arial,sans-serif;letter-spacing:1.1px;padding:3px 7px;border-radius:999px;background:var(--subject);color:#fff}
+.ba-intl-pill30{position:absolute;top:12px;left:12px;padding:4px 10px;border-radius:999px;background:#ffffffeb;color:var(--subject);font-size:11px;font-weight:750;box-shadow:0 4px 10px #2b1f5b1a}
+.ba-dynamic30 .ba-whom h3{font-size:clamp(22px,2vw,28px)}
+@media(max-width:760px){
+ .ba-team .ba-tutor.ba-dynamic30 .ba-art.ba-art-dyn30{width:108px;height:108px;top:16px;right:16px}
+ .ba-team .ba-tutor.ba-dynamic30 .ba-art.ba-art-dyn30 img.ba-dyn-photo30,.ba-monogram30{width:88px;height:88px;border-width:3px}
+ .ba-monogram30 span{font-size:26px}
+ .ba-monogram30 small{font-size:7.5px;padding:2px 5px}
+ .ba-dynamic30 .ba-whom{width:calc(100% - 104px);min-height:84px}
+ .ba-dynamic30 .ba-whom h3{font-size:22px}
+}

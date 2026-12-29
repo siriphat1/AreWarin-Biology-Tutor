@@ -211,9 +211,9 @@
       <a href="#biocourse"><span class="film-icon">▶</span><span><b>BioCourse</b><small>เรียนผ่านวิดีโอ</small></span></a></div>
     </div>
     <div id="subjects28" hidden></div>
-    <div id="filters" class="chips" aria-label="ระดับชั้น"></div>
-    <div id="catalog" class="cards"></div>
-    <div class="finder-line"><span>ยังเลือกไม่ถูก? ตอบ 3 ข้อเพื่อหาคอร์สที่เหมาะกับเรา</span><button class="primary" data-action="finder">ค้นหาคอร์สของฉัน →</button></div>
+    <div id="filters" class="chips" aria-label="ระดับชั้น" hidden></div>
+    <div id="catalog" class="cards" hidden></div>
+    <div class="finder-line"><span>ยังเลือกไม่ถูก? ให้น้อง Mito AI ช่วยเลือกคอร์สที่เหมาะกับเรา</span><button type="button" class="primary" data-mito-open>ถามน้อง Mito AI หาคอร์ส →</button></div>
   </section>
 
   <section class="block fee-guide" id="tuition" aria-labelledby="fee-title">
@@ -270,9 +270,10 @@
   </section>
   <section class="block" id="calendar" aria-labelledby="availabilityTitle">
     <div class="heading">
-      <div><span class="schedule-label">BIOARE LIVE</span><h2 id="availabilityTitle">ตารางว่างของพี่อาร์</h2><p>เลือกวันที่เพื่อดูรอบเรียนสด · เวลาไทย</p></div>
+      <div><span class="schedule-label">BIOARE LIVE</span><h2 id="availabilityTitle">ตารางว่างของติวเตอร์ทุกท่าน</h2><p>เลือกติวเตอร์และวันที่เพื่อดูรอบเรียนสดที่ว่าง · เวลาไทย</p></div>
       <button class="link" id="reloadSlots">อัปเดตตาราง ↻</button>
     </div>
+    <div id="calTutorTabs" class="cal-tutors30" role="tablist" aria-label="เลือกดูตารางว่างตามติวเตอร์"></div>
     <div class="live-calendar">
       <div class="month">
         <div class="month-nav">
@@ -309,7 +310,7 @@
       <p>เข้าสู่ระบบสมาชิกเพื่อดูวิดีโอคอร์สและเรียนต่อ</p>
       <a class="link" href="register/index.html?return=enroll&amp;vc=all">ดูวิดีโอคอร์ส <svg><use href="#arrow"/></svg></a>
     </section>
-    <section class="panel" id="planner"><h2 class="dream-title">แผนอ่านหนังสือ</h2>
+    <section class="panel" id="planner" hidden><h2 class="dream-title">แผนอ่านหนังสือ</h2>
       <p>เพิ่มหัวข้อแล้วติ๊กเมื่ออ่านจบ บันทึกแผนในเครื่องเมื่อยอมรับคุกกี้การเรียน</p>
       <form id="tasks"><label>หัวข้อ<input name="topic" maxlength="90" placeholder="เช่น ทบทวนพันธุศาสตร์" required></label>
         <label>วันที่อ่าน<input name="date" type="date" required></label><button class="primary">เพิ่มในแผน +</button></form>

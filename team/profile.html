@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>โปรไฟล์ติวเตอร์ | BioAre</title>
+  <link rel="icon" href="../website/assets/mito.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../website/tutor-subweb29.css?v=30.5" />
+  <script src="../config.js" defer></script>
+  <script src="../register/supabase.min.js" defer></script>
+  <script src="../supabase-bridge.js" defer></script>
+  <script src="../website/tutor-profile30.js?v=30.5" defer></script>
+</head>
+<body class="ba-sub29 ba-tor">
+
+  <header class="t29-nav-bar">
+    <div class="t29-wrap t29-nav-inner">
+      <a class="t29-brand" href="../index.html#home">
+        <img src="../website/assets/mito.svg" alt="" />
+        <span>BioAre</span>
+      </a>
+      <nav class="t29-links" aria-label="เมนูหลัก">
+        <a href="../index.html#home">หน้าแรก</a>
+        <a href="../index.html#subjects28">คอร์สตามวิชา</a>
+        <a href="../index.html#tutors" class="t29-keep-mobile">ทีมติวเตอร์</a>
+        <a href="../register/index.html?view=login">เข้าสู่ระบบ</a>
+        <a class="t29-nav-cta" href="../register/index.html?return=enroll&amp;source=main-website">สมัครเรียน →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="dynTutorMain">
+    <section class="t29-hero">
+      <div class="t29-wrap">
+        <a class="t29-back" href="../index.html#tutors">← กลับไปหน้าทีมติวเตอร์ทั้งหมด</a>
+        <div class="t29-hero-card" id="dynHeroCard">
+          <div class="t29-hero-copy">
+            <span class="t29-kicker" id="dynKicker">BioAre Faculty</span>
+            <div>
+              <h1 class="t29-name" id="dynName">กำลังโหลดข้อมูลติวเตอร์…</h1>
+              <p class="t29-fullname" id="dynFullname"></p>
+            </div>
+            <div class="t29-subjects" id="dynSubjects" aria-label="วิชาที่สอน"></div>
+            <p class="t29-tagline" id="dynAbout"></p>
+            <div class="t29-actions">
+              <a class="t29-btn t29-btn--primary" id="dynEnrollBtn" href="../register/index.html?return=enroll&amp;source=main-website">สมัครเรียน →</a>
+              <a class="t29-btn t29-btn--line" href="https://lin.ee/JLiQSeC" target="_blank" rel="noopener">สอบถามทาง LINE OA</a>
+            </div>
+          </div>
+          <div class="t29-hero-visual" id="dynVisual">
+            <div id="dynPhotoStage" style="position:absolute;inset:0;display:grid;place-items:center"></div>
+            <div class="t29-visual-caption">
+              <div>
+                <strong id="dynCapTitle">BioAre Faculty</strong>
+                <span id="dynCapSub">International &amp; Academic Specialists</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="t29-section" id="courses">
+      <div class="t29-wrap">
+        <div class="t29-sec-head">
+          <div>
+            <span class="t29-kicker">Open Courses</span>
+            <h2 id="dynCourseHeading">คอร์สที่เปิดรับสมัคร</h2>
+          </div>
+          <a class="t29-back" style="margin:0" href="../index.html#subjects28">ดูคอร์สทุกวิชา →</a>
+        </div>
+        <div id="dynCourses"></div>
+      </div>
+    </section>
+
+    <section class="t29-section" id="availability">
+      <div class="t29-wrap">
+        <div class="t29-sec-head">
+          <div>
+            <span class="t29-kicker">Weekly Availability</span>
+            <h2 id="dynAvailHeading">ตารางเวลาว่างประจำสัปดาห์</h2>
+          </div>
+          <a class="t29-btn t29-btn--primary" id="dynBookBtn" href="../register/index.html?return=enroll&amp;source=main-website">จองรอบเรียนสด →</a>
+        </div>
+        <div id="dynAvail"></div>
+      </div>
+    </section>
+
+    <section class="t29-section" id="credentials" hidden>
+      <div class="t29-wrap">
+        <div class="t29-sec-head">
+          <div>
+            <span class="t29-kicker">Academic Profile</span>
+            <h2 id="dynCredHeading">การศึกษาและผลงาน</h2>
+          </div>
+        </div>
+        <div class="t29-bento" id="dynBento"></div>
+      </div>
+    </section>
+
+    <section class="t29-section">
+      <div class="t29-wrap">
+        <div class="t29-team-switcher">
+          <span class="t29-kicker">BioAre Faculty Ecosystem</span>
+          <h3>รู้จักทีมติวเตอร์ BioAre ท่านอื่น</h3>
+          <div class="t29-team-grid" id="dynTeamGrid"></div>
+        </div>
+        <footer class="t29-footer">
+          <span>© BioAre Academy · Unified Learning Ecosystem</span>
+          <div style="display:flex;gap:14px;flex-wrap:wrap">
+            <a href="../index.html#subjects28">เลือกคอร์สตามวิชา</a>
+            <a href="../register/index.html">ระบบสมาชิก &amp; สมัครเรียน</a>
+            <a href="../tutor-studio/">เข้าสู่ระบบติวเตอร์</a>
+          </div>
+        </footer>
+      </div>
+    </section>
+  </main>
+
+  <script defer src="../website/mito.js?v=gem12" data-area="ทีมติวเตอร์"></script>
+</body>
+</html>

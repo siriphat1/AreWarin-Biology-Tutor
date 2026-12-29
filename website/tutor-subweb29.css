@@ -640,7 +640,89 @@ body.ba-sub29 {
   .t29-team-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* Weekly Availability Grid on Tutor Profile Pages */
+.t29-avail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: 12px;
+}
+.t29-day-card {
+  background: var(--t-surface);
+  border: 1px solid var(--t-border);
+  border-radius: 18px;
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 8px 20px -18px rgba(72, 56, 148, 0.16);
+}
+.t29-day-card.has-open {
+  border-color: #d7cdf6;
+  background: linear-gradient(155deg, #ffffff, #f8f5ff);
+}
+.t29-day-card.is-off {
+  opacity: 0.68;
+  background: #fbfaff;
+}
+.t29-day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.t29-day-head strong {
+  font-family: 'Anuphan', sans-serif;
+  font-size: 0.98rem;
+  color: var(--t-primary);
+}
+.t29-day-head span {
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--t-soft);
+  color: var(--t-accent);
+}
+.t29-day-card.has-open .t29-day-head span {
+  background: #e3f9ef;
+  color: #106f55;
+}
+.t29-day-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.t29-day-slots span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #e4dcf8;
+  color: var(--t-primary);
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.t29-day-slots span::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #23ad87;
+}
+.t29-day-slots small {
+  font-size: 0.78rem;
+  color: var(--t-ink-3);
+}
+.t29-avail-note {
+  margin: 12px 0 0;
+  font-size: 0.84rem;
+  color: var(--t-ink-3);
+}
+
 @media (max-width: 640px) {
   .t29-links a:not(.t29-nav-cta):not(.t29-keep-mobile) { display: none; }
-  .t29-highlights, .t29-team-grid { grid-template-columns: 1fr; }
+  .t29-highlights, .t29-team-grid, .t29-avail-grid { grid-template-columns: 1fr; }
 }

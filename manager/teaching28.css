@@ -64,3 +64,12 @@ dialog.ba28[open]{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;bo
 .ba28 .symbol{width:52px;height:55px}.ba28 .buttons button{flex:auto}}
 
 .ba28 form{margin:0 auto}.ba28 main:has(.editHead30){max-width:640px;margin:auto}.ba28 .editHead30,.ba28 form{max-width:100%}.ba28 dialog form{min-width:0}
+@media(max-width:620px){
+  dialog.ba28[open]{overflow-x:clip}
+  .ba28 .tools{flex-wrap:wrap}
+  .ba28 .tools select{width:100%}
+  .ba28 .pair{grid-template-columns:1fr}
+  .ba28 textarea,.ba28 input,.ba28 select{font-size:16px}
+  .ba28 .bar{flex-wrap:wrap;gap:8px}
+  .ba28 .bar button{width:100%}
+}

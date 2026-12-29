@@ -80,7 +80,7 @@
 #stepCourse27 .vc-clip time{font-variant-numeric:tabular-nums;font-size:13px;color:var(--soft)}
 #watch27:empty,#stepCourse27 .vc-tools:empty{display:none}
 #stepCourse27 .vc-player{background:#fff;border:1px solid var(--line);overflow:hidden;border-radius:21px;box-shadow:0 8px 20px #3d226409}
-#watch27 video{display:block;width:100%;aspect-ratio:16/9;background:#19172e}
+#watch27 video,#watch27 iframe{display:block;width:100%;aspect-ratio:16/9;border:0;background:#19172e}
 #stepCourse27 .vc-now{display:grid;gap:3px;padding:15px}
 #stepCourse27 .vc-now small{font-size:12px;color:var(--purple);font-weight:700}
 #stepCourse27 .vc-now strong{font-size:17px;color:var(--ink)}

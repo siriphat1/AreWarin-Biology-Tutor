@@ -37,11 +37,18 @@
 @media(max-width:850px){
  #section-classtime .roster30{display:block}
  #section-classtime .picked30>.ct-panel:first-child{display:none}
- #section-classtime .switch30 button{flex-direction:column;padding:9px 0;gap:6px;font-size:13px}
- #section-classtime .roll30{min-height:156px;padding:20px}
- #section-classtime .roll30 img{right:0}
+ #section-classtime .switch30{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:5px;margin:12px 0 18px}
+ #section-classtime .switch30 button{flex-direction:column;padding:9px 2px;gap:4px;font-size:12px;line-height:1.25;min-width:0}
+ #section-classtime .switch30 svg{width:20px;height:20px}
+ #section-classtime .roll30{min-height:146px;padding:18px 16px}
+ #section-classtime .roll30>div{max-width:68%}
+ #section-classtime .roll30 img{right:0;width:42%}
  #section-classtime .roll30 label{font-size:13px}
- #section-classtime .rollTools30 h2{font-size:18px}
+ #section-classtime .rollTools30{flex-wrap:wrap;gap:8px}
+ #section-classtime .rollTools30 h2{font-size:18px;flex:1 1 160px}
+ #section-classtime .rollTools30 select{max-width:none;flex:1 1 140px;font-size:14px}
+ #section-classtime .ct-student-card{padding:14px 13px;gap:11px}
+ #section-classtime .ct-avatar{width:44px;height:44px;font-size:18px}
 }
 @media(max-width:370px){
  #section-classtime .switch30 button{font-size:11px}

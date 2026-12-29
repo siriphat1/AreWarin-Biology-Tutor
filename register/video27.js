@@ -33,6 +33,11 @@ const library=$('library30');
    }
    for(const c of pending)node.append(Object.assign(document.createElement('p'),{textContent:c.title+' · รอตรวจสอบการชำระเงิน'}));
    if(!mine.length&&!pending.length)node.textContent='ยังไม่มีวิดีโอคอร์สที่เปิดสิทธิ์ เลือกลงคอร์สเพื่อดูบทเรียนตัวอย่างได้เลย';
+   if(requestedVideo&&requestedVideo!=='all'){
+    const want=requestedVideo;requestedVideo=null;
+    const target=mine.find(c=>String(c.id)===String(want));
+    if(target){outline(target);$('continue27')?.click()}
+   }
   }catch{$('progress30').textContent='ยังโหลดวิดีโอไม่ได้';node.innerHTML='<button type="button">ลองอีกครั้ง</button>';node.firstChild.onclick=shelf}
  }
  const valid=()=>library?!!viewerId:memberCheckout.active&&memberCheckout.user?.id&&$('pdpaCheck').checked;

@@ -27,7 +27,9 @@
   const fallbackCover=root+'website/'+(key?subjectsArt[key]+'.webp':'assets/course.webp');
   const coverSrc=resolveCover(c.cover);
   const href=key==='ar'?'AreWarin/':key?'team/'+key+'/':'';
-  const kindLabel=c.kind==='video'?'วิดีโอคอร์ส':'เรียนสด';
+  const fmtMap={individual:'เรียนเดี่ยว',group:'เรียนกลุ่ม',both:'เดี่ยว & กลุ่ม'};
+  const fmtTag=c.kind==='live'&&c.study_format&&fmtMap[c.study_format]?' · '+fmtMap[c.study_format]:'';
+  const kindLabel=c.kind==='video'?'วิดีโอคอร์ส':'เรียนสด'+fmtTag;
   const tutorHtml=href
    ?'<a class="tutor30" href="'+root+href+'"><span class="avatar30"><img alt="'+esc(c.teacher)+'" src="'+avatarSrc+'" loading="lazy"></span><span class="tmeta30"><b>'+esc(c.teacher)+'</b><small>'+esc(c.subject||'BioAre')+'</small></span></a>'
    :'<div class="tutor30"><span class="avatar30"><img alt="'+esc(c.teacher)+'" src="'+avatarSrc+'" loading="lazy"></span><span class="tmeta30"><b>'+esc(c.teacher)+'</b><small>'+esc(c.subject||'BioAre')+'</small></span></div>';

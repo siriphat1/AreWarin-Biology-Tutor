@@ -533,4 +533,62 @@ body.studio29-body {
 }
 #s29AppWrap .prohero30 .create30{color:#4b34a3!important;background:#fff!important;opacity:1!important;border:1px solid white;font-size:15px;line-height:1.6;min-height:42px;position:relative;z-index:1}
 #s29AppWrap .prohero30 .create30:hover{background:#f5f0ff!important}
-@media(max-width:740px){#s29AppWrap .s29-shell{padding:10px 16px 105px!important}#s29AppWrap .s29-topbar-inner{padding:10px 16px!important}.s29-shell .s29-panel.view30-video{padding:0!important}#s29AppWrap .s29-topbar{padding:0}.s29-shell .ct-mode-tab{white-space:normal!important}}
+@media(max-width:740px){#s29AppWrap .s29-shell{padding:10px 14px calc(114px + env(safe-area-inset-bottom))!important}#s29AppWrap .s29-topbar-inner{padding:10px 14px!important}.s29-shell .s29-panel.view30-video{padding:0!important}#s29AppWrap .s29-topbar{padding:0}.s29-shell .ct-mode-tab{white-space:normal!important}}
+
+/* Mobile Responsive Polish (Tutor Studio across phones 320px–740px) */
+html,body.studio29-body,#s29AppWrap{max-width:100%;overflow-x:clip}
+.s29-form-grid,.s29-field,.s29-field>*{min-width:0;max-width:100%}
+@media(max-width:740px){
+  #s29AppWrap .s29-topbar{margin:0!important;width:100%!important;padding:0!important;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-bottom:1px solid #ece7f8}
+  #s29AppWrap .s29-topbar-inner{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px!important;width:100%;padding:10px 14px!important}
+  #s29AppWrap .s29-topbar-inner>div:first-child{min-width:0;flex:1 1 auto;gap:8px!important}
+  #s29AppWrap .s29-topbar-actions{flex:0 0 auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  #s29AppWrap .s29-topbar-actions .s29-btn{padding:7px 11px;font-size:12.5px;min-height:36px;white-space:nowrap}
+  #s29AppWrap .s29-nav{grid-template-columns:repeat(5,minmax(0,1fr))}
+  #s29AppWrap .s29-nav-btn{padding:7px 2px;font-size:11px;min-height:52px}
+  #s29AppWrap .s29-nav-btn span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #s29AppWrap .s29-panel{border-radius:20px;padding:15px 14px}
+  #s29AppWrap .s29-form-grid{gap:11px;max-width:100%}
+  #s29AppWrap .s29-field input,#s29AppWrap .s29-field select,#s29AppWrap .s29-field textarea{font-size:16px;padding:11px 12px}
+  #s29AppWrap #s29Form>div:last-of-type{flex-wrap:wrap}
+  #s29AppWrap #s29Form>div:last-of-type .s29-btn{flex:1 1 130px;min-height:46px}
+  #s29AppWrap .tiles30{grid-template-columns:1fr!important}
+  #s29AppWrap .s29-item-actions{width:100%;display:flex;flex-wrap:wrap;gap:7px}
+  #s29AppWrap .s29-item-actions .s29-btn{flex:1 1 auto;min-height:40px}
+}
+@media(max-width:400px){
+  #s29AppWrap .s29-topbar-actions{width:100%;justify-content:flex-end}
+  #s29AppWrap .s29-nav-btn{font-size:10.5px}
+}
+
+/* Weekly Availability Manager inside Tutor Studio */
+.s29-subtabs{display:inline-flex;gap:4px;padding:5px;border-radius:16px;background:#eee9fa;margin-bottom:16px;flex-wrap:wrap;max-width:100%}
+.s29-subtab{border:0;background:transparent;color:#5a4d84;font:inherit;font-size:14px;font-weight:700;padding:9px 16px;border-radius:12px;cursor:pointer}
+.s29-subtab.is-active{background:#6745cc;color:#fff;box-shadow:0 4px 12px #5135ad29}
+.s29-avail-days{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:14px}
+.s29-day-box{background:#fff;border:1px solid #eae5fa;border-radius:20px;padding:16px;display:grid;gap:12px;align-content:start;box-shadow:0 7px 20px #42337a0a}
+.s29-day-box.has-slots{border-color:#d8cef6}
+.s29-day-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:8px;border-bottom:1px solid #f1edfc}
+.s29-day-top strong{font-size:16px;color:#2b224f}
+.s29-day-list{display:grid;gap:8px}
+.s29-slot-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:11px 12px;border-radius:14px;background:#faf8ff;border:1px solid #ebe6fa}
+.s29-slot-row.is-blocked{opacity:.68;background:#f7f6fb}
+.s29-slot-info{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;flex:1}
+.s29-slot-info b{font-size:14.5px;color:#2e2454;font-variant-numeric:tabular-nums}
+.s29-slot-info small{width:100%;font-size:12.5px;color:#6c628b}
+.s29-slot-btns{display:flex;gap:6px;flex-wrap:wrap}
+.s29-btn--danger{color:#b4234e;border-color:#f4cbd8;background:#fff4f7}
+.s29-btn--danger:hover{border-color:#d93c69;color:#981b41}
+.s29-day-empty{font-size:13px;color:#8980a8;padding:6px 2px}
+.s29-day-picks{display:flex;flex-wrap:wrap;gap:7px}
+.s29-day-pick{display:inline-flex;align-items:center;cursor:pointer}
+.s29-day-pick input{position:absolute;opacity:0;pointer-events:none}
+.s29-day-pick span{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:40px;padding:0 12px;border-radius:12px;border:1.5px solid #dfd8f6;background:#faf9ff;color:#52467c;font-weight:700;font-size:14px}
+.s29-day-pick input:checked+span{background:#6745cc;border-color:#6745cc;color:#fff;box-shadow:0 4px 10px #5135ad29}
+@media(max-width:740px){
+  .s29-subtabs{display:grid;grid-template-columns:1fr 1fr;width:100%}
+  .s29-subtab{padding:9px 8px;font-size:13px}
+  .s29-avail-days{grid-template-columns:1fr}
+  .s29-slot-btns{width:100%}
+  .s29-slot-btns .s29-btn{flex:1}
+}

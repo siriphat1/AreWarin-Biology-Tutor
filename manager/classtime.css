@@ -155,6 +155,32 @@ dialog.ct-dialog select,dialog.ct-dialog input{width:100%;padding:10px 12px;bord
 
 @media(max-width:960px){
   .ct-grid,.meet-steps,.meet-settings-grid{grid-template-columns:minmax(0,1fr)}
-  #ctStudentList,.ct-group-list{max-height:290px}
+  #ctStudentList,.ct-group-list{max-height:320px}
   .ct-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:740px){
+  #section-classtime{max-width:100%;overflow-x:clip}
+  .ct-head-bar{padding:15px 14px;border-radius:18px}
+  .ct-head-bar h1{font-size:20px}
+  .ct-panel{padding:15px 14px;border-radius:18px}
+  .ct-panel h2{font-size:17px}
+  .ct-panel input[type=text],.ct-panel input[type=search],.ct-panel input[type=date],.ct-panel input[type=time],.ct-panel input[type=number],.ct-panel select{font-size:16px;padding:10px 11px}
+  .ct-course-grid{grid-template-columns:1fr}
+  .ct-date-row{flex-direction:column;align-items:stretch}
+  .ct-date-row input[type=date]{width:100%;min-width:0}
+  .ct-selected-student{padding:12px;gap:8px}
+  .ct-selected-student .ct-btn{width:100%}
+  .ct-grp-member{padding:11px 12px;gap:9px}
+  .ct-grp-mleft{min-width:0;width:100%}
+  .ct-grp-st-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:5px}
+  .ct-grp-st-btn{padding:8px 4px;font-size:12px;text-align:center}
+  .meet-dropzone{padding:20px 14px;border-radius:18px}
+  .meet-review-card{padding:14px;border-radius:18px}
+  .meet-table-wrap{max-width:100%;-webkit-overflow-scrolling:touch}
+  .meet-action-bar,.meet-total-bar{padding:12px;gap:9px}
+  .meet-action-bar .ct-btn,.meet-total-bar .ct-btn{width:100%;min-height:44px}
+}
+@media(max-width:480px){
+  .ct-times{grid-template-columns:1fr}
+  .ct-mode-tab{min-width:0;padding:10px 8px;font-size:13px}
 }

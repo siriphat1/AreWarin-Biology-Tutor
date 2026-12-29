@@ -79,6 +79,65 @@
     }
     const mine=(data||[]).filter(c=>row?c.tutor_id===row.id:c.slug?c.slug===slug:aliases.includes(c.teacher));
     renderCourses(mine);
+
+    // Live weekly availability schedule for this tutor
+    const tutorId = row?.id || mine[0]?.tutor_id || null;
+    const tutorName = row?.name || tutorLabel;
+    renderAvailabilitySection(tutorId, tutorName).catch(()=>{});
+  }
+
+  async function renderAvailabilitySection(tutorId, tutorName){
+    const coursesSec = host.closest('section');
+    if(!coursesSec)return;
+    let sec = document.getElementById('tutorAvail29');
+    if(!sec){
+      sec = document.createElement('section');
+      sec.id = 'tutorAvail29';
+      sec.className = 't29-section';
+      coursesSec.after(sec);
+    }
+    const dayNames = ['','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์','อาทิตย์'];
+    const sb = window.AreWarinAPI?.sb;
+    let tid = tutorId;
+    if(!tid && sb){
+      const tq = await sb.from('tutors').select('id,display_name').eq('active',true);
+      const found = (tq.data||[]).find(t=>aliases.includes(t.display_name) || t.display_name===tutorName);
+      tid = found?.id || null;
+    }
+    let rows = [];
+    if(tid && sb){
+      const res = await sb.rpc('get_public_schedule',{p_tutor_ids:[tid]});
+      if(!res.error && Array.isArray(res.data)){
+        rows = res.data.filter(r=>String(r.tutor_id)===String(tid) && r.status==='available' && Number(r.remaining_seats)>0 && r.start_time && r.end_time);
+      }
+    }
+    const byDay = new Map();
+    for(const r of rows){
+      const w = Number(r.weekday);
+      if(!byDay.has(w))byDay.set(w,new Set());
+      byDay.get(w).add(String(r.start_time).slice(0,5)+' – '+String(r.end_time).slice(0,5));
+    }
+    const totalSlots = [...byDay.values()].reduce((s,set)=>s+set.size,0);
+    const cardsHtml = [1,2,3,4,5,6,7].map(w=>{
+      const slots = [...(byDay.get(w)||[])].sort();
+      return `<article class="t29-day-card ${slots.length?'has-open':'is-off'}">
+        <div class="t29-day-head"><strong>วัน${dayNames[w]}</strong><span>${slots.length?slots.length+' รอบว่าง':'ยังไม่มีรอบว่าง'}</span></div>
+        <div class="t29-day-slots">${slots.length?slots.map(t=>`<span>${esc(t)} น.</span>`).join(''):'<small>สอบถามรอบเพิ่มทาง LINE ได้</small>'}</div>
+      </article>`;
+    }).join('');
+
+    sec.innerHTML = `<div class="t29-wrap">
+      <div class="t29-sec-head">
+        <div>
+          <span class="t29-kicker">Weekly Availability</span>
+          <h2>ตารางเวลาว่างของ${esc(tutorName)}</h2>
+        </div>
+        <a class="t29-btn t29-btn--primary" href="../../register/index.html?return=enroll&amp;source=main-website">จองรอบเรียนกับ${esc(tutorName)} →</a>
+      </div>
+      ${totalSlots
+        ? `<div class="t29-avail-grid">${cardsHtml}</div><p class="t29-avail-note">เวลาประเทศไทย · ตารางเปิดรับเรียนสดประจำสัปดาห์ (อัปเดตตรงจากระบบติวเตอร์)</p>`
+        : `<div class="t29-fallback-banner"><div><strong style="font-family:'Anuphan',sans-serif;color:var(--t-primary)">ยังไม่ได้ระบุรอบว่างในตารางอัตโนมัติ</strong><p style="margin:4px 0 0;font-size:.9rem;color:var(--t-ink-2)">สามารถนัดวัน-เวลาเรียนสดกับ${esc(tutorName)}ได้โดยตรงทาง LINE OA หรือในหน้าสมัครเรียน</p></div><a class="t29-btn t29-btn--line" href="https://lin.ee/JLiQSeC" target="_blank" rel="noopener">ทักนัดเวลาทาง LINE ↗</a></div>`}
+    </div>`;
   }
 
   boot().catch(() => renderCourses([]));
