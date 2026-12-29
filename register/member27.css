@@ -116,43 +116,120 @@ dialog#avatarPrompt30 .link{display:block;width:100%;text-align:center;margin-to
 .signup-name-grid30{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px}
 @media (max-width:560px){.signup-name-grid30{grid-template-columns:1fr}}
 
-/* Student Dashboard Referral Hub (5 Friends = 40% Off Next Course) */
-.ref30-card{background:linear-gradient(135deg,#ffffff 0%,#f7f4ff 58%,#eefaf6 100%);border:1px solid #e6dff9;border-radius:28px;padding:22px 24px;box-shadow:0 16px 40px -28px rgba(68,52,138,.28);display:grid;gap:16px}
+/* Student Dashboard Referral Hub — Airy BioAre Pastel Ticket Aesthetic */
+.ref30-card{grid-column:1 / -1 !important;margin-bottom:22px;background:radial-gradient(ellipse at 95% 0%,#ede4ff 0%,transparent 48%),radial-gradient(ellipse at 5% 100%,#e6f4ff 0%,transparent 46%),#ffffff;border:1px solid #e9e2fa;border-radius:26px;padding:22px 24px;box-shadow:0 16px 38px -28px rgba(84,62,184,.24);display:grid;gap:16px}
 .ref30-card[hidden]{display:none}
 .ref30-head{display:flex;align-items:center;justify-content:space-between;gap:14px}
-.ref30-kicker{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;background:#f1ecff;color:#6450c8;font-size:11.5px;font-weight:800;letter-spacing:.05em}
-.ref30-head h2{margin:8px 0 4px;font-size:clamp(19px,2.2vw,23px);line-height:1.3;color:#282047}
-.ref30-head p{margin:0;font-size:13.5px;line-height:1.6;color:#5c547b;max-width:580px}
-.ref30-mito{width:68px;height:68px;border-radius:20px;background:#fff;border:1.5px solid #e7e0fa;padding:6px;object-fit:contain;flex:none;box-shadow:0 12px 24px -16px rgba(100,80,200,.42)}
-.ref30-code-panel{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 16px;border-radius:20px;background:#ffffff;border:1.5px dashed #cfc2f7}
-.ref30-code-label{display:block;font-size:12px;font-weight:650;color:#7d749f}
-.ref30-code-val{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:23px;font-weight:800;letter-spacing:.08em;color:#4f3ab0;line-height:1.25}
-.ref30-code-btns{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.ref30-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 16px;border-radius:999px;background:linear-gradient(135deg,#6450c8,#7f66e8);color:#fff;font-size:13.5px;font-weight:700;text-decoration:none;border:0;cursor:pointer;box-shadow:0 10px 22px -12px rgba(100,80,200,.7)}
-.ref30-btn-soft{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 14px;border-radius:999px;background:#f4f0ff;color:#4f3ab0;border:1px solid #e2daf8;font-size:13px;font-weight:700;text-decoration:none;cursor:pointer}
-.ref30-progress-wrap{background:#ffffff;border:1px solid #ece6fa;border-radius:20px;padding:14px 16px;display:grid;gap:10px}
-.ref30-progress-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13.5px}
-.ref30-progress-top strong{color:#282047}
-.ref30-progress-top span{color:#12856d;font-weight:700;font-size:12.5px}
-.ref30-bar{height:9px;border-radius:999px;background:#f0ebfc;overflow:hidden}
-.ref30-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#6450c8,#16a085);transition:width .4s ease}
-.ref30-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:2px}
+.ref30-head-copy{min-width:0;flex:1}
+.ref30-kicker{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;background:#f3eeff;color:#6648c9;font-size:11.5px;font-weight:750;letter-spacing:.02em}
+.ref30-title{margin:8px 0 3px;font-size:clamp(18px,2.2vw,22px);line-height:1.35;color:#2c2350;font-weight:800}
+.ref30-sub{margin:0;font-size:13.5px;line-height:1.55;color:#6a6189}
+.ref30-mito{width:64px;height:64px;object-fit:contain;flex:none;filter:drop-shadow(0 10px 16px rgba(96,72,184,.18))}
+.ref30-ticket{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:15px 18px;border-radius:20px;background:linear-gradient(135deg,#f6f2ff 0%,#ffffff 55%,#f2f7ff 100%);border:1.5px solid #e1d7fb;box-shadow:inset 0 1px 0 #ffffff}
+.ref30-ticket-code{display:grid;gap:2px}
+.ref30-code-label{font-size:11.5px;font-weight:650;color:#7a719c}
+.ref30-code-val{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:clamp(22px,3vw,28px);font-weight:850;letter-spacing:.1em;color:#4f35b3;line-height:1.2}
+.ref30-ticket-actions{display:flex;align-items:center;gap:8px}
+.ref30-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:0 16px;border-radius:999px;background:linear-gradient(120deg,#7c54e0,#5d3cc0);color:#ffffff;font-size:13.5px;font-weight:700;text-decoration:none;border:0;cursor:pointer;white-space:nowrap;box-shadow:0 10px 20px -12px rgba(93,60,192,.72);transition:transform .16s ease}
+.ref30-btn-primary:hover{transform:translateY(-1px)}
+.ref30-btn-soft{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:0 15px;border-radius:999px;background:#ffffff;color:#543bb5;border:1.5px solid #dfd6f9;font-size:13.5px;font-weight:700;text-decoration:none;cursor:pointer;white-space:nowrap;transition:background .16s ease}
+.ref30-btn-soft:hover{background:#f5f1ff}
+.ref30-progress-wrap{padding:2px 2px 0;display:grid;gap:10px}
+.ref30-progress-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px}
+.ref30-progress-top strong{color:#312758;font-weight:750}
+.ref30-progress-top span{color:#6648c9;font-weight:700;font-size:12.5px}
+.ref30-bar{height:7px;border-radius:999px;background:#efeafb;overflow:hidden}
+.ref30-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#8c64ef,#5d3cc0);transition:width .4s ease}
+.ref30-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:2px}
 .ref30-step{text-align:center;display:grid;justify-items:center;gap:4px}
-.ref30-step span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#f5f2ff;border:1.5px solid #e1d9f7;color:#6d6491;font-size:12px;font-weight:800}
-.ref30-step.done span{background:#6450c8;border-color:#6450c8;color:#fff;box-shadow:0 6px 14px -6px rgba(100,80,200,.7)}
-.ref30-step.gift span{background:#e9f9f3;border-color:#9fe2cd;color:#0e7a64;font-size:11px}
+.ref30-step span{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#f7f4ff;border:1.5px solid #e5ddf9;color:#746b99;font-size:12px;font-weight:800}
+.ref30-step.done span{background:linear-gradient(135deg,#7c54e0,#5d3cc0);border-color:#5d3cc0;color:#fff;box-shadow:0 6px 14px -6px rgba(93,60,192,.65)}
+.ref30-step.gift span{background:#f1ecff;border-color:#cab9fa;color:#5a3cc2;font-size:11px}
 .ref30-step.gift.done span{background:#12856d;border-color:#12856d;color:#fff}
-.ref30-step small{font-size:11px;color:#786f99;font-weight:650}
-.ref30-reward-box{padding:15px 16px;border-radius:20px;background:linear-gradient(135deg,#ecfaf4 0%,#f5f2ff 100%);border:1.5px solid #b8ebd9;display:grid;gap:10px}
+.ref30-step small{font-size:11px;color:#7e759e;font-weight:600}
+.ref30-reward-box{padding:14px 16px;border-radius:18px;background:linear-gradient(135deg,#eefaf5 0%,#f5f1ff 100%);border:1.5px solid #bfead8;display:grid;gap:10px}
 .ref30-reward-badge{display:inline-flex;align-items:center;gap:6px;width:fit-content;padding:4px 10px;border-radius:999px;background:#12856d;color:#fff;font-size:11.5px;font-weight:750}
 .ref30-reward-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .ref30-reward-lbl{display:block;font-size:12px;color:#4f5f68;font-weight:650}
 .ref30-reward-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:19px;font-weight:800;color:#282047;letter-spacing:.06em}
 .ref30-reward-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.ref30-friends{background:#fff;border:1px solid #ece6fa;border-radius:16px;padding:10px 14px;font-size:13px;color:#4c446b}
+.ref30-friends{background:#faf9ff;border:1px solid #ece6fa;border-radius:16px;padding:10px 14px;font-size:13px;color:#4c446b}
 .ref30-friends summary{cursor:pointer;font-weight:700;display:flex;align-items:center;gap:8px;color:#5441b2}
 .ref30-friends ul{list-style:none;padding:10px 0 0;margin:0;display:grid;gap:7px}
 .ref30-friends li{display:flex;align-items:center;justify-content:space-between;padding-top:7px;border-top:1px dashed #efeafb}
 .ref30-friends li i{color:#12856d;margin-right:4px}
 .ref30-friends li small{font-size:11.5px;font-weight:700;color:#12856d;background:#e9f9f3;padding:2px 8px;border-radius:999px}
-@media (max-width:600px){.ref30-card{padding:18px 16px}.ref30-mito{width:54px;height:54px}.ref30-code-btns,.ref30-reward-actions{width:100%}.ref30-btn-primary,.ref30-btn-soft{flex:1}}
+@media (max-width:600px){.ref30-card{padding:18px 16px;gap:14px}.ref30-mito{width:52px;height:52px}.ref30-ticket{padding:14px}.ref30-ticket-actions,.ref30-reward-actions{width:100%}.ref30-btn-primary,.ref30-btn-soft{flex:1;padding:0 12px;font-size:13px}}
+
+/* Mito Typewriter Reminder Toast when clicking "ยังก่อนดีกว่า" */
+.avatarTipToast30{position:fixed!important;left:50%!important;right:auto!important;top:auto!important;bottom:24px!important;margin:0!important;box-sizing:border-box!important;transform:translate(-50%,16px);opacity:0;z-index:9998;width:min(460px,calc(100vw - 24px));display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-radius:22px;background:linear-gradient(135deg,#ffffff 0%,#f6f2ff 68%,#eefaf6 100%);border:1.5px solid #e3daf9;box-shadow:0 22px 48px -20px rgba(45,31,99,.38);transition:opacity .25s ease,transform .28s cubic-bezier(.22,1,.36,1)}
+.avatarTipToast30.show{opacity:1;transform:translate(-50%,0)}
+.avatarTipToast30[hidden]{display:none!important}
+.avatarTipToast30 img{width:46px;height:46px;border-radius:14px;background:#fff;border:1px solid #e8e1fb;padding:4px;object-fit:contain;flex:none;box-shadow:0 8px 16px -10px rgba(100,80,200,.4)}
+.att30-body{min-width:0;flex:1}
+.att30-kicker{display:block;font-size:11px;font-weight:800;color:#6450c8;margin-bottom:3px}
+.att30-text{margin:0;font-size:13.5px;line-height:1.55;color:#282047;font-weight:550;min-height:2.8em}
+.att30-caret{display:inline-block;width:2px;height:1em;background:#6450c8;margin-left:2px;vertical-align:-2px;animation:mitoCaret30 .7s steps(1) infinite}
+.att30-actions{display:flex;align-items:center;gap:8px;margin-top:9px;flex-wrap:wrap}
+.att30-btn-edit{padding:6px 12px;border-radius:999px;background:#6450c8;color:#fff;border:0;font-size:12px;font-weight:700;cursor:pointer}
+.att30-btn-ok{padding:6px 12px;border-radius:999px;background:#f3efff;color:#4f3ab0;border:1px solid #e2daf8;font-size:12px;font-weight:700;cursor:pointer}
+.att30-x{background:transparent;border:0;color:#8a82a8;font-size:20px;line-height:1;padding:2px 4px;cursor:pointer;flex:none}
+@media (max-width:720px){.avatarTipToast30{bottom:86px}}
+
+/* Warm Conversational Typewriter Auth Onboarding Gate */
+.auth30-gate{display:grid;gap:14px}
+.auth30-back-btn{display:inline-flex;align-items:center;gap:7px;width:fit-content;padding:6px 13px;border-radius:999px;background:#f4f0ff;color:#543eb8;border:1px solid #e4dcf9;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:4px}
+.auth30-back-btn:hover{background:#ebe3ff}
+.auth30-mito-hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:10px 4px 4px}
+.auth30-mito-hero.compact{padding:2px 4px 2px}
+.auth30-mito-av{width:84px;height:84px;border-radius:26px;background:linear-gradient(145deg,#f4f0ff,#eefaf6);border:2px solid #e5ddf9;padding:8px;box-shadow:0 16px 32px -20px rgba(100,80,200,.52);display:grid;place-items:center}
+.auth30-mito-av.sm{width:64px;height:64px;border-radius:20px;padding:6px}
+.auth30-mito-av img{width:100%;height:100%;object-fit:contain}
+.auth30-kicker{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:#f2edff;color:#6450c8;font-size:12px;font-weight:800;letter-spacing:.03em}
+.auth30-type-title{margin:2px 0 0;font-size:clamp(20px,2.3vw,24px);line-height:1.42;color:#282047;min-height:2.8em;text-wrap:balance}
+.auth30-sub{margin:0;font-size:14px;line-height:1.6;color:#645b82;transition:opacity .32s ease,transform .32s ease}
+.auth30-sub.is-waiting,.auth30-choices.is-waiting{opacity:0;transform:translateY(10px);pointer-events:none}
+.auth30-choices{display:grid;gap:11px;transition:opacity .36s ease,transform .36s ease}
+.auth30-choice-card{display:flex;align-items:center;gap:13px;width:100%;text-align:left;text-decoration:none;padding:15px 16px;border-radius:20px;background:#faf9ff;border:1.5px solid #e6dff9;color:#282047;cursor:pointer;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,background .18s ease}
+.auth30-choice-card:hover{transform:translateY(-2px);border-color:#b8a5f2;background:#ffffff;box-shadow:0 14px 28px -20px rgba(84,62,184,.4)}
+.auth30-choice-card.is-primary{background:linear-gradient(135deg,#f4efff 0%,#ffffff 68%,#eefaf6 100%);border-color:#cfc0f7}
+.auth30-choice-card.is-compact{padding:10px 14px;border-radius:16px;background:#ffffff;border:1px solid #eae4f8;gap:10px}
+.auth30-choice-card.is-compact > div{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.auth30-choice-card.is-compact strong{font-size:13.5px;font-weight:700;color:#4a416e}
+.auth30-choice-card.is-compact small{font-size:12px;color:#6450c8;font-weight:700}
+.auth30-ch-ic.sm{width:32px;height:32px;border-radius:10px;font-size:13.5px}
+.auth30-choice-card.is-line{background:linear-gradient(135deg,#e9fbf1 0%,#ffffff 72%,#f4f0ff 100%);border:1.5px solid #96e4bc;box-shadow:0 14px 30px -22px rgba(6,158,84,.45)}
+.auth30-choice-card.is-line:hover{border-color:#069e54;background:#e6faef}
+.auth30-ch-ic{width:44px;height:44px;border-radius:14px;background:#efeaff;color:#6450c8;display:inline-grid;place-items:center;font-size:18px;flex:none}
+.auth30-ch-ic.alt{background:#eef3ff;color:#4159c4}
+.auth30-ch-ic.line{background:#06c755;color:#ffffff;font-size:21px;box-shadow:0 8px 18px -10px rgba(6,199,85,.7)}
+.auth30-choice-card > div{min-width:0;flex:1;display:grid;gap:2px}
+.auth30-choice-card strong{font-size:15.5px;font-weight:800;color:#261f45;line-height:1.35}
+.auth30-choice-card small{font-size:12.5px;line-height:1.5;color:#5e567d;font-weight:500}
+.auth30-rec-badge{display:inline-flex;align-items:center;width:fit-content;padding:2px 9px;border-radius:999px;background:#087f46;color:#ffffff;font-size:11px;font-weight:800;margin-bottom:2px}
+.auth30-ch-arr{color:#887eb0;font-size:14px;flex:none}
+.auth30-choice-card.is-line .auth30-ch-arr{color:#087f46}
+
+/* Referral PNG Share Card Modal + Low Hours Renewal Nudge */
+.ref30-ticket-actions{flex-wrap:wrap}
+dialog.ref30-share-dlg{width:min(460px,calc(100vw - 24px));border:1px solid #e6defa;border-radius:26px;padding:22px;background:#ffffff;box-shadow:0 28px 64px -22px rgba(45,31,99,.38);color:#282047}
+dialog.ref30-share-dlg::backdrop{background:rgba(27,21,52,.48);backdrop-filter:blur(4px)}
+.ref30-sdlg-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:14px}
+.ref30-sdlg-head h3{margin:6px 0 0;font-size:17px;line-height:1.35;color:#282047}
+.ref30-sdlg-x{background:#f4f0ff;color:#5a41c2;border:0;width:34px;height:34px;border-radius:50%;font-size:20px;line-height:1;cursor:pointer;flex:none}
+.ref30-sdlg-preview{background:#f7f4ff;border:1px solid #e7e0fa;border-radius:18px;padding:12px;display:grid;place-items:center;min-height:240px;margin-bottom:14px}
+.ref30-sdlg-preview img{width:100%;max-height:54vh;object-fit:contain;border-radius:12px;box-shadow:0 12px 26px -14px rgba(45,31,99,.25)}
+.ref30-sdlg-preview span{font-size:13px;color:#7a719c}
+.ref30-sdlg-actions{display:flex;gap:10px;flex-wrap:wrap}
+.ref30-sdlg-actions > *{flex:1}
+
+.rn30-card{grid-column:1 / -1 !important;margin-bottom:16px;padding:18px 20px;border-radius:22px;background:linear-gradient(135deg,#fff9ee 0%,#ffffff 58%,#f4f0ff 100%);border:1.5px solid #f5dfb7;box-shadow:0 14px 32px -24px rgba(180,104,22,.32);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.rn30-card[hidden]{display:none}
+.rn30-left{display:grid;gap:5px;min-width:0;flex:1}
+.rn30-pills{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.rn30-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:750}
+.rn30-pill.warn{background:#ffedd5;color:#b45309}
+.rn30-pill.gift{background:#e6faf2;color:#0f7a62}
+.rn30-left h3{margin:2px 0 0;font-size:17px;line-height:1.35;color:#2b214b}
+.rn30-left p{margin:0;font-size:13px;line-height:1.55;color:#62597f}
+@media (max-width:600px){.rn30-actions{width:100%}.rn30-actions a{width:100%}}

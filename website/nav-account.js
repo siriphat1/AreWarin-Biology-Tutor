@@ -32,7 +32,9 @@
   account.querySelector('small').textContent='ห้องเรียนของ';
   account.querySelector('b').textContent=shortName;
   account.setAttribute('aria-label','ห้องเรียนของ '+shortName);
-  const src=resolveAvatar(meta.avatar_url);
+  let storedAv='';
+  try{if(person.id)storedAv=localStorage.getItem('bioare_avatar30_'+person.id)||''}catch{}
+  const src=resolveAvatar(meta.avatar_url||meta.picture||meta.photo_url||storedAv);
   if(src){
    avatarImg.classList.add('has-photo');
    avatarImg.src=src;
@@ -43,6 +45,15 @@
   rail.insertBefore(account,document.getElementById('burger'));
  };
  db.auth.onAuthStateChange((_,session)=>update(session));
- const refresh=()=>db.auth.getSession().then(({data})=>update(data.session)).catch(()=>update(null));
+ const refresh=async()=>{
+  try{
+   const {data}=await db.auth.getSession();
+   update(data.session);
+   if(data?.session&&typeof db.auth.getUser==='function'){
+    const u=await db.auth.getUser();
+    if(u?.data?.user)update({...data.session,user:u.data.user});
+   }
+  }catch{update(null)}
+ };
  window.addEventListener('pageshow',refresh);refresh();
 })();

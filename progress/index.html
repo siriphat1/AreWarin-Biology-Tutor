@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>รายงานผลการเรียน • BioAre Academy</title>
+  <meta name="theme-color" content="#f8f6ff">
+  <link rel="icon" href="../website/assets/mito.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@600;700;800&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../register/icons/css/all.min.css">
+  <link rel="stylesheet" href="progress30.css?v=30.9">
+  <script src="../config.js" defer></script>
+  <script src="../register/supabase.min.js" defer></script>
+  <script src="../supabase-bridge.js" defer></script>
+  <script src="progress30.js?v=30.9" defer></script>
+</head>
+<body>
+  <main class="pr30-shell">
+    <header class="pr30-top">
+      <a class="pr30-brand" href="../index.html">
+        <img src="../website/assets/mito.svg" alt="BioAre">
+        <span>BioAre Academy</span>
+      </a>
+      <span class="pr30-badge"><i class="fa-solid fa-award"></i> Progress Report</span>
+    </header>
+
+    <section id="pr30State" class="pr30-state">กำลังโหลดการ์ดรายงานผลการเรียน…</section>
+
+    <article id="pr30Card" class="pr30-card" hidden>
+      <div class="pr30-hero">
+        <div class="pr30-hero-copy">
+          <span class="pr30-kicker">BIOARE ACADEMY · PARENT REPORT CARD</span>
+          <h1 id="prStudentName">-</h1>
+          <p id="prCourseTutor">-</p>
+          <span class="pr30-period" id="prPeriod">-</span>
+        </div>
+        <img class="pr30-mito" src="../website/assets/welcome.webp" alt="น้อง Mito BioAre">
+      </div>
+
+      <div class="pr30-metrics">
+        <div class="pr30-metric">
+          <span>เรียนไปแล้ว</span>
+          <strong id="prCompleted">0 ชม.</strong>
+        </div>
+        <div class="pr30-metric is-rem" id="prRemBox">
+          <span>คงเหลือ</span>
+          <strong id="prRemaining">0 ชม.</strong>
+        </div>
+        <div class="pr30-metric">
+          <span>การเข้าเรียน</span>
+          <strong id="prAttend">-</strong>
+        </div>
+      </div>
+
+      <div class="pr30-sections" id="prSections"></div>
+
+      <div class="pr30-actions">
+        <button type="button" class="pr30-btn primary" id="prDownloadBtn"><i class="fa-solid fa-download"></i> บันทึกรูปการ์ด (PNG)</button>
+        <a class="pr30-btn soft" href="../register/enroll.html?source=bioare&returning=1&action=renew"><i class="fa-solid fa-rotate-right"></i> ต่อคอร์สเรียน</a>
+      </div>
+
+      <div class="pr30-meta-line">
+        <span id="prDate">-</span>
+        <span id="prRef">-</span>
+      </div>
+    </article>
+
+    <footer class="pr30-foot">
+      <span>BioAre Academy · กวดวิชาชีววิทยา อาวริน</span>
+      <span class="pr30-powered">Powered by Corin Biosphere</span>
+    </footer>
+  </main>
+</body>
+</html>

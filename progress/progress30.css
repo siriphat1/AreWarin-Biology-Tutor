@@ -1,0 +1,290 @@
+/* ==========================================================================
+   BioAre 30.9 — Parent Progress Report Card (/progress/?t=PR-...)
+   ========================================================================== */
+:root {
+  --bg: #faf9ff;
+  --surface: #ffffff;
+  --ink: #262041;
+  --ink2: #5b537a;
+  --muted: #847ca3;
+  --brand: #6450c8;
+  --brand2: #4f3ab0;
+  --mint: #12856d;
+  --line: #eae4f7;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; overflow-x: hidden; }
+
+body {
+  min-height: 100vh;
+  font-family: 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 8% 6%, rgba(100, 80, 200, 0.11), transparent 38%),
+    radial-gradient(circle at 92% 8%, rgba(18, 133, 109, 0.08), transparent 36%),
+    var(--bg);
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+.pr30-shell {
+  width: min(560px, calc(100vw - 24px));
+  margin: 0 auto;
+  padding: 20px 0 36px;
+  display: grid;
+  gap: 16px;
+}
+
+.pr30-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pr30-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+  color: var(--ink);
+  font-family: 'Anuphan', sans-serif;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.pr30-brand img { width: 34px; height: 34px; }
+
+.pr30-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #f2edff;
+  color: var(--brand2);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pr30-state {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 36px 20px;
+  text-align: center;
+  color: var(--ink2);
+  font-size: 14.5px;
+}
+
+.pr30-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  padding: 22px;
+  box-shadow: 0 22px 48px -32px rgba(68, 52, 138, 0.3);
+  display: grid;
+  gap: 18px;
+}
+
+.pr30-card[hidden], .pr30-state[hidden] { display: none; }
+
+.pr30-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #f4efff 0%, #ffffff 58%, #eaf9f3 100%);
+  border: 1px solid #e6def9;
+}
+
+.pr30-hero-copy { min-width: 0; flex: 1; }
+
+.pr30-kicker {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--brand);
+}
+
+.pr30-hero h1 {
+  margin: 4px 0 2px;
+  font-family: 'Anuphan', sans-serif;
+  font-size: clamp(21px, 4vw, 26px);
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.pr30-hero p {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+
+.pr30-period {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #e2daf8;
+  color: var(--brand2);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pr30-mito {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  flex: none;
+  filter: drop-shadow(0 10px 18px rgba(84, 62, 184, 0.22));
+}
+
+.pr30-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pr30-metric {
+  padding: 14px 12px;
+  border-radius: 18px;
+  background: #faf9ff;
+  border: 1px solid #ede7fa;
+  text-align: center;
+}
+
+.pr30-metric span {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.pr30-metric strong {
+  display: block;
+  margin-top: 3px;
+  font-family: 'Anuphan', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.pr30-metric.is-low {
+  background: #fff8eb;
+  border-color: #f6dfb2;
+}
+
+.pr30-metric.is-low strong { color: #b45309; }
+
+.pr30-sections {
+  display: grid;
+  gap: 10px;
+}
+
+.pr30-sec {
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: #faf9ff;
+  border: 1px solid #eee9fa;
+}
+
+.pr30-sec.is-note {
+  background: linear-gradient(135deg, #f5f1ff 0%, #eefaf5 100%);
+  border-color: #dff0ea;
+}
+
+.pr30-sec-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 750;
+  color: var(--brand2);
+  margin-bottom: 4px;
+}
+
+.pr30-sec p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink);
+  white-space: pre-wrap;
+}
+
+.pr30-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pr30-btn {
+  flex: 1;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  border: 0;
+  white-space: nowrap;
+}
+
+.pr30-btn.primary {
+  background: linear-gradient(135deg, #6b4cd8, #4f35b3);
+  color: #ffffff;
+  box-shadow: 0 12px 24px -14px rgba(79, 53, 179, 0.75);
+}
+
+.pr30-btn.soft {
+  background: #f4f0ff;
+  color: var(--brand2);
+  border: 1.5px solid #e1d8fa;
+}
+
+.pr30-meta-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px dashed #ebe5f8;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.pr30-foot {
+  text-align: center;
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.pr30-powered {
+  display: inline-block;
+  margin: 2px auto 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--brand2);
+}
+
+@media (max-width: 520px) {
+  .pr30-card { padding: 16px; }
+  .pr30-hero { padding: 16px; }
+  .pr30-mito { width: 56px; height: 56px; }
+  .pr30-metric strong { font-size: 17px; }
+}

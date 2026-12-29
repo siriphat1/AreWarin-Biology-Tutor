@@ -29,8 +29,8 @@ const resolveAvatar30=raw=>{
   return s;
 };
 let authTypeTimer30=null;
-function typeSignupPrompt30(el,text){
-  if(!el)return;
+function typeSignupPrompt30(el,text,onDone,speed=28){
+  if(!el){onDone?.();return}
   clearInterval(authTypeTimer30);
   el.innerHTML='<span class="m30-t"></span><span class="mito-signup-caret30" aria-hidden="true"></span>';
   const span=el.querySelector('.m30-t');
@@ -40,22 +40,201 @@ function typeSignupPrompt30(el,text){
     span.textContent=text.slice(0,i);
     if(i>=text.length){
       clearInterval(authTypeTimer30);
-      setTimeout(()=>el.querySelector('.mito-signup-caret30')?.remove(),450);
+      setTimeout(()=>{el.querySelector('.mito-signup-caret30')?.remove();onDone?.()},160);
     }
-  },30);
+  },speed);
+}
+function buildLineTargets30(){
+  const target=new URL('../Notify/index.html',location.href);
+  target.searchParams.set('login','1');
+  for(const k of ['course','vc','title','return','section','group','returning','action','ref'])if(params.has(k))target.searchParams.set(k,params.get(k));
+  const pwaTarget=new URL('https://bioare.online/Notify/index.html');
+  pwaTarget.searchParams.set('login','1');
+  pwaTarget.searchParams.set('pwa_code','1');
+  for(const k of ['course','vc','title','return','section','group','returning','action','ref'])if(params.has(k))pwaTarget.searchParams.set(k,params.get(k));
+  return {target,pwaTarget};
+}
+function mountPwaPanel30(anchorEl,lineBtn){
+  const {pwaTarget}=buildLineTargets30();
+  const pwaPanel=document.createElement('div');
+  pwaPanel.className='pwa-code-panel';
+  pwaPanel.hidden=!(isStandalone&&params.get('pwa_line')==='1');
+  pwaPanel.innerHTML=
+    '<div class="pwa-code-head"><b>🔑 เข้าสู่ระบบแอปด้วย LINE (ไม่เด้งค้างเบราว์เซอร์)</b><small>ยืนยัน LINE แล้วรับรหัส 6 หลักกลับมาวางที่นี่ครั้งเดียว หลังจากนั้นแอปจะจำบัญชีไว้ให้ตลอดครับ</small></div>'+
+    '<a class="pwa-open-line" href="'+pwaTarget.href+'" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-line"></i> 1. เปิด LINE เพื่อรับรหัส 6 หลัก ↗</a>'+
+    '<div class="pwa-code-step2"><label>2. กรอกหรือวางรหัส 6 หลักที่ได้จากเบราว์เซอร์</label>'+
+    '<div class="pwa-code-row"><input id="pwaCodeInput" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="7" placeholder="000 000" aria-label="รหัสเข้าแอป 6 หลัก">'+
+    '<button type="button" id="pwaPasteBtn" class="pwa-paste-btn">📋 วาง</button></div>'+
+    '<button type="button" id="pwaRedeemBtn" class="primary pwa-redeem-btn">เข้าสู่ระบบในแอปทันที →</button></div>'+
+    '<div id="pwaCodeMsg" role="status" class="pwa-code-msg"></div>';
+  if(isStandalone&&lineBtn){
+    lineBtn.onclick=(ev)=>{
+      ev.preventDefault();
+      pwaPanel.hidden=!pwaPanel.hidden;
+      if(!pwaPanel.hidden)pwaPanel.querySelector('#pwaCodeInput')?.focus();
+    };
+  }
+  anchorEl.after(pwaPanel);
+  const codeInput=pwaPanel.querySelector('#pwaCodeInput');
+  const pasteBtn=pwaPanel.querySelector('#pwaPasteBtn');
+  const redeemBtn=pwaPanel.querySelector('#pwaRedeemBtn');
+  const codeMsg=pwaPanel.querySelector('#pwaCodeMsg');
+  const redeemCode=async()=>{
+    const raw=String(codeInput.value||'').replace(/\D/g,'');
+    if(raw.length!==6){codeMsg.textContent='กรุณากรอกรหัสตัวเลข 6 หลักให้ครบครับ';codeInput.focus();return}
+    redeemBtn.disabled=true;codeMsg.textContent='กำลังเข้าสู่ระบบในแอป…';
+    try{
+      const {data,error}=await db.functions.invoke('bioare-notify',{body:{action:'redeem-pwa-code',code:raw}});
+      if(error||!data?.ok||!data?.token_hash)throw new Error(data?.message||'รหัสไม่ถูกต้องหรือหมดอายุ กรุณากดรับรหัสใหม่ครับ');
+      const res=await db.auth.verifyOtp({type:'email',token_hash:data.token_hash});
+      if(res.error||!res.data?.session)throw new Error('บันทึกการเข้าสู่ระบบไม่สำเร็จ กรุณาลองอีกครั้ง');
+      codeMsg.textContent='✓ เข้าสู่ระบบสำเร็จแล้ว กำลังเปิดห้องเรียน…';
+      await boot();
+    }catch(err){
+      codeMsg.textContent=err?.message||'เข้าสู่ระบบไม่สำเร็จ กรุณารับรหัส 6 หลักใหม่อีกครั้ง';
+      redeemBtn.disabled=false;
+    }
+  };
+  codeInput.oninput=()=>{
+    const d=codeInput.value.replace(/\D/g,'').slice(0,6);
+    codeInput.value=d.length>3?d.slice(0,3)+' '+d.slice(3):d;
+    if(d.length===6)codeMsg.textContent='';
+  };
+  codeInput.onkeydown=(ev)=>{if(ev.key==='Enter'){ev.preventDefault();redeemCode()}};
+  pasteBtn.onclick=async()=>{
+    try{
+      const txt=await navigator.clipboard?.readText?.();
+      const d=String(txt||'').replace(/\D/g,'').slice(0,6);
+      if(d.length===6){codeInput.value=d.slice(0,3)+' '+d.slice(3);redeemCode()}
+      else{codeMsg.textContent='ไม่พบรหัส 6 หลักในคลิปบอร์ด กรุณากดค้างในช่องแล้วเลือกวางครับ';codeInput.focus()}
+    }catch{codeMsg.textContent='แตะค้างในช่องตัวเลขแล้วเลือก “วาง” ได้เลยครับ';codeInput.focus()}
+  };
+  redeemBtn.onclick=redeemCode;
+  if(!isStandalone){
+    const codeToggle=document.createElement('button');
+    codeToggle.type='button';codeToggle.className='link pwa-code-toggle';
+    codeToggle.textContent='🔑 มีรหัสเข้าแอป 6 หลัก? กดกรอกที่นี่';
+    codeToggle.onclick=()=>{pwaPanel.hidden=!pwaPanel.hidden;if(!pwaPanel.hidden)codeInput.focus()};
+    pwaPanel.after(codeToggle);
+  }
 }
 function showAuth(view){
-  const signup=view==='signup',reset=view==='reset',recover=view==='recover';
-  tabs.hidden=recover;
-  tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view));
-  const heading=signup?'สมัครสมาชิก':reset?'ลืมรหัสผ่าน':recover?'ตั้งรหัสผ่านใหม่':'ยินดีต้อนรับกลับมา';
-  const copy=signup?'กรอกชื่อและข้อมูลครั้งเดียว ระบบจะดึงไปใส่ให้อัตโนมัติตอนสมัครคอร์สเรียนครับ':reset?'กรอกอีเมลที่ใช้สมัคร เพื่อรับลิงก์ตั้งรหัสผ่านใหม่':recover?'ตั้งรหัสผ่านสำหรับการเข้าระบบครั้งต่อไป':'ใช้บัญชีเดียวกับระบบนักเรียน BioAre';
-  const submit=signup?'สร้างบัญชีของฉัน':reset?'ส่งลิงก์ตั้งรหัสผ่าน':recover?'บันทึกรหัสผ่าน':'เข้าสู่ระบบ';
   note('');
-  const mitoSignupBanner=signup
-    ?'<div class="mito-signup-type30"><img src="../website/assets/welcome.webp" alt="น้อง Mito"><div><span class="mito-signup-kicker30">น้อง Mito · ยินดีต้อนรับสมาชิกใหม่</span><strong id="signupMitoType30"></strong></div></div>'
+  // 1) Warm Typewriter Welcome Gate ("มีบัญชีแล้ว หรือ ยังไม่มีบัญชี?")
+  if(view==='welcome'){
+    tabs.hidden=true;
+    body.innerHTML=
+      '<div class="auth30-gate">'+
+        '<div class="auth30-mito-hero">'+
+          '<div class="auth30-mito-av"><img src="../website/assets/welcome.webp" alt="น้อง Mito BioAre"></div>'+
+          '<span class="auth30-kicker">BioAre Student Club · ยินดีต้อนรับ</span>'+
+          '<h2 class="auth30-type-title" id="auth30TypeHead"></h2>'+
+          '<p class="auth30-sub is-waiting" id="auth30Sub">น้องไมโทดีใจที่ได้เจอน้องครับ เลือกด้านล่างเพื่อเริ่มต้นได้เลยนะ</p>'+
+        '</div>'+
+        '<div class="auth30-choices is-waiting" id="auth30Choices">'+
+          '<button type="button" class="auth30-choice-card is-primary" id="auth30GoNew">'+
+            '<span class="auth30-ch-ic"><i class="fa-solid fa-seedling"></i></span>'+
+            '<div><strong>ยังไม่มีบัญชี · สมัครสมาชิกใหม่</strong><small>เริ่มต้นใช้งานครั้งแรก ออกบัตรนักเรียนและเลือกคอร์สเรียนได้เลย</small></div>'+
+            '<i class="fa-solid fa-arrow-right auth30-ch-arr"></i>'+
+          '</button>'+
+          '<button type="button" class="auth30-choice-card is-compact" id="auth30GoHave">'+
+            '<span class="auth30-ch-ic alt sm"><i class="fa-solid fa-user-check"></i></span>'+
+            '<div><strong>มีบัญชี BioAre อยู่แล้ว</strong><small>เข้าสู่ระบบ</small></div>'+
+            '<i class="fa-solid fa-arrow-right auth30-ch-arr"></i>'+
+          '</button>'+
+        '</div>'+
+      '</div>';
+    byId('auth30GoNew').onclick=()=>showAuth('signup-choose');
+    byId('auth30GoHave').onclick=()=>showAuth('login-choose');
+    typeSignupPrompt30(byId('auth30TypeHead'),'ยินดีต้อนรับสู่ BioAre Academy นะครับ ✨ วันนี้น้องมีบัญชีสมาชิกแล้วหรือยัง?',()=>{
+      byId('auth30Sub')?.classList.remove('is-waiting');
+      setTimeout(()=>byId('auth30Choices')?.classList.remove('is-waiting'),100);
+    },26);
+    return;
+  }
+
+  // 2) Choose Login Method (LINE or Email)
+  if(view==='login-choose'){
+    tabs.hidden=true;
+    const {target}=buildLineTargets30();
+    body.innerHTML=
+      '<div class="auth30-gate">'+
+        '<button type="button" class="auth30-back-btn" id="auth30BackWelcome"><i class="fa-solid fa-arrow-left"></i> ย้อนกลับ</button>'+
+        '<div class="auth30-mito-hero compact">'+
+          '<div class="auth30-mito-av sm"><img src="../website/assets/welcome.webp" alt="น้อง Mito"></div>'+
+          '<span class="auth30-kicker">เข้าสู่ระบบ BioAre</span>'+
+          '<h2 class="auth30-type-title" id="auth30TypeHead"></h2>'+
+        '</div>'+
+        '<div class="auth30-choices is-waiting" id="auth30Choices">'+
+          '<a class="auth30-choice-card is-line" id="auth30LineBtn" href="'+target.href+'">'+
+            '<span class="auth30-ch-ic line"><i class="fa-brands fa-line"></i></span>'+
+            '<div><span class="auth30-rec-badge">★ แนะนำ · รวดเร็ว</span><strong>เข้าสู่ระบบด้วย LINE</strong><small>แตะครั้งเดียวเข้าห้องเรียนได้เลย พร้อมรับแจ้งเตือนคาบเรียน</small></div>'+
+            '<i class="fa-solid fa-arrow-right auth30-ch-arr"></i>'+
+          '</a>'+
+          '<button type="button" class="auth30-choice-card" id="auth30EmailLogin">'+
+            '<span class="auth30-ch-ic alt"><i class="fa-regular fa-envelope"></i></span>'+
+            '<div><strong>เข้าสู่ระบบด้วยอีเมล</strong><small>ใช้อีเมลและรหัสผ่านที่เคยสมัครสมาชิกไว้</small></div>'+
+            '<i class="fa-solid fa-arrow-right auth30-ch-arr"></i>'+
+          '</button>'+
+        '</div>'+
+      '</div>';
+    byId('auth30BackWelcome').onclick=()=>showAuth('welcome');
+    byId('auth30EmailLogin').onclick=()=>showAuth('login');
+    mountPwaPanel30(byId('auth30Choices'),byId('auth30LineBtn'));
+    typeSignupPrompt30(byId('auth30TypeHead'),'ยินดีต้อนรับกลับมานะครับ ✨ น้องสะดวกเข้าสู่ระบบทางไหนดีครับ?',()=>{
+      byId('auth30Choices')?.classList.remove('is-waiting');
+    },26);
+    return;
+  }
+
+  // 3) Choose Signup Method (LINE recommended OR Email)
+  if(view==='signup-choose'){
+    tabs.hidden=true;
+    const {target}=buildLineTargets30();
+    body.innerHTML=
+      '<div class="auth30-gate">'+
+        '<button type="button" class="auth30-back-btn" id="auth30BackWelcome"><i class="fa-solid fa-arrow-left"></i> ย้อนกลับ</button>'+
+        '<div class="auth30-mito-hero compact">'+
+          '<div class="auth30-mito-av sm"><img src="../website/assets/welcome.webp" alt="น้อง Mito"></div>'+
+          '<span class="auth30-kicker">สมัครสมาชิกใหม่ · เริ่มต้นง่ายๆ</span>'+
+          '<h2 class="auth30-type-title" id="auth30TypeHead"></h2>'+
+        '</div>'+
+        '<div class="auth30-choices is-waiting" id="auth30Choices">'+
+          '<a class="auth30-choice-card is-line" id="auth30LineBtn" href="'+target.href+'">'+
+            '<span class="auth30-ch-ic line"><i class="fa-brands fa-line"></i></span>'+
+            '<div><span class="auth30-rec-badge">★ น้องไมโทแนะนำ · สะดวกที่สุด</span><strong>สมัครสมาชิกด้วย LINE</strong><small>ไม่ต้องจำรหัสผ่าน · เชื่อมแจ้งเตือนเวลาเรียนและรับชีทผ่าน LINE ทันที</small></div>'+
+            '<i class="fa-solid fa-arrow-right auth30-ch-arr"></i>'+
+          '</a>'+
+          '<button type="button" class="auth30-choice-card" id="auth30EmailSignup">'+
+            '<span class="auth30-ch-ic"><i class="fa-regular fa-envelope"></i></span>'+
+            '<div><strong>สมัครสมาชิกด้วยอีเมล</strong><small>กรอกชื่อ–นามสกุลและอีเมลเพื่อสร้างบัญชีส่วนตัว</small></div>'+
+            '<i class="fa-solid fa-arrow-right auth30-ch-arr"></i>'+
+          '</button>'+
+        '</div>'+
+        '<a class="link" style="display:block;text-align:center;margin-top:14px" href="index.html?link=1&view=login">เคยเรียนแล้วแต่ยังไม่มีบัญชี? เชื่อมประวัติเดิม ↗</a>'+
+      '</div>';
+    byId('auth30BackWelcome').onclick=()=>showAuth('welcome');
+    byId('auth30EmailSignup').onclick=()=>showAuth('signup');
+    mountPwaPanel30(byId('auth30Choices'),byId('auth30LineBtn'));
+    typeSignupPrompt30(byId('auth30TypeHead'),'ดีใจที่ได้เจอน้องครับ ✨ อยากสมัครสมาชิกด้วยวิธีไหนดีครับ? น้องไมโทแนะนำ LINE นะครับ สะดวกมาก!',()=>{
+      byId('auth30Choices')?.classList.remove('is-waiting');
+    },25);
+    return;
+  }
+
+  const signup=view==='signup',reset=view==='reset',recover=view==='recover';
+  tabs.hidden=true;
+  tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view));
+  const heading=signup?'สมัครสมาชิกด้วยอีเมล':reset?'ลืมรหัสผ่าน':recover?'ตั้งรหัสผ่านใหม่':'เข้าสู่ระบบด้วยอีเมล';
+  const copy=signup?'กรอกชื่อและข้อมูลครั้งเดียว ระบบจะดึงไปใส่ให้อัตโนมัติตอนสมัครคอร์สเรียนครับ':reset?'กรอกอีเมลที่ใช้สมัคร เพื่อรับลิงก์ตั้งรหัสผ่านใหม่':recover?'ตั้งรหัสผ่านสำหรับการเข้าระบบครั้งต่อไป':'ใช้อีเมลและรหัสผ่านเดียวกับบัญชีนักเรียน BioAre';
+  const submit=signup?'สร้างบัญชีของฉัน':reset?'ส่งลิงก์ตั้งรหัสผ่าน':recover?'บันทึกรหัสผ่าน':'เข้าสู่ระบบ';
+  const backBtnHtml=(signup||view==='login'||reset)
+    ?'<button type="button" class="auth30-back-btn" id="auth30BackMethod"><i class="fa-solid fa-arrow-left"></i> '+(reset?'กลับไปเข้าสู่ระบบ':'เปลี่ยนวิธี'+(signup?'สมัคร':'เข้าสู่ระบบ'))+'</button>'
     :'';
-  body.innerHTML='<h2>'+heading+'</h2><p>'+copy+'</p>'+mitoSignupBanner+'<form id="auth">'+
+  const mitoBanner=(signup||view==='login')
+    ?'<div class="mito-signup-type30"><img src="../website/assets/welcome.webp" alt="น้อง Mito"><div><span class="mito-signup-kicker30">'+(signup?'น้อง Mito · ยินดีต้อนรับสมาชิกใหม่':'น้อง Mito · ยินดีต้อนรับกลับมา')+'</span><strong id="signupMitoType30"></strong></div></div>'
+    :'';
+  body.innerHTML=backBtnHtml+'<h2>'+heading+'</h2><p>'+copy+'</p>'+mitoBanner+'<form id="auth">'+
     (signup?'<div class="signup-name-grid30"><label>ชื่อและนามสกุล<input name="fullname" placeholder="ชื่อ–นามสกุลจริง (ใช้บนบัตร)" autocomplete="name" maxlength="80" required></label><label>ชื่อเล่น (ให้พี่ๆ เรียก)<input name="nickname" placeholder="เช่น อาร์, พาย, บีม" autocomplete="nickname" maxlength="30"></label></div>':'')+
     (!recover?'<label>อีเมล<input name="email" type="email" autocomplete="email" placeholder="name@example.com" required></label>':'')+
     (!reset?'<label>รหัสผ่าน<input name="password" type="password" autocomplete="'+(signup||recover?'new-password':'current-password')+'" placeholder="'+(signup||recover?'อย่างน้อย 8 ตัว มีตัวอักษรและตัวเลข':'กรอกรหัสผ่าน')+'" required></label>':'')+
@@ -64,6 +243,9 @@ function showAuth(view){
     '<button class="primary" type="submit">'+submit+' →</button></form>'+
     (view==='login'?'<button id="forgot" class="link">ลืมรหัสผ่าน?</button> <button id="pendingEmail" class="link">ขอลิงก์ยืนยันอีเมลใหม่</button>':'')+
     (signup?'<a class="link" href="index.html?link=1&view=login">เคยเรียนแล้วแต่ยังไม่มีบัญชี? เชื่อมประวัติเดิม ↗</a>':'');
+  if(byId('auth30BackMethod')){
+    byId('auth30BackMethod').onclick=()=>showAuth(reset?'login':signup?'signup-choose':'login-choose');
+  }
   if(signup){
     typeSignupPrompt30(byId('signupMitoType30'),'สวัสดีครับ ยินดีต้อนรับสู่ BioAre นะครับ ✨ ขอทราบชื่อ–นามสกุลและชื่อเล่นของน้องหน่อยนะ');
     const fnEl=byId('auth')?.elements?.fullname,nnEl=byId('auth')?.elements?.nickname,holderEl=byId('holder');
@@ -73,87 +255,8 @@ function showAuth(view){
     };
     fnEl?.addEventListener('input',syncPreview);
     nnEl?.addEventListener('input',syncPreview);
-  }
-  if(view==='login'||signup){
-    const target=new URL('../Notify/index.html',location.href);
-    target.searchParams.set('login','1');
-    for(const k of ['course','vc','title','return','section','group','returning','action'])if(params.has(k))target.searchParams.set(k,params.get(k));
-    const pwaTarget=new URL('https://bioare.online/Notify/index.html');
-    pwaTarget.searchParams.set('login','1');
-    pwaTarget.searchParams.set('pwa_code','1');
-    for(const k of ['course','vc','title','return','section','group','returning','action'])if(params.has(k))pwaTarget.searchParams.set(k,params.get(k));
-
-    const line=document.createElement('a');
-    line.className='line-login';
-    line.innerHTML='<i class="fa-brands fa-line"></i> '+(signup?'สมัครด้วย LINE':'เข้าสู่ระบบด้วย LINE');
-    line.href=target.href;
-
-    const pwaPanel=document.createElement('div');
-    pwaPanel.className='pwa-code-panel';
-    pwaPanel.hidden=!(isStandalone&&params.get('pwa_line')==='1');
-    pwaPanel.innerHTML=
-      '<div class="pwa-code-head"><b>🔑 เข้าสู่ระบบแอปด้วย LINE (ไม่เด้งค้างเบราว์เซอร์)</b><small>ยืนยัน LINE แล้วรับรหัส 6 หลักกลับมาวางที่นี่ครั้งเดียว หลังจากนั้นแอปจะจำบัญชีไว้ให้ตลอดครับ</small></div>'+
-      '<a class="pwa-open-line" href="'+pwaTarget.href+'" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-line"></i> 1. เปิด LINE เพื่อรับรหัส 6 หลัก ↗</a>'+
-      '<div class="pwa-code-step2"><label>2. กรอกหรือวางรหัส 6 หลักที่ได้จากเบราว์เซอร์</label>'+
-      '<div class="pwa-code-row"><input id="pwaCodeInput" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="7" placeholder="000 000" aria-label="รหัสเข้าแอป 6 หลัก">'+
-      '<button type="button" id="pwaPasteBtn" class="pwa-paste-btn">📋 วาง</button></div>'+
-      '<button type="button" id="pwaRedeemBtn" class="primary pwa-redeem-btn">เข้าสู่ระบบในแอปทันที →</button></div>'+
-      '<div id="pwaCodeMsg" role="status" class="pwa-code-msg"></div>';
-
-    if(isStandalone){
-      line.onclick=(ev)=>{
-        ev.preventDefault();
-        pwaPanel.hidden=!pwaPanel.hidden;
-        if(!pwaPanel.hidden)pwaPanel.querySelector('#pwaCodeInput')?.focus();
-      };
-    }
-
-    byId('auth').before(line,pwaPanel);
-    const codeInput=pwaPanel.querySelector('#pwaCodeInput');
-    const pasteBtn=pwaPanel.querySelector('#pwaPasteBtn');
-    const redeemBtn=pwaPanel.querySelector('#pwaRedeemBtn');
-    const codeMsg=pwaPanel.querySelector('#pwaCodeMsg');
-    const redeemCode=async()=>{
-      const raw=String(codeInput.value||'').replace(/\D/g,'');
-      if(raw.length!==6){codeMsg.textContent='กรุณากรอกรหัสตัวเลข 6 หลักให้ครบครับ';codeInput.focus();return}
-      redeemBtn.disabled=true;codeMsg.textContent='กำลังเข้าสู่ระบบในแอป…';
-      try{
-        const {data,error}=await db.functions.invoke('bioare-notify',{body:{action:'redeem-pwa-code',code:raw}});
-        if(error||!data?.ok||!data?.token_hash)throw new Error(data?.message||'รหัสไม่ถูกต้องหรือหมดอายุ กรุณากดรับรหัสใหม่ครับ');
-        const res=await db.auth.verifyOtp({type:'email',token_hash:data.token_hash});
-        if(res.error||!res.data?.session)throw new Error('บันทึกการเข้าสู่ระบบไม่สำเร็จ กรุณาลองอีกครั้ง');
-        codeMsg.textContent='✓ เข้าสู่ระบบสำเร็จแล้ว กำลังเปิดห้องเรียน…';
-        await boot();
-      }catch(err){
-        codeMsg.textContent=err?.message||'เข้าสู่ระบบไม่สำเร็จ กรุณารับรหัส 6 หลักใหม่อีกครั้ง';
-        redeemBtn.disabled=false;
-      }
-    };
-    codeInput.oninput=()=>{
-      const d=codeInput.value.replace(/\D/g,'').slice(0,6);
-      codeInput.value=d.length>3?d.slice(0,3)+' '+d.slice(3):d;
-      if(d.length===6)codeMsg.textContent='';
-    };
-    codeInput.onkeydown=(ev)=>{if(ev.key==='Enter'){ev.preventDefault();redeemCode()}};
-    pasteBtn.onclick=async()=>{
-      try{
-        const txt=await navigator.clipboard?.readText?.();
-        const d=String(txt||'').replace(/\D/g,'').slice(0,6);
-        if(d.length===6){codeInput.value=d.slice(0,3)+' '+d.slice(3);redeemCode()}
-        else{codeMsg.textContent='ไม่พบรหัส 6 หลักในคลิปบอร์ด กรุณากดค้างในช่องแล้วเลือกวางครับ';codeInput.focus()}
-      }catch{codeMsg.textContent='แตะค้างในช่องตัวเลขแล้วเลือก “วาง” ได้เลยครับ';codeInput.focus()}
-    };
-    redeemBtn.onclick=redeemCode;
-
-    if(!isStandalone){
-      const codeToggle=document.createElement('button');
-      codeToggle.type='button';codeToggle.className='link pwa-code-toggle';
-      codeToggle.textContent='🔑 มีรหัสเข้าแอป 6 หลัก? กดกรอกที่นี่';
-      codeToggle.onclick=()=>{pwaPanel.hidden=!pwaPanel.hidden;if(!pwaPanel.hidden)codeInput.focus()};
-      pwaPanel.after(codeToggle);
-    }
-
-    const sep=document.createElement('small');sep.className='separate';sep.textContent='หรือใช้อีเมล';(isStandalone?pwaPanel:pwaPanel.nextSibling).after(sep);
+  }else if(view==='login'){
+    typeSignupPrompt30(byId('signupMitoType30'),'กรอกอีเมลและรหัสผ่านบัญชี BioAre ของน้องได้เลยครับ ✨');
   }
   if(byId('forgot'))byId('forgot').onclick=()=>showAuth('reset');
   if(byId('pendingEmail'))byId('pendingEmail').onclick=()=>{
@@ -318,7 +421,7 @@ async function boot(quiet=false){
     const {data:sessionData,error}=await db.auth.getSession();
     if(error)throw error;
     if(!sessionData.session){
-      showAuth(startLogin?'login':'signup');
+      showAuth('welcome');
       if(params.get('signed_in')==='line')note('ไม่พบเซสชัน LINE ในเบราว์เซอร์นี้ กรุณาเปิด bioare.online ในแท็บเดิมและอนุญาตการจัดเก็บข้อมูลเว็บไซต์');
       return;
     }

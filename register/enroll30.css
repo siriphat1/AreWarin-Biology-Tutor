@@ -2316,6 +2316,10 @@ body:has(#stepCourse27.active) #bioare-mito {
   box-shadow: 0 14px 28px -14px rgba(100, 80, 200, 0.72) !important;
 }
 
+#step5.en30-step5-upgraded:has(#standardSchedulePanel.en30-s5-collapsed) .en30-s5-next-btn {
+  display: none !important;
+}
+
 /* ---------- Step 6 Upgraded Full-Profile & Summary Bento ---------- */
 #step6.en30-step6-upgraded > h2,
 #step6.en30-step6-upgraded .flex-1:has(#sumName) {

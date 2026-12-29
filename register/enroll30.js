@@ -48,7 +48,16 @@
 
   function resolveStudentAvatar() {
     const mc = st().memberCheckout || window.memberCheckout;
-    const raw = mc?.profile?.avatar_url || mc?.user?.user_metadata?.avatar_url || '';
+    let stored = '';
+    try {
+      if (mc?.user?.id) stored = localStorage.getItem('bioare_avatar30_' + mc.user.id) || '';
+    } catch {}
+    const raw =
+      mc?.profile?.avatar_url ||
+      mc?.user?.user_metadata?.avatar_url ||
+      mc?.user?.user_metadata?.picture ||
+      stored ||
+      '';
     const resolved = raw && window.BioCards30?.resolveCover ? window.BioCards30.resolveCover(raw) : raw;
     if (resolved && /^https:\/\//i.test(resolved) && !/pic\.in\.th/i.test(resolved)) {
       return { src: resolved, isReal: true };
@@ -211,10 +220,13 @@
         <div class="en30-welcome-step"><b>2</b><span>เลือกวิชาและ<br>ติวเตอร์ที่ใช่</span></div>
         <div class="en30-welcome-step"><b>3</b><span>นัดเวลาเรียน<br>และยืนยัน</span></div>
       </div>
-      <div class="en30-fade-box is-waiting" id="en30WelcomeCtaWrap" style="margin-top:8px">
+      <div class="en30-fade-box is-waiting" id="en30WelcomeCtaWrap" style="margin-top:8px;display:flex;flex-direction:column;align-items:center;gap:10px">
         <button type="button" class="en30-btn-primary" id="en30WelcomeStartBtn" style="padding:13px 28px;font-size:15px">
           เริ่มกันเลย · ไปหน้าข้อตกลง <i class="fas fa-arrow-right"></i>
         </button>
+        <a href="../trial/index.html" style="font-size:13px;font-weight:700;color:#6450c8;text-decoration:none;padding:6px 12px;border-radius:999px;background:#f4f0ff;border:1px solid #e4dcf9">
+          <i class="fas fa-comments mr-1"></i> ยังไม่แน่ใจ? จองปรึกษา / ทดลองเรียนฟรี 15 นาที →
+        </a>
       </div>
     `;
 
@@ -1706,9 +1718,14 @@
       </div>
     `;
 
-    // Progressive visibility reset when entering #step5
+    // Progressive visibility reset when entering #step5 — NOTHING pre-selected by default so kids tap cleanly!
     step5PkgPicked = false;
     step5FormatPicked = '';
+    step5.querySelectorAll('input[name="studyMode"]').forEach((r) => {
+      r.checked = false;
+    });
+    const hourlySec = $('hourlyInputSection');
+    if (hourlySec) hourlySec.classList.add('hidden');
     const pkgSection = pkgGrid.querySelector('.package-picker-v6');
     pkgSection?.classList.add('en30-fade-box', 'is-waiting');
     fmtBox.classList.add('en30-s5-collapsed');
@@ -1756,6 +1773,8 @@
         setTimeout(() => {
           const inp = lbl.querySelector('input[name="studyMode"]');
           if (inp && !inp.disabled) {
+            inp.checked = true;
+            window.selectMode?.(inp.value);
             // Re-query current fmtBox in case re-mounted
             const fb = $('en30Step5FormatBox');
             if (fb && fb.classList.contains('en30-s5-collapsed')) {
@@ -1766,7 +1785,7 @@
               } catch {}
             }
           }
-        }, 60);
+        }, 40);
       });
     });
 

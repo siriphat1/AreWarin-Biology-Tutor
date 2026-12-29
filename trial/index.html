@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>จองทดลองเรียน &amp; ปรึกษาแผนการเรียนฟรี 15 นาที • BioAre Academy</title>
+  <meta name="theme-color" content="#f8f6ff">
+  <link rel="icon" href="../website/assets/mito.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@600;700;800&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../register/icons/css/all.min.css">
+  <link rel="stylesheet" href="trial30.css?v=30.9">
+  <script src="../config.js" defer></script>
+  <script src="../register/supabase.min.js" defer></script>
+  <script src="../supabase-bridge.js" defer></script>
+  <script src="trial30.js?v=30.9" defer></script>
+</head>
+<body>
+  <main class="tr30-shell">
+    <header class="tr30-top">
+      <a class="tr30-brand" href="../index.html">
+        <img src="../website/assets/mito.svg" alt="BioAre">
+        <span>BioAre Academy</span>
+      </a>
+      <a class="tr30-back" href="../index.html"><i class="fa-solid fa-arrow-left"></i> กลับหน้าแรก</a>
+    </header>
+
+    <section class="tr30-hero">
+      <img src="../website/assets/welcome.webp" alt="น้อง Mito BioAre">
+      <div>
+        <span class="tr30-kicker"><i class="fa-solid fa-sparkles"></i> FREE 15-MIN CONSULTATION &amp; TRIAL</span>
+        <h1 id="tr30TypeHead"></h1>
+        <p>เลือกติวเตอร์และรอบเวลาว่างที่สะดวก ไม่เสียค่าใช้จ่าย และยังไม่ต้องสมัครแพ็กเกจก่อนครับ</p>
+      </div>
+    </section>
+
+    <form id="tr30Form" class="tr30-card" novalidate>
+      <div class="tr30-block">
+        <span class="tr30-step-tag">1 · เลือกรูปแบบที่ต้องการ</span>
+        <div class="tr30-mode-grid">
+          <label class="tr30-mode">
+            <input type="radio" name="booking_type" value="consult" checked>
+            <div>
+              <strong><i class="fa-regular fa-comments"></i> ปรึกษาแผนการเรียน 15 นาที (ฟรี)</strong>
+              <small>พูดคุยเป้าหมาย ประเมินพื้นฐาน และวางแผนเลือกคอร์สให้พอดีกับเวลาที่มี</small>
+            </div>
+          </label>
+          <label class="tr30-mode">
+            <input type="radio" name="booking_type" value="trial">
+            <div>
+              <strong><i class="fa-solid fa-graduation-cap"></i> ทดลองเรียนกับติวเตอร์ (ฟรี 20 นาที)</strong>
+              <small>สัมผัสสไตล์การสอนจริง โต้ตอบถาม–ตอบสดผ่าน Google Meet ก่อนตัดสินใจ</small>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div class="tr30-block">
+        <span class="tr30-step-tag">2 · เลือกติวเตอร์และวิชาที่สนใจ</span>
+        <div id="tr30TutorGrid" class="tr30-tutor-grid">กำลังโหลดรายชื่อติวเตอร์…</div>
+      </div>
+
+      <div class="tr30-block">
+        <span class="tr30-step-tag">3 · เลือกวันและช่วงเวลาที่สะดวก</span>
+        <div id="tr30DayChips" class="tr30-chips"></div>
+        <div id="tr30TimeChips" class="tr30-chips" style="margin-top:8px"></div>
+      </div>
+
+      <div class="tr30-block">
+        <span class="tr30-step-tag">4 · ข้อมูลสำหรับติดต่อส่งลิงก์ Google Meet</span>
+        <div class="tr30-inputs">
+          <label>ชื่อนักเรียนหรือผู้ปกครอง *<input id="trName" type="text" required placeholder="เช่น น้องพาย / คุณแม่น้องพาย"></label>
+          <label>ชื่อเล่น<input id="trNick" type="text" placeholder="เช่น พาย"></label>
+          <label>เบอร์โทรศัพท์ *<input id="trPhone" type="tel" required maxlength="14" placeholder="08x-xxx-xxxx"></label>
+          <label>ระดับชั้น<select id="trGrade">
+            <option value="">เลือกระดับชั้น</option>
+            <option value="ม.1">ม.1</option><option value="ม.2">ม.2</option><option value="ม.3">ม.3</option>
+            <option value="ม.4">ม.4</option><option value="ม.5">ม.5</option><option value="ม.6">ม.6</option>
+            <option value="มหาวิทยาลัย">มหาวิทยาลัย</option><option value="ผู้ปกครองสอบถาม">ผู้ปกครองสอบถาม</option>
+          </select></label>
+          <label>LINE ID (ไม่บังคับ)<input id="trLine" type="text" placeholder="ไว้ส่งลิงก์ห้องปรึกษา/ทดลองเรียน"></label>
+          <label>เป้าหมายหรือเรื่องที่อยากปรึกษา<input id="trGoal" type="text" placeholder="เช่น อยากเตรียมสอบ A-Level ชีวะ / ปูพื้นฐานฟิสิกส์"></label>
+        </div>
+      </div>
+
+      <div id="tr30Msg" class="tr30-msg" role="status"></div>
+      <button type="submit" id="tr30Submit" class="tr30-submit">ยืนยันจองคิวฟรี →</button>
+    </form>
+
+    <section id="tr30Done" class="tr30-done" hidden>
+      <img src="../website/assets/welcome.webp" alt="น้อง Mito">
+      <span class="tr30-done-pill"><i class="fa-solid fa-circle-check"></i> จองคิวสำเร็จแล้ว</span>
+      <h2>ได้รับคิวของคุณเรียบร้อยแล้วครับ!</h2>
+      <p id="tr30DoneSub">ทีมงานและติวเตอร์จะติดต่อยืนยันลิงก์ห้อง Google Meet ให้ก่อนถึงเวลานัดครับ</p>
+      <div class="tr30-done-box" id="tr30DoneSummary"></div>
+      <div class="tr30-done-actions">
+        <a class="tr30-submit" href="../register/index.html">สมัครสมาชิก BioAre ล่วงหน้า →</a>
+        <a class="tr30-back" href="../index.html">กลับหน้าแรก</a>
+      </div>
+    </section>
+
+    <footer class="tr30-foot">
+      <span>BioAre Academy · กวดวิชาชีววิทยา อาวริน</span>
+      <span class="tr30-powered">Powered by Corin Biosphere</span>
+    </footer>
+  </main>
+</body>
+</html>

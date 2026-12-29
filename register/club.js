@@ -18,17 +18,43 @@ window.BioClub=(()=>{
     }catch{}
     return s;
   }
+  function getStoredAvatar(uid){
+    if(!uid)return '';
+    try{return String(localStorage.getItem('bioare_avatar30_'+uid)||'').trim()}catch{return ''}
+  }
+  function setStoredAvatar(uid,url){
+    if(!uid)return;
+    try{
+      if(url)localStorage.setItem('bioare_avatar30_'+uid,url);
+      else localStorage.removeItem('bioare_avatar30_'+uid);
+    }catch{}
+  }
+  function pickAvatar(user,data){
+    const m=user?.user_metadata||{},s=data?.student||{},p=data?.application_profile||{};
+    return String(
+      m.avatar_url||s.avatar_url||p.avatar_url||
+      m.picture||s.photo_url||s.picture||p.photo_url||
+      getStoredAvatar(user?.id)||''
+    ).trim();
+  }
   function identity(user,data){
     const m=user.user_metadata||{},s=data?.student||{},p=data?.application_profile||{};
     const legal=pick(full(s),full(p));
-    const avatar=String(m.avatar_url||s.avatar_url||'').trim();
+    const avatar=pickAvatar(user,data);
     return {name:pick(m.card_name,legal,full(m),s.nickname,m.nickname),nickname:pick(m.nickname,s.nickname,p.nickname),legal,avatar};
   }
   function draw(person,linked){
     const {name,nickname,avatar}=person;
     const preferred=nickname||name.split(/\s+/)[0];
     el('myName').textContent=preferred?'สวัสดี '+preferred:'ยินดีต้อนรับ';
-    const artImg=document.querySelector('#hello .profile-art img');
+    const artBox=document.querySelector('#hello .profile-art');
+    const artImg=artBox?.querySelector('img');
+    if(artBox&&!artBox.dataset.en30Click){
+      artBox.dataset.en30Click='1';
+      artBox.title='แตะเพื่อเปลี่ยนภาพโปรไฟล์';
+      artBox.style.cursor='pointer';
+      artBox.onclick=()=>el('editName')?.click();
+    }
     if(artImg){
       const src=resolveAvatar(avatar);
       artImg.referrerPolicy='no-referrer';
@@ -42,13 +68,71 @@ window.BioClub=(()=>{
     el('print').disabled=!name;
     el('editName').lastChild.textContent=name?' แก้ไขโปรไฟล์':' เพิ่มชื่อบนบัตร';
   }
+  let avatarTipTimer=null,avatarTipAutoHide=null;
+  function showAvatarReminderToast(){
+    let toast=el('avatarTipToast30');
+    if(!toast){
+      toast=document.createElement('div');
+      toast.id='avatarTipToast30';
+      toast.className='avatarTipToast30';
+      toast.setAttribute('role','status');
+      toast.setAttribute('aria-live','polite');
+      document.body.appendChild(toast);
+    }
+    toast.innerHTML=
+      '<img src="../website/assets/welcome.webp" alt="น้อง Mito">'+
+      '<div class="att30-body">'+
+        '<span class="att30-kicker">น้อง Mito บอกไว้เผื่ออยากเปลี่ยนทีหลัง ✨</span>'+
+        '<p class="att30-text" id="avatarTipType30"></p>'+
+        '<div class="att30-actions">'+
+          '<button type="button" class="att30-btn-edit" id="att30OpenEdit">เปลี่ยนเลยตอนนี้</button>'+
+          '<button type="button" class="att30-btn-ok" id="att30Close">รับทราบครับ</button>'+
+        '</div>'+
+      '</div>'+
+      '<button type="button" class="att30-x" id="att30X" aria-label="ปิด">×</button>';
+    toast.hidden=false;
+    requestAnimationFrame(()=>toast.classList.add('show'));
+    const closeToast=()=>{
+      clearInterval(avatarTipTimer);clearTimeout(avatarTipAutoHide);
+      toast.classList.remove('show');
+      setTimeout(()=>{if(!toast.classList.contains('show'))toast.hidden=true},260);
+    };
+    el('att30Close').onclick=closeToast;
+    el('att30X').onclick=closeToast;
+    el('att30OpenEdit').onclick=()=>{closeToast();el('editName')?.click()};
+    const typeTarget=el('avatarTipType30');
+    const msg='น้องสามารถเปลี่ยนภาพโปรไฟล์ได้ตลอดเลยนะครับ กดที่ปุ่ม “บัตรของฉัน → แก้ไขโปรไฟล์” หรือแตะที่รูปโปรไฟล์วงกลมด้านบนได้เลย!';
+    clearInterval(avatarTipTimer);
+    clearTimeout(avatarTipAutoHide);
+    typeTarget.innerHTML='<span class="att30-t"></span><span class="att30-caret" aria-hidden="true"></span>';
+    const span=typeTarget.querySelector('.att30-t');
+    let i=0;
+    avatarTipTimer=setInterval(()=>{
+      i++;
+      span.textContent=msg.slice(0,i);
+      if(i>=msg.length){
+        clearInterval(avatarTipTimer);
+        setTimeout(()=>typeTarget.querySelector('.att30-caret')?.remove(),450);
+      }
+    },26);
+    avatarTipAutoHide=setTimeout(closeToast,11000);
+  }
   let avatarPrompted=false;
   function maybePromptAvatar(ctx){
     const dlg=el('avatarPrompt30'),form=el('avatarPromptForm');
     if(!dlg||!form||avatarPrompted||!ctx?.user?.id)return;
-    const currentAvatar=String(ctx.user?.user_metadata?.avatar_url||ctx.data?.student?.avatar_url||'').trim();
-    if(currentAvatar)return;
-    const dismissKey='bioare_avatar_prompt_later_'+ctx.user.id;
+    const uid=ctx.user.id;
+    const currentAvatar=pickAvatar(ctx.user,ctx.data);
+    // If avatar already exists anywhere (user_metadata, LINE picture, student profile, or local backup), NEVER ask again!
+    if(currentAvatar){
+      setStoredAvatar(uid,currentAvatar);
+      if(!ctx.user?.user_metadata?.avatar_url&&resolveAvatar(currentAvatar)){
+        ctx.db.auth.updateUser({data:{avatar_url:currentAvatar}}).catch(()=>{});
+      }
+      return;
+    }
+    const dismissKey='bioare_avatar_prompt_later_'+uid;
+    if(ctx.user?.user_metadata?.avatar_prompt_dismissed===true)return;
     try{if(localStorage.getItem(dismissKey)==='1')return}catch{}
     avatarPrompted=true;
     const inp=form.elements.avatar_url,prevImg=el('promptAvatarPreview')?.querySelector('img'),msgEl=el('avatarPromptMsg');
@@ -64,7 +148,9 @@ window.BioClub=(()=>{
     }
     el('avatarPromptLater').onclick=()=>{
       try{localStorage.setItem(dismissKey,'1')}catch{}
+      ctx.db.auth.updateUser({data:{avatar_prompt_dismissed:true}}).catch(()=>{});
       dlg.close();
+      showAvatarReminderToast();
     };
     form.onsubmit=async ev=>{
       ev.preventDefault();
@@ -76,9 +162,11 @@ window.BioClub=(()=>{
       const btn=form.querySelector('.primary');btn.disabled=true;
       if(msgEl)msgEl.textContent='กำลังบันทึกภาพโปรไฟล์…';
       try{
-        const res=await ctx.db.auth.updateUser({data:{avatar_url:url}});
+        const res=await ctx.db.auth.updateUser({data:{avatar_url:url,avatar_prompt_dismissed:true}});
         if(res.error||!res.data?.user)throw Error(res.error?.message||'บันทึกไม่ได้');
         ctx.user=res.data.user;
+        setStoredAvatar(uid,url);
+        try{await ctx.db.auth.refreshSession?.()}catch{}
         if(ctx.data?.student)ctx.data.student.avatar_url=url;
         draw(identity(ctx.user,ctx.data),ctx.linked);
         dlg.close();
@@ -123,9 +211,11 @@ window.BioClub=(()=>{
       if(rawPhone&&(phoneDigits.length<9||phoneDigits.length>10))return el('saveMsg').textContent='กรุณากรอกเบอร์โทรศัพท์ 9–10 หลักให้ถูกต้อง';
       const btn=form.querySelector('.primary');btn.disabled=true;
       try{
-        const res=await ctx.db.auth.updateUser({data:{full_name:name,card_name:name,nickname,phone,grade,school,avatar_url:avatarUrl}});
+        const res=await ctx.db.auth.updateUser({data:{full_name:name,card_name:name,nickname,phone,grade,school,avatar_url:avatarUrl,...(avatarUrl?{avatar_prompt_dismissed:true}:{})}});
         if(res.error||!res.data?.user)throw Error();
         ctx.user=res.data.user;
+        setStoredAvatar(ctx.user?.id,avatarUrl);
+        try{await ctx.db.auth.refreshSession?.()}catch{}
         if(ctx.data?.student)ctx.data.student.avatar_url=avatarUrl;
         if(ctx.linked&&(grade||school||nickname||phone)){
           try{
