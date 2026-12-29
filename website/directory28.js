@@ -1,25 +1,9 @@
 (()=>{
  const host=document.getElementById('subjects28'),client=window.AreWarinAPI?.sb;
  if(!client||!host)return;
- const {cover,icon,esc,resolveCover}=BioCards30;
- const modal=document.createElement('dialog');modal.className='detail30';document.body.append(modal);
- modal.onclick=e=>{if(e.target===modal)modal.close()};
-
+ const {cover,icon,esc,resolveCover,openDetail:openCourseDetail}=BioCards30;
  function openDetail(c,enrollHref){
-  const sylLines=String(c.syllabus||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
-  const coverSrc=resolveCover(c.cover);
-  const fmtMap={individual:'เรียนเดี่ยว',group:'เรียนกลุ่ม',both:'เรียนเดี่ยวและกลุ่ม'};
-  const priceText=c.kind==='video'&&c.price?Number(c.price).toLocaleString('th-TH')+' บาท'+(c.days?' · สิทธิ์เรียน '+c.days+' วัน':''):'คอร์สเรียนสด · '+(fmtMap[c.study_format]||'เรียนเดี่ยวและกลุ่ม');
-  modal.innerHTML=(coverSrc?'<div class="cover30"><img class="coverImg30" src="'+esc(coverSrc)+'" alt="'+esc(c.title)+'" referrerpolicy="no-referrer"></div>':'')+
-   '<div class="detail30-body">'+
-    '<div class="detail30-top"><div><small style="color:#6745cc;font-weight:700">'+esc(c.subject||'BioAre')+' · '+esc(c.teacher)+'</small><h3 style="margin:4px 0 0;font-size:21px;line-height:1.3">'+esc(c.title)+'</h3></div><button type="button" class="detail30-close" aria-label="ปิด">×</button></div>'+
-    (c.target?'<div class="detail30-sec"><h4>เหมาะสำหรับ / ระดับชั้น</h4><p>'+esc(c.target)+'</p></div>':'')+
-    ((c.full_desc||c.about)?'<div class="detail30-sec"><h4>รายละเอียดคอร์ส</h4><p>'+esc(c.full_desc||c.about)+'</p></div>':'')+
-    (sylLines.length?'<div class="detail30-sec"><h4>หัวข้อ / โครงสร้างเนื้อหาที่เรียน</h4><ul>'+sylLines.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':'')+
-    '<div class="detail30-foot"><span style="font-size:14px;font-weight:700;color:#4f3ab0">'+esc(priceText)+'</span><a href="'+esc(enrollHref)+'">สมัครเรียนคอร์สนี้ '+icon('arrow')+'</a></div>'+
-   '</div>';
-  modal.querySelector('.detail30-close').onclick=()=>modal.close();
-  modal.showModal();
+  openCourseDetail(c,{enrollHref,root:'./'});
  }
 
  async function team(){
@@ -81,10 +65,10 @@
   const teachers=[];
   for(const c of data){
    if(c.teacher&&!teachers.some(t=>t.name===c.teacher)){
-    teachers.push({name:c.teacher,slug:c.slug||BioCards30.slug(c.teacher)});
+    teachers.push({name:c.teacher,slug:c.slug||BioCards30.slug(c.teacher),imageUrl:c.teacher_image||''});
    }
   }
-  const avatarOf=slug=>slug==='ar'?'website/assets/ar-profile.webp':slug?'website/portraits/'+slug+'.webp':'website/assets/mito.svg';
+  const photoOf=t=>BioCards30.resolveTutorPhoto?BioCards30.resolveTutorPhoto(t.imageUrl,t.slug,'./'):{src:t.slug==='ar'?'website/assets/ar-profile.webp':t.slug?'website/portraits/'+t.slug+'.webp':'website/assets/mito.svg',fallback:'website/assets/mito.svg'};
 
   const here=new URL(location.href);
   const initial=here.searchParams.get('subject'),mode=here.searchParams.get('kind'),initTutor=here.searchParams.get('tutor');
@@ -140,7 +124,7 @@
    if(tutorBox){
     tutorBox.innerHTML=
      '<button type="button" class="chip30 tchip30" data-tutor30="" aria-pressed="'+(!teacher)+'">ติวเตอร์ทุกคน</button>'+
-     teachers.map(t=>'<button type="button" class="chip30 tchip30" data-tutor30="'+esc(t.name)+'" aria-pressed="'+(teacher===t.name)+'"><img src="'+esc(avatarOf(t.slug))+'" alt="">'+esc(t.name)+'</button>').join('');
+     teachers.map(t=>{const ph=photoOf(t);return '<button type="button" class="chip30 tchip30" data-tutor30="'+esc(t.name)+'" aria-pressed="'+(teacher===t.name)+'"><img src="'+esc(ph.src)+'" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=\''+esc(ph.fallback)+'\'">'+esc(t.name)+'</button>'}).join('');
     tutorBox.querySelectorAll('[data-tutor30]').forEach(b=>b.onclick=()=>{teacher=b.dataset.tutor30;expanded=false;update(true)});
    }
   }
@@ -175,8 +159,7 @@
    find('list30').innerHTML=visible.map((c,idx)=>{
     const u=new URL('register/index.html',location.href);u.searchParams.set('return','enroll');u.searchParams.set(c.kind==='live'?'course':'vc',c.id);u.searchParams.set('title',c.title);
     const info=c.kind==='live'?'เรียนสด':(Number(c.price).toLocaleString('th-TH')+' บาท');
-    const hasDetail=Boolean(c.full_desc||c.target||c.syllabus||c.about);
-    return '<article class="tile30">'+cover(c,'./')+'<div class="tilefoot30"><span>'+icon(c.kind)+info+'</span><div class="tilefootActions30">'+(hasDetail?'<button type="button" class="detailBtn30" data-detail30="'+idx+'">รายละเอียด</button>':'')+'<a href="'+esc(u.href)+'">สมัครเรียน '+icon('arrow')+'</a></div></div></article>';
+    return '<article class="tile30">'+cover(c,'./')+'<div class="tilefoot30"><span>'+icon(c.kind)+info+'</span><div class="tilefootActions30"><button type="button" class="detailBtn30" data-detail30="'+idx+'">รายละเอียด</button><a href="'+esc(u.href)+'">สมัครเรียน '+icon('arrow')+'</a></div></div></article>';
    }).join('');
 
    find('list30').querySelectorAll('[data-detail30]').forEach(btn=>{

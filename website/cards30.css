@@ -38,33 +38,85 @@
 .tilefootActions30{display:inline-flex;align-items:center;gap:7px;margin-left:auto}
 .controls30{padding:0 15px 15px}.controls30 button{flex:auto;justify-content:center}.controls30 button:last-child{flex:2}
 .meta30 span,.tilefoot30 span,.tilefoot30 a,.tilefoot30 button{display:inline-flex;align-items:center;gap:5px}
-.tilefoot30 .detailBtn30{background:#f3efff;color:#5a3ec0;border:0;border-radius:12px;padding:9px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.tilefoot30 .detailBtn30{background:#f3efff;color:#5a3ec0;border:0;border-radius:12px;padding:9px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:background .16s ease}
 .tilefoot30 .detailBtn30:hover{background:#e7dfff}
-.tilefoot30 a{background:#6745cc;color:#fff!important;text-decoration:none;border-radius:13px;padding:9px 14px;font-weight:700;justify-content:center;font-size:13.5px}
+.tilefoot30 a{background:#6745cc;color:#fff!important;text-decoration:none;border-radius:13px;padding:9px 14px;font-weight:700;justify-content:center;font-size:13.5px;transition:background .16s ease}
 .tilefoot30 a:hover{background:#5337b2}
 .tilefoot30 .ic30{width:16px;height:16px}
 
-/* Course Detail Modal */
-dialog.detail30{width:min(620px,calc(100vw - 24px));max-height:88vh;padding:0;border:1px solid #e7e1f7;border-radius:24px;background:#fff;box-shadow:0 28px 64px #24194d38;overflow:auto;font-family:"Anuphan","IBM Plex Sans Thai",sans-serif;color:#262041}
-dialog.detail30::backdrop{background:#1b153478;backdrop-filter:blur(4px)}
-.detail30-body{padding:20px 22px 22px;display:grid;gap:14px}
-.detail30-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.detail30-close{width:34px;height:34px;border-radius:50%;border:1px solid #e5dff6;background:#f7f5ff;color:#4f3ab0;font-size:18px;cursor:pointer;flex:none}
-.detail30-sec{padding:14px 16px;border-radius:16px;background:#faf8ff;border:1px solid #ece7fa}
-.detail30-sec h4{margin:0 0 6px;font-size:13.5px;color:#5e43bc}
-.detail30-sec p{margin:0;font-size:14px;line-height:1.65;color:#464063;white-space:pre-line}
-.detail30-sec ul{margin:0;padding-left:18px;font-size:14px;line-height:1.65;color:#464063;display:grid;gap:4px}
-.detail30-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:12px;border-top:1px solid #efeaf9}
-.detail30-foot a{background:#6745cc;color:#fff;text-decoration:none;border-radius:14px;padding:11px 20px;font-weight:700;display:inline-flex;align-items:center;gap:6px}
+/* =========================================================
+   Redesigned Course Detail Modal (BioAre 30.5 Dream Editorial)
+   ========================================================= */
+dialog.detail30{width:min(680px,calc(100vw - 24px));max-height:90vh;padding:0;border:1px solid #e4dcf8;border-radius:28px;background:#fff;box-shadow:0 32px 80px -18px rgba(31,20,74,.44);overflow:auto;font-family:"Anuphan","IBM Plex Sans Thai",sans-serif;color:#221b3d}
+dialog.detail30,dialog.detail30 *{box-sizing:border-box}
+dialog.detail30::backdrop{background:rgba(24,16,56,.58);backdrop-filter:blur(7px)}
+
+.d30-hero{position:relative;height:240px;overflow:hidden;background:linear-gradient(135deg,#f4efff,#e8e0ff)}
+.d30-hero.tor{background:linear-gradient(135deg,#edf4ff,#dce8ff)}
+.d30-hero.emmy{background:linear-gradient(135deg,#e9fbf5,#d0f4e8)}
+.d30-hero.tong{background:linear-gradient(135deg,#fff0f6,#ffdde9)}
+.d30-hero-img{width:100%!important;height:100%!important;object-fit:cover;display:block;margin:0!important;border-radius:0!important}
+.d30-hero-img.is-art{object-fit:contain;padding:24px 28px;filter:drop-shadow(0 16px 26px rgba(40,30,90,.16))}
+.d30-hero-scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(24,16,56,.34) 0%,rgba(24,16,56,0) 44%,rgba(24,16,56,.18) 100%);pointer-events:none}
+.d30-hero-top{position:absolute;top:14px;left:14px;right:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:2}
+.d30-hero-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:999px;background:rgba(255,255,255,.92);color:#4b33a8;font-size:12px;font-weight:700;box-shadow:0 6px 18px rgba(24,16,56,.14);backdrop-filter:blur(8px)}
+.d30-close{width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.65);background:rgba(255,255,255,.92);color:#3b278d;font-size:21px;line-height:1;cursor:pointer;display:grid;place-items:center;box-shadow:0 6px 18px rgba(24,16,56,.18);backdrop-filter:blur(8px);transition:transform .16s ease,background .16s ease}
+.d30-close:hover{background:#fff;transform:scale(1.06)}
+
+.d30-body{padding:22px 24px 20px;display:grid;gap:16px}
+.d30-head{display:grid;gap:10px}
+.d30-chips{display:flex;flex-wrap:wrap;gap:7px}
+.d30-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:700;background:#f4f1ff;color:#543bb5;border:1px solid #e6defb}
+.d30-chip.is-live{background:#ecfdf5;color:#0e7a5d;border-color:#c6f3e2}
+.d30-chip.is-vid{background:#f3edff;color:#6745cc;border-color:#dcd0fb}
+.d30-chip .ic30{width:14px;height:14px}
+.d30-title{margin:0;font-size:clamp(21px,3vw,26px);font-weight:750;line-height:1.28;letter-spacing:-.015em;color:#1e1738}
+
+/* Tutor Spotlight Card inside Course Detail */
+.d30-tutor{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 16px;border-radius:20px;background:linear-gradient(135deg,#f6f2ff 0%,#ffffff 62%,#f0fdf9 100%);border:1.5px solid #e2d9fa;box-shadow:0 12px 28px -22px rgba(74,51,168,.38)}
+.d30-tutor-left{display:flex;align-items:center;gap:13px;min-width:0;flex:1}
+.d30-tutor-av{width:60px;height:60px;border-radius:50%;overflow:hidden;border:3px solid #fff;box-shadow:0 8px 20px -10px rgba(74,51,168,.45);background:#ede8ff;flex:none;display:block}
+.d30-tutor-av img{width:100%!important;height:100%!important;object-fit:cover;object-position:50% 18%;display:block;margin:0!important;border-radius:50%!important}
+.d30-tutor-meta{display:flex;flex-direction:column;min-width:0;line-height:1.35}
+.d30-tutor-kicker{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6745cc}
+.d30-tutor-meta strong{font-size:16.5px;font-weight:750;color:#1f1836;margin-top:1px}
+.d30-tutor-meta small{font-size:12.5px;color:#645c82;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.d30-tutor-link{display:inline-flex;align-items:center;gap:5px;padding:8px 14px;border-radius:999px;background:#fff;border:1px solid #d6c8fa;color:#5135b8!important;text-decoration:none;font-size:12.5px;font-weight:700;white-space:nowrap;transition:.16s ease}
+.d30-tutor-link:hover{background:#6745cc;color:#fff!important;border-color:#6745cc}
+
+/* Detail Sections */
+.d30-sec{padding:16px 18px;border-radius:18px;background:#faf8ff;border:1px solid #ece6fb}
+.d30-sec.is-target{background:linear-gradient(135deg,#f8f5ff,#f3fbf8);border-color:#e3dbf9}
+.d30-sec h4{margin:0 0 9px;font-size:14px;font-weight:750;color:#3d2a8d;display:flex;align-items:center;gap:8px}
+.d30-sec-ic{width:28px;height:28px;border-radius:10px;background:#fff;border:1px solid #e4dcf8;color:#6745cc;display:inline-grid;place-items:center;flex:none}
+.d30-sec-ic .ic30{width:15px;height:15px}
+.d30-count{margin-left:auto;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;background:#fff;border:1px solid #e3dbf9;color:#6745cc}
+.d30-sec p{margin:0;font-size:14.5px;line-height:1.72;color:#3d3759;white-space:pre-line}
+.d30-sec-note{margin-top:8px!important;padding-top:8px;border-top:1px dashed #e5ddf9;color:#665e85!important;font-size:13.5px!important}
+.d30-syl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.d30-syl li{display:flex;align-items:flex-start;gap:10px;padding:9px 11px;border-radius:12px;background:#fff;border:1px solid #eee9fc;font-size:14px;line-height:1.55;color:#2f294a}
+.d30-syl li b{flex:none;font-size:11px;font-weight:800;padding:3px 7px;border-radius:8px;background:#f3edff;color:#5d3ec5;margin-top:1px}
+
+/* Sticky Bottom CTA Bar */
+.d30-foot{position:sticky;bottom:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 24px 16px;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border-top:1px solid #ebe5fa}
+.d30-price{display:flex;flex-direction:column;line-height:1.25}
+.d30-price strong{font-size:17.5px;font-weight:800;color:#4a33a8}
+.d30-price small{font-size:12px;color:#736b91;margin-top:2px}
+.d30-cta{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:12px 22px;border-radius:16px;border:0;background:linear-gradient(135deg,#5135b8,#6745cc);color:#fff!important;text-decoration:none;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;box-shadow:0 12px 26px -14px rgba(103,69,204,.82);transition:transform .16s ease,filter .16s ease}
+.d30-cta:hover{transform:translateY(-1px);filter:brightness(1.06)}
 
 /* Form cover preview helper */
 .coverPreview30{margin-top:8px;border-radius:14px;overflow:hidden;border:1px solid #e5dff5;aspect-ratio:16/9;max-width:340px;width:100%;background:#f7f5ff}
 .coverPreview30 img{width:100%;height:100%;object-fit:cover;display:block}
-@media(max-width:520px){
+@media(max-width:560px){
   .tiles30{grid-template-columns:1fr;gap:14px}
   .tilefoot30{padding:11px 14px 13px}
   .tilefoot30 a,.tilefoot30 .detailBtn30{padding:8px 11px;font-size:13px}
-  .detail30-body{padding:16px}
-  .detail30-foot{flex-direction:column;align-items:stretch}
-  .detail30-foot a{justify-content:center;width:100%}
+  .d30-hero{height:195px}
+  .d30-body{padding:16px}
+  .d30-tutor{padding:12px 14px}
+  .d30-tutor-av{width:52px;height:52px}
+  .d30-tutor-link{width:100%;justify-content:center}
+  .d30-foot{padding:12px 16px 14px;flex-direction:column;align-items:stretch}
+  .d30-cta{width:100%}
 }

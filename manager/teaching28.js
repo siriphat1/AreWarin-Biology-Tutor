@@ -36,9 +36,9 @@ function card(row){
    const fmtTxt={individual:'เรียนเดี่ยว',group:'เรียนกลุ่ม',both:'เดี่ยว & กลุ่ม'}[row.studyFormat||'both']||'เดี่ยว & กลุ่ม';
    mark=badge(appr==='approved'&&active,appr==='pending'?'รออนุมัติ':appr==='rejected'?'ไม่ผ่านอนุมัติ':'เปิดรับสมัคร',appr==='pending'?'รออนุมัติจาก Manager':appr==='rejected'?'ไม่ผ่านอนุมัติ':'ปิดรับสมัคร');
    note=name(tutor)+' · '+esc(row.subject||'ทั่วไป')+' · '+fmtTxt+' · '+(row.type==='exam'?'ตะลุยโจทย์':'เนื้อหา')+' · '+state.roster.filter(x=>x.courseId===id).length+' รายการเรียน';
-   actions=(state.manager&&appr==='pending'?btn('✓ อนุมัติเปิดรับ','approve_live',id,'primary')+btn('ไม่อนุมัติ','reject_live',id):'')+edit;
+   actions=(state.manager&&appr==='pending'?btn('✓ อนุมัติเปิดรับ','approve_live',id,'primary')+btn('ไม่อนุมัติ','reject_live',id):'')+btn('ดูตัวอย่าง','preview',id)+edit;
   }
-  else{note=name(tutor)+' · '+esc(row.subject||'ทั่วไป')+' · '+row.clips.length+' บทเรียน · '+Number(row.price).toLocaleString('th-TH')+' บาท / '+row.days+' วัน';actions=edit+btn('บทเรียน','lessons',id,'primary')}
+  else{note=name(tutor)+' · '+esc(row.subject||'ทั่วไป')+' · '+row.clips.length+' บทเรียน · '+Number(row.price).toLocaleString('th-TH')+' บาท / '+row.days+' วัน';actions=btn('ดูตัวอย่าง','preview',id)+edit+btn('บทเรียน','lessons',id,'primary')}
  }
  return '<article><div class="symbol">'+pic+'</div><div class="grow"><strong>'+line+'</strong>'+mark+'<p>'+note+'</p></div><div class="buttons">'+actions+'</div></article>';
 }
@@ -86,7 +86,7 @@ function form(op,row={},lesson){
  }else if(op==='setpass'){
   html='<p>'+esc(row.name)+' · ตั้งหรือเปลี่ยนรหัสผ่านใหม่สำหรับบัญชี <b>'+esc(row.email)+'</b> เพื่อให้ครูเข้า Tutor Studio ได้ทันที</p>'+field('email','อีเมลบัญชีครู','email','required readonly',row.email)+field('password','รหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร)','password','required minlength="8" autocomplete="new-password"','');
  }else{
-  if(!teacher&&op!=='clip')html+=row.id||!state.manager?'<p>ผู้สอน · '+name(row.tutor||state.self)+'</p>':'<label>ผู้สอน'+teacherSelect(filter)+'</label>';
+  if(!teacher&&op!=='clip')html+=!state.manager?'<p>ผู้สอน · '+name(row.tutor||state.self)+'</p>':'<label>ผู้สอน'+teacherSelect(row.tutor||filter)+'</label>';
   html+=field('title',teacher?'ชื่อแสดงผล':op==='clip'?'ชื่อบทเรียน':'ชื่อคอร์ส','text','required maxlength="180"',teacher?item.name:item.title);
   if(op==='live'||op==='video')html+=field('subject','วิชาที่แสดงบนหน้าหลัก','text','required list="subjects28" maxlength="90"')+'<datalist id="subjects28">'+[...new Set([...state.teachers.flatMap(t=>t.subjects),...state.live.map(c=>c.subject),...state.video.map(c=>c.subject)])].filter(Boolean).map(s=>option(s,s)).join('')+'</datalist>'+field('cover','ลิงก์ภาพปกคอร์ส (รองรับลิงก์แชร์ Google Drive หรือ URL รูปภาพ https://)','url','placeholder="https://drive.google.com/file/d/.../view"','')+'<div class="coverPreview30" id="coverPreview30" hidden><img alt="ตัวอย่างภาพปก"></div>'+field('target','เหมาะสำหรับ / ระดับชั้น (เช่น ม.4–ม.6 · เตรียมสอบ A-Level)','text','maxlength="180"');
   if(teacher)html+=field('full','ชื่อและนามสกุล')+(state.manager?field('subjects','วิชาที่สอน (คั่นด้วยจุลภาค ,)','text','',item.subjects?.join(', ')):'')+field('imageUrl','ลิงก์ภาพโปรไฟล์ครู (รองรับลิงก์แชร์ Google Drive หรือ https://)','url','placeholder="https://drive.google.com/file/d/.../view"',item.imageUrl||'')+'<label>ประวัติการศึกษา (ขึ้นบรรทัดใหม่ต่อ 1 รายการ)<textarea name="education" placeholder="เช่น ปริญญาเอก สาขาเคมี จุฬาลงกรณ์มหาวิทยาลัย">'+esc((item.education||[]).join('\n'))+'</textarea></label><label>ผลงาน / จุดเด่นการสอน (ขึ้นบรรทัดใหม่ต่อ 1 รายการ)<textarea name="awards" placeholder="เช่น หลักสูตรนานาชาติ IGCSE / A-Level">'+esc((item.awards||[]).join('\n'))+'</textarea></label>';
@@ -99,7 +99,33 @@ function form(op,row={},lesson){
   if(op==='video')html+='<div class="pair">'+field('price','ราคา (บาท)','number','min="0.01" step="0.01" required')+field('days','สิทธิ์เรียน (วัน)','number','min="1" max="3650" required',item.days||180)+'</div>'+(row.id?check('active','เปิดรับสมัคร'):'<p>บันทึกร่างก่อน แล้วเพิ่มวิดีโอเพื่อเปิดรับสมัคร</p>');
   if(op==='clip')html+=field('chapter','ชื่อบท','text','required')+field('duration','ความยาว (วินาที)','number','required min="1"')+field('videoUrl','ลิงก์วิดีโอ (YouTube / Google Drive / Cloudflare Stream / R2 · เว้นว่างถ้าอัปโหลดไฟล์)','url','placeholder="https://youtu.be/... หรือ https://drive.google.com/file/d/..."',item.videoUrl||'')+field('path',lesson?'หรืออัปโหลดไฟล์วิดีโอแทนที่ (เว้นว่างเพื่อใช้เดิม/ลิงก์ด้านบน)':'หรืออัปโหลดไฟล์วิดีโอ (.mp4 / .webm)','file','accept=".mp4,.webm"','')+field('sheet','ชีทประกอบ (ถ้ามี)','file','accept=".pdf"','')+check('free','เปิดให้สมาชิกดูเป็นตัวอย่าง');
  }
- shell(btn('‹ ย้อนกลับ','cancel')+'<div class="editHead30"><em>BIOARE &nbsp; / &nbsp; MANAGER</em><img alt="" src="../website/assets/books.webp"><h3>'+({clip:'บทเรียนวิดีโอ',profile:'แก้ไขโปรไฟล์',teacher:'เพิ่มติวเตอร์',invite:'สร้างบัญชีครู',link:'เชื่อมบัญชีติวเตอร์',setpass:'ตั้งรหัสผ่านครู',event:'นัดคาบเรียนสด',live:'คอร์สสด',video:'วิดีโอคอร์ส'})[op]+'</h3></div><form>'+html+'<button class="primary" type="submit">บันทึก'+(op==='video'&&!row.id?'และเพิ่มบทเรียน':'')+'</button></form>');
+ shell(btn('‹ ย้อนกลับ','cancel')+'<div class="editHead30"><em>BIOARE &nbsp; / &nbsp; MANAGER</em><img alt="" src="../website/assets/books.webp"><h3>'+({clip:'บทเรียนวิดีโอ',profile:'แก้ไขโปรไฟล์',teacher:'เพิ่มติวเตอร์',invite:'สร้างบัญชีครู',link:'เชื่อมบัญชีติวเตอร์',setpass:'ตั้งรหัสผ่านครู',event:'นัดคาบเรียนสด',live:'คอร์สสด',video:'วิดีโอคอร์ส'})[op]+'</h3></div><form>'+html+'<div class="buttons" style="margin-top:8px"><button class="primary" type="submit">บันทึก'+(op==='video'&&!row.id?'และเพิ่มบทเรียน':'')+'</button>'+((op==='live'||op==='video')?'<button type="button" id="previewDetail30">👁 ดูตัวอย่างหน้ารายละเอียด</button>':'')+'</div></form>');
+ const prevBtn=hub.querySelector('#previewDetail30');
+ if(prevBtn){
+  prevBtn.onclick=()=>{
+   const f=hub.querySelector('form'),fd=new FormData(f);
+   const tid=String(fd.get('tutor')||row.tutor||state.self||'');
+   const tObj=find(tid);
+   window.BioCards30?.openDetail?.({
+    kind:op,
+    title:String(fd.get('title')||row.title||'ชื่อคอร์ส').trim(),
+    subject:String(fd.get('subject')||row.subject||'BioAre').trim(),
+    teacher:tObj?.name||'BioAre',
+    teacher_full:tObj?.full||'',
+    teacher_image:tObj?.imageUrl||'',
+    tutor_id:tid,
+    cover:String(fd.get('cover')||'').trim(),
+    target:String(fd.get('target')||'').trim(),
+    about:String(fd.get('about')||'').trim(),
+    full_desc:String(fd.get('fullDesc')||'').trim(),
+    syllabus:String(fd.get('syllabus')||'').trim(),
+    study_format:String(fd.get('studyFormat')||'both'),
+    price:Number(fd.get('price')||row.price||0),
+    days:Number(fd.get('days')||row.days||0),
+    clipsCount:(row.clips||[]).length
+   },{root:'../',preview:true});
+  };
+ }
  const coverInp=hub.querySelector('form input[name=cover]'),coverBox=hub.querySelector('#coverPreview30');
  if(coverInp&&coverBox){
   coverInp.value=row.cover||'';
@@ -116,8 +142,8 @@ function form(op,row={},lesson){
   function updateTeacher(){
    const t=find(selector.value);info.hidden=!t;if(!t)return;
    const slug=window.BioCards30?.slug(t.name);
-   const src=slug==='ar'?'assets/ar-profile.webp':slug?'portraits/'+slug+'.webp':'assets/mito.svg';
-   info.innerHTML='<img alt="" src="../website/'+src+'"><div><b>'+esc(t.name)+'</b><br>'+esc(t.subjects.join(' · ')||t.full)+'</div>';
+   const ph=window.BioCards30?.resolveTutorPhoto?window.BioCards30.resolveTutorPhoto(t.imageUrl,slug,'../'):{src:slug==='ar'?'../website/assets/ar-profile.webp':slug?'../website/portraits/'+slug+'.webp':'../website/assets/mito.svg',fallback:'../website/assets/mito.svg'};
+   info.innerHTML='<img alt="" src="'+esc(ph.src)+'" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=\''+esc(ph.fallback)+'\'"><div><b>'+esc(t.name)+'</b><br>'+esc(t.subjects.join(' · ')||t.full)+'</div>';
    const choices=hub.querySelector('#subjects28');
    if(choices)choices.innerHTML=t.subjects.map(s=>option(s,s)).join('');
   }
@@ -152,7 +178,8 @@ async function save(f){
   }
   p.tutor=row.id;delete p.id;delete p.password;
  }
- if(['live','video','clip'].includes(op))p.tutor=row.tutor||p.tutor||state.self;
+ if(['live','video'].includes(op))p.tutor=(state.manager&&p.tutor)?p.tutor:(row.tutor||state.self);
+ if(op==='clip')p.tutor=row.tutor||p.tutor||state.self;
  if(op==='clip'){
   if(lesson)p.clip=lesson.id;
   const videoUrl=p.videoUrl||'';delete p.videoUrl;
@@ -201,6 +228,15 @@ hub.onclick=e=>{
   if(act==='cancel'&&editing?.op==='clip')return lessons(editing.row.id);
   if(act==='back'||act==='cancel')return home();
   const row=state[tab].find(x=>x.id===id);
+  if(act==='preview'&&row){
+   const tObj=find(row.tutor);
+   return window.BioCards30?.openDetail?.({
+    kind:tab,
+    title:row.title,subject:row.subject,teacher:tObj?.name||'BioAre',teacher_full:tObj?.full||'',teacher_image:tObj?.imageUrl||'',
+    tutor_id:row.tutor,cover:row.cover,target:row.target,about:row.about,full_desc:row.fullDesc,syllabus:row.syllabus,
+    study_format:row.studyFormat,price:row.price,days:row.days,clipsCount:(row.clips||[]).length
+   },{root:'../',preview:true});
+  }
   if(act==='lessons')return lessons(id);
   if(act==='clip'){const [v,c]=id.split('/'),course=state.video.find(x=>x.id===v);return form('clip',course,course.clips.find(x=>x.id===c))}
   if(act==='permission'){

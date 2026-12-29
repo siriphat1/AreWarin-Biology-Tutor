@@ -7,9 +7,12 @@
     <title>BioAre • รายละเอียดการสมัครเรียน</title>
 
     <link rel="icon" href="../website/assets/mito.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     
     <meta property="og:title" content="สมัครเรียนและระบบจ้างวิทยากร กวดวิชาชีววิทยา อาวริน">
-    <meta property="og:image" content="https://img2.pic.in.th/pic/531691933_1782062845771076_6500762805646335341_n.jpg">
+    <meta property="og:image" content="../website/assets/welcome.webp">
     <meta property="og:type" content="website">
 
     <!-- Tailwind CSS -->
@@ -2709,8 +2712,8 @@ html body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
                                         </div>
 
                                         <div class="piv4-field">
-                                            <label class="piv4-label"><i class="fab fa-line"></i> Line ID <span class="piv4-required">*</span></label>
-                                            <div class="piv4-input-wrap"><i class="fab fa-line"></i><input type="text" id="studentLineId" placeholder="Line ID"></div>
+                                            <label class="piv4-label"><i class="fab fa-line"></i> Line ID <span style="font-weight:500;color:#837ba3">(ไม่บังคับ)</span></label>
+                                            <div class="piv4-input-wrap"><i class="fab fa-line"></i><input type="text" id="studentLineId" placeholder="Line ID (ไม่บังคับ หากเชื่อมต่อ LINE แล้ว)"></div>
                                         </div>
 
                                         <div class="piv4-field">
@@ -3175,7 +3178,7 @@ html body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
                         
                         <div class="bg-slate-50 px-4 py-2 rounded-xl border border-slate-100 text-center w-full">
                             <p class="font-mono font-bold text-slate-700 text-[13px] tracking-widest">664-3-43697-4</p>
-                            <p class="text-[9px] text-slate-500">ธ.กรุงไทย (อาวริน)</p>
+                            <p class="text-[11px] text-slate-500">ธ.กรุงไทย (กวดวิชาชีววิทยา อาวริน)</p>
                         </div>
                     </div>
 
@@ -3531,7 +3534,7 @@ html body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
                     <i class="fas fa-receipt text-sky-500 text-3xl mb-3"></i>
                     <h3 class="font-bold text-slate-800 text-lg">ใบยืนยันการสมัคร (รอตรวจสอบการชำระ)</h3>
                     <p class="text-xs text-slate-400">กวดวิชาชีววิทยา อาวริน</p>
-                    <p class="text-[10px] text-slate-400 mt-1">เลขผู้เสียภาษี: 1901001151577</p>
+                    <p class="text-[10px] text-slate-400 mt-1">เลขประจำตัวผู้เสียภาษี: 1901001151577</p>
                     <p class="text-[10px] text-slate-400 mt-0.5">122/7 ม.2 ต.มิตรภาพ อ.สีคิ้ว จ.นครราชสีมา 30140</p>
                     <p id="receiptDate" class="text-xs text-slate-500 mt-2 font-mono"></p>
                 </div>
@@ -3577,7 +3580,10 @@ html body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
             </div>
         </div>
 
-        <div class="en-bottom no-print"><a href="../index.html#home">หน้าแรก</a><a href="../index.html#contact">ติดต่อสถาบัน</a></div>
+        <div class="en-bottom no-print">
+          <div class="en30-foot-links"><a href="../index.html#home">หน้าแรก</a><a href="../index.html#contact">ติดต่อสถาบัน</a></div>
+          <span class="en30-foot-corin"><i aria-hidden="true"></i>Powered by Corin Biosphere</span>
+        </div>
     </div></div>
     <!-- Modern Course Detail Modal -->
     <div id="courseDetailModal" aria-hidden="true" onclick="closeCourseDetailsOnBackdrop(event)">
@@ -3623,7 +3629,7 @@ html body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
     <script src="../config.js"></script>
     <script src="./prices.js?v=15"></script><script src="../js/supabase-bridge.js?v=rates8"></script>
     <script src="../js/receipt.js?v=16"></script>
-    <script src="./checkout.js?v=30.4"></script>
+    <script src="./checkout.js?v=30.8"></script>
 
     <script>
         // --- UTILITY FUNCTIONS ---
@@ -3715,8 +3721,8 @@ html body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
         let PRICE_UNI_HOURLY = BioPrices.base('hourly',true);
 
         let siteBranding = {
-            logo_url: 'https://img2.pic.in.th/pic/531691933_1782062845771076_6500762805646335341_n.jpg',
-            site_name_th: 'กวดวิชาชีววิทยา อาวริน', site_name_en: 'AreWarin Biology',
+            logo_url: '../website/assets/mito.svg',
+            site_name_th: 'กวดวิชาชีววิทยา อาวริน', site_name_en: 'BioAre Academy',
             tagline: 'เปลี่ยนเรื่องยาก ให้เป็นเรื่องง่าย', location_badge: 'Onsite @ขอนแก่น', registration_badge: '🚀 เปิดรับสมัครแล้ว!'
         };
         let banners = [
@@ -3855,10 +3861,16 @@ html body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
 
         function applySiteBranding() {
             const logo = siteBranding.logo_url || '';
-            if (logo) document.querySelectorAll('[data-site-logo]').forEach(img => { img.src = logo; });
+            if (logo && !/pic\.in\.th/i.test(logo)) document.querySelectorAll('[data-site-logo]').forEach(img => { img.src = logo; });
             const th = document.getElementById('siteBusinessNameTh'); if(th) th.textContent = siteBranding.site_name_th || 'กวดวิชาชีววิทยา อาวริน';
-            const en = document.getElementById('siteBusinessNameEn'); if(en) en.textContent = siteBranding.site_name_en || 'AreWarin Biology';
+            const en = document.getElementById('siteBusinessNameEn'); if(en) en.textContent = siteBranding.site_name_en || 'BioAre Academy';
         }
+        window.__BIO_ENROLL_STATE = () => ({
+            tutorProfiles, coursesByTutor, categories, levels, courseCart,
+            selectedCategory, selectedLevel, selectedTutor, selectedStudyType,
+            groupRegistrationMode, courseCatalogFilter, courseCatalogSearch,
+            memberCheckout: typeof memberCheckout !== 'undefined' ? memberCheckout : null
+        });
 
         async function applyConnectedStudentDeepLink() {
             try {
@@ -7131,13 +7143,36 @@ html body{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}
         }
 
         async function fetchPromotionByCode(code) {
+            const cleanCode = String(code || '').trim().toUpperCase();
             const db = getPromotionDb();
             if(!db) return null;
+
+            // BioAre 30.8: Support personal 40% Friend-Referral reward vouchers (REF40-XXXXXX)
+            if(cleanCode.startsWith('REF40-') && window.AreWarinAPI?.sb) {
+                try {
+                    const { data: rw, error: rwErr } = await window.AreWarinAPI.sb.rpc('bioare_check_referral_reward30', { p_reward_code: cleanCode });
+                    if(!rwErr && rw && rw.valid) {
+                        return {
+                            code: rw.code || cleanCode,
+                            name: rw.name || 'ส่วนลดเชิญเพื่อนครบ 5 คน (40%)',
+                            discount_type: 'percent',
+                            discount_value: Number(rw.discount_value || 40),
+                            description: rw.description || 'สิทธิ์ส่วนลด 40% สำหรับนักเรียนเก่าจากการเชิญเพื่อนครบ 5 คน',
+                            active: true
+                        };
+                    }
+                    if(!rwErr && rw && rw.message) {
+                        const msgEl = document.getElementById('discountMsg');
+                        if(msgEl) { msgEl.className = "text-[10px] mt-1 h-3 font-bold transition-all text-red-500"; msgEl.innerText = rw.message; }
+                        return null;
+                    }
+                } catch(e) { console.warn('[BioAre 30.8] referral reward check failed:', e); }
+            }
 
             const { data, error } = await db
                 .from('promotions')
                 .select('code,name,discount_type,discount_value,description,image_url,starts_at,ends_at,active')
-                .eq('code', String(code || '').trim().toUpperCase())
+                .eq('code', cleanCode)
                 .maybeSingle();
 
             if(error) {
@@ -8826,5 +8861,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </script>
 
 <script defer src="../website/mito.js?v=gem12" data-area="สมัครเรียน"></script>
+<link rel="stylesheet" href="../website/cards30.css?v=30.5"><script src="../website/cards30.js?v=30.5"></script>
+<link rel="stylesheet" href="enroll30.css?v=30.10"><script src="enroll30.js?v=30.10"></script>
 <link rel="stylesheet" href="video27.css?v=30.4"><script src="video27.js?v=30.4"></script></body>
 </html>

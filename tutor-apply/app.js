@@ -17,13 +17,20 @@
   ];
   const fallbackSubjects=[
     {id:'bio',name_th:'ชีววิทยา',name_en:'Biology',icon_class:'fas fa-dna'},
+    {id:'biochem',name_th:'ชีวเคมี',name_en:'Biochemistry',icon_class:'fas fa-vial'},
     {id:'chem',name_th:'เคมี',name_en:'Chemistry',icon_class:'fas fa-flask'},
-    {id:'sci',name_th:'วิทยาศาสตร์',name_en:'Science',icon_class:'fas fa-atom'},
+    {id:'physics',name_th:'ฟิสิกส์',name_en:'Physics',icon_class:'fas fa-magnet'},
     {id:'math',name_th:'คณิตศาสตร์',name_en:'Mathematics',icon_class:'fas fa-calculator'},
+    {id:'astronomy',name_th:'ดาราศาสตร์',name_en:'Astronomy',icon_class:'fas fa-moon'},
+    {id:'sci',name_th:'วิทยาศาสตร์',name_en:'General Science',icon_class:'fas fa-atom'},
+    {id:'english',name_th:'ภาษาอังกฤษ',name_en:'English',icon_class:'fas fa-language'},
+    {id:'bio_inter',name_th:'Biology (International)',name_en:'Biology (International)',icon_class:'fas fa-globe'},
+    {id:'chem_inter',name_th:'Chemistry (International)',name_en:'Chemistry (International)',icon_class:'fas fa-microscope'},
     {id:'other',name_th:'อื่นๆ',name_en:'Other',icon_class:'fas fa-book-open'}
   ];
 
   const STATIC_EN = {
+    'ตัวอย่างเมื่อเผยแพร่':'Publish preview','ดูตัวอย่างหน้าโปรไฟล์':'Preview tutor profile','เปิดตัวอย่างหน้าเว็บ ↗':'Open live preview ↗',
     'เช็คสถานะใบสมัคร':'Check application status','กลับหน้าหลัก':'Back to home',
     'มาร่วมสร้างการเรียนรู้ที่ดีกับ':'Build better learning with',
     'เรามองหาผู้สอนที่รักการถ่ายทอดความรู้ รับผิดชอบต่อผู้เรียน และพร้อมทำงานร่วมกับทีมอย่างเป็นมืออาชีพ':'We welcome educators who love teaching, take responsibility for learners, and are ready to work professionally with our team.',
@@ -59,7 +66,7 @@
     'วิชาที่สนใจสอน':'Subjects you can teach','ระดับผู้เรียนที่สอนได้':'Learner levels','ประถมศึกษา':'Primary','มัธยมต้น':'Lower secondary','มัธยมปลาย':'Upper secondary','มหาวิทยาลัย':'University',
     'รูปแบบการสอนที่สะดวก':'Preferred teaching mode','ประสบการณ์สอน (ปี)':'Teaching experience (years)','เรทที่คาดหวัง / ชม.':'Expected rate / hour',
     'พื้นที่ Onsite ที่สะดวก':'Preferred onsite area','วันที่และเวลาที่สะดวกประจำ':'Regular availability','เลือกวัน แล้วระบุช่วงเวลาที่โดยทั่วไปสะดวก':'Select days and your usual available time range.',
-    'แก้ไขภายหลังได้':'Can be updated later','สไตล์การสอน':'Teaching style','เหตุผลที่อยากร่วมทีม AreWarin':'Why do you want to join AreWarin?',
+    'แก้ไขภายหลังได้':'Can be updated later','สไตล์การสอน':'Teaching style','เหตุผลที่อยากร่วมทีม BioAre':'Why do you want to join BioAre?','เหตุผลที่อยากร่วมทีม AreWarin':'Why do you want to join BioAre?',
     'เอกสารประกอบและการยืนยันข้อมูล':'Documents & confirmation','ไฟล์ทั้งหมดจะเก็บในพื้นที่ส่วนตัวของระบบ และเปิดดูได้เฉพาะ Manager/Admin':'All files are stored privately and can only be accessed by authorized Manager/Admin users.',
     'รูปโปรไฟล์ (ถ้ามี)':'Profile photo (optional)','JPG / PNG / WebP ไม่เกิน 5 MB':'JPG / PNG / WebP, max 5 MB','PDF หรือรูป ไม่เกิน 10 MB':'PDF or image, max 10 MB',
     'Portfolio / ผลงาน':'Portfolio / work samples','ถ้ามี — PDF หรือรูป ไม่เกิน 10 MB':'Optional — PDF or image, max 10 MB','Transcript / เอกสารการศึกษา':'Transcript / education document',
@@ -101,13 +108,13 @@
       if(original!=null)el.setAttribute('placeholder',currentLang==='en'?(PLACEHOLDER_EN[original]||original):original);
     });
     document.documentElement.lang=currentLang;
-    document.title=currentLang==='en'?'Tutor Application | AreWarin Biology':'สมัครเป็นติวเตอร์ | AreWarin Biology';
+    document.title=currentLang==='en'?'Tutor Application | BioAre Academy':'สมัครร่วมทีมติวเตอร์ | BioAre Academy';
     if($('langTh')){$('langTh').classList.toggle('active',currentLang==='th');$('langTh').setAttribute('aria-pressed',String(currentLang==='th'));}
     if($('langEn')){$('langEn').classList.toggle('active',currentLang==='en');$('langEn').setAttribute('aria-pressed',String(currentLang==='en'));}
   }
   const L=(th,en)=>currentLang==='en'?en:th;
 
-  function toast(icon,title,text=''){return Swal.fire({icon,title,text,confirmButtonColor:'#0f172a',customClass:{popup:'rounded-[1.5rem]'}})}
+  function toast(icon,title,text=''){return Swal.fire({icon,title,text,confirmButtonColor:'#6745cc',customClass:{popup:'rounded-[1.5rem]'}})}
   function formatPhoneInput(){
     const el=$('phone');const raw=String(el.value||'').trim();const hasPlus=raw.startsWith('+');let v=cleanPhone(raw).slice(0,15);
     if(hasPlus){el.value='+'+v;return;}
@@ -126,9 +133,10 @@
   function applyTutorPolicyLanguage(){
     const res=cachedTutorPolicy;if(!res?.page)return;const pg=res.page;
     tutorPolicyRevision=Number(pg.revision||1);$('tutorPolicyRevision').value=String(tutorPolicyRevision);$('tutorPolicyRevisionBadge').textContent='REV. '+tutorPolicyRevision;
-    $('tutorWelcomeKicker').innerHTML='<span class="w-6 h-px bg-sky-300"></span> '+esc(localizedField(pg,'welcome_kicker')||'JOIN OUR TEACHING TEAM');
+    $('tutorWelcomeKicker').innerHTML='<span class="w-6 h-px bg-violet-300"></span> '+esc(localizedField(pg,'welcome_kicker')||'BIOARE FACULTY ECOSYSTEM');
     $('tutorWelcomeTitle').textContent=localizedField(pg,'welcome_title')||L('มาร่วมสร้างการเรียนรู้ที่ดีกับ','Build better learning with');
-    $('tutorWelcomeHighlight').textContent=localizedField(pg,'welcome_highlight')||'AreWarin Biology';
+    const hl=localizedField(pg,'welcome_highlight')||'BioAre Academy';
+    $('tutorWelcomeHighlight').textContent=/arewarin/i.test(hl)?'BioAre Academy':hl;
     $('tutorWelcomeDescription').textContent=localizedField(pg,'welcome_description')||L('เรามองหาผู้สอนที่รักการถ่ายทอดความรู้ รับผิดชอบต่อผู้เรียน และพร้อมทำงานร่วมกับทีมอย่างเป็นมืออาชีพ','We welcome educators who love teaching and are ready to work professionally with our team.');
     $('tutorPolicyTitle').textContent=localizedField(pg,'policy_title')||L('นโยบายและกติกาสำหรับผู้สมัครติวเตอร์','Policies & guidelines for tutor applicants');
     $('tutorPolicySubtitle').textContent=localizedField(pg,'policy_subtitle')||'';
@@ -157,7 +165,20 @@
 
   async function loadBrandAndSubjects(){
     if(!sb){subjectRows=fallbackSubjects;return renderSubjects(subjectRows);}
-    try{const [b,c]=await Promise.all([sb.from('site_branding').select('*').eq('id',1).maybeSingle(),sb.from('subject_categories').select('id,name_th,name_en,icon_class,active,sort_order').eq('active',true).order('sort_order')]);if(b.data){if(b.data.logo_url)$('brandLogo').src=b.data.logo_url;$('brandName').textContent=b.data.brand_name_en||'AreWarin Biology';}subjectRows=c.data?.length?c.data:fallbackSubjects;renderSubjects(subjectRows);}catch(e){subjectRows=fallbackSubjects;renderSubjects(subjectRows)}
+    try{
+      const [b,c]=await Promise.all([
+        sb.from('site_branding').select('*').eq('id',1).maybeSingle(),
+        sb.from('subject_categories').select('id,name_th,name_en,icon_class,active,sort_order').eq('active',true).order('sort_order')
+      ]);
+      if(b.data){
+        const rawLogo=String(b.data.logo_url||'').trim();
+        if(rawLogo && !/pic\.in\.th/i.test(rawLogo))$('brandLogo').src=rawLogo;
+        const bName=String(b.data.brand_name_en||'').trim();
+        $('brandName').textContent=(bName && !/arewarin/i.test(bName))?bName:'BioAre Academy';
+      }
+      subjectRows=c.data?.length?c.data:fallbackSubjects;
+      renderSubjects(subjectRows);
+    }catch(e){subjectRows=fallbackSubjects;renderSubjects(subjectRows)}
   }
   function renderSubjects(rows){
     const selected=new Set(checked('subjects'));
@@ -505,7 +526,7 @@
         throw new Error(detail);
       }
       localStorage.removeItem(DRAFT_KEY);const no=data.application_no;
-      await Swal.fire({icon:'success',title:L('ส่งใบสมัครเรียบร้อย','Application submitted'),html:`<div class="text-[11px] text-slate-500">${L('เลขใบสมัครของคุณ','Your application number')}</div><div class="mt-2 px-4 py-3 rounded-xl bg-slate-900 text-white font-mono text-lg tracking-wide">${esc(no)}</div><div class="mt-3 text-[10px] text-slate-400 leading-relaxed">${L('กรุณาบันทึกเลขนี้ไว้ ใช้ร่วมกับเบอร์โทรเพื่อเช็คสถานะใบสมัคร','Please save this number. Use it with your phone number to check your application status.')}</div>`,confirmButtonText:L('กลับหน้าหลัก','Back to home'),confirmButtonColor:'#0f172a',customClass:{popup:'rounded-[1.5rem]'}});
+      await Swal.fire({icon:'success',title:L('ส่งใบสมัครเรียบร้อย','Application submitted'),html:`<div class="text-[11px] text-slate-500">${L('เลขใบสมัครของคุณ','Your application number')}</div><div class="mt-2 px-4 py-3 rounded-xl bg-violet-700 text-white font-mono text-lg tracking-wide">${esc(no)}</div><div class="mt-3 text-[10px] text-slate-400 leading-relaxed">${L('กรุณาบันทึกเลขนี้ไว้ ใช้ร่วมกับเบอร์โทรเพื่อเช็คสถานะใบสมัคร','Please save this number. Use it with your phone number to check your application status.')}</div>`,confirmButtonText:L('กลับหน้าหลัก','Back to home'),confirmButtonColor:'#6745cc',customClass:{popup:'rounded-[1.5rem]'}});
       location.href='../';
     }catch(e){
       const message=e?.name==='AbortError'
@@ -525,7 +546,7 @@
     const {value}=await Swal.fire({
       title:L('เช็คสถานะใบสมัคร','Check application status'),
       html:`<div class="text-left space-y-3"><label class="label">${L('เลขใบสมัคร','Application number')}<input id="statusNo" class="field mt-1" placeholder="AWT-2026-000001"></label><label class="label">${L('เบอร์โทร','Phone number')}<input id="statusPhone" type="tel" class="field mt-1" placeholder="+66... / 08xxxxxxxx"></label></div>`,
-      showCancelButton:true,confirmButtonText:L('ตรวจสอบ','Check'),cancelButtonText:L('ยกเลิก','Cancel'),confirmButtonColor:'#0f172a',customClass:{popup:'rounded-[1.5rem]'},
+      showCancelButton:true,confirmButtonText:L('ตรวจสอบ','Check'),cancelButtonText:L('ยกเลิก','Cancel'),confirmButtonColor:'#6745cc',customClass:{popup:'rounded-[1.5rem]'},
       preConfirm:()=>{const no=document.getElementById('statusNo').value.trim(),phone=cleanPhone(document.getElementById('statusPhone').value);if(!no||phone.length<8||phone.length>15){Swal.showValidationMessage(L('กรอกเลขใบสมัครและเบอร์โทรให้ถูกต้อง','Enter a valid application number and phone.'));return false}return{no,phone}}
     });
     if(!value)return;
@@ -535,7 +556,7 @@
     if(!data?.found)return toast('warning',L('ไม่พบใบสมัคร','Application not found'),L('กรุณาตรวจสอบเลขใบสมัครและเบอร์โทรอีกครั้ง','Please check your application number and phone.'));
     const [label,cls]=(statusInfo[currentLang]?.[data.status])||[data.status,'bg-slate-100 text-slate-600'];
     const dateLocale=currentLang==='en'?'en-GB':'th-TH';
-    Swal.fire({title:L('สถานะใบสมัคร','Application status'),html:`<div class="text-left"><div class="status-modal-row"><span>${L('เลขใบสมัคร','Application number')}</span><b class="font-mono">${esc(data.application_no)}</b></div><div class="status-modal-row"><span>${L('ผู้สมัคร','Applicant')}</span><b>${esc(data.applicant_name)}</b></div><div class="status-modal-row"><span>${L('วันที่ส่ง','Submitted')}</span><span>${new Date(data.created_at).toLocaleDateString(dateLocale)}</span></div><div class="status-modal-row"><span>${L('สถานะ','Status')}</span><span><span class="status-pill ${cls}">${esc(label)}</span></span></div>${data.public_status_note?`<div class="mt-3 p-3 rounded-xl bg-slate-50 border border-slate-100 text-[10px] text-slate-600 leading-relaxed">${esc(data.public_status_note)}</div>`:''}</div>`,confirmButtonText:L('ปิด','Close'),confirmButtonColor:'#0f172a',customClass:{popup:'rounded-[1.5rem]'}});
+    Swal.fire({title:L('สถานะใบสมัคร','Application status'),html:`<div class="text-left"><div class="status-modal-row"><span>${L('เลขใบสมัคร','Application number')}</span><b class="font-mono">${esc(data.application_no)}</b></div><div class="status-modal-row"><span>${L('ผู้สมัคร','Applicant')}</span><b>${esc(data.applicant_name)}</b></div><div class="status-modal-row"><span>${L('วันที่ส่ง','Submitted')}</span><span>${new Date(data.created_at).toLocaleDateString(dateLocale)}</span></div><div class="status-modal-row"><span>${L('สถานะ','Status')}</span><span><span class="status-pill ${cls}">${esc(label)}</span></span></div>${data.public_status_note?`<div class="mt-3 p-3 rounded-xl bg-slate-50 border border-slate-100 text-[10px] text-slate-600 leading-relaxed">${esc(data.public_status_note)}</div>`:''}</div>`,confirmButtonText:L('ปิด','Close'),confirmButtonColor:'#6745cc',customClass:{popup:'rounded-[1.5rem]'}});
   }
 
   function rerenderDynamicForLanguage(){
@@ -555,6 +576,7 @@
   $('phone').addEventListener('input',()=>{formatPhoneInput();saveDraftSoon()});
   $('addEducation').onclick=()=>educationRow();$('addWork').onclick=()=>workRow();
   $('btnNext').onclick=()=>{if(validateStep(step))setStep(step+1)};$('btnBack').onclick=()=>setStep(step-1);
+  document.querySelectorAll('[data-step-indicator]').forEach(el=>{el.addEventListener('click',()=>{const target=Number(el.dataset.stepIndicator);if(target<step)setStep(target);else if(target===step+1&&validateStep(step))setStep(target);});});
   $('applicationForm').onsubmit=e=>{e.preventDefault();if(validateStep(5))submitApplication()};
   $('btnCheckStatus').onclick=checkStatus;$('btnCheckStatusMobile').onclick=checkStatus;$('btnWelcomeCheckStatus').onclick=checkStatus;
   $('langTh').onclick=()=>setLanguage('th');$('langEn').onclick=()=>setLanguage('en');

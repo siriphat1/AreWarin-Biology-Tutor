@@ -159,7 +159,7 @@
               badgeText = appr === 'pending' ? 'รออนุมัติจาก Manager' : appr === 'rejected' ? 'ไม่ผ่านอนุมัติ' : row.active ? 'เปิดรับสมัคร' : 'ปิดรับสมัคร';
               const rosterCount = (state.roster || []).filter((x) => x.courseId === id).length;
               meta = `${teacherName(row.tutor)} · ${esc(row.subject || 'ทั่วไป')} · ${formatLabel(row.studyFormat)} · ${row.type === 'exam' ? 'ตะลุยโจทย์' : 'เนื้อหา'} · นักเรียน ${rosterCount} รายการ`;
-              actions = `<button type="button" class="s29-btn s29-btn--sm" data-s29-act="edit" data-id="${esc(id)}">แก้ไข</button>`;
+              actions = `<button type="button" class="s29-btn s29-btn--sm" data-s29-act="preview" data-id="${esc(id)}">ดูตัวอย่าง</button><button type="button" class="s29-btn s29-btn--sm" data-s29-act="edit" data-id="${esc(id)}">แก้ไข</button>`;
               if (isMgr && appr === 'pending') {
                 actions =
                   `<button type="button" class="s29-btn s29-btn--primary s29-btn--sm" data-s29-act="approve_live" data-id="${esc(id)}">✓ อนุมัติเปิดรับ</button>` +
@@ -172,23 +172,24 @@
               badgeText = row.active ? 'เปิดรับสมัคร' : 'ฉบับร่าง';
               meta = `${teacherName(row.tutor)} · ${esc(row.subject || 'ทั่วไป')} · ${(row.clips || []).length} บทเรียน · ${Number(row.price || 0).toLocaleString('th-TH')} บาท / ${row.days} วัน`;
               actions =
+                `<button type="button" class="s29-btn s29-btn--sm" data-s29-act="preview" data-id="${esc(id)}">ดูตัวอย่าง</button>` +
                 `<button type="button" class="s29-btn s29-btn--sm" data-s29-act="edit" data-id="${esc(id)}">แก้ไขคอร์ส</button>` +
                 `<button type="button" class="s29-btn s29-btn--primary s29-btn--sm" data-s29-act="lessons" data-id="${esc(id)}">จัดการบทเรียน (${(row.clips || []).length})</button>`;
             }
 
             if(activeTab==='video'||activeTab==='live'){
-              const video=activeTab==='video',teacher=findTeacher(row.tutor)?.name;
+              const video=activeTab==='video',tObj=findTeacher(row.tutor),teacher=tObj?.name,cardData={...row,kind:video?'video':'live',teacher,teacher_image:tObj?.imageUrl||'',tutor_id:row.tutor};
               if(video){
                 const clock=BioCards30.icon('time'),book=BioCards30.icon('book');
                 const totals=row.clips.reduce((n,x)=>n+Number(x.duration||0),0);
                 const duration=totals>=3600?Math.floor(totals/3600)+' ชม. '+Math.floor(totals%3600/60)+' นาที':totals>=60?Math.floor(totals/60)+' นาที':totals+' วินาที';
-                return '<article class="tile30 procard30">'+BioCards30.cover({...row,teacher})+
+                return '<article class="tile30 procard30">'+BioCards30.cover(cardData)+
                  '<div class="track30"><span class="s29-badge '+(badgeOn?'is-on':'')+'">'+badgeText+'</span><span>'+book+' '+row.clips.length+' บทเรียน</span><span>'+clock+' '+duration+'</span></div>'+
                  '<div class="tuition30"><strong>฿'+Number(row.price).toLocaleString('th-TH')+'</strong><span>เรียนได้ '+row.days+' วัน</span></div>'+
                  '<div class="controls30">'+actions.replace('แก้ไขคอร์ส','แก้ไข').replace(/จัดการบทเรียน \(\d+\)/,'จัดการบทเรียน ↗')+'</div></article>';
               }
               const info=video?Number(row.price).toLocaleString('th-TH')+' บาท · '+row.days+' วัน':(formatLabel(row.studyFormat)+' · '+(row.type==='exam'?'ตะลุยโจทย์':'เรียนเนื้อหา'));
-              return '<article class="tile30">'+BioCards30.cover({...row,teacher})+'<div class="meta30"><span class="s29-badge '+(badgeOn?'is-on':'')+'">'+badgeText+'</span><span>'+info+'</span></div>'+(actions?'<div class="controls30">'+actions.replace('แก้ไขคอร์ส','แก้ไข').replace('จัดการบทเรียน','บทเรียน')+'</div>':'')+'</article>';
+              return '<article class="tile30">'+BioCards30.cover(cardData)+'<div class="meta30"><span class="s29-badge '+(badgeOn?'is-on':'')+'">'+badgeText+'</span><span>'+info+'</span></div>'+(actions?'<div class="controls30">'+actions.replace('แก้ไขคอร์ส','แก้ไข').replace('จัดการบทเรียน','บทเรียน')+'</div>':'')+'</article>';
             }
             return `
               <article class="s29-item">
@@ -233,10 +234,11 @@
         ? `<div class="s29-avail-who" role="tablist" aria-label="เลือกดูตารางว่างของติวเตอร์">${state.teachers
             .filter((t) => t.active || String(t.id) === String(activeAvailTutor))
             .map((t) => {
-              const picUrl = portraitFor(t.name) || '../website/assets/mito.svg';
+              const sl = BioCards30?.slug?.(t.name) || '';
+              const ph = BioCards30?.resolveTutorPhoto ? BioCards30.resolveTutorPhoto(t.imageUrl, sl, '../') : { src: portraitFor(t.name) || '../website/assets/mito.svg', fallback: '../website/assets/mito.svg' };
               const cnt = (state.availability || []).filter((x) => String(x.tutor) === String(t.id)).length;
               const isSelf = String(t.id) === String(ownTutorId);
-              return `<button type="button" class="s29-who-btn ${String(t.id) === String(activeAvailTutor) ? 'is-active' : ''}" data-s29-who="${esc(t.id)}"><img src="${esc(picUrl)}" alt=""><span>${esc(t.name)}${isSelf ? ' (ของฉัน)' : ''}</span><small>${cnt}</small></button>`;
+              return `<button type="button" class="s29-who-btn ${String(t.id) === String(activeAvailTutor) ? 'is-active' : ''}" data-s29-who="${esc(t.id)}"><img src="${esc(ph.src)}" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='${esc(ph.fallback)}'"><span>${esc(t.name)}${isSelf ? ' (ของฉัน)' : ''}</span><small>${cnt}</small></button>`;
             })
             .join('')}</div>`
         : '';
@@ -422,9 +424,9 @@
     } else {
       if (!isTeacherOp && op !== 'clip') {
         fieldsHtml +=
-          row.id || !isMgr
+          !isMgr
             ? `<p style="margin:0;font-weight:600;color:var(--teal-deep)">ผู้สอน: ${teacherName(row.tutor || state.self)}</p>`
-            : `<label class="s29-field">ผู้สอน<select name="tutor" required>${teacherOptions(tutorFilter, false)}</select></label>`;
+            : `<label class="s29-field">ผู้สอน<select name="tutor" required>${teacherOptions(row.tutor || tutorFilter, false)}</select></label>`;
       }
       fieldsHtml += field(
         'title',
@@ -505,14 +507,45 @@
         <h2 style="margin:0 0 16px">${titles[op]}</h2>
         <form id="s29Form" class="s29-form-grid">
           ${fieldsHtml}
-          <div style="display:flex;gap:10px;margin-top:6px">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
             <button type="submit" class="s29-btn s29-btn--coral">บันทึก${op === 'video' && !row.id ? 'และเพิ่มบทเรียน' : ''}</button>
+            ${op === 'live' || op === 'video' ? '<button type="button" class="s29-btn" id="s29PreviewDetail">👁 ดูตัวอย่างหน้ารายละเอียด</button>' : ''}
             <button type="button" class="s29-btn" data-s29-act="cancel">ยกเลิก</button>
           </div>
         </form>
         <div class="s29-toast" role="status">${esc(toastText)}</div>
       </div>
     `;
+
+    const prevDetailBtn = $('#s29PreviewDetail');
+    if (prevDetailBtn) {
+      prevDetailBtn.onclick = () => {
+        const fd = new FormData($('#s29Form'));
+        const tid = String(fd.get('tutor') || row.tutor || state.self || '');
+        const tObj = findTeacher(tid);
+        window.BioCards30?.openDetail?.(
+          {
+            kind: op,
+            title: String(fd.get('title') || row.title || 'ชื่อคอร์ส').trim(),
+            subject: String(fd.get('subject') || row.subject || 'BioAre').trim(),
+            teacher: tObj?.name || 'BioAre',
+            teacher_full: tObj?.full || '',
+            teacher_image: tObj?.imageUrl || '',
+            tutor_id: tid,
+            cover: String(fd.get('cover') || '').trim(),
+            target: String(fd.get('target') || '').trim(),
+            about: String(fd.get('about') || '').trim(),
+            full_desc: String(fd.get('fullDesc') || '').trim(),
+            syllabus: String(fd.get('syllabus') || '').trim(),
+            study_format: String(fd.get('studyFormat') || 'both'),
+            price: Number(fd.get('price') || row.price || 0),
+            days: Number(fd.get('days') || row.days || 0),
+            clipsCount: (row.clips || []).length
+          },
+          { root: '../', preview: true }
+        );
+      };
+    }
 
     const coverInp = $('#s29Form input[name="cover"]');
     const coverBox = $('#s29CoverPreview');
@@ -595,7 +628,8 @@
       delete p.id;
       delete p.password;
     }
-    if (['live', 'video', 'clip'].includes(op)) p.tutor = row.tutor || p.tutor || state.self;
+    if (['live', 'video'].includes(op)) p.tutor = state.manager && p.tutor ? p.tutor : row.tutor || state.self;
+    if (op === 'clip') p.tutor = row.tutor || p.tutor || state.self;
 
     if (op === 'clip') {
       if (lesson) p.clip = lesson.id;
@@ -714,6 +748,30 @@
         return renderForm('clip', course, (course?.clips || []).find((c) => c.id === cid) || null);
       }
       const row = (state[activeTab] || []).find((x) => x.id === id) || {};
+      if (act === 'preview' && row.id) {
+        const tObj = findTeacher(row.tutor);
+        return window.BioCards30?.openDetail?.(
+          {
+            kind: activeTab,
+            title: row.title,
+            subject: row.subject,
+            teacher: tObj?.name || 'BioAre',
+            teacher_full: tObj?.full || '',
+            teacher_image: tObj?.imageUrl || '',
+            tutor_id: row.tutor,
+            cover: row.cover,
+            target: row.target,
+            about: row.about,
+            full_desc: row.fullDesc,
+            syllabus: row.syllabus,
+            study_format: row.studyFormat,
+            price: row.price,
+            days: row.days,
+            clipsCount: (row.clips || []).length
+          },
+          { root: '../', preview: true }
+        );
+      }
       if (act === 'permission') {
         if (!confirm(`${row.enabled ? 'พัก' : 'เปิด'}สิทธิ์ Tutor Studio ของ ${row.name}?`)) return;
         await rpc({ op: 'permission', tutor: id, enabled: !row.enabled });

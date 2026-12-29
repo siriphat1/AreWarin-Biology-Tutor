@@ -842,6 +842,7 @@
                 ? `<span class="ct-pill ok">LINE เชื่อมแล้ว ✓</span>${S.isManager ? `<button type="button" class="ct-btn small line" data-test-line-student="${esc(st.id)}">🧪 ทดสอบ LINE</button>` : ''}`
                 : `<span class="ct-pill grey">ยังไม่เชื่อม LINE</span>`
             }
+            <button type="button" class="qr30-trigger" data-qr-bill-student="${esc(st.id)}" title="สร้างการ์ด QR แจ้งยอดผู้ปกครอง"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg> QR แจ้งผู้ปกครอง</button>
           </div>
         </div>
 
@@ -1764,6 +1765,29 @@
       });
       root.querySelectorAll('[data-test-line-student]').forEach((b) => {
         b.onclick = () => openLineTestModal(b.dataset.testLineStudent);
+      });
+      root.querySelectorAll('[data-qr-bill-student]').forEach((b) => {
+        b.onclick = () => {
+          const stObj = findStudent(b.dataset.qrBillStudent);
+          const curC = currentCourse() || stObj?.courses?.[0] || null;
+          if (!stObj || !window.BioParentQR) return;
+          const used = Number(curC?.hours_used || 0);
+          const rem = Number(curC?.remaining || 0);
+          const detail = curC?.hourly
+            ? `เรียนรายชั่วโมง · รอชำระ ${fmt(used)} ชม.`
+            : curC && !curC.unlimited && rem <= 4
+            ? `ชั่วโมงเรียนคงเหลือ ${fmt(rem)} ชม. (แจ้งเติมชั่วโมง / ต่อคอร์ส)`
+            : 'แจ้งยอดชำระค่าเรียน';
+          const estAmount = curC?.hourly && used > 0 ? Math.round(used * 200) : '';
+          window.BioParentQR.open({
+            studentId: stObj.id,
+            enrollmentId: curC?.id || '',
+            studentName: stObj.name + (stObj.nickname ? ' (' + stObj.nickname + ')' : ''),
+            courseName: curC?.course || 'คอร์สเรียน BioAre',
+            detail,
+            amount: estAmount
+          });
+        };
       });
       root.querySelectorAll('[data-set-day]').forEach((b) => {
         b.onclick = () => {

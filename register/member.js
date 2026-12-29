@@ -28,16 +28,35 @@ const resolveAvatar30=raw=>{
   }catch{}
   return s;
 };
+let authTypeTimer30=null;
+function typeSignupPrompt30(el,text){
+  if(!el)return;
+  clearInterval(authTypeTimer30);
+  el.innerHTML='<span class="m30-t"></span><span class="mito-signup-caret30" aria-hidden="true"></span>';
+  const span=el.querySelector('.m30-t');
+  let i=0;
+  authTypeTimer30=setInterval(()=>{
+    i++;
+    span.textContent=text.slice(0,i);
+    if(i>=text.length){
+      clearInterval(authTypeTimer30);
+      setTimeout(()=>el.querySelector('.mito-signup-caret30')?.remove(),450);
+    }
+  },30);
+}
 function showAuth(view){
   const signup=view==='signup',reset=view==='reset',recover=view==='recover';
   tabs.hidden=recover;
   tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view));
   const heading=signup?'สมัครสมาชิก':reset?'ลืมรหัสผ่าน':recover?'ตั้งรหัสผ่านใหม่':'ยินดีต้อนรับกลับมา';
-  const copy=signup?'ใช้อีเมลที่เปิดอ่านได้ เพื่อรับลิงก์ยืนยันหลังสมัครสมาชิก':reset?'กรอกอีเมลที่ใช้สมัคร เพื่อรับลิงก์ตั้งรหัสผ่านใหม่':recover?'ตั้งรหัสผ่านสำหรับการเข้าระบบครั้งต่อไป':'ใช้บัญชีเดียวกับระบบนักเรียน BioAre';
+  const copy=signup?'กรอกชื่อและข้อมูลครั้งเดียว ระบบจะดึงไปใส่ให้อัตโนมัติตอนสมัครคอร์สเรียนครับ':reset?'กรอกอีเมลที่ใช้สมัคร เพื่อรับลิงก์ตั้งรหัสผ่านใหม่':recover?'ตั้งรหัสผ่านสำหรับการเข้าระบบครั้งต่อไป':'ใช้บัญชีเดียวกับระบบนักเรียน BioAre';
   const submit=signup?'สร้างบัญชีของฉัน':reset?'ส่งลิงก์ตั้งรหัสผ่าน':recover?'บันทึกรหัสผ่าน':'เข้าสู่ระบบ';
   note('');
-  body.innerHTML='<h2>'+heading+'</h2><p>'+copy+'</p><form id="auth">'+
-    (signup?'<label>ชื่อและนามสกุล<input name="fullname" placeholder="ชื่อที่ใช้บนบัตร" autocomplete="name" maxlength="80" required></label>':'')+
+  const mitoSignupBanner=signup
+    ?'<div class="mito-signup-type30"><img src="../website/assets/welcome.webp" alt="น้อง Mito"><div><span class="mito-signup-kicker30">น้อง Mito · ยินดีต้อนรับสมาชิกใหม่</span><strong id="signupMitoType30"></strong></div></div>'
+    :'';
+  body.innerHTML='<h2>'+heading+'</h2><p>'+copy+'</p>'+mitoSignupBanner+'<form id="auth">'+
+    (signup?'<div class="signup-name-grid30"><label>ชื่อและนามสกุล<input name="fullname" placeholder="ชื่อ–นามสกุลจริง (ใช้บนบัตร)" autocomplete="name" maxlength="80" required></label><label>ชื่อเล่น (ให้พี่ๆ เรียก)<input name="nickname" placeholder="เช่น อาร์, พาย, บีม" autocomplete="nickname" maxlength="30"></label></div>':'')+
     (!recover?'<label>อีเมล<input name="email" type="email" autocomplete="email" placeholder="name@example.com" required></label>':'')+
     (!reset?'<label>รหัสผ่าน<input name="password" type="password" autocomplete="'+(signup||recover?'new-password':'current-password')+'" placeholder="'+(signup||recover?'อย่างน้อย 8 ตัว มีตัวอักษรและตัวเลข':'กรอกรหัสผ่าน')+'" required></label>':'')+
     (recover||signup?'<label>ยืนยันรหัสผ่าน<input name="confirm" type="password" autocomplete="new-password" placeholder="กรอกรหัสผ่านอีกครั้ง" required></label>':'')+
@@ -45,6 +64,16 @@ function showAuth(view){
     '<button class="primary" type="submit">'+submit+' →</button></form>'+
     (view==='login'?'<button id="forgot" class="link">ลืมรหัสผ่าน?</button> <button id="pendingEmail" class="link">ขอลิงก์ยืนยันอีเมลใหม่</button>':'')+
     (signup?'<a class="link" href="index.html?link=1&view=login">เคยเรียนแล้วแต่ยังไม่มีบัญชี? เชื่อมประวัติเดิม ↗</a>':'');
+  if(signup){
+    typeSignupPrompt30(byId('signupMitoType30'),'สวัสดีครับ ยินดีต้อนรับสู่ BioAre นะครับ ✨ ขอทราบชื่อ–นามสกุลและชื่อเล่นของน้องหน่อยนะ');
+    const fnEl=byId('auth')?.elements?.fullname,nnEl=byId('auth')?.elements?.nickname,holderEl=byId('holder');
+    const syncPreview=()=>{
+      const fn=fnEl?.value.trim()||'',nn=nnEl?.value.trim()||'';
+      if(holderEl)holderEl.textContent=fn||(nn?'น้อง'+nn.replace(/^น้อง\s*/,''):'น้องไมโท');
+    };
+    fnEl?.addEventListener('input',syncPreview);
+    nnEl?.addEventListener('input',syncPreview);
+  }
   if(view==='login'||signup){
     const target=new URL('../Notify/index.html',location.href);
     target.searchParams.set('login','1');
@@ -142,10 +171,14 @@ function showAuth(view){
     const email=String(data.get('email')||'').trim().toLowerCase();
     const password=String(data.get('password')||'');
     const name=String(data.get('fullname')||'').trim();
+    const nickname=String(data.get('nickname')||'').trim().replace(/^น้อง\s*/,'');
     const avatarUrl=String(data.get('avatar_url')||'').trim();
     if(!db)return note('ไม่สามารถเชื่อมระบบบัญชีได้ โปรดลองอีกครั้ง');
     if(signup&&!name)return note('กรุณาใส่ชื่อที่ใช้บนบัตร');
     if(signup&&avatarUrl&&!/^https:\/\//i.test(avatarUrl))return note('ลิงก์ภาพโปรไฟล์ต้องขึ้นต้นด้วย https:// (หรือเว้นว่างไว้)');
+    if(signup){
+      try{localStorage.setItem('bioare_signup_prefill30',JSON.stringify({full_name:name,nickname,email,avatar_url:avatarUrl,ts:Date.now()}))}catch{}
+    }
     if(signup||recover){
       if(password.length<8||!/[0-9]/.test(password)||!/[a-zA-Zก-ฮ]/.test(password))return note('ใช้รหัสผ่านอย่างน้อย 8 ตัว มีทั้งตัวอักษรและตัวเลข');
       if(password!==data.get('confirm'))return note('รหัสผ่านทั้งสองช่องไม่ตรงกัน');
@@ -159,7 +192,7 @@ function showAuth(view){
         if(result.error)throw result.error;
         return note('ตรวจกล่องจดหมายและอีเมลขยะเพื่อเปิดลิงก์ที่ระบบส่งให้');
       }
-      const result=signup ? await db.auth.signUp({email,password,options:{emailRedirectTo:redirect(),data:{full_name:name,account_type:'bioare_member',...(avatarUrl?{avatar_url:avatarUrl}:{})}}})
+      const result=signup ? await db.auth.signUp({email,password,options:{emailRedirectTo:redirect(),data:{full_name:name,card_name:name,account_type:'bioare_member',...(nickname?{nickname}:{}),...(avatarUrl?{avatar_url:avatarUrl}:{})}}})
         : recover ? await db.auth.updateUser({password}) : await db.auth.signInWithPassword({email,password});
       if(result.error)throw result.error;
       if(signup&&!result.data.session)return confirmEmail(email,true);

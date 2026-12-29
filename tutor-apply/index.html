@@ -3,11 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <title>สมัครเป็นติวเตอร์ · Agreement V2 | AreWarin Biology</title>
-  <meta name="description" content="สมัครร่วมทีมติวเตอร์กับ AreWarin Biology กรอกประวัติการศึกษา ประสบการณ์ วิชาที่สอน และวันที่สะดวกได้ผ่านระบบออนไลน์">
+  <title>สมัครร่วมทีมติวเตอร์ · BioAre Academy</title>
+  <meta name="description" content="สมัครร่วมทีมติวเตอร์กับ BioAre Academy กรอกประวัติการศึกษา วิชาที่สอน วันว่าง พร้อมดูตัวอย่างหน้าโปรไฟล์จริงเมื่อเผยแพร่">
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../config.js"></script>
@@ -67,18 +69,20 @@
     @media(max-width:640px){.contract-meta{grid-template-columns:1fr}.agreement-body{max-height:380px}.signature-canvas{height:160px}}
 
   </style>
+  <link rel="stylesheet" href="./bioare-apply30.css?v=30.5">
 </head>
 <body>
   <header class="sticky top-0 z-40 glass border-x-0 border-t-0">
-    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
-      <a href="../" class="flex items-center gap-3 min-w-0">
-        <img id="brandLogo" src="https://img2.pic.in.th/pic/531691933_1782062845771076_6500762805646335341_n.jpg" alt="AreWarin Biology" class="w-9 h-9 rounded-xl object-cover border border-white shadow-sm">
-        <div class="min-w-0"><div id="brandName" class="text-[12px] font-semibold text-slate-800 truncate">AreWarin Biology</div><div class="text-[9px] text-slate-400">Tutor Application</div></div>
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-2 sm:gap-3">
+      <a href="../" class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <img id="brandLogo" src="../website/assets/mito.svg" onerror="this.src='../website/assets/mito.svg'" alt="BioAre Academy" class="w-9 h-9 rounded-xl object-contain border border-white shadow-sm shrink-0">
+        <div class="min-w-0"><div id="brandName" class="text-[13px] font-bold text-slate-800 truncate">BioAre Academy</div><div class="text-[9.5px] text-slate-400 truncate">Tutor Recruitment · 30.5</div></div>
       </a>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="btnHeaderPreview" type="button" class="ba-hdr-preview-btn" title="ดูตัวอย่างเมื่อเผยแพร่"><i class="far fa-eye"></i><span>ตัวอย่างเมื่อเผยแพร่</span></button>
         <div class="lang-switch" role="group" aria-label="Language"><button id="langTh" type="button" class="lang-btn active" aria-pressed="true">TH</button><button id="langEn" type="button" class="lang-btn" aria-pressed="false">EN</button></div>
-        <button id="btnCheckStatus" type="button" class="hidden sm:inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-sky-50 text-sky-700 text-[10px] font-semibold border border-sky-100 hover:bg-sky-100 transition"><i class="far fa-clock"></i> เช็คสถานะใบสมัคร</button>
-        <a href="../" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[10px] font-semibold text-slate-600 transition"><i class="fas fa-arrow-left"></i> กลับหน้าหลัก</a>
+        <button id="btnCheckStatus" type="button" class="hidden md:inline-flex items-center gap-2 px-3 py-2 rounded-full bg-violet-50 text-violet-700 text-[11px] font-semibold border border-violet-200 hover:bg-violet-100 transition"><i class="far fa-clock"></i> เช็คสถานะใบสมัคร</button>
+        <a href="../" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-600 transition"><i class="fas fa-arrow-left"></i> <span class="hidden sm:inline">กลับหน้าหลัก</span></a>
       </div>
     </div>
   </header>
@@ -86,19 +90,33 @@
   <main class="max-w-6xl mx-auto px-4 py-6 md:py-9">
     <section id="welcomeView" class="onboard-view space-y-5">
       <section class="hero rounded-[30px] p-6 md:p-9 text-white soft-shadow">
-        <div class="relative z-10 grid lg:grid-cols-[1fr_340px] gap-7 items-end">
+        <div class="relative z-10 grid lg:grid-cols-[1fr_340px] gap-7 items-center">
           <div>
-            <div id="tutorWelcomeKicker" class="inline-flex items-center gap-2 text-[9px] uppercase tracking-[.18em] font-semibold text-sky-200 mb-4"><span class="w-6 h-px bg-sky-300"></span> JOIN OUR TEACHING TEAM</div>
-            <h1 class="text-[28px] md:text-[38px] leading-tight font-semibold tracking-tight"><span id="tutorWelcomeTitle">มาร่วมสร้างการเรียนรู้ที่ดีกับ</span> <span id="tutorWelcomeHighlight" class="text-sky-300">AreWarin Biology</span></h1>
-            <p id="tutorWelcomeDescription" class="mt-3 text-[11.5px] md:text-[12px] leading-relaxed text-slate-300 max-w-2xl">เรามองหาผู้สอนที่รักการถ่ายทอดความรู้ รับผิดชอบต่อผู้เรียน และพร้อมทำงานร่วมกับทีมอย่างเป็นมืออาชีพ</p>
-            <div class="flex flex-wrap gap-2 mt-5"><button id="btnStartTutorApply" type="button" class="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-2xl bg-white text-slate-900 text-[11px] font-semibold hover:bg-sky-50 transition">ดูนโยบายและเริ่มสมัคร <i class="fas fa-arrow-right text-sky-500"></i></button><button id="btnWelcomeCheckStatus" type="button" class="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-2xl bg-white/10 border border-white/15 text-sky-100 text-[10px] font-medium hover:bg-white/15 transition"><i class="far fa-clock"></i> เช็คสถานะใบสมัครเดิม</button></div>
+            <div id="tutorWelcomeKicker" class="inline-flex items-center gap-2 text-[10px] uppercase tracking-[.18em] font-semibold text-violet-200 mb-4"><span class="w-6 h-px bg-violet-300"></span> BIOARE FACULTY ECOSYSTEM</div>
+            <h1 class="text-[28px] md:text-[38px] leading-tight font-bold tracking-tight"><span id="tutorWelcomeTitle">มาร่วมสร้างการเรียนรู้ที่ดีกับ</span> <span id="tutorWelcomeHighlight" class="text-violet-200">BioAre Academy</span></h1>
+            <p id="tutorWelcomeDescription" class="mt-3 text-[12.5px] md:text-[13.5px] leading-relaxed text-violet-100/90 max-w-2xl">เรามองหาผู้สอนที่รักการถ่ายทอดความรู้ รับผิดชอบต่อผู้เรียน และพร้อมเติบโตไปกับระบบ Tutor Studio, ตารางว่างออนไลน์ และหน้าโปรไฟล์ส่วนตัวของ BioAre</p>
+            <div class="flex flex-wrap gap-2.5 mt-5">
+              <button id="btnStartTutorApply" type="button" class="inline-flex items-center gap-2 min-h-[46px] px-5 rounded-full bg-white text-violet-950 text-[12.5px] font-bold hover:bg-violet-50 transition shadow-sm">ดูนโยบายและเริ่มสมัคร <i class="fas fa-arrow-right text-violet-600"></i></button>
+              <button id="btnWelcomeOpenPreview" type="button" class="inline-flex items-center gap-2 min-h-[46px] px-4 rounded-full bg-white/15 border border-white/25 text-white text-[12px] font-semibold hover:bg-white/25 transition"><i class="far fa-eye"></i> ดูตัวอย่างหน้าโปรไฟล์</button>
+              <button id="btnWelcomeCheckStatus" type="button" class="inline-flex items-center gap-2 min-h-[46px] px-4 rounded-full bg-white/10 border border-white/15 text-violet-100 text-[11.5px] font-medium hover:bg-white/20 transition"><i class="far fa-clock"></i> เช็คสถานะใบสมัครเดิม</button>
+            </div>
           </div>
-          <div class="grid grid-cols-3 gap-2"><div class="mini-stat text-center"><div class="text-[18px] font-semibold"><i class="fas fa-graduation-cap text-sky-300"></i></div><div class="text-[8px] text-slate-300 mt-1">แชร์ความรู้</div></div><div class="mini-stat text-center"><div class="text-[18px] font-semibold"><i class="far fa-calendar text-indigo-200"></i></div><div class="text-[8px] text-slate-300 mt-1">จัดตารางร่วมกัน</div></div><div class="mini-stat text-center"><div class="text-[18px] font-semibold"><i class="fas fa-people-group text-emerald-200"></i></div><div class="text-[8px] text-slate-300 mt-1">เติบโตกับทีม</div></div></div>
+          <div class="ba-hero-mascot-wrap">
+            <img src="../website/assets/welcome.webp" onerror="this.src='../website/assets/mito.svg'" alt="น้อง Mito BioAre" class="ba-hero-mascot">
+            <div class="grid grid-cols-3 gap-2 w-full">
+              <div class="mini-stat text-center"><div class="text-[18px] font-semibold"><i class="fas fa-graduation-cap text-violet-200"></i></div><div class="text-[9.5px] text-violet-100 mt-1">โปรไฟล์ส่วนตัว</div></div>
+              <div class="mini-stat text-center"><div class="text-[18px] font-semibold"><i class="far fa-calendar text-emerald-200"></i></div><div class="text-[9.5px] text-violet-100 mt-1">ตารางว่างออนไลน์</div></div>
+              <div class="mini-stat text-center"><div class="text-[18px] font-semibold"><i class="fas fa-chalkboard-user text-amber-200"></i></div><div class="text-[9.5px] text-violet-100 mt-1">Tutor Studio</div></div>
+            </div>
+          </div>
         </div>
       </section>
+
+      <div id="welcomePreviewMount"></div>
+
       <div class="welcome-grid">
-        <div class="welcome-card"><div class="section-kicker">Why AreWarin</div><h2 class="section-title mt-1">พื้นที่สำหรับผู้สอนที่อยากสร้างผลลัพธ์กับผู้เรียน</h2><p class="section-desc">ระบบหลังบ้านช่วยจัดการโปรไฟล์ คอร์ส ตารางสอน และการจับคู่ผู้เรียน โดยข้อมูลที่กรอกในใบสมัครจะถูกส่งให้ทีมงานตรวจสอบก่อนทุกครั้ง</p><div class="grid sm:grid-cols-3 gap-2 mt-5"><div class="rounded-2xl bg-sky-50 border border-sky-100 p-3"><div class="welcome-icon"><i class="fas fa-book-open"></i></div><div class="text-[10px] font-semibold text-slate-700 mt-3">สอนได้หลายระดับ</div><div class="text-[8.5px] text-slate-400 mt-1 leading-relaxed">ระบุวิชา ระดับ และสไตล์การสอนของคุณได้</div></div><div class="rounded-2xl bg-indigo-50/60 border border-indigo-100 p-3"><div class="welcome-icon !bg-indigo-50 !text-indigo-600 !border-indigo-100"><i class="far fa-calendar-check"></i></div><div class="text-[10px] font-semibold text-slate-700 mt-3">วันว่างยืดหยุ่น</div><div class="text-[8.5px] text-slate-400 mt-1 leading-relaxed">แจ้งวันที่สะดวกเพื่อใช้จับคู่กับตารางผู้เรียน</div></div><div class="rounded-2xl bg-emerald-50/60 border border-emerald-100 p-3"><div class="welcome-icon !bg-emerald-50 !text-emerald-600 !border-emerald-100"><i class="fas fa-shield-heart"></i></div><div class="text-[10px] font-semibold text-slate-700 mt-3">กระบวนการชัดเจน</div><div class="text-[8.5px] text-slate-400 mt-1 leading-relaxed">ติดตามสถานะใบสมัครได้ด้วยเลขใบสมัครและเบอร์โทร</div></div></div></div>
-        <div class="welcome-card"><div class="section-kicker">Application Flow</div><h3 class="text-[14px] font-semibold text-slate-800 mt-1">ขั้นตอนการร่วมทีม</h3><div class="process-row mt-4"><div class="process-item"><div class="process-no">1</div><strong>อ่านนโยบาย</strong><span>ทำความเข้าใจกติกาและแนวทางการทำงาน</span></div><div class="process-item"><div class="process-no">2</div><strong>ส่งใบสมัคร</strong><span>กรอกประวัติ วิชาที่สอน และวันว่าง</span></div><div class="process-item"><div class="process-no">3</div><strong>ทีมตรวจสอบ</strong><span>ตรวจข้อมูล เอกสาร และความเหมาะสม</span></div><div class="process-item"><div class="process-no">4</div><strong>พูดคุย / ทดลองสอน</strong><span>ยืนยันรายละเอียดก่อนเริ่มร่วมงานจริง</span></div></div></div>
+        <div class="welcome-card"><div class="section-kicker">Why BioAre Ecosystem</div><h2 class="section-title mt-1">พื้นที่สำหรับผู้สอนที่อยากสร้างผลลัพธ์กับผู้เรียน</h2><p class="section-desc">เมื่อผ่านการพิจารณา ระบบจะเปิดบัญชี Tutor Studio สร้างการ์ดผู้สอนบนหน้าแรก หน้าโปรไฟล์ส่วนตัว พร้อมระบบลงเวลาสอนและจัดการตารางว่างให้ทันที</p><div class="grid sm:grid-cols-3 gap-2.5 mt-5"><div class="rounded-2xl bg-violet-50/70 border border-violet-100 p-3.5"><div class="welcome-icon"><i class="fas fa-book-open"></i></div><div class="text-[11.5px] font-bold text-slate-800 mt-3">สอนได้ทุกสายวิชา</div><div class="text-[10px] text-slate-500 mt-1 leading-relaxed">ชีววิทยา เคมี ฟิสิกส์ คณิต ดาราศาสตร์ อังกฤษ และหลักสูตรอินเตอร์</div></div><div class="rounded-2xl bg-indigo-50/60 border border-indigo-100 p-3.5"><div class="welcome-icon !bg-indigo-50 !text-indigo-600 !border-indigo-100"><i class="far fa-calendar-check"></i></div><div class="text-[11.5px] font-bold text-slate-800 mt-3">วันว่างยืดหยุ่น</div><div class="text-[10px] text-slate-500 mt-1 leading-relaxed">แสดงตารางว่างบนหน้าโปรไฟล์และอัปเดตเองได้ใน Tutor Studio</div></div><div class="rounded-2xl bg-emerald-50/60 border border-emerald-100 p-3.5"><div class="welcome-icon !bg-emerald-50 !text-emerald-600 !border-emerald-100"><i class="fas fa-shield-heart"></i></div><div class="text-[11.5px] font-bold text-slate-800 mt-3">กระบวนการชัดเจน</div><div class="text-[10px] text-slate-500 mt-1 leading-relaxed">ติดตามสถานะใบสมัครได้ตลอดเวลาด้วยเลขใบสมัครและเบอร์โทร</div></div></div></div>
+        <div class="welcome-card"><div class="section-kicker">Application Flow</div><h3 class="text-[15px] font-bold text-slate-800 mt-1">ขั้นตอนการร่วมทีม</h3><div class="process-row mt-4"><div class="process-item"><div class="process-no">1</div><strong>อ่านนโยบาย</strong><span>ทำความเข้าใจกติกาและแนวทางการทำงาน</span></div><div class="process-item"><div class="process-no">2</div><strong>ส่งใบสมัคร</strong><span>กรอกประวัติ วิชา วันว่าง และดูตัวอย่างจริง</span></div><div class="process-item"><div class="process-no">3</div><strong>ทีมตรวจสอบ</strong><span>ตรวจข้อมูล เอกสาร และนัดพูดคุย</span></div><div class="process-item"><div class="process-no">4</div><strong>เผยแพร่ขึ้นเว็บ</strong><span>เปิดหน้าโปรไฟล์ &amp; บัญชี Tutor Studio</span></div></div></div>
       </div>
     </section>
 
@@ -111,33 +129,40 @@
     </section>
 
     <div id="applicationView" class="onboard-view hidden">
-    <section class="hero rounded-[30px] p-6 md:p-9 text-white soft-shadow mb-6">
-      <div class="relative z-10 grid lg:grid-cols-[1fr_320px] gap-7 items-end">
+    <section class="hero rounded-[30px] p-6 md:p-8 text-white soft-shadow mb-6">
+      <div class="relative z-10 grid lg:grid-cols-[1fr_320px] gap-6 items-end">
         <div>
-          <div class="inline-flex items-center gap-2 text-[9px] uppercase tracking-[.18em] font-semibold text-sky-200 mb-4"><span class="w-6 h-px bg-sky-300"></span> JOIN OUR TEACHING TEAM</div>
-          <h1 class="text-[26px] md:text-[34px] leading-tight font-semibold tracking-tight">สมัครร่วมทีมติวเตอร์ <span class="text-sky-300">AreWarin Biology</span></h1>
-          <p class="mt-3 text-[11.5px] md:text-[12px] leading-relaxed text-slate-300 max-w-2xl">เปิดรับผู้สอนที่รักการถ่ายทอดความรู้ มีความรับผิดชอบ และพร้อมเติบโตไปกับผู้เรียน กรอกข้อมูลครั้งเดียว ทีมงานจะตรวจสอบประวัติและติดต่อกลับตามลำดับ</p>
-          <button id="btnCheckStatusMobile" type="button" class="sm:hidden mt-4 inline-flex items-center gap-2 text-[10px] text-sky-200"><i class="far fa-clock"></i> เช็คสถานะใบสมัครเดิม</button>
+          <div class="inline-flex items-center gap-2 text-[10px] uppercase tracking-[.18em] font-semibold text-violet-200 mb-3"><span class="w-6 h-px bg-violet-300"></span> JOIN BIOARE TEACHING TEAM</div>
+          <h1 class="text-[24px] md:text-[34px] leading-tight font-bold tracking-tight">สมัครร่วมทีมติวเตอร์ <span class="text-violet-200">BioAre Academy</span></h1>
+          <p class="mt-2.5 text-[12px] md:text-[13px] leading-relaxed text-violet-100/90 max-w-2xl">กรอกข้อมูลครั้งเดียว ตรวจสอบตัวอย่างหน้าเว็บจริงได้ทุกขั้นตอน ทีมงานจะตรวจสอบประวัติและติดต่อกลับตามลำดับ</p>
+          <button id="btnCheckStatusMobile" type="button" class="md:hidden mt-4 inline-flex items-center gap-2 text-[11px] text-violet-100 underline underline-offset-4"><i class="far fa-clock"></i> เช็คสถานะใบสมัครเดิม</button>
         </div>
         <div class="grid grid-cols-3 gap-2">
-          <div class="mini-stat text-center"><div class="text-[17px] font-semibold">4</div><div class="text-[8px] text-slate-300 mt-1">ขั้นตอน</div></div>
-          <div class="mini-stat text-center"><div class="text-[17px] font-semibold"><i class="fas fa-shield-heart text-sky-300"></i></div><div class="text-[8px] text-slate-300 mt-1">ข้อมูลปลอดภัย</div></div>
-          <div class="mini-stat text-center"><div class="text-[17px] font-semibold"><i class="far fa-file-lines text-indigo-200"></i></div><div class="text-[8px] text-slate-300 mt-1">แนบเอกสารได้</div></div>
+          <div class="mini-stat text-center"><div class="text-[18px] font-bold">5</div><div class="text-[9.5px] text-violet-100 mt-1">ขั้นตอน</div></div>
+          <div class="mini-stat text-center"><div class="text-[18px] font-semibold"><i class="fas fa-shield-heart text-violet-200"></i></div><div class="text-[9.5px] text-violet-100 mt-1">ข้อมูลปลอดภัย</div></div>
+          <div class="mini-stat text-center"><div class="text-[18px] font-semibold"><i class="far fa-eye text-emerald-200"></i></div><div class="text-[9.5px] text-violet-100 mt-1">ดูตัวอย่างสด</div></div>
         </div>
       </div>
     </section>
 
-    <section class="grid lg:grid-cols-[230px_1fr] gap-5 items-start">
+    <section class="grid lg:grid-cols-[250px_1fr] gap-5 items-start">
       <aside class="glass rounded-[22px] p-4 lg:sticky lg:top-24 soft-shadow">
         <div class="section-kicker">Application Progress</div>
-        <div class="mt-4 space-y-3" id="stepSidebar">
-          <div class="step-item active flex items-center gap-3" data-step-indicator="1"><div class="step-dot">1</div><div><div class="text-[10px] font-semibold text-slate-700">ข้อมูลส่วนตัว</div><div class="step-label">Personal</div></div></div>
-          <div class="step-item flex items-center gap-3" data-step-indicator="2"><div class="step-dot">2</div><div><div class="text-[10px] font-semibold text-slate-700">การศึกษา & งาน</div><div class="step-label">Background</div></div></div>
-          <div class="step-item flex items-center gap-3" data-step-indicator="3"><div class="step-dot">3</div><div><div class="text-[10px] font-semibold text-slate-700">การสอน & วันว่าง</div><div class="step-label">Teaching</div></div></div>
-          <div class="step-item flex items-center gap-3" data-step-indicator="4"><div class="step-dot">4</div><div><div class="text-[10px] font-semibold text-slate-700">เอกสาร & การจ่าย</div><div class="step-label">Documents</div></div></div>
-          <div class="step-item flex items-center gap-3" data-step-indicator="5"><div class="step-dot">5</div><div><div class="text-[10px] font-semibold text-slate-700">ข้อตกลง & ลายเซ็น</div><div class="step-label">Agreement</div></div></div>
+        <div class="mt-3 space-y-1.5" id="stepSidebar">
+          <div class="step-item active flex items-center gap-3" data-step-indicator="1"><div class="step-dot">1</div><div><div class="text-[11.5px] font-semibold text-slate-800">ข้อมูลส่วนตัว</div><div class="step-label">Personal</div></div></div>
+          <div class="step-item flex items-center gap-3" data-step-indicator="2"><div class="step-dot">2</div><div><div class="text-[11.5px] font-semibold text-slate-800">การศึกษา &amp; งาน</div><div class="step-label">Background</div></div></div>
+          <div class="step-item flex items-center gap-3" data-step-indicator="3"><div class="step-dot">3</div><div><div class="text-[11.5px] font-semibold text-slate-800">การสอน &amp; วันว่าง</div><div class="step-label">Teaching</div></div></div>
+          <div class="step-item flex items-center gap-3" data-step-indicator="4"><div class="step-dot">4</div><div><div class="text-[11.5px] font-semibold text-slate-800">เอกสาร &amp; การจ่าย</div><div class="step-label">Documents</div></div></div>
+          <div class="step-item flex items-center gap-3" data-step-indicator="5"><div class="step-dot">5</div><div><div class="text-[11.5px] font-semibold text-slate-800">ตัวอย่าง &amp; ลงนาม</div><div class="step-label">Preview &amp; Sign</div></div></div>
         </div>
-        <div class="mt-5 pt-4 border-t border-slate-100 text-[9px] leading-relaxed text-slate-400"><i class="fas fa-wand-magic-sparkles text-sky-400 mr-1"></i> ระบบบันทึกร่างอัตโนมัติในอุปกรณ์นี้ โดยไม่บันทึกไฟล์แนบจนกว่าจะกดส่ง</div>
+
+        <div class="ba-side-preview-card">
+          <h4><i class="far fa-eye text-violet-600 mr-1.5"></i>ดูตัวอย่างเมื่อเผยแพร่</h4>
+          <p>เช็กหน้าตาการ์ดหน้าแรก หน้าโปรไฟล์ และตารางวันว่างของคุณแบบเรียลไทม์</p>
+          <button id="btnSidebarPreview" type="button" class="btn-primary w-full !min-h-[38px] !text-[11.5px]">เปิดตัวอย่างหน้าเว็บ ↗</button>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-violet-100 text-[10px] leading-relaxed text-slate-400"><i class="fas fa-wand-magic-sparkles text-violet-500 mr-1"></i> ระบบบันทึกร่างอัตโนมัติในอุปกรณ์นี้ โดยไม่บันทึกไฟล์แนบจนกว่าจะกดส่ง</div>
       </aside>
 
       <form id="applicationForm" novalidate>
@@ -230,7 +255,7 @@
             </div>
             <div class="mt-4"><label class="label">พื้นที่ Onsite ที่สะดวก<input id="preferredLocation" class="field mt-1" placeholder="เช่น ขอนแก่น / นครราชสีมา / ตามตกลง"></label></div>
             <div class="mt-6 pt-5 border-t border-slate-100"><div class="flex items-end justify-between gap-3 mb-3"><div><h3 class="text-[12px] font-semibold text-slate-700">วันที่และเวลาที่สะดวกประจำ</h3><p class="text-[9.5px] text-slate-400 mt-0.5">เลือกวัน แล้วระบุช่วงเวลาที่โดยทั่วไปสะดวก</p></div><span class="text-[8.5px] text-sky-600 bg-sky-50 border border-sky-100 rounded-full px-2 py-1">แก้ไขภายหลังได้</span></div><div id="availabilityGrid" class="grid sm:grid-cols-2 xl:grid-cols-3 gap-2"></div></div>
-            <div class="mt-5 grid md:grid-cols-2 gap-3"><label class="label">สไตล์การสอน<textarea id="teachingStyle" class="field mt-1" placeholder="เช่น เน้นปูพื้นฐาน ใช้ภาพ เชื่อมโยงโจทย์ หรือเน้น active learning"></textarea></label><label class="label">เหตุผลที่อยากร่วมทีม AreWarin<textarea id="whyJoin" class="field mt-1" placeholder="สิ่งที่สนใจเกี่ยวกับการสอนหรือทีมของเรา"></textarea></label></div>
+            <div class="mt-5 grid md:grid-cols-2 gap-3"><label class="label">สไตล์การสอน<textarea id="teachingStyle" class="field mt-1" placeholder="เช่น เน้นปูพื้นฐาน ใช้ภาพ เชื่อมโยงโจทย์ หรือเน้น active learning"></textarea></label><label class="label">เหตุผลที่อยากร่วมทีม BioAre<textarea id="whyJoin" class="field mt-1" placeholder="สิ่งที่สนใจเกี่ยวกับการสอนหรือทีมของเรา"></textarea></label></div>
           </section>
 
           <section class="step-pane" data-step="4">
@@ -268,14 +293,16 @@
 
 
           <section class="step-pane" data-step="5">
-            <div class="section-kicker">Step 05</div><h2 class="section-title mt-1">ข้อตกลงการให้บริการสอนและการลงนามอิเล็กทรอนิกส์</h2>
-            <p class="section-desc">โปรดอ่านครบทุกข้อก่อนวาดลายเซ็นและยืนยัน ระบบจะบันทึกวันที่/เวลา IP และข้อมูลการทำรายการฝั่งเซิร์ฟเวอร์</p>
+            <div class="section-kicker">Step 05</div><h2 class="section-title mt-1">ตัวอย่างเมื่อเผยแพร่ · ข้อตกลงและการลงนามอิเล็กทรอนิกส์</h2>
+            <p class="section-desc">ตรวจสอบตัวอย่างการ์ดผู้สอนและหน้าโปรไฟล์ของคุณเมื่อเผยแพร่บน BioAre แล้วอ่านข้อตกลงให้ครบก่อนวาดลายเซ็นและยืนยัน</p>
 
-            <div class="agreement-shell mt-5">
+            <div id="step5PreviewMount" class="mt-5"></div>
+
+            <div class="agreement-shell mt-6">
               <div class="agreement-head">
-                <div class="text-[8px] font-bold tracking-[.16em] uppercase text-sky-600">Tutor Service Agreement</div>
-                <h3 class="text-[14px] font-semibold text-slate-800 mt-1">การสมัครเป็นติวเตอร์ · สถาบันกวดวิชาชีววิทยา อาวริน</h3>
-                <p class="text-[8.5px] text-slate-500 mt-1 leading-relaxed">ผู้สมัครประสงค์สมัครเป็นติวเตอร์เพื่อให้บริการสอนผ่านระบบของสถาบัน โดยข้อมูลและเอกสารที่ให้แก่ระบบต้องถูกต้องและเป็นปัจจุบัน</p>
+                <div class="text-[9px] font-bold tracking-[.16em] uppercase text-violet-600">Tutor Service Agreement</div>
+                <h3 class="text-[15px] font-bold text-slate-800 mt-1">ข้อตกลงการเป็นติวเตอร์ · สถาบันกวดวิชาชีววิทยา อาวริน (BioAre Academy)</h3>
+                <p class="text-[10.5px] text-slate-500 mt-1 leading-relaxed">ผู้สมัครประสงค์สมัครเป็นติวเตอร์เพื่อให้บริการสอนผ่านระบบของสถาบัน โดยข้อมูลและเอกสารที่ให้แก่ระบบต้องถูกต้องและเป็นปัจจุบัน</p>
               </div>
               <div class="agreement-body">
                 <h3>1. ข้อมูลผู้สมัคร</h3>
@@ -380,8 +407,15 @@
     </div>
   </main>
 
-  <footer class="max-w-6xl mx-auto px-4 pb-8 text-center text-[9px] text-slate-400">© <span id="year"></span> AreWarin Biology · Tutor Recruitment System</footer>
-  <script src="./app.js?v=tutor-apply-v2-agreement-20260921"></script>
-<script defer src="../website/mito.js" data-area="สมัครติวเตอร์"></script>
+  <div id="publishPreviewModal" class="t30-modal-backdrop" role="dialog" aria-modal="true" aria-label="ตัวอย่างหน้าเว็บเมื่อเผยแพร่">
+    <div class="t30-modal-dialog">
+      <div id="modalPreviewMount"></div>
+    </div>
+  </div>
+
+  <footer class="max-w-6xl mx-auto px-4 pb-8 text-center text-[10.5px] text-slate-400">© <span id="year"></span> BioAre Academy · Unified Tutor Recruitment System</footer>
+  <script src="./app.js?v=30.5"></script>
+  <script defer src="./preview30.js?v=30.5"></script>
+  <script defer src="../website/mito.js" data-area="สมัครติวเตอร์"></script>
 </body>
 </html>

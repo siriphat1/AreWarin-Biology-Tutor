@@ -726,3 +726,96 @@ body.ba-sub29 {
   .t29-links a:not(.t29-nav-cta):not(.t29-keep-mobile) { display: none; }
   .t29-highlights, .t29-team-grid, .t29-avail-grid { grid-template-columns: 1fr; }
 }
+
+/* ---------- Refined Editorial Subweb Footer (Powered by Corin Biosphere) ---------- */
+.ba-subfoot30 {
+  margin-top: 44px;
+  padding: 28px 0 38px;
+  border-top: 1px solid rgba(103, 69, 204, 0.12);
+}
+.ba-subfoot30-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.ba-subfoot30-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: #1f1836;
+  font-family: 'Anuphan', sans-serif;
+  font-weight: 750;
+  font-size: 1rem;
+}
+.ba-subfoot30-brand img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+.ba-subfoot30-brand small {
+  font-weight: 500;
+  color: #7c7596;
+  font-size: 0.84rem;
+  margin-left: 2px;
+}
+.ba-subfoot30-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ba-subfoot30-nav a {
+  text-decoration: none;
+  color: #5b5478;
+  font-size: 0.86rem;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+.ba-subfoot30-nav a:hover {
+  background: rgba(103, 69, 204, 0.08);
+  color: #4a33a8;
+}
+.ba-subfoot30-base {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px dashed rgba(103, 69, 204, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  color: #847da1;
+}
+.ba-corin30 {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(103, 69, 204, 0.07), rgba(11, 133, 119, 0.08));
+  border: 1px solid rgba(103, 69, 204, 0.14);
+  color: #4b388c;
+  font-family: 'Anuphan', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.015em;
+}
+.ba-corin30 i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #6745cc, #0b8577);
+  display: inline-block;
+}
+@media (max-width: 640px) {
+  .ba-subfoot30-top, .ba-subfoot30-base {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

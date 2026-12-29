@@ -106,7 +106,13 @@ const memberCheckout = {
       : this.selection?.course?.name || (this.action==='renew'?'ต่อคอร์สเรียน (นักเรียนเก่า)':this.profile||this.returningIntent?'ลงเรียนเพิ่ม (นักเรียนเก่า)':'สมัครเรียน');
     document.getElementById('memberCourse').textContent=heading;
     const meta=this.user.user_metadata||{};
-    document.getElementById('fullname').value=meta.card_name||meta.full_name||'';
+    let prefill30={};
+    try{prefill30=JSON.parse(localStorage.getItem('bioare_signup_prefill30')||'{}')||{}}catch{}
+    document.getElementById('fullname').value=meta.card_name||meta.full_name||this.profile?.display_name||prefill30.full_name||'';
+    const nnEl=document.getElementById('nickname');
+    if(nnEl&&!nnEl.value&&(this.profile?.nickname||meta.nickname||prefill30.nickname)){
+      nnEl.value=this.profile?.nickname||meta.nickname||prefill30.nickname;
+    }
     const phEl=document.getElementById('studentPhone');
     if(phEl&&!phEl.value&&(this.profile?.phone||meta.phone)){
       phEl.value=this.profile?.phone||meta.phone;
@@ -301,6 +307,10 @@ const memberCheckout = {
       if(error||!data?.recorded)throw Error();
       const goal=document.getElementById(studentType==='old'?'oldDreamFaculty':'dreamFaculty')?.value.trim();
       if(goal)try{await AreWarinAPI.sb.rpc('bioare_plan16',{p_goal:goal})}catch{}
+      const usedCode=String(document.getElementById('discountCode')?.value||'').trim().toUpperCase();
+      if(usedCode.startsWith('REF40-')){
+        try{await AreWarinAPI.sb.rpc('bioare_redeem_referral_reward30',{p_reward_code:usedCode,p_enrollment_id:result?.enrollmentId||result?.id||null})}catch{}
+      }
       status.textContent=data.review?'ได้รับใบสมัครแล้ว ทีมงานจะตรวจสอบและเปิดคอร์สให้':data.pending?'ส่งใบสมัครแล้ว ดูความคืบหน้าได้ที่คอร์สของฉัน':'เปิดดูคอร์สได้ในหน้าสมาชิก';
     }catch{
       status.textContent='ได้รับใบสมัครแล้ว ทีมงานสามารถเปิดคอร์สให้ได้ทันทีจากเลขใบสมัครนี้ ไม่ต้องสมัครหรือชำระซ้ำ';
@@ -310,7 +320,7 @@ const memberCheckout = {
 
 (()=>{
  const $=id=>document.getElementById(id);
- const required=['studentTitle','fullname','nickname','studentPhone','studentLineId','school','province','parentTitle','parentName','parentRelation','parentPhone','email'];
+ const required=['studentTitle','fullname','nickname','studentPhone','school','province','parentTitle','parentName','parentRelation','parentPhone','email'];
  const fields=required.map($);
  const validate=input=>{
    const text=input.value.trim();

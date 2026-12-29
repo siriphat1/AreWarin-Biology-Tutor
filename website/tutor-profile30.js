@@ -74,13 +74,35 @@
       stage.innerHTML='<div style="width:170px;height:170px;border-radius:50%;background:linear-gradient(145deg,#ffffff,#ebe4ff);border:5px solid #fff;box-shadow:0 20px 44px #3c2a7a26;display:grid;place-items:center;color:#5538b8;font:800 54px/1 Anuphan,sans-serif">'+esc(initials)+'</div>';
     }
 
-    // Courses
-    const mine=allCourses.filter(c=>String(c.tutor_id)===String(tutor.id));
+    // Courses (unified BioCards30 card with cover image, circular tutor avatar, & Course Detail modal)
+    const mine=allCourses.filter(c=>String(c.tutor_id)===String(tutor.id)).map(c=>({
+      ...c,
+      teacher:c.teacher||tutor.name,
+      teacher_full:tutor.full||'',
+      teacher_image:c.teacher_image||tutor.image_url||'',
+      slug:c.slug||tutor.slug||''
+    }));
     if(!mine.length){
       $('dynCourses').innerHTML=
         '<div class="t29-fallback-banner"><div><strong style="font-family:Anuphan,sans-serif;font-size:1.05rem;color:var(--t-primary);display:block">เปิดรับสอนสดแบบเรียนเดี่ยวและกลุ่มย่อยกับ '+esc(tutor.name)+'</strong>'+
         '<p style="margin:4px 0 0;font-size:.9rem;color:var(--t-ink-2)">สามารถเลือกวันและเวลาที่สะดวกในระบบสมัครเรียน หรือทักสอบถามคอร์สผ่าน LINE OA ได้ทันทีครับ</p></div>'+
         '<div class="t29-actions" style="margin:0"><a class="t29-btn t29-btn--primary" href="../register/index.html?return=enroll&amp;source=main-website">สมัครเรียนกับ '+esc(tutor.name)+' →</a><a class="t29-btn t29-btn--line" href="https://lin.ee/JLiQSeC" target="_blank" rel="noopener">สอบถามทาง LINE</a></div></div>';
+    }else if(window.BioCards30?.cover){
+      const cardsApi=window.BioCards30;
+      $('dynCourses').innerHTML='<div class="tiles30">'+mine.map((c,idx)=>{
+        const u=new URL('../register/index.html',location.href);
+        u.searchParams.set('return','enroll');u.searchParams.set(c.kind==='live'?'course':'vc',c.id);u.searchParams.set('title',c.title);
+        const info=c.kind==='live'?'เรียนสด':Number(c.price||0).toLocaleString('th-TH')+' บาท';
+        return '<article class="tile30">'+cardsApi.cover(c,'../')+'<div class="tilefoot30"><span>'+cardsApi.icon(c.kind)+esc(info)+'</span><div class="tilefootActions30"><button type="button" class="detailBtn30" data-prof-detail="'+idx+'">รายละเอียด</button><a href="'+esc(u.href)+'">สมัครเรียน '+cardsApi.icon('arrow')+'</a></div></div></article>';
+      }).join('')+'</div>';
+      $('dynCourses').querySelectorAll('[data-prof-detail]').forEach(btn=>{
+        btn.onclick=()=>{
+          const c=mine[Number(btn.dataset.profDetail)];
+          const u=new URL('../register/index.html',location.href);
+          u.searchParams.set('return','enroll');u.searchParams.set(c.kind==='live'?'course':'vc',c.id);u.searchParams.set('title',c.title);
+          cardsApi.openDetail?.(c,{enrollHref:u.href,root:'../'});
+        };
+      });
     }else{
       $('dynCourses').innerHTML='<div class="t29-courses-grid">'+mine.map(c=>{
         const u=new URL('../register/index.html',location.href);

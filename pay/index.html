@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#f5f2ff" />
+  <title>ใบแจ้งยอดชำระค่าเรียน · BioAre</title>
+  <link rel="icon" href="../website/assets/mito.svg" />
+  <link rel="stylesheet" href="pay30.css?v=30.5" />
+  <script src="../config.js" defer></script>
+  <script src="../register/supabase.min.js" defer></script>
+  <script src="../supabase-bridge.js" defer></script>
+  <script src="../manager/qr-bill30.js?v=30.5" defer></script>
+  <script src="pay30.js?v=30.5" defer></script>
+</head>
+<body>
+  <header class="pay30-bar">
+    <a class="pay30-brand" href="../index.html"><img src="../website/assets/mito.svg" alt=""><span>BioAre Academy</span></a>
+    <span class="pay30-pill" id="payStatusPill">กำลังตรวจสอบ…</span>
+  </header>
+
+  <main class="pay30-wrap">
+    <section id="payStateBox" class="pay30-box">
+      <p style="margin:0;color:#6a5f8e">กำลังโหลดใบแจ้งยอดชำระค่าเรียน…</p>
+    </section>
+
+    <section id="payMain" hidden>
+      <div class="pay30-card-stage">
+        <canvas id="payCanvas" class="pay30-canvas"></canvas>
+      </div>
+
+      <div class="pay30-cta-row">
+        <button type="button" class="pay30-btn primary" id="paySavePng">📥 บันทึกรูป QR / การ์ดแจ้งยอด</button>
+        <a class="pay30-btn line" href="https://lin.ee/JLiQSeC" target="_blank" rel="noopener">💬 ส่งสลิปทาง LINE OA ↗</a>
+      </div>
+
+      <section class="pay30-slip-box" id="paySlipBox">
+        <details id="paySlipDetails">
+          <summary>
+            <span>📎 แนบสลิปโอนเงินที่นี่ <b>(ไม่บังคับ)</b></span>
+            <small>แตะเพื่อแนบสลิป</small>
+          </summary>
+          <form id="paySlipForm" class="pay30-slip-form">
+            <p>หลังสแกน QR ชำระเงินแล้ว สามารถแนบภาพสลิปเพื่อให้สถาบันตรวจสอบได้ทันที หรือเลือกส่งทาง LINE OA ก็ได้ครับ</p>
+            <label>เลือกรูปสลิปโอนเงิน (JPG / PNG / WEBP)
+              <input type="file" name="slip" accept="image/*" id="paySlipFile">
+            </label>
+            <div class="pay30-slip-prev" id="paySlipPrev" hidden><img alt="ตัวอย่างสลิป"></div>
+            <label>ชื่อผู้โอน / หมายเหตุเพิ่มเติม (ไม่บังคับ)
+              <input type="text" name="note" maxlength="200" placeholder="เช่น คุณแม่น้องมายด์ โอนเวลา 15:20 น.">
+            </label>
+            <button type="submit" class="pay30-btn primary" id="paySlipSubmit">ส่งสลิปให้สถาบันตรวจสอบ</button>
+            <div class="pay30-msg" id="paySlipMsg" role="status"></div>
+          </form>
+        </details>
+      </section>
+    </section>
+  </main>
+
+  <footer class="pay30-foot">BioAre Academy · ระบบใบแจ้งยอดพร้อมเพย์อัตโนมัติ</footer>
+</body>
+</html>

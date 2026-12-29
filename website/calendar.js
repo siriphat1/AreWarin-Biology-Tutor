@@ -4,21 +4,32 @@
   const grid=el('dayGrid');
   if(!grid)return;
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const slugOf=name=>({พี่อาร์:'ar',พี่ต่อ:'tor',พี่ต้อง:'tong',พี่เอมมี่:'emmy',พี่เอ็มมี่:'emmy'})[String(name||'').replace(/^ครู/,'')]||'';
-  const avatarOf=(slug,imgUrl)=>{
+  const slugOf=(name,knownSlug)=>{
+    if(knownSlug&&['ar','tor','tong','emmy'].includes(knownSlug))return knownSlug;
+    const n=String(name||'').replace(/\s+/g,'');
+    if(/พี่อาร์|สุธาวริน/.test(n))return 'ar';
+    if(/พี่ต่อ|กิตติศักดิ์/.test(n))return 'tor';
+    if(/พี่ต้อง|ปราการ/.test(n))return 'tong';
+    if(/พี่เอ[็็]?มมี่|กีรติยาพร/.test(n))return 'emmy';
+    return knownSlug||'';
+  };
+  const photoOf=(slug,imgUrl)=>{
+    if(window.BioCards30?.resolveTutorPhoto)return window.BioCards30.resolveTutorPhoto(imgUrl,slug,'./');
+    const mito='website/assets/mito.svg';
+    const local=slug==='ar'?'website/assets/ar-profile.webp':['tor','emmy','tong'].includes(slug)?'website/portraits/'+slug+'.webp':mito;
     const raw=String(imgUrl||'').trim();
-    if(/^https:\/\//i.test(raw)){
+    if(raw&&/^https:\/\//i.test(raw)&&!/pic\.in\.th/i.test(raw)){
       try{
         const u=new URL(raw);
         if(u.hostname.toLowerCase()==='drive.google.com'){
           const m=u.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
           const id=(m&&m[1])||u.searchParams.get('id')||'';
-          if(id)return 'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w200';
+          if(id)return {src:'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w200',fallback:local};
         }
       }catch{}
-      return raw;
+      return {src:raw,fallback:local};
     }
-    return slug==='ar'?'website/assets/ar-profile.webp':slug?'website/portraits/'+slug+'.webp':'website/assets/mito.svg';
+    return {src:local,fallback:mito};
   };
   const profileUrlOf=(slug,id)=>slug==='ar'?'./AreWarin/':['tor','emmy','tong'].includes(slug)?'./team/'+slug+'/':'./team/profile.html?'+(slug?'slug='+encodeURIComponent(slug):'id='+encodeURIComponent(id));
 
@@ -68,10 +79,10 @@
     tabHost.innerHTML=
       '<button type="button" class="cal-tbtn30" role="tab" data-cal-tutor="all" aria-selected="'+(activeTutor==='all')+'">ติวเตอร์ทุกท่าน <small>'+tutors.length+'</small></button>'+
       tutors.map(t=>{
-        const sl=slugOf(t.display_name);
-        const av=avatarOf(sl,t.image_url);
+        const sl=slugOf(t.display_name,t.slug);
+        const ph=photoOf(sl,t.image_url);
         const cnt=new Set(records.filter(r=>String(r.tutor_id)===String(t.id)).map(r=>r.weekday+'|'+r.start_time)).size;
-        return '<button type="button" class="cal-tbtn30" role="tab" data-cal-tutor="'+esc(t.id)+'" aria-selected="'+(String(activeTutor)===String(t.id))+'"><img src="'+esc(av)+'" alt="" referrerpolicy="no-referrer"><span>'+esc(t.display_name)+'</span>'+(cnt?'<small>'+cnt+'</small>':'')+'</button>';
+        return '<button type="button" class="cal-tbtn30" role="tab" data-cal-tutor="'+esc(t.id)+'" aria-selected="'+(String(activeTutor)===String(t.id))+'"><img src="'+esc(ph.src)+'" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=\''+esc(ph.fallback)+'\'"><span>'+esc(t.display_name)+'</span>'+(cnt?'<small>'+cnt+'</small>':'')+'</button>';
       }).join('');
     tabHost.querySelectorAll('[data-cal-tutor]').forEach(btn=>{
       btn.onclick=()=>{
@@ -140,10 +151,11 @@
     if(activeTutor==='all'){
       listEl.classList.add('is-grouped30');
       listEl.innerHTML=groups.map(g=>{
-        const sl=slugOf(g.tutor.display_name),av=avatarOf(sl,g.tutor.image_url),prof=profileUrlOf(sl,g.tutor.id);
+        const sl=slugOf(g.tutor.display_name,g.tutor.slug),ph=photoOf(sl,g.tutor.image_url),prof=profileUrlOf(sl,g.tutor.id);
+        const imgTag='<img src="'+esc(ph.src)+'" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=\''+esc(ph.fallback)+'\'">';
         const head=prof
-          ?'<a class="cal-grp-head30" href="'+esc(prof)+'"><img src="'+esc(av)+'" alt="" referrerpolicy="no-referrer"><b>'+esc(g.tutor.display_name)+'</b><span>โปรไฟล์ ↗</span></a>'
-          :'<div class="cal-grp-head30"><img src="'+esc(av)+'" alt="" referrerpolicy="no-referrer"><b>'+esc(g.tutor.display_name)+'</b></div>';
+          ?'<a class="cal-grp-head30" href="'+esc(prof)+'">'+imgTag+'<b>'+esc(g.tutor.display_name)+'</b><span>โปรไฟล์ ↗</span></a>'
+          :'<div class="cal-grp-head30">'+imgTag+'<b>'+esc(g.tutor.display_name)+'</b></div>';
         return '<li class="cal-grp30">'+head+'<div class="cal-grp-times30">'+g.slots.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div></li>';
       }).join('');
     }else{
@@ -177,9 +189,15 @@
   async function loadSchedule(){
     const sb=window.AreWarinAPI?.sb;
     if(sb){
-      const tRes=await sb.from('tutors').select('id,display_name,image_url,sort_order,active').eq('active',true).order('sort_order',{ascending:true});
-      if(tRes.error)throw tRes.error;
-      const people=(tRes.data||[]).filter(t=>t.active!==false);
+      let people=[];
+      const teamRes=await sb.rpc('bioare_team_directory30').then(x=>x,()=>({error:true}));
+      if(!teamRes.error&&Array.isArray(teamRes.data)&&teamRes.data.length){
+        people=teamRes.data.map(t=>({id:t.id,slug:t.slug||'',display_name:t.name,image_url:t.image_url||'',sort_order:t.sort_order??100}));
+      }else{
+        const tRes=await sb.from('tutors').select('id,display_name,image_url,sort_order,active').eq('active',true).order('sort_order',{ascending:true});
+        if(tRes.error)throw tRes.error;
+        people=(tRes.data||[]).filter(t=>t.active!==false);
+      }
       const ids=people.map(p=>p.id);
       const sRes=ids.length?await sb.rpc('get_public_schedule',{p_tutor_ids:ids}):{data:[]};
       if(sRes.error)throw sRes.error;

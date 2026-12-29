@@ -14,7 +14,7 @@
   const esc = (v) =>
     String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  function renderCourses(list) {
+  function renderCourses(list, tutorRow) {
     if (!list.length) {
       host.innerHTML = `
         <div class="t29-fallback-banner">
@@ -31,7 +31,40 @@
       return;
     }
 
-    host.innerHTML = `<div class="t29-courses-grid">${list
+    const cardsApi = window.BioCards30;
+    const enriched = list.map((c) => ({
+      ...c,
+      teacher: c.teacher || tutorRow?.name || tutorLabel,
+      teacher_full: tutorRow?.full || '',
+      teacher_image: c.teacher_image || tutorRow?.image_url || '',
+      slug: c.slug || tutorRow?.slug || ''
+    }));
+
+    if (cardsApi?.cover) {
+      host.innerHTML = `<div class="tiles30">${enriched
+        .map((c, idx) => {
+          const link = new URL('../../register/index.html', location.href);
+          link.searchParams.set('return', 'enroll');
+          link.searchParams.set(c.kind === 'live' ? 'course' : 'vc', c.id);
+          link.searchParams.set('title', c.title);
+          const info = c.kind === 'live' ? 'เรียนสด' : Number(c.price || 0).toLocaleString('th-TH') + ' บาท';
+          return `<article class="tile30">${cardsApi.cover(c, '../../')}<div class="tilefoot30"><span>${cardsApi.icon(c.kind)}${esc(info)}</span><div class="tilefootActions30"><button type="button" class="detailBtn30" data-t29-detail="${idx}">รายละเอียด</button><a href="${esc(link.href)}">สมัครเรียน ${cardsApi.icon('arrow')}</a></div></div></article>`;
+        })
+        .join('')}</div>`;
+      host.querySelectorAll('[data-t29-detail]').forEach((btn) => {
+        btn.onclick = () => {
+          const c = enriched[Number(btn.dataset.t29Detail)];
+          const link = new URL('../../register/index.html', location.href);
+          link.searchParams.set('return', 'enroll');
+          link.searchParams.set(c.kind === 'live' ? 'course' : 'vc', c.id);
+          link.searchParams.set('title', c.title);
+          cardsApi.openDetail?.(c, { enrollHref: link.href, root: '../../' });
+        };
+      });
+      return;
+    }
+
+    host.innerHTML = `<div class="t29-courses-grid">${enriched
       .map((c) => {
         const link = new URL('../../register/index.html', location.href);
         link.searchParams.set('return', 'enroll');
@@ -78,7 +111,7 @@
      if(tags&&row.subjects.length)tags.replaceChildren(...row.subjects.map(label=>Object.assign(document.createElement('span'),{textContent:label})));
     }
     const mine=(data||[]).filter(c=>row?c.tutor_id===row.id:c.slug?c.slug===slug:aliases.includes(c.teacher));
-    renderCourses(mine);
+    renderCourses(mine, row);
 
     // Live weekly availability schedule for this tutor
     const tutorId = row?.id || mine[0]?.tutor_id || null;

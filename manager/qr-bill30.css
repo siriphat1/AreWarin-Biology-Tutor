@@ -1,0 +1,55 @@
+/* BioAre Parent Payment QR Card Modal & Admin Panel */
+dialog.qr30-dlg{width:min(860px,calc(100vw - 20px));max-height:92dvh;padding:0;border:1px solid #e6dff7;border-radius:26px;background:#faf9ff;box-shadow:0 28px 70px #21164a3d;overflow:auto;font-family:"Anuphan","IBM Plex Sans Thai",Tahoma,sans-serif;color:#2a2149}
+dialog.qr30-dlg::backdrop{background:#1c153878;backdrop-filter:blur(5px)}
+.qr30-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 22px;background:#fff;border-bottom:1px solid #ede8fa;position:sticky;top:0;z-index:2}
+.qr30-head h3{margin:0;font-size:19px;font-weight:800;color:#2b214f;display:flex;align-items:center;gap:8px}
+.qr30-close{width:36px;height:36px;border-radius:50%;border:1px solid #e5dff7;background:#f7f4ff;color:#5239b5;font-size:20px;cursor:pointer;flex:none}
+.qr30-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px);gap:18px;padding:20px 22px}
+.qr30-form{display:grid;gap:12px;align-content:start}
+.qr30-form label{display:grid;gap:5px;font-size:13px;font-weight:700;color:#51457d}
+.qr30-form input,.qr30-form textarea{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:13px;border:1.5px solid #e3dcf7;background:#fff;font:inherit;font-size:14.5px;color:#2a2149}
+.qr30-form input:focus,.qr30-form textarea:focus{outline:none;border-color:#6745cc;box-shadow:0 0 0 3px #6745cc18}
+.qr30-preview{display:grid;gap:12px;justify-items:center;align-content:start}
+.qr30-canvas{width:100%;max-width:320px;height:auto;border-radius:20px;box-shadow:0 16px 36px #3a277c26;border:1px solid #e6dff9;background:#fff;display:block}
+.qr30-actions{display:grid;gap:8px;width:100%}
+.qr30-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:14px;border:1px solid #dfd7f7;background:#fff;color:#4f39ad;font:inherit;font-size:14px;font-weight:750;cursor:pointer;text-decoration:none}
+.qr30-btn:hover{background:#f3efff}
+.qr30-btn.primary{background:linear-gradient(120deg,#7c54e0,#5d38c2);color:#fff;border:0;box-shadow:0 8px 18px #5d38c230}
+.qr30-btn.primary:hover{filter:brightness(1.05)}
+.qr30-btn.ok{background:#e7f9ef;color:#0e6c45;border-color:#b8ebd1}
+.qr30-btn:disabled{opacity:.55;cursor:not-allowed}
+.qr30-linkbox{display:grid;gap:8px;padding:12px 14px;border-radius:16px;background:#f2eeff;border:1px solid #ded4fb;width:100%;box-sizing:border-box}
+.qr30-linkbox code{display:block;font-size:12px;word-break:break-all;color:#442ea0;background:#fff;padding:8px 10px;border-radius:10px;border:1px solid #e5ddf9}
+.qr30-msg{min-height:1.2em;font-size:13px;font-weight:700;color:#5539b5}
+
+/* Trigger button in Classtime & Manager Payments */
+.qr30-trigger{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 12px;border-radius:12px;border:1.5px solid #d5c7f7;background:linear-gradient(135deg,#f6f2ff,#ede6ff);color:#5436b3;font:700 12.5px/1.3 "Anuphan",sans-serif;cursor:pointer;white-space:nowrap;transition:transform .12s,background .15s}
+.qr30-trigger:hover{background:#6745cc;color:#fff;border-color:#6745cc;transform:translateY(-1px)}
+.qr30-trigger.is-icon{padding:6px 9px}
+.qr30-trigger svg{width:16px;height:16px;flex:none}
+
+/* Manager Payments QR History Panel */
+.qr30-panel{background:#fff;border:1px solid #e8e2fa;border-radius:22px;padding:18px 20px;margin-bottom:18px;box-shadow:0 10px 26px -20px #3c2a7a26}
+.qr30-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.qr30-panel-head h3{margin:0;font-size:16.5px;font-weight:800;color:#2c2150;display:flex;align-items:center;gap:8px}
+.qr30-panel-head p{margin:3px 0 0;font-size:12.5px;color:#6d638e}
+.qr30-list{display:grid;gap:10px}
+.qr30-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px 15px;border-radius:16px;background:#faf9ff;border:1px solid #ebe5fa}
+.qr30-row.has-slip{border-color:#a6e2c4;background:#f4fcf8}
+.qr30-row-info{min-width:0;flex:1}
+.qr30-row-info strong{display:block;font-size:14.5px;color:#2a204d}
+.qr30-row-info small{display:block;font-size:12.5px;color:#685f89;margin-top:2px}
+.qr30-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:750;background:#efeaff;color:#5b3dc0;margin-left:6px}
+.qr30-badge.is-slip{background:#dff7ec;color:#0e6e48}
+.qr30-badge.is-paid{background:#e2f3ff;color:#1559a6}
+.qr30-badge.is-cancel{background:#f3f2f7;color:#7a738f}
+.qr30-row-acts{display:flex;gap:6px;flex-wrap:wrap}
+.qr30-row-acts button{padding:7px 11px;border-radius:11px;border:1px solid #dfd7f7;background:#fff;color:#4f39ad;font:700 12.5px "Anuphan",sans-serif;cursor:pointer}
+.qr30-row-acts button.ok{background:#0b8756;color:#fff;border-color:#0b8756}
+@media(max-width:740px){
+  dialog.qr30-dlg{width:100vw;max-width:100vw;max-height:100dvh;border-radius:0}
+  .qr30-body{grid-template-columns:1fr;padding:15px}
+  .qr30-form input,.qr30-form textarea{font-size:16px}
+  .qr30-row-acts{width:100%}
+  .qr30-row-acts button{flex:1}
+}

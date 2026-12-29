@@ -33834,7 +33834,7 @@ html,body{max-width:100%;overflow-x:clip}
   function updatePreview() {
     const wrap = $('promoImagePreviewWrap');
     const img = $('promoImagePreview');
-    const url = ($('promoImageUrl')?.value || '').trim();
+    const url = resolvePromoImg($('promoImageUrl')?.value || '');
 
     if(!wrap || !img) return;
 
@@ -33844,6 +33844,7 @@ html,body{max-width:100%;overflow-x:clip}
       return;
     }
 
+    img.referrerPolicy = 'no-referrer';
     img.onload = () => wrap.classList.remove('hidden');
     img.onerror = () => {
       wrap.classList.add('hidden');
@@ -33940,6 +33941,14 @@ html,body{max-width:100%;overflow-x:clip}
     return Number(p.discount_value || 0).toLocaleString('th-TH') + ' บาท';
   }
 
+  let promoObserver = null;
+
+  function resolvePromoImg(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    return window.BioCards30?.resolveCover ? window.BioCards30.resolveCover(s) : s;
+  }
+
   function renderPromos() {
     const list = $('promoList');
     if(!list || rendering) return;
@@ -33949,7 +33958,7 @@ html,body{max-width:100%;overflow-x:clip}
     try {
       if(!promos.length) {
         list.innerHTML =
-          '<div class="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center">' +
+          '<div data-v14-promo="1" class="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center">' +
             '<div class="w-11 h-11 rounded-2xl bg-white text-slate-300 grid place-items-center mx-auto mb-3"><i class="fas fa-ticket"></i></div>' +
             '<div class="text-[11px] font-bold text-slate-600">ยังไม่มีโปรโมชั่น</div>' +
           '</div>';
@@ -33957,13 +33966,14 @@ html,body{max-width:100%;overflow-x:clip}
       }
 
       list.innerHTML = promos.map(p => {
-        const image = (p.image_url || '').trim();
+        const image = resolvePromoImg(p.image_url);
 
         return `
-          <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <article data-v14-promo="1" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             ${image ? `
               <div class="h-32 bg-slate-100 overflow-hidden relative">
                 <img src="${esc(image)}" alt="${esc(p.name || p.code)}"
+                  loading="lazy" decoding="async" referrerpolicy="no-referrer"
                   class="w-full h-full object-cover"
                   onerror="this.parentElement.style.display='none'">
                 <div class="absolute inset-0 bg-gradient-to-t from-slate-950/45 via-transparent to-transparent"></div>
@@ -34033,6 +34043,7 @@ html,body{max-width:100%;overflow-x:clip}
       });
 
     } finally {
+      try { promoObserver?.takeRecords(); } catch {}
       rendering = false;
     }
   }
@@ -34162,16 +34173,16 @@ html,body{max-width:100%;overflow-x:clip}
     document.querySelector('[data-section="promotions"]')?.addEventListener('click',()=>setTimeout(loadPromos,0));
     if($('section-promotions')?.classList.contains('active')) loadPromos();
 
-    // Native manager may render promoList later. Restore V14 cards when that happens.
+    // Native manager may render promoList later. Restore V14 cards ONCE if non-V14 markup appears.
     const list = $('promoList');
     if(list) {
       let timer = null;
-      const observer = new MutationObserver(() => {
-        if(rendering) return;
+      promoObserver = new MutationObserver(() => {
+        if(rendering || list.querySelector('[data-v14-promo="1"]')) return;
         clearTimeout(timer);
-        timer = setTimeout(renderPromos,80);
+        timer = setTimeout(renderPromos, 120);
       });
-      observer.observe(list,{childList:true,subtree:false});
+      promoObserver.observe(list,{childList:true,subtree:false});
     }
   }
 
@@ -39162,8 +39173,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <link rel="stylesheet" href="../website/news.css?v=20.4"><script src="../website/news.js?v=20.4"></script>
 <script src="gifts19.js?v=20.4"></script>
 <script src="../website/content.js"></script><script src="../website/site-data.js"></script><script src="studio.js?v=20.4"></script>
-<link rel="stylesheet" href="classtime.css?v=30.4"><script src="awt-meet.js?v=30.4"></script><script src="campus.js?v=desk10"></script><script src="classtime.js?v=30.4"></script><script src="operations.js?v=20.4"></script>
+<link rel="stylesheet" href="classtime.css?v=30.5"><script src="awt-meet.js?v=30.4"></script><script src="campus.js?v=desk10"></script><script src="classtime.js?v=30.5"></script><script src="operations.js?v=20.4"></script>
 <link rel="stylesheet" href="desk.css?v=20.6"><script src="desk.js?v=21.8.1"></script>
 <link rel="stylesheet" href="unified-hub.css?v=20.4"><script src="unified-hub.js?v=21.0"></script>
 <link rel="stylesheet" href="admin-pro20.css?v=20.5"><script src="study-days.js?v=21.8.1"></script><script src="admin-pro20.js?v=21.8.1"></script>
-<script src="returning17.js?v=21.8.1b"></script><script src="install-mgr.js?v=21.8"></script><script src="../register/release.js?v=21.7"></script><script src="../website/cards30.js?v=30.4"></script><script src="teaching28.js?v=30.4"></script></body></html>
+<script src="returning17.js?v=21.8.1b"></script><script src="install-mgr.js?v=21.8"></script><script src="../register/release.js?v=21.7"></script><link rel="stylesheet" href="../website/cards30.css?v=30.5"><script src="../website/cards30.js?v=30.5"></script><script src="teaching28.js?v=30.5"></script><link rel="stylesheet" href="qr-bill30.css?v=30.5"><script src="qr-bill30.js?v=30.5"></script></body></html>
