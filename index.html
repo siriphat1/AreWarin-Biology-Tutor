@@ -44,7 +44,7 @@
 <link rel="stylesheet" href="website/team27.css">
 <link rel="stylesheet" href="website/home27.css">
 <script defer src="website/portraits27.js"></script>
-</head>
+<link rel="stylesheet" href="website/directory28.css?v=28"><script defer src="website/directory28.js?v=28"></script></head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
@@ -208,8 +208,9 @@
       <div><h2 class="dream-title">คอร์สแนะนำ</h2><p>เรียนสด ถามตอบกับพี่อาร์ได้ทุกคาบ</p></div>
       <button class="link" data-action="finder"><img src="website/assets/mito.svg" alt="">ถามน้อง Mito AI <span>→</span></button>
       <div class="formats"><a href="#calendar"><svg><use href="#note"/></svg><span><b>เรียนสด</b><small>ดูตารางว่าง ↗</small></span></a>
-      <a href="#biocourse"><span class="film-icon">▶</span><span><b>BioCourse</b><small>วิดีโอ · เร็ว ๆ นี้</small></span></a></div>
+      <a href="#biocourse"><span class="film-icon">▶</span><span><b>BioCourse</b><small>เรียนผ่านวิดีโอ</small></span></a></div>
     </div>
+    <div id="subjects28" hidden></div>
     <div id="filters" class="chips" aria-label="ระดับชั้น"></div>
     <div id="catalog" class="cards"></div>
     <div class="finder-line"><span>ยังเลือกไม่ถูก? ตอบ 3 ข้อเพื่อหาคอร์สที่เหมาะกับเรา</span><button class="primary" data-action="finder">ค้นหาคอร์สของฉัน →</button></div>
@@ -303,10 +304,10 @@
         <img src="website/assets/course.webp" alt="" loading="lazy">
         <div class="film-progress"><span>▶</span><i></i><svg><use href="#spark"/></svg></div>
       </div>
-      <div class="course-name"><h2>BioCourse</h2><span class="eyebrow"><svg><use href="#spark"/></svg> เร็ว ๆ นี้</span></div>
-      <p>วิดีโอชีววิทยาที่หยุดจดและย้อนดูได้ตามจังหวะของตัวเอง</p>
-      <p>ระหว่างนี้ มาเรียนสดและถามพี่อาร์ได้ทุกคาบ</p>
-      <a class="link" href="#courses">ดูคอร์สเรียนสด <svg><use href="#arrow"/></svg></a>
+      <div class="course-name"><h2>BioCourse</h2><span class="eyebrow"><svg><use href="#spark"/></svg> วิดีโอคอร์ส</span></div>
+      <p>เลือกบทเรียน หยุดจด และย้อนดูได้ตามจังหวะของตัวเอง</p>
+      <p>เข้าสู่ระบบสมาชิกเพื่อดูวิดีโอคอร์สและเรียนต่อ</p>
+      <a class="link" href="register/index.html?return=enroll&amp;vc=all">ดูวิดีโอคอร์ส <svg><use href="#arrow"/></svg></a>
     </section>
     <section class="panel" id="planner"><h2 class="dream-title">แผนอ่านหนังสือ</h2>
       <p>เพิ่มหัวข้อแล้วติ๊กเมื่ออ่านจบ บันทึกแผนในเครื่องเมื่อยอมรับคุกกี้การเรียน</p>

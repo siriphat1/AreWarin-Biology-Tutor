@@ -38,7 +38,7 @@ const memberCheckout = {
     if(error||!data?.user||(!query.has('course')&&!query.has('group')&&query.get('service')!=='status'&&query.get('source')!=='bioare')){
       const target=new URL('index.html',location.href);
       target.search=location.search;
-      if(query.has('group')||query.has('course')||query.get('returning')==='1')target.searchParams.set('return','enroll');
+      if(query.has('vc')||query.has('group')||query.has('course')||query.get('returning')==='1')target.searchParams.set('return','enroll');
       if(!data?.user)target.searchParams.set('view','login');
       location.replace(target);
       return false;
@@ -370,7 +370,12 @@ const memberCheckout = {
  memberCheckout.filter=async()=>{
    const scope=await memberCheckout.catalog();
    const {types,map,config}=scope;appConfig=config;
-   if(!types.group&&!types.individual){memberCheckout.fail('ขณะนี้ปิดรับสมัครทุกแบบ');return false}
+   memberCheckout.liveClosed=!types.group&&!types.individual;
+   if(memberCheckout.liveClosed){
+    const owned=await window.AreWarinAPI.sb.rpc('bioare_video_list27');
+    if(!owned.error&&owned.data?.some(c=>c.owned))return true;
+    memberCheckout.fail('ขณะนี้ปิดรับสมัครทุกแบบ');return false
+   }
    for(const [name,rows] of Object.entries(coursesByTutor)){
      coursesByTutor[name]=rows.filter(c=>c.id&&scope.accepts(c));
      for(const course of coursesByTutor[name])if(map.has(String(course.id)))course.categoryIds=map.get(String(course.id));
@@ -390,6 +395,16 @@ const memberCheckout = {
  memberCheckout.checkOpen=async(button)=>{
    button.disabled=true;
    try{
+    const video=window.BioCourse27?.current;
+    if(video){
+     const [list,scope]=await Promise.all([window.AreWarinAPI.sb.rpc('bioare_video_list27'),memberCheckout.catalog()]);
+     if(list.error)throw list.error;
+     const offer=list.data.find(c=>c.id===video.id);
+     if(!memberCheckout.active||!document.getElementById('pdpaCheck').checked||(!scope.types.individual&&!scope.types.group)||!offer||offer.pending||offer.owned||Number(offer.price)!==Number(video.price)||Number(offer.days)!==Number(video.days)){
+      return Swal.fire('ตรวจสอบรายการอีกครั้ง','สถานะหรือรายละเอียดคอร์สเปลี่ยนไป กรุณาเปิดคอร์สใหม่ก่อนชำระเงิน','info');
+     }
+     return showStep('step7');
+    }
     const [scope,catalog]=await Promise.all([memberCheckout.catalog(),window.AreWarinAPI.getPublicCatalog()]);
     const open=new Set(Object.values(catalog.coursesByTutor).flat().filter(scope.accepts).map(c=>String(c.id)));
     if(!scope.types[selectedStudyType]||courseCart.some(c=>c.courseId&&!open.has(String(c.courseId)))){

@@ -34,11 +34,11 @@ function showAuth(view){
   if(view==='login'||signup){
     const target=new URL('../Notify/index.html',location.href);
     target.searchParams.set('login','1');
-    for(const k of ['course','title','return','section','group','returning','action'])if(params.has(k))target.searchParams.set(k,params.get(k));
+    for(const k of ['course','vc','title','return','section','group','returning','action'])if(params.has(k))target.searchParams.set(k,params.get(k));
     const pwaTarget=new URL('https://bioare.online/Notify/index.html');
     pwaTarget.searchParams.set('login','1');
     pwaTarget.searchParams.set('pwa_code','1');
-    for(const k of ['course','title','return','section','group','returning','action'])if(params.has(k))pwaTarget.searchParams.set(k,params.get(k));
+    for(const k of ['course','vc','title','return','section','group','returning','action'])if(params.has(k))pwaTarget.searchParams.set(k,params.get(k));
 
     const line=document.createElement('a');
     line.className='line-login';
@@ -284,7 +284,7 @@ async function boot(quiet=false){
       const target=new URL('enroll.html',location.href);
       target.searchParams.set('source','bioare');
       if(synced?.data?.linked||params.get('returning')==='1')target.searchParams.set('returning','1');
-      for(const k of ['course','title','action','group'])if(params.has(k))target.searchParams.set(k,params.get(k));
+      for(const k of ['course','vc','title','action','group'])if(params.has(k))target.searchParams.set(k,params.get(k));
       location.replace(target);return;
     }
     if(params.get('return')==='library'){location.replace('../library/index.html?section='+encodeURIComponent(params.get('section')||''));return}

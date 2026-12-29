@@ -1,0 +1,10 @@
+#subjects28{scroll-margin-top:110px;background:linear-gradient(120deg,#f2edff,#edf5ff);padding:clamp(14px,3vw,30px);border-radius:26px;color:#322956;margin:22px auto;font:500 16px/1.6 "Noto Sans Thai","Leelawadee UI",Tahoma,sans-serif;max-width:1160px}
+#subjects28[hidden]{display:none}
+#subjects28 .d-head,#subjects28 .d-filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between}
+#subjects28 h3{margin:0;font-size:clamp(20px,3vw,26px);color:inherit}#subjects28 .d-filters{justify-content:flex-start;margin:18px 0}
+#subjects28 button{font:inherit;font-size:14px;font-weight:600;color:#5f4bb1;background:#ffffffcf;cursor:pointer;border:0;padding:9px 15px;border-radius:24px}
+#subjects28 button[aria-pressed=true]{color:#fff;background:#6450c8}
+#subjects28 .d-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px}
+#subjects28 a{color:inherit;text-decoration:none;border-radius:19px;background:white;box-shadow:0 6px 16px #46386f08;border:1px solid #ffffff;display:flex;align-items:flex-start;flex-direction:column;gap:8px;padding:19px;overflow-wrap:anywhere;transition:border-color .2s}
+#subjects28 a:hover{border-color:#ab9beb}#subjects28 a small{color:#12675d;background:#e1f8ee;font-size:13px;border-radius:8px;padding:3px 9px}
+#subjects28 a small.video{background:#f2ecff;color:#6643b8}#subjects28 a span{color:#70628f;margin-top:auto;font-size:14px}

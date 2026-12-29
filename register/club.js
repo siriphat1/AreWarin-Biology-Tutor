@@ -80,7 +80,21 @@ window.BioClub=(()=>{
       finally{btn.disabled=false}
     };
   }
-  function agenda(ctx,rows){
+  function mergeAgenda(rows,notify){
+    // Prefer an explicit event over an outdated duplicate. Keep unrelated local dates.
+    const result=new Map(),seen=new Set();
+    for(const row of [...notify,...rows]){
+      const start=row.start_at||row.starts_at,end=row.end_at||row.ends_at;
+      if(!Number.isFinite(Date.parse(start))||!(Date.parse(start)<Date.parse(end)))continue;
+      const id=String(row.course_id||'')+'|'+(row.id||Date.parse(start));
+      const time=String(row.course_id||row.title||row.id)+'|'+Date.parse(start);
+      if(seen.has(id)||result.has(time))continue;
+      seen.add(id);
+      result.set(time,{...row,start_at:start,end_at:end,status:row.status||'scheduled'});
+    }
+    return Array.from(result.values());
+  }
+  function agenda(ctx,rows,failed=false){
     const list=(rows||[]).filter(s=>['scheduled','rescheduled','in_progress'].includes(s.status)&&Date.parse(s.end_at)>Date.now()&&Date.parse(s.start_at)<Date.parse(s.end_at)).sort((a,b)=>Date.parse(a.start_at)-Date.parse(b.start_at));
     Campus.schedule(list);
     const next=list[0];
@@ -89,8 +103,13 @@ window.BioClub=(()=>{
     const reminders=el('reminders');
     el('calendarPick')?.remove();reminders.replaceChildren();
     if(!next){
-      el('lessonName').textContent=ctx.linked?'ยังไม่มีคาบถัดไป':'เริ่มเรียนกับพี่อาร์';
-      el('lessonTime').textContent=ctx.linked?'ดูตารางทั้งหมดได้ในห้องเรียน':'เลือกคอร์สและเวลาที่สะดวก เมื่อยืนยันการสมัครแล้ว ตารางจะปรากฏที่นี่';
+      el('lessonName').textContent=ctx.linked?(failed?'โหลดตารางไม่สำเร็จ':'ยังไม่มีคาบที่ระบุวันที่'):'เริ่มเรียนกับพี่อาร์';
+      el('lessonTime').textContent=ctx.linked?(failed?'ลองโหลดตารางอีกครั้ง':'ตรวจเวลาเรียนประจำสัปดาห์ได้ในตารางเรียน'):'เลือกคอร์สและเวลาที่สะดวก เมื่อยืนยันการสมัครแล้ว ตารางจะปรากฏที่นี่';
+      if(ctx.linked){
+        const more=make('button','เปิดตารางเรียน');more.type='button';more.onclick=()=>el('scheduleButton').click();
+        const refresh=make('button','โหลดอีกครั้ง');refresh.type='button';refresh.onclick=()=>populate(ctx);
+        reminders.append(more,refresh);
+      }
       return;
     }
     const course=ctx.data.courses?.find(c=>c.id===next.course_id)?.title;
@@ -206,16 +225,27 @@ window.BioClub=(()=>{
         if(data.linked)el('lineState').textContent=data.pushConfigured===false?'เชื่อมบัญชี LINE แล้ว · รอเปิดระบบส่งข้อความ':'เชื่อมบัญชี LINE แล้ว';
       }).catch(()=>{});
     }
-    const merge=rows=>[...(rows||[]).filter(x=>!ctx.data?.maps?.some(m=>m.course===x.course_id)),...(ctx.data?.notifySchedule||[])];
-    agenda(ctx,merge(ctx.data?.v16_schedule));
+    const notify=Array.isArray(ctx.data.notifySchedule)?ctx.data.notifySchedule:[];
+    const initial=Array.isArray(ctx.data.v16_schedule)?ctx.data.v16_schedule:[];
+    agenda(ctx,mergeAgenda(initial,notify));
     inbox(ctx,[],false);
     if(!ctx.linked)return;
-    const [extra,cal]=await Promise.allSettled([ctx.db.rpc('student_v24_services_bootstrap'),ctx.db.rpc('student_v19_schedule')]);
+    const calendar=async()=>{
+      for(const [key,extract] of [['student_v19_schedule',x=>x?.v16_schedule??x],['student_v16_bootstrap',x=>x?.v16_schedule]]){
+        try{
+          const {data,error}=await ctx.db.rpc(key);
+          const items=extract(data);
+          if(!error&&Array.isArray(items))return items;
+        }catch{}
+      }
+      return null;
+    };
+    const [extra,cal]=await Promise.allSettled([ctx.db.rpc('student_v24_services_bootstrap'),calendar()]);
     if(rev!==revision)return;
     const data=extra.value?.data;
     inbox(ctx,data?.notifications||[],!!extra.value?.error||extra.status==='rejected');
-    if(Array.isArray(cal.value?.data))agenda(ctx,merge(cal.value.data));
-    else if(!ctx.data?.v16_schedule&&!ctx.data?.notifySchedule?.length)el('lessonName').textContent='โหลดตารางไม่ได้ ลองอัปเดตข้อมูล';
+    const rows=cal.value;
+    agenda(ctx,mergeAgenda(rows??initial,notify),!rows&&!Array.isArray(ctx.data.v16_schedule));
   }
   return {identity,draw,populate};
 })();

@@ -3,6 +3,7 @@ window.BioCourse27=(()=>{
  const $=id=>document.getElementById(id),db=()=>window.AreWarinAPI.sb;
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const clock=d=>[Math.floor(d/3600)||null,Math.floor(d/60)%60,d%60].filter(n=>n!==null).map((n,i)=>i?String(n).padStart(2,'0'):String(n)).join(':');
+ let requestedVideo=new URLSearchParams(location.search).get('vc');
  let selected=null,version=0,courses=[],saveQueue=Promise.resolve();
  const valid=()=>memberCheckout.active&&memberCheckout.user?.id&&$('pdpaCheck').checked;
 
@@ -51,8 +52,11 @@ window.BioCourse27=(()=>{
     <span class="vc-copy"><small>${live?'LIVE CLASS':'VIDEO COURSE'}</small><strong>${title}</strong>
     <span class="vc-description">${desc}</span><span class="vc-link">${live?'เลือกรอบเรียน':'สำรวจคอร์ส'}${icon('arrow')}</span></span></button>`;
   draw('อยากเรียนแบบไหน?','เลือกวิธีเรียนที่เหมาะกับตารางของน้อง',`<div class="vc-modes">${card(false,'วิดีโอคอร์ส','เลือกบทเรียน ดูซ้ำ และเรียนต่อจากจุดที่ค้างไว้') }${card(true,'เรียนสด','ถามตอบกับติวเตอร์ได้ทันที เลือกเรียนเดี่ยวหรือกลุ่ม')}</div>`,()=>showStep('step2'));
+  if(memberCheckout.liveClosed){$('vcLive').disabled=true;$('vcLive').textContent='ปิดรับสมัครเรียนสดชั่วคราว'}
   $('vcLive').onclick=async()=>{if(!valid())return;const btn=$('vcLive');btn.disabled=true;try{await memberCheckout.continue()}finally{btn.disabled=false}};
   $('vcVideo').onclick=catalog;
+  const target=requestedVideo?'vcVideo':memberCheckout.selection?'vcLive':null;
+  if(target){const hint=document.createElement('strong');hint.textContent='คอร์สที่เลือก · '+(new URLSearchParams(location.search).get('title')||'วิดีโอคอร์ส');hint.style.cssText='display:block;color:#5743b2;text-align:center;padding:12px;overflow-wrap:anywhere';panel.querySelector('.vc-head').append(hint);$(target).style.outline='3px solid #8c75df'}
  }
  const stats=c=>`<span class="vc-meta"><span>${icon('book')}${c.lessons.length} บทเรียน</span>${totalTime(c.lessons)?'<span>'+icon('clock')+totalTime(c.lessons)+'</span>':''}</span>`;
  function listing(c,i){
@@ -72,7 +76,7 @@ window.BioCourse27=(()=>{
    const {data,error}=await db().rpc('bioare_video_list27');
    if(request!==version)return;
    if(error||!Array.isArray(data))throw Error();
-   courses=data.filter(c=>c.lessons?.length).sort((a,b)=>Number(!!b.owned)-Number(!!a.owned));
+   courses=data.filter(c=>c.lessons?.length&&(!memberCheckout.liveClosed||c.owned)).sort((a,b)=>Number(!!b.owned)-Number(!!a.owned));
    $('list27').innerHTML=courses.length?`${courses.length>3?`<label class="vc-search">${icon('search')}<input id="search27" type="search" aria-label="ค้นหาคอร์สหรือชื่อผู้สอน" placeholder="ค้นหาคอร์สหรือชื่อผู้สอน"></label>`:''}<div id="results27"></div>`:'<p class="vc-empty">ยังไม่มีวิดีโอคอร์สเปิดรับในขณะนี้</p>';
    const render=()=>{
     const query=$('search27')?.value.trim().toLowerCase()||'';
@@ -81,6 +85,13 @@ window.BioCourse27=(()=>{
    };
    if($('search27'))$('search27').oninput=render;
    if(courses.length)render();
+   const requested=requestedVideo;
+   requestedVideo=null;
+   if(requested&&requested!=='all'){
+    const offer=courses.find(c=>String(c.id)===requested);
+    if(offer)return outline(offer);
+    const info=document.createElement('p');info.textContent='คอร์สที่เลือกยังไม่เปิดรับสมัคร';$('list27').prepend(info);
+   }
   }catch{
    if(request!==version)return;
    $('list27').innerHTML=`<div class="vc-empty"><p>ยังโหลดคอร์สไม่ได้ กรุณาลองอีกครั้ง</p>${control('โหลดใหม่','retry27')}</div>`;

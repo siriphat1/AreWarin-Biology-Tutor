@@ -1,0 +1,44 @@
+.launch28,.jump28,.ba28,.studio28{font:500 15px/1.55 "Noto Sans Thai","Leelawadee UI",Tahoma,sans-serif;color:#282341}
+.launch28,.launch28 button,.jump28,.ba28 button,.ba28 a{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:none;border-radius:13px;text-decoration:none;cursor:pointer;font:inherit;font-weight:650;padding:10px 15px;background:#f2f0fc;color:#5946a3;line-height:1.45}
+.launch28{display:flex;flex-wrap:wrap;justify-content:flex-start;background:#fff;padding:15px;border:1px solid #edeaf9;border-radius:20px}.launch28 strong{margin-right:8px;color:#352965}.launch28 a{margin-left:auto}.jump28,.ba28 .primary{background:#634ad2;color:#fff}.jump28{white-space:nowrap;font-size:12px;padding:9px}
+.studio28{margin:0;min-height:100dvh;display:grid;align-content:center;background:radial-gradient(ellipse at top,#e7e1ff,transparent 75%),#f8f9ff}
+.ba28 *{box-sizing:border-box}
+.ba28{width:min(900px,96vw);border:0;margin:auto;padding:0;border-radius:26px;overflow:auto;overscroll-behavior:contain;max-height:94dvh;background:#f8f9ff;box-shadow:0 20px 90px #24195629}
+dialog.ba28[open]{display:block;position:fixed;inset:0;height:min(800px,94dvh)}.ba28::backdrop{background:#21194175;backdrop-filter:blur(5px)}
+.ba28 header,.ba28 footer,.ba28 .bar,.ba28 .tools,.ba28 article,.ba28 .buttons,.ba28 .hero,.ba28 nav button{display:flex;align-items:center;gap:10px}
+.ba28 header,.ba28 .bar,.ba28 .hero{justify-content:space-between}
+.ba28 header{padding:14px 25px;background:white;position:sticky;top:0;z-index:2;border-bottom:1px solid #eceaf6;color:#6b6381;font-size:14px}
+.ba28 header b{font:bold 21px/1 Arial;letter-spacing:-1px;color:#423070}
+.ba28 main{padding:20px 26px}.ba28 .hero{padding:20px 28px;border-radius:21px;background:radial-gradient(circle at 80% 150%,#ffffff7a 0 20%,transparent 20.5% 25%,#ffffff52 25.5% 26%,transparent 26.5%),linear-gradient(112deg,#eae3ff,#dfedff 73%,#ffe8f9);height:114px;overflow:hidden}
+.ba28 .hero img{width:145px;height:125px;object-fit:contain;align-self:center}
+.ba28 em{font:bold 11px/1.6 Arial;color:#6956b5;letter-spacing:1.7px}.ba28 h2,.ba28 h3{margin:0;font-weight:750;font-size:28px;line-height:1.5;color:#312956}.ba28 h3{font-size:20px;overflow-wrap:anywhere}
+.ba28 nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:16px 0 22px;padding:6px;background:white;border-radius:18px}
+.ba28 nav button{background:none;color:#605c74;white-space:nowrap;padding:11px 4px}
+.ba28 nav button.chosen{background:#eeeafe;color:#5941bc}.ba28 nav span{background:#f5f5fb;padding:1px 7px;border-radius:7px;font-size:12px}
+.ba28 button:hover,.launch28 button:hover,.jump28:hover{filter:brightness(.95)}.ba28 button:focus-visible,.ba28 input:focus,.ba28 select:focus,.ba28 textarea:focus{outline:2px solid #ac98ff;outline-offset:2px}
+.ba28 .tools,.ba28 .bar{margin:14px 0}.ba28 input,.ba28 select,.ba28 textarea{color:#30294e;display:block;padding:11px 13px;min-width:0;width:100%;background:#fff;font:inherit;border-radius:13px;border:1px solid #e0dfed}.ba28 .tools select{width:32%}
+.ba28 article{background:white;border:1px solid #eae9f4;border-radius:17px;padding:16px;margin:9px 0;gap:14px}
+.ba28 .symbol{display:grid;place-items:center;background:#ece7ff;color:#634ad2;flex:none;width:50px;height:50px;border-radius:16px;overflow:hidden}
+.ba28 .symbol img{height:100%;width:100%;object-fit:cover;object-position:50% 12%}
+.ba28 .grow{flex:1;min-width:0;overflow-wrap:anywhere}.ba28 strong{font-weight:700;margin-right:9px;font-size:16px}
+.ba28 small{display:inline-block;font-size:11px;padding:3px 8px;border-radius:8px;background:#fff2dc;color:#915915}.ba28 small.on{background:#e3f7ef;color:#167054}
+.ba28 p{font-size:14px;color:#726d83;margin:4px 0}.ba28 .empty{text-align:center;padding:35px}
+.ba28 footer{flex-wrap:wrap;margin-top:15px}.ba28 footer a{margin-right:auto;background:none}
+.ba28 form{max-width:530px;margin:10px auto;padding:24px;background:#fff;border-radius:21px;display:grid;gap:14px}
+.ba28 label{display:grid;gap:6px;min-width:0}.ba28 .pair{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.ba28 label.tick{display:flex;align-items:center}.ba28 input[type=checkbox]{width:18px;height:18px;accent-color:#6046d4}
+.ba28 [role=status]:not(:empty){position:sticky;bottom:4px;padding:10px 14px;background:#312958;color:white;border-radius:12px;overflow-wrap:anywhere}
+.ba28[aria-busy] button{pointer-events:none;opacity:.6}
+.studio28 main.ba28{width:min(460px,95vw);background:white}
+@media(max-width:700px){
+dialog.ba28[open]{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0}
+.ba28 header{padding:10px 14px;font-size:12px}.ba28 header b{font-size:18px}
+.ba28 main{padding:13px 14px 30px}.ba28 .hero{height:92px;padding:14px}.ba28 .hero img{width:94px;height:98px}
+.ba28 h2{font-size:22px}.ba28 h3{font-size:17px}.ba28 nav{gap:3px;margin:12px 0;padding:4px}.ba28 nav button{font-size:12px;flex-direction:column;gap:4px;padding:9px 1px}.ba28 nav span{display:none}
+.ba28 .tools select{width:40%}.ba28 input,.ba28 select{font-size:16px;padding:10px}
+.ba28 article{padding:14px;flex-wrap:wrap;gap:10px}.ba28 .buttons:empty{display:none}.ba28 article .buttons{width:100%;justify-content:flex-end}
+.ba28 .symbol{width:42px;height:45px}.ba28 button,.ba28 a{padding:10px 12px;font-size:14px}
+.ba28 form{padding:16px;grid-template-columns:minmax(0,1fr)}.ba28 strong{font-size:15px}.ba28 p{font-size:13px}
+.launch28{display:grid;grid-template-columns:1fr 1fr}.launch28 strong,.launch28 a{grid-column:1/-1;margin:0}.jump28{font-size:11px;padding:8px 6px}
+}
+.ba28 article .buttons{flex-wrap:wrap}.ba28 article .buttons button{white-space:nowrap}@media(max-width:490px){.ba28 article .buttons{gap:6px}.ba28 article .buttons button{padding:10px 9px;font-size:13px}}

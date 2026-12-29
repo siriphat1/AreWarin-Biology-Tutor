@@ -13,7 +13,19 @@ function show(title){
 function course(id){return context.data?.courses?.find(x=>x.id===id)?.title||'คอร์สเรียนสด'}
 function displaySchedule(target,courseId){
  const list=rows.filter(r=>!courseId||courseId===r.course_id);
- if(!list.length)target.append(el('p','ยังไม่มีคาบที่กำลังจะถึง','no-data'));
+ if(!list.length)target.append(el('p','ยังไม่มีคาบที่ระบุวันที่','no-data'));
+ const recurring=new Set();
+ for(const e of context.enrollments||[]){
+   if(e.status!=='active'||(courseId&&courseId!==e.course_id))continue;
+   for(const group of e.info16?.groups||[])for(const slot of group.slots||[]){
+     const day=['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์','อาทิตย์'][slot.day];
+     if(!day||!slot.start||!slot.end)continue;
+     const text=(e.course_label||course(e.course_id))+' · '+day+' '+slot.start+' – '+slot.end+' น.';
+     if(!recurring.size)target.append(el('h3','เวลาเรียนประจำสัปดาห์'));
+     if(!recurring.has(text))target.append(el('p',text));
+     recurring.add(text);
+   }
+ }
  for(const r of list){
    const item=el('article',null,'lecture'),time=el('div',null,'day-stamp'),detail=el('div');
    const date=new Date(r.start_at),zone={timeZone:'Asia/Bangkok'};
@@ -208,13 +220,13 @@ async function prepare(db,data){
  for(const m of maps){
    const e=out.enrollments.find(x=>x.id===m.id),v=m.data;if(!e||!v)continue;
    e.hourly=v.hourly;e.hours_used=v.used;e.hours_total=v.purchased;e.hours_unlimited=v.hourly;e.hour_pool_id=null;
-   e.lifetime=v.attendance.reduce((a,x)=>a+Number(x.hours),0);
-   for(const x of v.attendance){
+   e.lifetime=(v.attendance||[]).reduce((a,x)=>a+Number(x.hours),0);
+   for(const x of v.attendance||[]){
      const id=m.id+'-'+x.id;
      sessions.push({id,title:x.topic,session_date:x.lesson_date,course_id:m.course,status:'completed',actual_start_at:x.check_in_at||x.starts_at,actual_end_at:x.check_out_at||x.ends_at,remote:true});
      out.attendance.push({status:x.status==='excused'?'leave':x.status,session_id:id,checked_in_at:x.check_in_at,checked_out_at:x.check_out_at,deducted_hours:x.hours});
    }
-   if(e.status==='active')for(const x of v.slots)out.notifySchedule.push({...x,course_id:m.course,start_at:x.starts_at,end_at:x.ends_at,title:x.topic});
+   if(e.status==='active')for(const x of v.slots||[])out.notifySchedule.push({...x,course_id:m.course,start_at:x.starts_at||x.start_at,end_at:x.ends_at||x.end_at,title:x.topic||x.title});
  }
  return out;
 }

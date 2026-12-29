@@ -1,0 +1,195 @@
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const client=()=>window.AreWarinAPI?.sb,studio=$('#studio28'),app=$('#app');
+const hub=document.createElement('dialog');hub.className='ba28';document.body.append(hub);
+const paths=['M3 5h18v12H3zM8 21h8M12 17v4','M3 5h18v14H3zM10 9l5 3-5 3z','M15 20v-2a6 6 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17 4q6 3 0 6M17 14q4 1 4 6','M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4'];
+const icon=i=>'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[i]+'"/></svg>';
+const labels={live:'คอร์สสด',video:'วิดีโอคอร์ส',teachers:'ติวเตอร์',events:'ตารางเรียน'},keys=Object.keys(labels);
+let state,tab='live',busy=false,term='',filter='',editing=null;
+const find=id=>state.teachers.find(t=>t.id===id),name=id=>esc(find(id)?.name||'ไม่ระบุครู');
+const btn=(label,act,id='',cls='')=>'<button type="button" class="'+cls+'" data-do="'+act+'" data-id="'+esc(id)+'">'+label+'</button>';
+const option=(key,label,current)=>'<option value="'+esc(key)+'" '+(current===key?'selected':'')+'>'+esc(label)+'</option>';
+const teacherSelect=(id,any=false)=>'<select aria-label="ติวเตอร์" name="tutor" required>'+(any?option('','ครูทุกคน',id):option('','เลือกติวเตอร์',id))+state.teachers.filter(t=>any||t.active||t.id===id).map(t=>option(t.id,t.name,id)).join('')+'</select>';
+const badge=(v,a='เปิดรับสมัคร',b='ปิดรับสมัคร')=>'<small class="'+(v?'on':'')+'">'+(v?a:b)+'</small>';
+function card(row){
+ const {id,title,active,tutor}=row;
+ const edit=btn('แก้ไข','edit',id);
+ let line='',note='',actions='',mark='',pic=icon(keys.indexOf(tab));
+ if(tab==='teachers'){
+  const slug={'พี่ต่อ':'tor','พี่ต้อง':'tong','พี่เอมมี่':'emmy'}[row.name];
+  if(row.name==='พี่อาร์')pic='<img alt="" src="../website/assets/ar-profile.webp">';
+  if(slug)pic='<img alt="" src="../website/portraits/'+slug+'.webp">';
+  line=esc(row.name)+' · '+esc(row.full);
+  note=esc(row.subjects.join(' · '))+'<br>'+[...state.live,...state.video].filter(c=>c.tutor===id).length+' คอร์ส'+(state.manager?' · '+esc(row.email||'ยังไม่ผูกอีเมล'):'');
+  mark=badge(active,'เปิดโปรไฟล์','พักโปรไฟล์');
+  actions=edit+(state.manager?(row.email?btn(row.enabled?'พักสิทธิ์ Studio':'เปิดสิทธิ์ Studio','permission',id):btn('เชื่อมบัญชี','link',id)+btn('สร้างบัญชีครู','invite',id,'primary')):'');
+ }else if(tab==='events'){
+  line=esc(title)+' · '+esc(row.name);
+  const fmt=(date,options)=>new Date(date).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',...options});
+  note=name(tutor)+' · '+fmt(row.start,{dateStyle:'medium',timeStyle:'short'})+' – '+fmt(row.end,{timeStyle:'short'})+' น.';
+  mark=badge(true,'นัดแล้ว');
+ }else{
+  line=esc(title);mark=badge(active,'เปิดรับสมัคร',tab==='live'?'ปิดรับสมัคร':'ยังไม่เผยแพร่');
+  if(tab==='live'){note=name(tutor)+' · '+esc(row.subject||'ทั่วไป')+' · '+(row.type==='exam'?'ตะลุยโจทย์':'เนื้อหา')+' · '+state.roster.filter(x=>x.courseId===id).length+' รายการเรียน';actions=state.manager?edit:''}
+  else{note=name(tutor)+' · '+esc(row.subject||'ทั่วไป')+' · '+row.clips.length+' บทเรียน · '+Number(row.price).toLocaleString('th-TH')+' บาท / '+row.days+' วัน';actions=edit+btn('บทเรียน','lessons',id,'primary')}
+ }
+ return '<article><div class="symbol">'+pic+'</div><div class="grow"><strong>'+line+'</strong>'+mark+'<p>'+note+'</p></div><div class="buttons">'+actions+'</div></article>';
+}
+function rows(){
+ const data=state[tab].filter(x=>(!filter||filter===(tab==='teachers'?x.id:x.tutor))&&[x.name,x.title,x.full,x.subject,x.subjects,x.email,find(x.tutor)?.name].join(' ').toLowerCase().includes(term.trim().toLowerCase()));
+ hub.querySelector('.items').innerHTML=data.map(card).join('')||'<p class="empty">'+(term||filter?'ไม่พบรายการที่ค้นหา':'ยังไม่มีรายการในหมวดนี้')+'</p>';
+}
+function shell(body){
+ hub.innerHTML='<header><div><b>BioAre</b> &nbsp; / &nbsp; '+(state?.manager?'Manager':'Tutor Studio')+'</div><div class="buttons">'+(studio?btn('ออกจากระบบ','logout'):btn('กลับ Manager ×','close'))+'</div></header><main>'+body+'<p role="status"></p></main>';
+ hub.scrollTop=0;
+}
+function status(msg){hub.querySelector('[role=status]').textContent=msg}
+function home(message=''){
+ editing=null;
+ const add=state.manager||!['teachers','live'].includes(tab);
+ const menus=keys.map((k,i)=>btn(icon(i)+(k==='teachers'&&!state.manager?'โปรไฟล์':labels[k])+' <span>'+state[k].length+'</span>','tab',k,k===tab?'chosen':'')).join('');
+ shell('<div class="hero"><div><em>TEACHING SPACE</em><h2>'+(state.manager?'จัดการการสอน':'สวัสดี '+name(state.self))+'</h2></div><img src="../website/assets/welcome.webp" alt=""></div><nav>'+menus+'</nav>'+
+ '<div class="bar"><h3>'+(tab==='teachers'&&!state.manager?'โปรไฟล์ของฉัน':labels[tab])+'</h3>'+(add?btn('＋ '+({live:'เพิ่มคอร์สสด',video:'เพิ่มวิดีโอคอร์ส',teachers:'เพิ่มติวเตอร์',events:'นัดคาบเรียน'})[tab],'new','','primary'):'')+'</div>'+
+ '<div class="tools"><input aria-label="ค้นหา" type="search" placeholder="ค้นหาชื่อครู คอร์ส หรือผู้เรียน" value="'+esc(term)+'">'+(state.manager&&tab!=='teachers'?teacherSelect(filter,true):'')+'</div><div class="items"></div>'+
+ (state.manager&&!studio?'<footer><a href="../tutor-studio/" target="_blank" rel="noopener">ทางเข้าสำหรับติวเตอร์ ↗</a>'+btn('คัดลอกลิงก์ครู','copy')+btn('รีเฟรช','refresh')+'</footer>':'<footer>'+btn('รีเฟรช','refresh')+'</footer>'));
+ rows();status(message);
+ hub.querySelector('[type=search]').oninput=e=>{term=e.target.value;rows()};
+ const select=hub.querySelector('select');if(select)select.onchange=e=>{filter=e.target.value;rows()};
+}
+function lessons(id){
+ const v=state.video.find(x=>x.id===id);
+ shell(btn('‹ วิดีโอคอร์ส','back')+'<div class="bar"><h3>'+esc(v.title)+'</h3>'+btn('＋ เพิ่มบทเรียน','clip',id,'primary')+'</div><p>เพิ่มบทเรียนแล้วกดแก้ไขคอร์สเพื่อเปิดรับสมัคร</p>'+
+ v.clips.map((l,i)=>'<article><div class="symbol">'+(i+1)+'</div><div class="grow"><strong>'+esc(l.title)+'</strong><p>'+esc(l.chapter)+' · '+Math.floor(l.duration/60)+':'+String(l.duration%60).padStart(2,'0')+(l.free?' · ดูฟรี':'')+(l.sheet?' · PDF':'')+'</p></div>'+btn('แก้ไข','clip',id+'/'+l.id)+'</article>').join('')+btn('แก้ไขคอร์ส','edit',id));
+}
+function form(op,row={},lesson){
+ editing={op,row,lesson};
+ const teacher=['profile','teacher'].includes(op);
+ const item=op==='clip'?lesson||{}:row;
+ const field=(k,label,type='text',attr='',value=item[k])=>'<label>'+label+'<input name="'+k+'" type="'+type+'" '+attr+' value="'+esc(value)+'"></label>';
+ const check=(key,title,yes=item[key])=>'<label class="tick"><input type="checkbox" name="'+key+'" '+(yes?'checked':'')+'>'+title+'</label>';
+ let html='';
+ if(op==='event'){
+  let roster=state.roster.filter(x=>x.tutor&&(!filter||x.tutor===filter));
+  if(!roster.length)return status('ยังไม่มีนักเรียนที่มีคอร์สสดและครูในรายการนี้');
+  html='<label>นักเรียนและคอร์สที่ลงเรียน<select required name="id">'+option('','เลือกรายการ')+roster.map(x=>option(x.id,x.name+' · '+x.course+' · '+find(x.tutor)?.name+' · '+x.id.slice(-6))).join('')+'</select></label>'+field('title','หัวข้อคาบเรียน','text','required')+field('day','วันที่เรียน (เวลาไทย)','date','required')+'<div class="pair">'+field('start','เริ่ม','time','required')+field('end','สิ้นสุด','time','required')+'</div>';
+ }else if(op==='invite'){
+  html='<p>'+esc(row.name)+' · บัญชีใหม่เท่านั้น ครูจะได้รับอีเมลสำหรับตั้งรหัสผ่าน</p>'+field('email','อีเมลครู','email','required');
+ }else if(op==='link'){
+  html='<p>'+esc(row.name)+' · ใช้อีเมลบัญชีครูที่ยืนยันแล้วในระบบสมาชิก ห้ามใช้บัญชีนักเรียน</p>'+field('email','อีเมลครู','email','required');
+ }else{
+  if(!teacher&&op!=='clip')html+=row.id||!state.manager?'<p>ผู้สอน · '+name(row.tutor||state.self)+'</p>':'<label>ผู้สอน'+teacherSelect(filter)+'</label>';
+  html+=field('title',teacher?'ชื่อแสดงผล':op==='clip'?'ชื่อบทเรียน':'ชื่อคอร์ส','text','required maxlength="180"',teacher?item.name:item.title);
+  if(op==='live'||op==='video')html+=field('subject','วิชาที่แสดงบนหน้าหลัก','text','required list="subjects28" maxlength="90"')+'<datalist id="subjects28">'+[...new Set([...state.teachers.flatMap(t=>t.subjects),...state.live.map(c=>c.subject),...state.video.map(c=>c.subject)])].filter(Boolean).map(s=>option(s,s)).join('')+'</datalist>';
+  if(teacher)html+=field('full','ชื่อและนามสกุล')+(state.manager?field('subjects','วิชา (คั่นด้วยจุลภาค)','text','',item.subjects?.join(', ')):'');
+  if(op!=='clip')html+='<label>รายละเอียด<textarea name="about">'+esc(row.about)+'</textarea></label>';
+  if(op==='live')html+='<label>ประเภท<select name="type">'+option('content','เนื้อหา',item.type)+option('exam','ตะลุยโจทย์',item.type)+'</select></label>'+check('university','ระดับมหาวิทยาลัย')+check('active','เปิดรับสมัคร');
+  if(op==='video')html+='<div class="pair">'+field('price','ราคา (บาท)','number','min="0.01" step="0.01" required')+field('days','สิทธิ์เรียน (วัน)','number','min="1" max="3650" required',item.days||180)+'</div>'+(row.id?check('active','เปิดรับสมัคร'):'<p>บันทึกร่างก่อน แล้วเพิ่มวิดีโอเพื่อเปิดรับสมัคร</p>');
+  if(op==='clip')html+=field('chapter','ชื่อบท','text','required')+field('duration','ความยาว (วินาที)','number','required min="1"')+field('path',lesson?'แทนที่วิดีโอ (เว้นไว้เพื่อใช้ไฟล์เดิม)':'วิดีโอ','file','accept=".mp4,.webm" '+(lesson?'':'required'),'')+field('sheet','ชีทประกอบ (ถ้ามี)','file','accept=".pdf"','')+check('free','เปิดให้สมาชิกดูเป็นตัวอย่าง');
+ }
+ shell(btn('‹ ย้อนกลับ','cancel')+'<form><h3>'+({clip:'บทเรียนวิดีโอ',profile:'แก้ไขโปรไฟล์',teacher:'เพิ่มติวเตอร์',invite:'สร้างบัญชีครู',link:'เชื่อมบัญชีติวเตอร์',event:'นัดคาบเรียนสด',live:'คอร์สสด',video:'วิดีโอคอร์ส'})[op]+'</h3>'+html+'<button class="primary" type="submit">บันทึก'+(op==='video'&&!row.id?'และเพิ่มบทเรียน':'')+'</button></form>');
+}
+async function rpc(p){
+ const {data,error}=await client().rpc('bioare_manage28',{p});
+ if(error)throw Error(/PGRST202|42883/.test(error.code)?'ยังไม่ได้ติดตั้งส่วนเชื่อมต่อ Manager ในฐานข้อมูลนี้':error.code==='23505'?'ชื่อหรือบัญชีนี้ถูกใช้แล้ว':error.message);
+ return data;
+}
+async function save(f){
+ const {op,row,lesson}=editing,fd=new FormData(f),p={op};
+ for(const [key,value] of fd)if(typeof value==='string')p[key]=value.trim();
+ for(const input of f.querySelectorAll('[type=checkbox]'))p[input.name]=input.checked;
+ if(row.id)p.id=row.id;
+ if(p.subjects!==undefined)p.subjects=p.subjects.split(',').map(x=>x.trim()).filter(Boolean);
+ if(op==='invite'){
+  if(!confirm('สร้างบัญชี '+row.name+' ด้วย '+p.email+' และส่งคำเชิญ?'))return;
+  const {data,error}=await client().functions.invoke('invite-tutor28',{body:{tutor:row.id,email:p.email}});
+  if(error){let msg=error.message;try{msg=(await error.context.json()).message||msg}catch{}throw Error(msg)}
+  await refresh();status(data.message);return;
+ }
+ if(op==='link'){p.tutor=row.id;delete p.id}
+ if(['live','video','clip'].includes(op))p.tutor=row.tutor||p.tutor||state.self;
+ if(op==='clip'){
+  if(lesson)p.clip=lesson.id;
+  for(const key of ['path','sheet']){
+   const file=fd.get(key);if(!file?.size)continue;
+   const ext=file.name.split('.').pop().toLowerCase();
+   if(!(key==='path'?['mp4','webm']:['pdf']).includes(ext))throw Error('รองรับวิดีโอ MP4, WebM และชีท PDF');
+   const path=p.tutor+'/'+crypto.randomUUID()+'.'+ext;
+   status('กำลังอัปโหลด '+file.name);
+   const {error}=await client().storage.from('bioare-course27').upload(path,file,{upsert:false});
+   if(error)throw Error(error.message);
+   p[key]=path;
+  }
+ }
+ const result=await rpc(p);editing=null;term='';filter='';
+ if(!studio&&['profile','teacher','live','event'].includes(op)&&typeof window.loadAll==='function')Promise.resolve(window.loadAll()).catch(()=>{});
+ await refresh();
+ if(op==='clip'||(op==='video'&&!row.id))lessons(op==='clip'?row.id:result.id);
+ status('บันทึกแล้ว');
+}
+async function refresh(){state=await rpc({op:'list'});home()}
+async function open(k){
+ tab=keys.includes(k)?k:'live';term='';filter='';
+ if(!hub.open)hub.showModal();
+ shell('<p>กำลังโหลดข้อมูล…</p>');
+ try{await refresh()}catch(e){shell(btn('ลองอีกครั้ง','refresh'));status(e.message)}
+}
+async function run(fn){
+ if(busy)return;busy=true;hub.setAttribute('aria-busy','true');
+ try{await fn()}catch(e){status(e.message)}finally{busy=false;hub.removeAttribute('aria-busy')}
+}
+hub.onsubmit=e=>{e.preventDefault();run(()=>save(e.target))};
+hub.oncancel=e=>{if(studio||busy)e.preventDefault()};
+hub.onclick=e=>{
+ const b=e.target.closest('[data-do]');if(!b)return;
+ const {do:act,id}=b.dataset;
+ run(async()=>{
+  if(act==='close')return hub.close();
+  if(act==='logout'){await client().auth.signOut();location.reload();return}
+  if(act==='refresh')return refresh();
+  if(act==='copy'){await navigator.clipboard.writeText(new URL('../tutor-studio/',location.href).href);return status('คัดลอกลิงก์แล้ว')}
+  if(act==='tab'){tab=id;term='';filter='';return home()}
+  if(act==='cancel'&&editing?.op==='clip')return lessons(editing.row.id);
+  if(act==='back'||act==='cancel')return home();
+  const row=state[tab].find(x=>x.id===id);
+  if(act==='lessons')return lessons(id);
+  if(act==='clip'){const [v,c]=id.split('/'),course=state.video.find(x=>x.id===v);return form('clip',course,course.clips.find(x=>x.id===c))}
+  if(act==='permission'){
+   if(!confirm((row.enabled?'พัก':'เปิด')+'สิทธิ์ Tutor Studio ของ '+row.name+'?'))return;
+   await rpc({op:'permission',tutor:id,enabled:!row.enabled});return refresh();
+  }
+  form(['link','invite'].includes(act)?act:tab==='teachers'?(row?'profile':'teacher'):tab==='events'?'event':tab,row);
+ });
+};
+if(studio){
+ const msg=studio.querySelector('p');
+ studio.onsubmit=async e=>{
+  e.preventDefault();msg.textContent='กำลังตรวจสอบสิทธิ์…';
+  try{
+   const {error}=await client().auth.signInWithPassword(Object.fromEntries(new FormData(studio)));
+   if(error)throw error;
+   msg.textContent='';await open('video');
+  }catch(err){msg.textContent=err.message}
+ };
+ client()?.auth.getSession().then(async({data})=>{
+  if(!data.session)return;
+  if(new URLSearchParams(location.search).get('setup')!=='1')return open('video');
+  const {data:permission,error:check}=await client().rpc('bioare_manage28',{p:{op:'list'}});
+  if(check||!permission?.self||permission.manager)return open('video');
+  studio.innerHTML='<em>BIOARE · TUTOR STUDIO</em><h2>ตั้งรหัสผ่านครู</h2><label>รหัสผ่านใหม่ (อย่างน้อย 12 ตัว)<input type="password" autocomplete="new-password" name="password" minlength="12" required></label><button class="primary">บันทึกและเข้าสู่ระบบ</button><p role="status"></p>';
+  studio.onsubmit=async e=>{
+   e.preventDefault();const {error}=await client().auth.updateUser({password:studio.elements.password.value});
+   if(error){studio.querySelector('p').textContent=error.message;return}
+   history.replaceState({},'',location.pathname);location.reload();
+  };
+ });
+}else if(app){
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-teach28]');if(b&&!app.classList.contains('hidden'))open(b.dataset.teach28)});
+ let auto=new URLSearchParams(location.search).get('section')==='teaching';
+ function sync(){
+  if(app.classList.contains('hidden')){hub.close();state=null}
+  else if(auto){auto=false;open('live')}
+ }
+ new MutationObserver(sync).observe(app,{attributes:true,attributeFilter:['class']});sync();
+}
+})();
