@@ -5,7 +5,37 @@ window.BioCourse27=(()=>{
  const clock=d=>[Math.floor(d/3600)||null,Math.floor(d/60)%60,d%60].filter(n=>n!==null).map((n,i)=>i?String(n).padStart(2,'0'):String(n)).join(':');
  let requestedVideo=new URLSearchParams(location.search).get('vc');
  let selected=null,version=0,courses=[],saveQueue=Promise.resolve();
- const valid=()=>memberCheckout.active&&memberCheckout.user?.id&&$('pdpaCheck').checked;
+const library=$('library30');
+ let viewerId=null;
+ async function shelf(){
+  const node=$('owned30');
+  panel.querySelector('video')?.pause();
+  panel.hidden=true;version++;
+  $('shelf30').hidden=false;
+  try{
+   const {data:auth,error:authErr}=await db().auth.getUser();
+   if(!auth?.user){location.replace('index.html?view=login&return=videos');return}
+   viewerId=auth.user.id;
+   await saveQueue;
+   const {data,error}=await db().rpc('bioare_video_list27');
+   if(error||!Array.isArray(data))throw Error();
+   const mine=data.filter(c=>c.owned&&c.lessons?.length);
+   const pending=data.filter(c=>!c.owned&&c.pending);
+   const dir=await db().rpc('bioare_directory28');
+   $('progress30').textContent=mine.length?'เรียนจบแล้ว '+mine.reduce((a,c)=>a+completed(c),0)+' จาก '+mine.reduce((a,c)=>a+c.lessons.length,0)+' บทเรียน':'วิดีโอที่เปิดสิทธิ์แล้วจะอยู่ที่นี่';
+   node.replaceChildren();
+   for(const c of mine){
+    const course=dir.data?.find(x=>x.kind==='video'&&x.id===c.id);
+    const card=document.createElement('article');card.className='tile30';
+    const upcoming=c.lessons.find(l=>l.path&&!l.done&&l.seconds>0)||c.lessons.find(l=>l.path&&!l.done)||c.lessons.find(l=>l.path);
+    card.innerHTML=BioCards30.cover({...c,subject:course?.subject||'วิดีโอคอร์ส',slug:course?.slug})+'<div class="watch30"><div class="info30"><span>'+completed(c)+' / '+c.lessons.length+' บทเรียน</span><strong>'+percent(c)+'%</strong></div><progress max="100" value="'+percent(c)+'"></progress>'+(upcoming?'<div class="lesson30">'+BioCards30.icon('video')+'<span>'+esc(upcoming.title)+'</span><time>'+esc(clock(upcoming.duration||0))+'</time></div>':'')+'<button type="button">'+icon('play')+(percent(c)===100?'ทบทวนบทเรียน':c.lessons.some(l=>l.seconds||l.done)?'เรียนต่อ':'เริ่มเรียน')+'</button></div>';
+    card.querySelector('button').onclick=()=>{outline(c);$('continue27')?.click()};node.append(card);
+   }
+   for(const c of pending)node.append(Object.assign(document.createElement('p'),{textContent:c.title+' · รอตรวจสอบการชำระเงิน'}));
+   if(!mine.length&&!pending.length)node.textContent='ยังไม่มีวิดีโอคอร์สที่เปิดสิทธิ์ เลือกลงคอร์สเพื่อดูบทเรียนตัวอย่างได้เลย';
+  }catch{$('progress30').textContent='ยังโหลดวิดีโอไม่ได้';node.innerHTML='<button type="button">ลองอีกครั้ง</button>';node.firstChild.onclick=shelf}
+ }
+ const valid=()=>library?!!viewerId:memberCheckout.active&&memberCheckout.user?.id&&$('pdpaCheck').checked;
 
  const icon=(kind)=>{
   const paths={
@@ -18,11 +48,13 @@ window.BioCourse27=(()=>{
    screen:'M2 4h20v13H2zM8 21h8M12 17v4M10 8l4 2.5-4 2.5Z',
    search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6'
   };
-  return `<svg class="vc-i" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[kind]}"/></svg>`
+  return `<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" class="vc-i" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[kind]}"/></svg>`
  };
  const money=c=>Number(c.price).toLocaleString('th-TH',{maximumFractionDigits:2})+' บาท';
  const totalTime=list=>{
-  const m=Math.ceil(list.reduce((a,l)=>a+Math.max(0,Number(l.duration)||0),0)/60);
+  const seconds=list.reduce((a,l)=>a+Math.max(0,Number(l.duration)||0),0);
+  if(seconds<60)return seconds?seconds+' วินาที':'';
+  const m=Math.floor(seconds/60);
   return m>=60?Math.floor(m/60)+' ชม.'+(m%60?' '+m%60+' นาที':''):m?m+' นาที':'';
  };
  const completed=c=>c.lessons.filter(l=>l.done).length;
@@ -43,7 +75,7 @@ window.BioCourse27=(()=>{
     <button type="button" id="back27">${icon('back')}${stage==='choose'?'ข้อตกลง':stage==='list'?'รูปแบบการเรียน':'วิดีโอคอร์ส'}</button>
     <span>${esc(badge)}</span></div>
     <div class="vc-head"><h2>${esc(title)}</h2><p>${esc(desc)}</p></div>${body}</div>`;
-  $('back27').onclick=prev;showStep(panel.id)
+  $('back27').onclick=library?shelf:prev;if(library){$('shelf30').hidden=true;panel.hidden=false;window.scrollTo(0,0)}else showStep(panel.id)
  }
  function choices(){
   if(selected){appearance(false);courseCart=[];selected=null;selectedMode='monthly';selectedTimes=[];selectedScheduleSlots=[]}
@@ -153,7 +185,7 @@ window.BioCourse27=(()=>{
      const seconds=Math.floor(video.currentTime);
      if(!Number.isFinite(seconds)||(!done&&seconds===last))return;
      lesson.seconds=last=seconds;lesson.done=lesson.done||done;
-     const row={clip_id:lesson.id,member_id:memberCheckout.user.id,seconds:last,done:lesson.done};
+     const row={clip_id:lesson.id,member_id:library?viewerId:memberCheckout.user.id,seconds:last,done:lesson.done};
      saveQueue=saveQueue.then(async()=>{
       const {error}=await db().from('bioare_video_progress27').upsert(row);
       if(error)throw error;
@@ -170,7 +202,7 @@ window.BioCourse27=(()=>{
     video.ontimeupdate=()=>{if(Math.abs(video.currentTime-last)>=15)save(false)};
     video.onpause=()=>save(video.ended);video.onended=()=>{if(!lesson.done)save(true)};
     video.onerror=()=>note.textContent='เปิดคลิปไม่ได้ กรุณาเลือกบทเรียนอีกครั้ง';
-    video.src=videoURL;
+    video.src=videoURL;if(library)video.play().catch(()=>{});
     if($('next27'))$('next27').onclick=()=>play(i+1);
     const sheet=$('sheet27');
     if(sheet)sheet.onclick=async()=>{
@@ -181,7 +213,7 @@ window.BioCourse27=(()=>{
       const a=document.createElement('a');a.href=data.signedUrl;a.rel='noopener';a.download='';a.click()
      }catch{note.textContent='ยังดาวน์โหลดชีทไม่ได้ กรุณาลองใหม่'}finally{sheet.disabled=false}
     };
-    slot.scrollIntoView({block:'center'});
+    if(!library)slot.scrollIntoView({block:'center'});else if(slot.getBoundingClientRect().bottom>innerHeight||slot.getBoundingClientRect().top<0)slot.scrollIntoView({block:'start'});
    }catch{if(request===version)slot.textContent='เปิดสื่อไม่ได้ กรุณาตรวจสอบสิทธิ์หรือลองใหม่'}
   }
   panel.querySelectorAll('[data-clip]').forEach(b=>b.onclick=()=>play(Number(b.dataset.clip)));
@@ -214,5 +246,6 @@ window.BioCourse27=(()=>{
   Object.assign(fd,{registrationPath:'video',memberId:memberCheckout.user.id,videoCourseId:selected.id,price:Number(selected.price),
    selectedMode:'video',modeLabel:'วิดีโอคอร์ส',time:'เรียนได้ทุกเวลา',hours:selected.days+' วัน',onsite:false,courseItems:[],scheduleSelections:[],discountCode:''})
  }
+ if(library)shelf();
  return {choices,summary,fill,get current(){return selected},back(){appearance(false);const c=selected;selected=null;courseCart=[];selectedMode='monthly';outline(c)}}
 })();

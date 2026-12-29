@@ -287,6 +287,7 @@ async function boot(quiet=false){
       for(const k of ['course','vc','title','action','group'])if(params.has(k))target.searchParams.set(k,params.get(k));
       location.replace(target);return;
     }
+    if(params.get('return')==='videos'){location.replace('videos.html');return}
     if(params.get('return')==='library'){location.replace('../library/index.html?section='+encodeURIComponent(params.get('section')||''));return}
     byId('logout').hidden=false;
     const [{sync:pending,mine,requests},profile]=await Promise.all([

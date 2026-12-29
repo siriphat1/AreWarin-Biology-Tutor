@@ -69,7 +69,8 @@
     groupMessage: '',
     groupMessageTone: '',
     // Fallback mode when SQL 19.2 isn't installed yet
-    legacyMode: false
+    legacyMode: false,
+    isManager: !window.BIOARE_TUTOR_STUDIO_MODE
   };
 
   let loadEpoch = 0, loadedDay = '';
@@ -119,6 +120,7 @@
       if (error && error.code !== 'PGRST202' && error.code !== '42883') throw error;
       if (error || !data || !Array.isArray(data.students)) {
         // Graceful fallback to old bioare_time_roster if BIOARE_19.sql v19.2 hasn't been run yet
+        if(!S.isManager)throw new Error('ยังไม่ได้ติดตั้งระบบลงเวลาสำหรับครู');
         const old = await db.rpc('bioare_time_roster', { p_day: S.day, p_search: '' });
         if (rev !== loadEpoch) return;
         if (old.error || !Array.isArray(old.data)) throw error || old.error || new Error('โหลดรายชื่อไม่สำเร็จ');
@@ -164,6 +166,7 @@
         S.legacyMode = false;
         S.students = data.students || [];
         S.recentLogs = data.recent_logs || [];
+        if (typeof data.manager === 'boolean') S.isManager = data.manager;
         if (data.rate) S.rate = data.rate;
       }
 
@@ -281,10 +284,13 @@
 
   async function pushAttendanceToLine(payload) {
     try {
-      const { data, error } = await db.functions.invoke('bioare-notify', {
+      let { data, error } = await db.functions.invoke('bioare-notify', {
         body: { action: 'push-attendance', ...payload }
       });
-      if (error) return { delivered: false, note: 'บันทึกเวลาแล้ว (แจ้ง LINE จะส่งตามคิวอัตโนมัติ)' };
+      if (error && !S.isManager && payload.notificationId && error.context?.status!==403) {
+       ({data,error}=await db.functions.invoke('bioare-notify',{body:{action:'dispatch-now',notificationId:payload.notificationId,studentId:payload.studentId}}));
+      }
+      if(error)return {delivered:false,note:'บันทึกเวลาแล้ว แต่ยังยืนยันการส่ง LINE ไม่ได้'};
       if (data?.delivered) return { delivered: true, note: 'ส่งการ์ดสรุปเข้า LINE แล้ว ✓' };
       return { delivered: false, note: data?.message || '' };
     } catch {
@@ -383,7 +389,7 @@
       }
       if (!c.remote) {
         // Dispatch any low-hour / course-complete / hourly-due LINE alerts immediately without waiting for Cron
-        db.functions?.invoke('bioare-notify', { body: { action: 'dispatch-now' } }).catch(() => {});
+        if(S.isManager) db.functions?.invoke('bioare-notify', { body: { action: 'dispatch-now' } }).catch(() => {});
       }
 
       S.saving = false;
@@ -552,7 +558,7 @@
         draft.saved = errors.length === 0;
         if(draft.saved)
         M.recordImportFingerprint(draft.fingerprint, { filename: draft.filename, lessonDate: draft.lessonDate, savedCount: okCount });
-        db.functions?.invoke('bioare-notify', { body: { action: 'dispatch-now' } }).catch(() => {});
+        if(S.isManager) db.functions?.invoke('bioare-notify', { body: { action: 'dispatch-now' } }).catch(() => {});
       }
       S.meetSaving = false;
       if (!opts.silent) {
@@ -833,7 +839,7 @@
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
             ${
               st.line_linked
-                ? `<span class="ct-pill ok">LINE เชื่อมแล้ว ✓</span><button type="button" class="ct-btn small line" data-test-line-student="${esc(st.id)}">🧪 ทดสอบ LINE</button>`
+                ? `<span class="ct-pill ok">LINE เชื่อมแล้ว ✓</span>${S.isManager ? `<button type="button" class="ct-btn small line" data-test-line-student="${esc(st.id)}">🧪 ทดสอบ LINE</button>` : ''}`
                 : `<span class="ct-pill grey">ยังไม่เชื่อม LINE</span>`
             }
           </div>
@@ -1231,7 +1237,7 @@
             <button type="button" class="ct-chip ${S.histFilter === 'meet' ? 'active' : ''}" data-hist-filter="meet">📥 จาก Google Meet</button>
           </div>
         </div>
-        <div class="meet-table-wrap">
+        <div class="meet-table-wrap rollHistory30">
           <table class="meet-table">
             <thead><tr><th>วันที่เรียน</th><th>นักเรียน</th><th>คอร์ส / หัวข้อ</th><th>เวลาเข้า–ออก</th><th>ชั่วโมง</th><th>สถานะ</th><th>ช่องทาง</th><th>จัดการ</th></tr></thead>
             <tbody>
@@ -1249,7 +1255,7 @@
                           <td><span class="ct-pill ${r.status === 'present' ? 'ok' : r.status === 'late' ? 'warn' : 'grey'}">${esc(STATUS_TH[r.status] || r.status)}</span></td>
                           <td><span class="ct-pill ${r.duration_source === 'meet' ? 'info' : 'grey'}">${r.duration_source === 'meet' ? '📥 Meet' : '⚡ กรอกเอง'}</span></td>
                           <td style="white-space:nowrap">
-                            ${r.session_id && r.student_id ? `<button type="button" class="ct-btn small" data-hist-edit="${esc(r.session_id)}|${esc(r.student_id)}|${esc(r.hours)}" title="แก้ชั่วโมง">✏️</button> <button type="button" class="ct-btn small" style="color:#be123c;border-color:#fecdd3;background:#fff1f2" data-hist-del="${esc(r.session_id)}|${esc(r.student_id)}|${esc(r.hours)}|${esc(r.student_name)}" title="ลบคาบและคืนชั่วโมง">🗑</button>` : '—'}
+                            ${S.isManager && r.session_id && r.student_id ? `<button type="button" class="ct-btn small" data-hist-edit="${esc(r.session_id)}|${esc(r.student_id)}|${esc(r.hours)}" title="แก้ชั่วโมง">✏️</button> <button type="button" class="ct-btn small" style="color:#be123c;border-color:#fecdd3;background:#fff1f2" data-hist-del="${esc(r.session_id)}|${esc(r.student_id)}|${esc(r.hours)}|${esc(r.student_name)}" title="ลบคาบและคืนชั่วโมง">🗑</button>` : '<span style="color:#94a3b8;font-size:12px">บันทึกแล้ว</span>'}
                           </td>
                         </tr>`
                       )
@@ -1393,7 +1399,7 @@
         lineSent = pushedList.filter((x) => x?.delivered).length;
       }
       if (okRows.length) {
-        db.functions?.invoke('bioare-notify', { body: { action: 'dispatch-now' } }).catch(() => {});
+        if(S.isManager) db.functions?.invoke('bioare-notify', { body: { action: 'dispatch-now' } }).catch(() => {});
       }
 
       S.groupSaving = false;
@@ -1563,16 +1569,61 @@
       </div>`;
   }
 
+  // The Studio presentation shares the Manager state, validations and save handlers.
+  function studioHeader30(){
+    const {icon}=window.BioCards30;
+    const day=S.mode==='group'?S.groupDay:S.day;
+    const sections=[['manual','รายคน','teachers','ลงเวลาเรียน'],['group','กลุ่ม','people','เช็กชื่อกลุ่ม'],['meet','Google Meet','upload','นำเข้า Google Meet'],['history','ประวัติ','history','ประวัติลงเวลา']];
+    const heading=sections.find(([id])=>id===S.mode)[3];
+    return '<div class="roll30"><div><b>BIOARE &nbsp; / &nbsp; STUDIO</b><h1>'+heading+'</h1>'+
+     (['manual','group'].includes(S.mode)?'<label>'+icon('events')+esc(fmtThaiDate(day))+'<input id="rollDay30" type="date" max="'+todayBkk()+'" value="'+esc(day)+'" aria-label="เลือกวันที่ลงเวลา"></label>':S.mode==='history'?'<span>'+S.recentLogs.length+' รายการล่าสุด</span>':'<span>ลงเวลาจากไฟล์รายชื่อ</span>')+
+     '</div><img alt="" src="../website/assets/course.webp"></div>'+
+     '<nav class="switch30" aria-label="วิธีลงเวลา">'+sections.map(([id,label,pic])=>'<button type="button" data-ct-mode="'+id+'" aria-pressed="'+(S.mode===id)+'">'+icon(pic)+label+'</button>').join('')+'</nav>'+
+     (S.isManager?'<button class="ct-btn line" id="ctOpenTestLine" type="button">ทดสอบแจ้ง LINE</button>':'');
+  }
+  function studioRoster30(){
+    const {icon}=window.BioCards30;
+    const grid=root.querySelector('.ct-grid');
+    if(!grid)return;
+    grid.classList.add('roster30');
+    grid.classList.toggle('picked30',!!currentStudent());
+    const panel=grid.firstElementChild,menu=document.createElement('div');
+    menu.className='rollTools30';
+    const options=Array.from(panel.querySelectorAll('[data-st-filter]')).map(btn=>
+      '<option value="'+btn.dataset.stFilter+'" '+(btn.dataset.stFilter===S.filter?'selected':'')+'>'+esc(btn.textContent.replace(/^[^ก-๙]+/u,''))+'</option>');
+    menu.innerHTML='<h2>เลือกนักเรียน</h2><select aria-label="กรองนักเรียน">'+options.join('')+'</select><button type="button" aria-label="รีเฟรชรายชื่อ" id="ctRefreshAll">'+icon('refresh')+'</button>';
+    panel.querySelector('.ct-filter-chips').remove();
+    panel.querySelector('.ct-step-kicker').replaceWith(menu);
+    menu.querySelector('select').onchange=e=>{S.filter=e.target.value;render()};
+    panel.querySelector('.ct-search-wrap i').outerHTML=icon('search');
+    panel.querySelector('#ctStudentSearch').placeholder='ค้นหาชื่อ ชื่อเล่น รหัส หรือคอร์ส';
+    const students=new Map(S.students.map(x=>[String(x.id),x]));
+    for(const item of panel.querySelectorAll('[data-pick-student]')){
+      const row=students.get(item.dataset.pickStudent);
+      if(row){
+        const nameList=row.courses.map(c=>c.title||c.course_name||c.course||c.name).filter(x=>typeof x==='string');
+        if(nameList.length)item.querySelector('.ct-pill').textContent=nameList.slice(0,2).join(' · ')+(nameList.length>2?' +'+(nameList.length-2):'');
+      }
+      item.insertAdjacentHTML('beforeend',icon('arrow'))
+    }
+    if(currentStudent()){
+      const back=document.createElement('button');
+      back.type='button';back.className='back30';back.textContent='← เลือกนักเรียนคนอื่น';
+      back.onclick=()=>{S.selectedStudentId=S.selectedCourseId=S.selectedSlotId='';S.message='';render()};
+      grid.lastElementChild.prepend(back);
+    }
+  }
   function render() {
+    const studio30 = window.BIOARE_TUTOR_STUDIO_MODE && window.BioCards30;
     root.innerHTML = `
-      <div class="ct-head-bar">
+      ${studio30?studioHeader30():`<div class="ct-head-bar">
         <div>
-          <small>BIOARE CLASSPHERE · TIME &amp; MEET</small>
+          <small>${S.isManager ? 'BIOARE ECOSYSTEM · OWNER FULL ACCESS' : 'BIOARE TUTOR STUDIO · เฉพาะนักเรียนและคอร์สของฉัน'}</small>
           <h1>ลงเวลาเรียน &amp; นำเข้า Google Meet</h1>
-          <p>เลือกนักเรียนก่อน → เลือกคอร์ส → เลือกวันเรียน (วันนี้ / ย้อนหลัง) หรือลากไฟล์ Google Meet มาลงเวลาทั้งห้องในคลิกเดียว</p>
+          <p>${S.isManager ? 'เลือกนักเรียนก่อน → เลือกคอร์ส → เลือกวันเรียน (วันนี้ / ย้อนหลัง) หรือลากไฟล์ Google Meet มาลงเวลาทั้งห้องในคลิกเดียว' : 'ระบบแสดงเฉพาะนักเรียนและคอร์สในความดูแลของคุณ บันทึกเวลา นำเข้า Google Meet และส่งแจ้งเตือน LINE ในชื่อคุณได้ทันที'}</p>
         </div>
         <div class="ct-head-actions">
-          <button type="button" class="ct-btn line" id="ctOpenTestLine">🧪 ทดสอบแจ้ง LINE</button>
+          ${S.isManager ? `<button type="button" class="ct-btn line" id="ctOpenTestLine">🧪 ทดสอบแจ้ง LINE</button>` : ''}
           <button type="button" class="ct-btn" id="ctRefreshAll">↻ รีเฟรชรายชื่อ</button>
         </div>
       </div>
@@ -1584,9 +1635,17 @@
         <button type="button" class="ct-mode-tab ${S.mode === 'history' ? 'active' : ''}" data-ct-mode="history">📋 ประวัติลงเวลา (${S.recentLogs.length})</button>
       </div>
 
-      ${S.mode === 'manual' ? renderManualTab() : S.mode === 'group' ? renderGroupTab() : S.mode === 'meet' ? renderMeetTab() : renderHistoryTab()}
+      `}${S.mode === 'manual' ? renderManualTab() : S.mode === 'group' ? renderGroupTab() : S.mode === 'meet' ? renderMeetTab() : renderHistoryTab()}
     `;
-    root.inert = Boolean(S.saving || S.meetSaving);
+    if(studio30){
+      if(S.mode==='manual')studioRoster30();
+      root.querySelector('#rollDay30')?.addEventListener('change',e=>{
+        if(!e.target.value||e.target.value>todayBkk())return render();
+        if(S.mode==='group'){S.groupDay=e.target.value;loadGroups(true)}
+        else {S.day=e.target.value;loadData(true)}
+      });
+    }
+    root.inert = Boolean(S.saving || S.meetSaving || S.groupSaving);
     if(S.mode==='meet'){
       const draft=S.meetQueue[S.meetIndex];
       root.querySelectorAll('[data-meet-inc]').forEach(input=>{
@@ -1685,6 +1744,7 @@
       root.querySelectorAll('[data-pick-student]').forEach((b) => {
         b.onclick = () => {
           S.selectedStudentId = b.dataset.pickStudent;
+          if(window.BIOARE_TUTOR_STUDIO_MODE && innerWidth<761)window.scrollTo(0,0);
           const st = currentStudent();
           S.selectedCourseId = st?.courses?.length === 1 ? st.courses[0].id : '';
           S.message = '';
@@ -1957,7 +2017,11 @@
       S.mode = 'group';
       loadGroups(true);
     },
-    openTestLine: openLineTestModal
+    openTestLine: (...args)=>S.isManager && openLineTestModal(...args),
+    reload() {
+      if (!S.day) S.day = todayBkk();
+      return loadData(true);
+    }
   };
 
   document.querySelector('.nav[data-section="classtime"]')?.addEventListener('click', () => {

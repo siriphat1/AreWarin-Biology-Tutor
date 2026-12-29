@@ -84,3 +84,6 @@
  body:not(.signed) main:has(#room) #intro #pass{display:block;transform:none}
  body:not(.signed) main:has(#room) #intro h1{display:none}
 }
+
+.libraryLink30{display:flex;gap:12px;align-items:center;background:linear-gradient(110deg,#f4ecff,#ebeaff 70%,#e6eeff);border-radius:20px;padding:10px 17px 10px 9px;color:#48358f;text-decoration:none;line-height:1.5;margin:16px 0}
+.libraryLink30 img{max-width:24%;width:88px}.libraryLink30 b{display:block;font-size:17px}.libraryLink30 small{font-size:13px;color:#615677}.libraryLink30 i{margin-left:auto}

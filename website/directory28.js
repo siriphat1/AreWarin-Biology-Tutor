@@ -1,42 +1,53 @@
 (()=>{
-const box=document.getElementById('subjects28');if(!box)return;
-const el=(parent,tag,label,cls)=>{const node=document.createElement(tag);node.textContent=label||'';if(cls)node.className=cls;parent.append(node);return node};
-const url=new URL(location.href);
-const catalog=window.AreWarinAPI?.sb;
-if(!catalog)return;
-async function show(){
- const {data,error}=await catalog.rpc('bioare_directory28');
- if(error||!data?.length)return;
- box.hidden=false;box.replaceChildren();
- const top=el(box,'div','','d-head');
- el(top,'h3','เลือกคอร์สตามวิชา');
- const copy=el(top,'button','คัดลอกลิงก์วิชา');
- const filters=el(box,'div','','d-filters'),items=el(box,'div','','d-items');
- const subjects=[...new Set(data.map(c=>c.subject))];
- let selected=url.searchParams.get('subject')||'';
- if(!subjects.includes(selected))selected='';
- function update(){
-  filters.replaceChildren();items.replaceChildren();
-  for(const subject of ['',...subjects]){
-   const b=el(filters,'button',subject||'ทุกวิชา');
-   b.setAttribute('aria-pressed',String(subject===selected));
-   b.onclick=()=>{selected=subject;history.replaceState({},'',address());copy.textContent='คัดลอกลิงก์วิชา';update()};
-  }
-  for(const c of data.filter(c=>!selected||c.subject===selected)){
-   const a=el(items,'a');
-   const link=new URL('register/index.html',location.href);
-   link.searchParams.set('return','enroll');link.searchParams.set(c.kind==='live'?'course':'vc',c.id);
-   link.searchParams.set('title',c.title);
-   a.href=link.href;
-   el(a,'small',(c.kind==='live'?'เรียนสด':'วิดีโอ')+' · '+c.subject,c.kind);
-   el(a,'strong',c.title);el(a,'span',c.teacher+'  ↗');
+ const host=document.getElementById('subjects28'),client=window.AreWarinAPI?.sb;
+ if(!client||!host)return;
+ const {cover,icon,esc}=BioCards30;
+ async function team(){
+  const {data,error}=await client.rpc('bioare_team_directory30');
+  if(error||!Array.isArray(data))return;
+  for(const slug of ['tor','tong','emmy']){
+   const card=document.querySelector('#tutors .ba-'+slug);
+   if(!card)continue;
+   const row=data.find(x=>x.slug===slug);
+   card.hidden=!row;if(!row)continue;
+   card.querySelector('h3').textContent=row.name;
+   card.querySelector('.ba-whom strong').textContent=row.full||'';
+   const more=card.querySelector('.ba-more');
+   if(more?.firstChild?.nodeType===3)more.firstChild.nodeValue='รู้จัก'+row.name;
+   if(Array.isArray(row.subjects))card.querySelector('.ba-subjects').replaceChildren(...row.subjects.map(textContent=>Object.assign(document.createElement('span'),{textContent})));
   }
  }
- function address(){
-  const target=new URL(location.pathname,location.origin);if(selected)target.searchParams.set('subject',selected);target.hash='subjects28';return target.href;
+ team().catch(()=>{});
+ async function render(){
+  const {data,error}=await client.rpc('bioare_directory28');
+  if(error||!data?.length)return;
+  const subjects=[...new Set(data.map(c=>c.subject))],here=new URL(location.href);
+  const initial=here.searchParams.get('subject'),mode=here.searchParams.get('kind');
+  let subject=subjects.includes(initial)?initial:'',kind=['live','video'].includes(mode)?mode:'';
+  const modes=[['','ทั้งหมด'],['live','เรียนสด'],['video','วิดีโอ']];
+  host.hidden=false;
+  host.innerHTML='<div class="dir30"><div class="dtop30"><div class="dirHeading30"><img src="website/assets/books.webp" alt=""><h3>เลือกคอร์สเรียน <span id="size30"></span></h3></div><button title="คัดลอกลิงก์วิชา" aria-label="คัดลอกลิงก์วิชา" id="share30">'+icon('copy')+'</button></div><div class="filters30"><div class="formats30">'+modes.map(([k,label])=>'<button data-mode30="'+k+'">'+label+'</button>').join('')+'</div><select id="subject30" aria-label="เลือกวิชา"><option value="">ทุกวิชา</option>'+subjects.map(s=>'<option>'+esc(s)+'</option>').join('')+'</select></div><div class="tiles30" id="list30"></div></div>';
+  const find=id=>host.querySelector('#'+id),select=find('subject30');
+  select.value=subject;
+  function url(){
+   const u=new URL(location.pathname,location.origin);
+   if(kind)u.searchParams.set('kind',kind);if(subject)u.searchParams.set('subject',subject);u.hash='subjects28';return u.href;
+  }
+  function update(changed=false){
+   if(changed)history.replaceState(null,'',url());
+   const items=data.filter(x=>(!subject||x.subject===subject)&&(!kind||x.kind===kind));
+   find('size30').textContent=items.length;
+   for(const b of host.querySelectorAll('[data-mode30]'))b.setAttribute('aria-pressed',String(b.dataset.mode30===kind));
+   find('list30').innerHTML=items.map(c=>{
+    const u=new URL('register/index.html',location.href);u.searchParams.set('return','enroll');u.searchParams.set(c.kind==='live'?'course':'vc',c.id);u.searchParams.set('title',c.title);
+    const info=c.kind==='live'?'เรียนสด':('วิดีโอ · '+Number(c.price).toLocaleString('th-TH')+' บาท');
+    return '<article class="tile30">'+cover(c,'./')+'<div class="tilefoot30"><span>'+icon(c.kind)+info+'</span><a href="'+esc(u.href)+'">สมัครเรียน '+icon('arrow')+'</a></div></article>';
+   }).join('')||'<p>ยังไม่มีคอร์สรูปแบบนี้ในวิชาที่เลือก</p>';
+  }
+  select.onchange=()=>{subject=select.value;update(true)};
+  host.querySelectorAll('[data-mode30]').forEach(b=>b.onclick=()=>{kind=b.dataset.mode30;update(true)});
+  find('share30').onclick=async()=>{try{await navigator.clipboard.writeText(url());find('share30').textContent='คัดลอกแล้ว';setTimeout(()=>find('share30').innerHTML=icon('copy'),1800)}catch{prompt('ลิงก์วิชา',url())}};
+  update();if(location.hash==='#subjects28'||initial){const place=()=>window.scrollTo({top:window.scrollY+host.getBoundingClientRect().top-92,behavior:'instant'});requestAnimationFrame(place);if(document.readyState!=='complete')window.addEventListener('load',place,{once:true})}
  }
- copy.onclick=async()=>{try{await navigator.clipboard.writeText(address());copy.textContent='คัดลอกแล้ว ✓'}catch{prompt('ลิงก์วิชา',address())}};
- update();if(location.hash==='#subjects28'||url.searchParams.has('subject'))box.scrollIntoView();
-}
-show().catch(()=>{box.hidden=true});
+ render().catch(e=>console.error('BioAre directory',e))
 })();

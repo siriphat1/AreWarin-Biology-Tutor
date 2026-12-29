@@ -19,7 +19,7 @@ function card(row){
  if(tab==='teachers'){
   const slug={'พี่ต่อ':'tor','พี่ต้อง':'tong','พี่เอมมี่':'emmy'}[row.name];
   if(row.name==='พี่อาร์')pic='<img alt="" src="../website/assets/ar-profile.webp">';
-  if(slug)pic='<img alt="" src="../website/portraits/'+slug+'.webp">';
+  if(row.name==='พี่เอ็มมี่')pic='<img alt="ศูนย์ผู้สอน" src="../website/portraits/emmy.webp">';if(slug)pic='<img alt="" src="../website/portraits/'+slug+'.webp">';
   line=esc(row.name)+' · '+esc(row.full);
   note=esc(row.subjects.join(' · '))+'<br>'+[...state.live,...state.video].filter(c=>c.tutor===id).length+' คอร์ส'+(state.manager?' · '+esc(row.email||'ยังไม่ผูกอีเมล'):'');
   mark=badge(active,'เปิดโปรไฟล์','พักโปรไฟล์');
@@ -87,7 +87,20 @@ function form(op,row={},lesson){
   if(op==='video')html+='<div class="pair">'+field('price','ราคา (บาท)','number','min="0.01" step="0.01" required')+field('days','สิทธิ์เรียน (วัน)','number','min="1" max="3650" required',item.days||180)+'</div>'+(row.id?check('active','เปิดรับสมัคร'):'<p>บันทึกร่างก่อน แล้วเพิ่มวิดีโอเพื่อเปิดรับสมัคร</p>');
   if(op==='clip')html+=field('chapter','ชื่อบท','text','required')+field('duration','ความยาว (วินาที)','number','required min="1"')+field('path',lesson?'แทนที่วิดีโอ (เว้นไว้เพื่อใช้ไฟล์เดิม)':'วิดีโอ','file','accept=".mp4,.webm" '+(lesson?'':'required'),'')+field('sheet','ชีทประกอบ (ถ้ามี)','file','accept=".pdf"','')+check('free','เปิดให้สมาชิกดูเป็นตัวอย่าง');
  }
- shell(btn('‹ ย้อนกลับ','cancel')+'<form><h3>'+({clip:'บทเรียนวิดีโอ',profile:'แก้ไขโปรไฟล์',teacher:'เพิ่มติวเตอร์',invite:'สร้างบัญชีครู',link:'เชื่อมบัญชีติวเตอร์',event:'นัดคาบเรียนสด',live:'คอร์สสด',video:'วิดีโอคอร์ส'})[op]+'</h3>'+html+'<button class="primary" type="submit">บันทึก'+(op==='video'&&!row.id?'และเพิ่มบทเรียน':'')+'</button></form>');
+ shell(btn('‹ ย้อนกลับ','cancel')+'<div class="editHead30"><em>BIOARE &nbsp; / &nbsp; MANAGER</em><img alt="" src="../website/assets/books.webp"><h3>'+({clip:'บทเรียนวิดีโอ',profile:'แก้ไขโปรไฟล์',teacher:'เพิ่มติวเตอร์',invite:'สร้างบัญชีครู',link:'เชื่อมบัญชีติวเตอร์',event:'นัดคาบเรียนสด',live:'คอร์สสด',video:'วิดีโอคอร์ส'})[op]+'</h3></div><form>'+html+'<button class="primary" type="submit">บันทึก'+(op==='video'&&!row.id?'และเพิ่มบทเรียน':'')+'</button></form>');
+ const selector=hub.querySelector('form select[name=tutor]');
+ if(selector){
+  const info=document.createElement('div');info.className='teachInfo30';selector.closest('label').after(info);
+  function updateTeacher(){
+   const t=find(selector.value);info.hidden=!t;if(!t)return;
+   const slug=window.BioCards30?.slug(t.name);
+   const src=slug==='ar'?'assets/ar-profile.webp':slug?'portraits/'+slug+'.webp':'assets/mito.svg';
+   info.innerHTML='<img alt="" src="../website/'+src+'"><div><b>'+esc(t.name)+'</b><br>'+esc(t.subjects.join(' · ')||t.full)+'</div>';
+   const choices=hub.querySelector('#subjects28');
+   if(choices)choices.innerHTML=t.subjects.map(s=>option(s,s)).join('');
+  }
+  selector.addEventListener('change',updateTeacher);updateTeacher()
+ }
 }
 async function rpc(p){
  const {data,error}=await client().rpc('bioare_manage28',{p});
@@ -128,11 +141,11 @@ async function save(f){
  status('บันทึกแล้ว');
 }
 async function refresh(){state=await rpc({op:'list'});home()}
-async function open(k){
+async function open(k,create=false){
  tab=keys.includes(k)?k:'live';term='';filter='';
  if(!hub.open)hub.showModal();
  shell('<p>กำลังโหลดข้อมูล…</p>');
- try{await refresh()}catch(e){shell(btn('ลองอีกครั้ง','refresh'));status(e.message)}
+ try{await refresh();if(create&&state.manager)form(tab==="teachers"?"teacher":tab==="events"?"event":tab)}catch(e){shell(btn('ลองอีกครั้ง','refresh'));status(e.message)}
 }
 async function run(fn){
  if(busy)return;busy=true;hub.setAttribute('aria-busy','true');
@@ -184,11 +197,11 @@ if(studio){
   };
  });
 }else if(app){
- document.addEventListener('click',e=>{const b=e.target.closest('[data-teach28]');if(b&&!app.classList.contains('hidden'))open(b.dataset.teach28)});
- let auto=new URLSearchParams(location.search).get('section')==='teaching';
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-teach28]');if(b&&!app.classList.contains('hidden'))open(b.dataset.teach28,b.hasAttribute("data-new30"))});
+ const params30=new URLSearchParams(location.search);let auto=['teaching','classtime'].includes(params30.get('section'));
  function sync(){
   if(app.classList.contains('hidden')){hub.close();state=null}
-  else if(auto){auto=false;open('live')}
+  else if(auto){auto=false;if(params30.get('section')==='classtime'){setTimeout(()=>{if(!app.classList.contains('hidden'))document.querySelector('button.nav[data-section=classtime]')?.click()},350);return}open(params30.get('tab')||'live',params30.get('new')==='1')}
  }
  new MutationObserver(sync).observe(app,{attributes:true,attributeFilter:['class']});sync();
 }

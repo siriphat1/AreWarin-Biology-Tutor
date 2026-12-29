@@ -83,7 +83,7 @@ window.BioClub=(()=>{
   function mergeAgenda(rows,notify){
     // Prefer an explicit event over an outdated duplicate. Keep unrelated local dates.
     const result=new Map(),seen=new Set();
-    for(const row of [...notify,...rows]){
+    for(const row of [...rows,...notify]){
       const start=row.start_at||row.starts_at,end=row.end_at||row.ends_at;
       if(!Number.isFinite(Date.parse(start))||!(Date.parse(start)<Date.parse(end)))continue;
       const id=String(row.course_id||'')+'|'+(row.id||Date.parse(start));
@@ -231,11 +231,11 @@ window.BioClub=(()=>{
     inbox(ctx,[],false);
     if(!ctx.linked)return;
     const calendar=async()=>{
-      for(const [key,extract] of [['student_v19_schedule',x=>x?.v16_schedule??x],['student_v16_bootstrap',x=>x?.v16_schedule]]){
+      for(const [key,extract] of [['student_v19_schedule',x=>x?.v16_schedule??x],['student_v16_bootstrap',x=>x?.v16_schedule],['bioare_calendar30',x=>x]]){
         try{
           const {data,error}=await ctx.db.rpc(key);
           const items=extract(data);
-          if(!error&&Array.isArray(items))return items;
+          if(!error&&Array.isArray(items)&&(items.length||key==='bioare_calendar30'))return items;
         }catch{}
       }
       return null;

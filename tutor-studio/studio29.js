@@ -1,0 +1,582 @@
+/* ==========================================================================
+   BioAre Unified Tutor Studio 29 — Controller
+   Single portal for Tutors (strictly scoped to own students/courses)
+   and Owner (full permissions over all tutors, students, and courses).
+   ========================================================================== */
+(() => {
+  'use strict';
+
+  const $ = (s) => document.querySelector(s);
+  const esc = (v) =>
+    String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const client = () => window.AreWarinAPI?.sb;
+
+  const authWrap = $('#s29AuthWrap');
+  const authForm = $('#s29AuthForm');
+  const authMsg = $('#s29AuthMsg');
+  const appWrap = $('#s29AppWrap');
+  const rolePill = $('#s29RolePill');
+  const mgrLink = $('#s29MgrLink');
+  const navEl = $('#s29Nav');
+  const timePane = $('#s29TimePane');
+  const managePane = $('#s29ManagePane');
+
+  let state = null;
+  const route30=new URLSearchParams(location.search).get('tab');
+  let time30=['group','meet','history','manual'].includes(route30)?route30:'';
+  let activeTab=['teachers','events','live','video'].includes(route30)?route30:'classtime'; // 'classtime' | 'video' | 'events' | 'live' | 'teachers'
+  let searchTerm = '';
+  let tutorFilter = '';
+  let busy = false;
+  let editing = null;
+  let toastText = '';
+
+  const TABS = [
+    { id: 'classtime', label: 'ลงเวลาสอน & Google Meet' },
+    { id: 'video', label: 'วิดีโอคอร์ส' },
+    { id: 'events', label: 'ตารางเรียน' },
+    { id: 'live', label: 'คอร์สสด' },
+    { id: 'teachers', label: 'โปรไฟล์ของฉัน', ownerLabel: 'ทีมติวเตอร์' }
+  ];
+
+  const findTeacher = (id) => (state?.teachers || []).find((t) => t.id === id);
+  const teacherName = (id) => esc(findTeacher(id)?.name || 'ไม่ระบุครู');
+
+  const portraitFor = (name) => {
+    if (name === 'พี่อาร์') return '../website/assets/ar-profile.webp';
+    const slug = { พี่ต่อ: 'tor', พี่ต้อง: 'tong', พี่เอ็มมี่: 'emmy', พี่เอมมี่: 'emmy' }[name];
+    return slug ? `../website/portraits/${slug}.webp` : '';
+  };
+
+  async function rpc(p) {
+    const { data, error } = await client().rpc('bioare_manage28', { p });
+    if (error) {
+      throw Error(
+        /PGRST202|42883/.test(error.code || '')
+          ? 'ยังไม่ได้ติดตั้ง teaching28.sql และ ecosystem29.sql ในฐานข้อมูล'
+          : error.code === '23505'
+          ? 'ชื่อหรือบัญชีนี้ถูกใช้แล้ว'
+          : error.message
+      );
+    }
+    return data;
+  }
+
+  function renderNav(){
+    const labels={classtime:'ลงเวลา',video:'วิดีโอ',events:'ตาราง',live:'คอร์สสด',teachers:state.manager?'ทีมครู':'โปรไฟล์'};
+    navEl.innerHTML=TABS.map(({id})=>'<button type="button" class="s29-nav-btn '+(activeTab===id?'is-active':'')+'" aria-pressed="'+(activeTab===id)+'" data-s29-tab="'+id+'">'+BioCards30.icon(id==='classtime'?'time':id)+'<span>'+labels[id]+'</span></button>').join('');
+  }
+
+  function showTab(tabId, msg = '') {
+    activeTab = tabId;
+    const route=new URL(location.href);route.searchParams.set('tab',time30||tabId);history.replaceState(null,'',route);
+    editing = null;
+    if (msg) toastText = msg;
+    renderNav();
+
+    if (activeTab === 'classtime') {
+      timePane.classList.remove('s29-hidden');
+      managePane.classList.add('s29-hidden');
+      Promise.resolve(window.BioClassTime?.reload?.()).then(()=>{
+        if(time30){document.querySelector('[data-ct-mode="'+time30+'"]')?.click();time30=''}
+      });
+    } else {
+      timePane.classList.add('s29-hidden');
+      managePane.classList.remove('s29-hidden');
+      renderManageList();
+    }
+  }
+
+  function teacherOptions(current, includeAll = false) {
+    const list = (state?.teachers || []).filter((t) => includeAll || t.active || t.id === current);
+    const first = includeAll ? '<option value="">ครูทุกคน</option>' : '<option value="">เลือกติวเตอร์</option>';
+    return first + list.map((t) => `<option value="${esc(t.id)}" ${current === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
+  }
+
+  function renderManageList() {
+    const isMgr = !!state.manager;
+    const canAdd = isMgr || !['teachers', 'live'].includes(activeTab);
+    const addLabel = {
+      live: '＋ เพิ่มคอร์สสด',
+      video: '＋ เพิ่มวิดีโอคอร์ส',
+      teachers: '＋ เพิ่มติวเตอร์',
+      events: '＋ นัดคาบเรียน'
+    }[activeTab];
+    const heading =
+      activeTab === 'teachers'
+        ? isMgr
+          ? 'ทีมติวเตอร์ทั้งหมด'
+          : 'โปรไฟล์ของฉัน'
+        : { live: 'คอร์สสด', video: 'วิดีโอคอร์ส', events: 'ตารางเรียนล่วงหน้า' }[activeTab];
+
+    const listData = (state[activeTab] || []).filter((x) => {
+      const matchesTutor = !tutorFilter || tutorFilter === (activeTab === 'teachers' ? x.id : x.tutor);
+      const hay = [x.name, x.title, x.full, x.subject, x.subjects, x.email, findTeacher(x.tutor)?.name].join(' ').toLowerCase();
+      return matchesTutor && hay.includes(searchTerm.trim().toLowerCase());
+    });
+
+    const cardsHtml = listData.length
+      ? listData
+          .map((row) => {
+            const id = row.id;
+            let thumb = 'BA';
+            let title = esc(row.title || row.name);
+            let badgeText = '';
+            let badgeOn = false;
+            let meta = '';
+            let actions = '';
+
+            if (activeTab === 'teachers') {
+              const pic = portraitFor(row.name);
+              thumb = pic ? `<img src="${pic}" alt="">` : esc((row.name || 'T')[0]);
+              title = `${esc(row.name)}${row.full ? ` · ${esc(row.full)}` : ''}`;
+              badgeOn = !!row.active;
+              badgeText = row.active ? 'เปิดโปรไฟล์' : 'พักโปรไฟล์';
+              const courseCount = [...state.live, ...state.video].filter((c) => c.tutor === id).length;
+              meta = `${esc((row.subjects || []).join(' · ') || 'ยังไม่ระบุวิชา')} · ${courseCount} คอร์ส${isMgr ? ` · ${esc(row.email || 'ยังไม่ผูกอีเมล')}` : ''}`;
+              actions = `<button type="button" class="s29-btn s29-btn--sm" data-s29-act="edit" data-id="${esc(id)}">แก้ไขโปรไฟล์</button>`;
+              if (isMgr) {
+                actions += row.email
+                  ? `<button type="button" class="s29-btn s29-btn--sm" data-s29-act="permission" data-id="${esc(id)}">${row.enabled ? 'พักสิทธิ์' : 'เปิดสิทธิ์'}</button>`
+                  : `<button type="button" class="s29-btn s29-btn--sm" data-s29-act="link" data-id="${esc(id)}">เชื่อมบัญชี</button><button type="button" class="s29-btn s29-btn--primary s29-btn--sm" data-s29-act="invite" data-id="${esc(id)}">สร้างบัญชีครู</button>`;
+              }
+            } else if (activeTab === 'events') {
+              thumb = '<b>'+new Date(row.start).toLocaleString('th-TH',{day:'numeric',timeZone:'Asia/Bangkok'})+'</b><small>'+new Date(row.start).toLocaleString('th-TH',{month:'short',timeZone:'Asia/Bangkok'})+'</small>';
+              title = `${esc(row.title)} · ${esc(row.name)}`;
+              badgeOn = true;
+              badgeText = 'นัดแล้ว';
+              const fmt = (d, o) => new Date(d).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', ...o });
+              meta = `${teacherName(row.tutor)} · ${fmt(row.start, { dateStyle: 'medium', timeStyle: 'short' })} – ${fmt(row.end, { timeStyle: 'short' })} น.`;
+            } else if (activeTab === 'live') {
+              thumb = 'สด';
+              badgeOn = !!row.active;
+              badgeText = row.active ? 'เปิดรับสมัคร' : 'ปิดรับสมัคร';
+              const rosterCount = (state.roster || []).filter((x) => x.courseId === id).length;
+              meta = `${teacherName(row.tutor)} · ${esc(row.subject || 'ทั่วไป')} · ${row.type === 'exam' ? 'ตะลุยโจทย์' : 'เนื้อหา'} · นักเรียน ${rosterCount} รายการ`;
+              actions = isMgr ? `<button type="button" class="s29-btn s29-btn--sm" data-s29-act="edit" data-id="${esc(id)}">แก้ไข</button>` : '';
+            } else if (activeTab === 'video') {
+              thumb = '▶';
+              badgeOn = !!row.active;
+              badgeText = row.active ? 'เปิดรับสมัคร' : 'ฉบับร่าง';
+              meta = `${teacherName(row.tutor)} · ${esc(row.subject || 'ทั่วไป')} · ${(row.clips || []).length} บทเรียน · ${Number(row.price || 0).toLocaleString('th-TH')} บาท / ${row.days} วัน`;
+              actions =
+                `<button type="button" class="s29-btn s29-btn--sm" data-s29-act="edit" data-id="${esc(id)}">แก้ไขคอร์ส</button>` +
+                `<button type="button" class="s29-btn s29-btn--primary s29-btn--sm" data-s29-act="lessons" data-id="${esc(id)}">จัดการบทเรียน (${(row.clips || []).length})</button>`;
+            }
+
+            if(activeTab==='video'||activeTab==='live'){
+              const video=activeTab==='video',teacher=findTeacher(row.tutor)?.name;
+              if(video){
+                const clock=BioCards30.icon('time'),book=BioCards30.icon('book');
+                const totals=row.clips.reduce((n,x)=>n+Number(x.duration||0),0);
+                const duration=totals>=3600?Math.floor(totals/3600)+' ชม. '+Math.floor(totals%3600/60)+' นาที':totals>=60?Math.floor(totals/60)+' นาที':totals+' วินาที';
+                return '<article class="tile30 procard30">'+BioCards30.cover({...row,teacher})+
+                 '<div class="track30"><span class="s29-badge '+(badgeOn?'is-on':'')+'">'+badgeText+'</span><span>'+book+' '+row.clips.length+' บทเรียน</span><span>'+clock+' '+duration+'</span></div>'+
+                 '<div class="tuition30"><strong>฿'+Number(row.price).toLocaleString('th-TH')+'</strong><span>เรียนได้ '+row.days+' วัน</span></div>'+
+                 '<div class="controls30">'+actions.replace('แก้ไขคอร์ส','แก้ไข').replace(/จัดการบทเรียน \(\d+\)/,'จัดการบทเรียน ↗')+'</div></article>';
+              }
+              const info=video?Number(row.price).toLocaleString('th-TH')+' บาท · '+row.days+' วัน':(row.type==='exam'?'ตะลุยโจทย์':'เรียนเนื้อหา');
+              return '<article class="tile30">'+BioCards30.cover({...row,teacher})+'<div class="meta30"><span class="s29-badge '+(badgeOn?'is-on':'')+'">'+badgeText+'</span><span>'+info+'</span></div>'+(actions?'<div class="controls30">'+actions.replace('แก้ไขคอร์ส','แก้ไข').replace('จัดการบทเรียน','บทเรียน')+'</div>':'')+'</article>';
+            }
+            return `
+              <article class="s29-item">
+                <div class="s29-item-left">
+                  <div class="s29-item-thumb">${thumb}</div>
+                  <div style="min-width:0">
+                    <div class="s29-item-title">${title} <span class="s29-badge ${badgeOn ? 'is-on' : ''}">${badgeText}</span></div>
+                    <div class="s29-item-meta">${meta}</div>
+                  </div>
+                </div>
+                <div class="s29-item-actions">${actions}</div>
+              </article>
+            `;
+          })
+          .join('')
+      : `<div class="s29-empty">${searchTerm || tutorFilter ? 'ไม่พบรายการที่ค้นหา' : 'ยังไม่มีรายการในหมวดนี้'}</div>`;
+
+
+    const teacher=state.manager?'พี่อาร์':findTeacher(state.self)?.name;
+    const key30=BioCards30.slug(teacher);
+    const pic=portraitFor(teacher);
+    const art30=activeTab==='events'?'assets/books':activeTab==='live'?'assets/welcome':key30&&key30!=='ar'?'subjects/'+key30:'assets/course';
+    const img30=activeTab==='teachers'&&!isMgr&&pic?pic:'../website/'+art30+'.webp';
+    const count30=state.video.reduce((n,c)=>n+c.clips.length,0);
+    const total30=state[activeTab].length;
+    const summary30={video:total30+' คอร์ส · '+count30+' บทเรียน',live:total30+' คอร์ส · '+state.live.filter(x=>x.active).length+' เปิดรับสมัคร',events:total30+' นัดหมาย',teachers:isMgr?total30+' โปรไฟล์':esc(findTeacher(state.self)?.full||teacher)};
+    const sub30={video:isMgr?'วิดีโอทั้งหมด':'คอร์สของฉัน',live:'รายการคอร์สสด',events:'รายการนัดหมาย',teachers:isMgr?'รายชื่อผู้สอน':'ข้อมูลการสอน'};
+    const header30='<div class="prohero30"><div><small><i></i> '+esc(isMgr?'BioAre':teacher||'BioAre')+' &nbsp; / &nbsp; Studio</small><h1>'+(activeTab==='events'?'ตารางเรียน':heading)+'</h1><p>'+summary30[activeTab]+'</p>'+(canAdd?'<button class="create30" type="button" data-s29-act="new">'+(activeTab==='video'?'＋ สร้างคอร์ส':addLabel)+'</button>':'')+'</div><img src="'+img30+'" alt=""></div>';
+    managePane.innerHTML = `
+      <div class="s29-panel view30-${activeTab} ${isMgr?"all30":""}">${header30}
+        <div class="s29-panel-head">
+          <div>
+            <h2>${sub30[activeTab]}</h2>
+            <p>${isMgr ? 'จัดการคอร์สและผู้สอนทั้งหมด' : 'แสดงเฉพาะข้อมูลที่คุณดูแล'}</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" aria-label="ค้นหารายการ" class="search30" onclick="this.closest('.s29-panel').classList.toggle('searching30');document.getElementById('s29Search')?.focus()"><svg viewBox="0 0 24 24" width="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button><button type="button" class="s29-btn s29-btn--sm" data-s29-act="refresh" aria-label="รีเฟรช">↻</button>
+            ${canAdd ? `<button type="button" class="s29-btn s29-btn--coral s29-btn--sm" data-s29-act="new">${activeTab==="video"?"＋ เพิ่มคอร์ส":addLabel}</button>` : ''}
+          </div>
+        </div>
+        <div class="s29-toolbar">
+          <input type="search" id="s29Search" placeholder="ค้นหาชื่อคอร์ส วิชา หรือนักเรียน..." value="${esc(searchTerm)}">
+          ${isMgr && activeTab !== 'teachers' ? `<select id="s29TutorFilter" aria-label="กรองตามติวเตอร์">${teacherOptions(tutorFilter, true)}</select>` : ''}
+        </div>
+        <div class="${['live','video'].includes(activeTab)?'tiles30':'s29-list'}">${cardsHtml}</div>
+        <div class="s29-toast" role="status">${esc(toastText)}</div>
+      </div>
+    `;
+
+    if(searchTerm||tutorFilter||isMgr)managePane.querySelector('.s29-panel')?.classList.add('searching30');
+    $('#s29Search')?.addEventListener('input', (e) => {
+      searchTerm = e.target.value;
+      renderManageList();
+      const inp = $('#s29Search');
+      if (inp) {
+        inp.focus();
+        inp.setSelectionRange(inp.value.length, inp.value.length);
+      }
+    });
+    $('#s29TutorFilter')?.addEventListener('change', (e) => {
+      tutorFilter = e.target.value;
+      renderManageList();
+    });
+  }
+
+  function renderLessons(videoId) {
+    const v = (state.video || []).find((x) => x.id === videoId);
+    if (!v) return renderManageList();
+    const listHtml = (v.clips || []).length
+      ? v.clips
+          .map(
+            (l, i) => `
+          <article class="s29-item">
+            <div class="s29-item-left">
+              <div class="s29-item-thumb">${i + 1}</div>
+              <div>
+                <div class="s29-item-title">${esc(l.title)} ${l.free ? '<span class="s29-badge is-on">ดูฟรี</span>' : ''}</div>
+                <div class="s29-item-meta">${esc(l.chapter)} · ${Math.floor(l.duration / 60)}:${String(l.duration % 60).padStart(2, '0')} นาที${l.sheet ? ' · มีชีท PDF' : ''}</div>
+              </div>
+            </div>
+            <div class="s29-item-actions">
+              <button type="button" class="s29-btn s29-btn--sm" data-s29-act="clip" data-id="${esc(videoId)}/${esc(l.id)}">แก้ไข</button>
+            </div>
+          </article>
+        `
+          )
+          .join('')
+      : '<div class="s29-empty">ยังไม่มีบทเรียน กด “＋ เพิ่มบทเรียน” แล้วค่อยเปิดรับสมัครคอร์สครับ</div>';
+
+    managePane.innerHTML = `
+      <div class="s29-panel">
+        <div class="s29-panel-head">
+          <div>
+            <button type="button" class="s29-btn s29-btn--sm" data-s29-act="back" style="margin-bottom:10px">← กลับไปวิดีโอคอร์ส</button>
+            <h2>${esc(v.title)}</h2>
+            <p>เพิ่มบทเรียนให้ครบ จากนั้นกด “แก้ไขคอร์ส” เพื่อติ๊กเปิดรับสมัคร</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="s29-btn s29-btn--sm" data-s29-act="edit" data-id="${esc(videoId)}">แก้ไขคอร์ส / เปิดรับสมัคร</button>
+            <button type="button" class="s29-btn s29-btn--coral s29-btn--sm" data-s29-act="clip" data-id="${esc(videoId)}">＋ เพิ่มบทเรียน</button>
+          </div>
+        </div>
+        <div class="s29-list">${listHtml}</div>
+        <div class="s29-toast" role="status">${esc(toastText)}</div>
+      </div>
+    `;
+  }
+
+  function renderForm(op, row = {}, lesson = null) {
+    editing = { op, row, lesson };
+    const isMgr = !!state.manager;
+    const isTeacherOp = ['profile', 'teacher'].includes(op);
+    const item = op === 'clip' ? lesson || {} : row;
+
+    const field = (k, label, type = 'text', attr = '', val = item[k]) =>
+      `<label class="s29-field">${label}<input name="${k}" type="${type}" ${attr} value="${esc(val)}"></label>`;
+    const check = (k, label, yes = item[k]) =>
+      `<label class="s29-check"><input type="checkbox" name="${k}" ${yes ? 'checked' : ''}><span>${label}</span></label>`;
+
+    let fieldsHtml = '';
+    if (op === 'event') {
+      const roster = (state.roster || []).filter((x) => x.tutor && (!tutorFilter || x.tutor === tutorFilter));
+      if (!roster.length) {
+        toastText = 'ยังไม่มีนักเรียนที่มีคอร์สสดในความดูแล';
+        return renderManageList();
+      }
+      fieldsHtml =
+        `<label class="s29-field">นักเรียนและคอร์สที่ลงเรียน<select required name="id"><option value="">เลือกรายการ</option>${roster
+          .map((x) => `<option value="${esc(x.id)}">${esc(x.name)} · ${esc(x.course)} · ${teacherName(x.tutor)}</option>`)
+          .join('')}</select></label>` +
+        field('title', 'หัวข้อคาบเรียน', 'text', 'required') +
+        field('day', 'วันที่เรียน (เวลาไทย)', 'date', 'required') +
+        `<div class="s29-pair">${field('start', 'เวลาเริ่ม', 'time', 'required')}${field('end', 'เวลาสิ้นสุด', 'time', 'required')}</div>`;
+    } else if (op === 'invite' || op === 'link') {
+      fieldsHtml =
+        `<p style="margin:0;font-size:0.88rem;color:var(--ink-2)">${esc(row.name)} · ${
+          op === 'invite' ? 'ระบบจะส่งอีเมลเชิญให้ครูตั้งรหัสผ่านสำหรับเข้า Tutor Studio' : 'ใช้อีเมลบัญชีครูที่ยืนยันแล้ว (ห้ามใช้บัญชีนักเรียน)'
+        }</p>` + field('email', 'อีเมลครู', 'email', 'required');
+    } else {
+      if (!isTeacherOp && op !== 'clip') {
+        fieldsHtml +=
+          row.id || !isMgr
+            ? `<p style="margin:0;font-weight:600;color:var(--teal-deep)">ผู้สอน: ${teacherName(row.tutor || state.self)}</p>`
+            : `<label class="s29-field">ผู้สอน<select name="tutor" required>${teacherOptions(tutorFilter, false)}</select></label>`;
+      }
+      fieldsHtml += field(
+        'title',
+        isTeacherOp ? 'ชื่อแสดงผล (เช่น พี่ต่อ)' : op === 'clip' ? 'ชื่อบทเรียน' : 'ชื่อคอร์ส',
+        'text',
+        'required maxlength="180"',
+        isTeacherOp ? item.name : item.title
+      );
+      if (op === 'live' || op === 'video') {
+        const subjectList = [...new Set([...state.teachers.flatMap((t) => t.subjects || []), ...state.live.map((c) => c.subject), ...state.video.map((c) => c.subject)])].filter(Boolean);
+        fieldsHtml +=
+          field('subject', 'วิชาที่แสดงบนหน้าหลัก', 'text', 'required list="s29Subjects" maxlength="90"') +
+          `<datalist id="s29Subjects">${subjectList.map((s) => `<option value="${esc(s)}"></option>`).join('')}</datalist>`;
+      }
+      if (isTeacherOp) {
+        fieldsHtml += field('full', 'ชื่อ–นามสกุลจริง') + (isMgr ? field('subjects', 'วิชาที่สอน (คั่นด้วยเครื่องหมายจุลภาค ,)', 'text', '', (item.subjects || []).join(', ')) : '');
+      }
+      if (op !== 'clip') {
+        fieldsHtml += `<label class="s29-field">รายละเอียด<textarea name="about">${esc(row.about || '')}</textarea></label>`;
+      }
+      if (op === 'live') {
+        fieldsHtml +=
+          `<label class="s29-field">ประเภทคอร์ส<select name="type"><option value="content" ${item.type !== 'exam' ? 'selected' : ''}>เนื้อหา</option><option value="exam" ${item.type === 'exam' ? 'selected' : ''}>ตะลุยโจทย์</option></select></label>` +
+          check('university', 'ระดับมหาวิทยาลัย') +
+          check('active', 'เปิดรับสมัครบนหน้าเว็บ');
+      }
+      if (op === 'video') {
+        fieldsHtml +=
+          `<div class="s29-pair">${field('price', 'ราคา (บาท)', 'number', 'min="1" step="1" required')}${field('days', 'อายุสิทธิ์เรียน (วัน)', 'number', 'min="1" max="3650" required', item.days || 180)}</div>` +
+          (row.id ? check('active', 'เปิดรับสมัครบนหน้าเว็บ') : '<p style="margin:0;font-size:0.84rem;color:var(--ink-2)">บันทึกร่างก่อน แล้วเพิ่มอย่างน้อย 1 บทเรียนเพื่อเปิดรับสมัคร</p>');
+      }
+      if (op === 'clip') {
+        fieldsHtml +=
+          field('chapter', 'ชื่อบท', 'text', 'required') +
+          field('duration', 'ความยาวคลิป (วินาที)', 'number', 'required min="1"') +
+          field('path', lesson ? 'แทนที่ไฟล์วิดีโอ (เว้นว่างเพื่อใช้เดิม)' : 'ไฟล์วิดีโอ (.mp4 / .webm)', 'file', `accept=".mp4,.webm" ${lesson ? '' : 'required'}`, '') +
+          field('sheet', 'ชีทประกอบการเรียน (.pdf · ไม่บังคับ)', 'file', 'accept=".pdf"', '') +
+          check('free', 'เปิดให้สมาชิกดูเป็นบทตัวอย่างฟรี');
+      }
+    }
+
+    const titles = {
+      clip: 'เพิ่ม / แก้ไขบทเรียนวิดีโอ',
+      profile: 'แก้ไขโปรไฟล์ผู้สอน',
+      teacher: 'เพิ่มติวเตอร์ใหม่',
+      invite: 'สร้างบัญชีและส่งคำเชิญครู',
+      link: 'เชื่อมบัญชีครูที่มีอยู่แล้ว',
+      event: 'นัดคาบเรียนสด',
+      live: 'เพิ่ม / แก้ไขคอร์สสด',
+      video: 'เพิ่ม / แก้ไขวิดีโอคอร์ส'
+    };
+
+    managePane.innerHTML = `
+      <div class="s29-panel">
+        <button type="button" class="s29-btn s29-btn--sm" data-s29-act="cancel" style="margin-bottom:14px">← ย้อนกลับ</button>
+        <h2 style="margin:0 0 16px">${titles[op]}</h2>
+        <form id="s29Form" class="s29-form-grid">
+          ${fieldsHtml}
+          <div style="display:flex;gap:10px;margin-top:6px">
+            <button type="submit" class="s29-btn s29-btn--coral">บันทึก${op === 'video' && !row.id ? 'และเพิ่มบทเรียน' : ''}</button>
+            <button type="button" class="s29-btn" data-s29-act="cancel">ยกเลิก</button>
+          </div>
+        </form>
+        <div class="s29-toast" role="status">${esc(toastText)}</div>
+      </div>
+    `;
+
+    $('#s29Form').onsubmit = (e) => {
+      e.preventDefault();
+      runSafe(() => submitForm(e.target));
+    };
+  }
+
+  async function submitForm(formEl) {
+    const { op, row, lesson } = editing;
+    const fd = new FormData(formEl);
+    const p = { op };
+    for (const [k, v] of fd) if (typeof v === 'string') p[k] = v.trim();
+    for (const chk of formEl.querySelectorAll('[type=checkbox]')) p[chk.name] = chk.checked;
+    if (row.id) p.id = row.id;
+    if (p.subjects !== undefined) p.subjects = p.subjects.split(',').map((s) => s.trim()).filter(Boolean);
+
+    if (op === 'invite') {
+      if (!confirm(`สร้างบัญชี ${row.name} ด้วย ${p.email} และส่งอีเมลคำเชิญ?`)) return;
+      const { data, error } = await client().functions.invoke('invite-tutor28', { body: { tutor: row.id, email: p.email } });
+      if (error) {
+        let msg = error.message;
+        try { msg = (await error.context.json()).message || msg; } catch {}
+        throw Error(msg);
+      }
+      await loadStudioState(data.message || 'ส่งคำเชิญแล้ว');
+      return;
+    }
+
+    if (op === 'link') {
+      p.tutor = row.id;
+      delete p.id;
+    }
+    if (['live', 'video', 'clip'].includes(op)) p.tutor = row.tutor || p.tutor || state.self;
+
+    if (op === 'clip') {
+      if (lesson) p.clip = lesson.id;
+      for (const key of ['path', 'sheet']) {
+        const file = fd.get(key);
+        if (!file?.size) continue;
+        const ext = file.name.split('.').pop().toLowerCase();
+        if (!(key === 'path' ? ['mp4', 'webm'] : ['pdf']).includes(ext)) throw Error('รองรับวิดีโอ MP4/WebM และชีท PDF เท่านั้น');
+        const path = `${p.tutor}/${crypto.randomUUID()}.${ext}`;
+        toastText = `กำลังอัปโหลด ${file.name}…`;
+        managePane.querySelector('.s29-toast').textContent = toastText;
+        const { error } = await client().storage.from('bioare-course27').upload(path, file, { upsert: false });
+        if (error) throw Error(error.message);
+        p[key] = path;
+      }
+    }
+
+    const res = await rpc(p);
+    await loadStudioState('บันทึกข้อมูลเรียบร้อยแล้ว');
+    if (op === 'clip' || (op === 'video' && !row.id)) {
+      renderLessons(op === 'clip' ? row.id : res.id);
+    }
+  }
+
+  async function loadStudioState(msg = '') {
+    state = await rpc({ op: 'list' });
+    toastText = msg;
+    const isMgr = !!state.manager;
+    window.BIOARE_TUTOR_STUDIO_MODE = !isMgr;
+
+    const profileName=findTeacher(state.self)?.name||'';
+    const photo=portraitFor(profileName);
+    const brand=appWrap.querySelector('.s29-brand span');if(brand)brand.textContent='BioAre Studio';
+    rolePill.className = `s29-role-pill ${isMgr ? 'is-owner' : ''}`;
+    rolePill.textContent = isMgr
+      ? 'เจ้าของสถาบัน'
+      : `${findTeacher(state.self)?.name || 'ผู้สอน'}`;
+    if(photo&&!isMgr)rolePill.innerHTML='<img src="'+esc(photo)+'" alt=""><span>'+esc(profileName)+'</span>';
+    mgrLink.classList.toggle('s29-hidden', !isMgr);
+
+    authWrap.classList.add('s29-hidden');
+    appWrap.classList.remove('s29-hidden');
+    showTab(activeTab, msg);
+  }
+
+  async function runSafe(fn) {
+    if (busy) return;
+    busy = true;
+    try {
+      await fn();
+    } catch (err) {
+      toastText = err?.message || 'ดำเนินการไม่สำเร็จ';
+      const el = managePane.querySelector('.s29-toast');
+      if (el) el.textContent = toastText;
+      else alert(toastText);
+    } finally {
+      busy = false;
+    }
+  }
+
+  navEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-s29-tab]');
+    if (!btn) return;
+    searchTerm = '';
+    tutorFilter = '';
+    toastText = '';
+    showTab(btn.dataset.s29Tab);
+  });
+
+  managePane.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-s29-act]');
+    if (!btn) return;
+    const act = btn.dataset.s29Act;
+    const id = btn.dataset.id || '';
+    runSafe(async () => {
+      if (act === 'refresh') return loadStudioState('อัปเดตข้อมูลล่าสุดแล้ว');
+      if (act === 'back') return renderManageList();
+      if (act === 'cancel') return editing?.op === 'clip' ? renderLessons(editing.row.id) : renderManageList();
+      if (act === 'lessons') return renderLessons(id);
+      if (act === 'clip') {
+        const [vid, cid] = id.split('/');
+        const course = (state.video || []).find((x) => x.id === vid);
+        return renderForm('clip', course, (course?.clips || []).find((c) => c.id === cid) || null);
+      }
+      const row = (state[activeTab] || []).find((x) => x.id === id) || {};
+      if (act === 'permission') {
+        if (!confirm(`${row.enabled ? 'พัก' : 'เปิด'}สิทธิ์ Tutor Studio ของ ${row.name}?`)) return;
+        await rpc({ op: 'permission', tutor: id, enabled: !row.enabled });
+        return loadStudioState('อัปเดตสิทธิ์เรียบร้อยแล้ว');
+      }
+      const op = ['link', 'invite'].includes(act)
+        ? act
+        : activeTab === 'teachers'
+        ? row.id
+          ? 'profile'
+          : 'teacher'
+        : activeTab === 'events'
+        ? 'event'
+        : activeTab;
+      renderForm(op, row);
+    });
+  });
+
+  $('#s29LogoutBtn')?.addEventListener('click', async () => {
+    await client()?.auth.signOut();
+    location.reload();
+  });
+
+  authForm?.addEventListener('submit', async (e) => {
+    if(authForm.onsubmit)return;
+    e.preventDefault();
+    authMsg.textContent = 'กำลังตรวจสอบสิทธิ์…';
+    try {
+      const { email, password } = Object.fromEntries(new FormData(authForm));
+      const { error } = await client().auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      authMsg.textContent = '';
+      await loadStudioState();
+    } catch (err) {
+      authMsg.textContent = err?.message || 'เข้าสู่ระบบไม่สำเร็จ';
+    }
+  });
+
+  // Boot: Check active session + handle ?setup=1 password setup from tutor invite email
+  client()
+    ?.auth.getSession()
+    .then(async ({ data }) => {
+      if (!data?.session) return;
+      if (new URLSearchParams(location.search).get('setup') === '1') {
+        try {
+          const check = await rpc({ op: 'list' });
+          if (check && check.self && !check.manager) {
+            authForm.innerHTML = `
+              <h1 style="margin-top:16px">ตั้งรหัสผ่านสำหรับติวเตอร์</h1>
+              <p class="s29-auth-sub">ตั้งรหัสผ่านใหม่ (อย่างน้อย 12 ตัวอักษร) เพื่อเข้าใช้งาน BioAre Tutor Studio</p>
+              <label class="s29-field">รหัสผ่านใหม่<input type="password" name="password" minlength="12" autocomplete="new-password" required></label>
+              <button type="submit" class="s29-btn s29-btn--primary" style="width:100%">บันทึกและเข้าสู่ระบบ</button>
+              <div id="s29AuthMsg" class="s29-status" role="status"></div>
+            `;
+            authForm.onsubmit = async (ev) => {
+              ev.preventDefault();
+              const pw = authForm.elements.password.value;
+              const { error } = await client().auth.updateUser({ password: pw });
+              if (error) {
+                $('#s29AuthMsg').textContent = error.message;
+                return;
+              }
+              history.replaceState({}, '', location.pathname);
+              location.reload();
+            };
+            return;
+          }
+        } catch {}
+      }
+      await loadStudioState();
+    })
+    .catch((err) => {
+      authMsg.textContent = err?.message || 'เชื่อมต่อระบบไม่ได้';
+    });
+})();
