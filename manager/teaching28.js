@@ -97,7 +97,7 @@ function form(op,row={},lesson){
    html+='<div class="pair"><label>รูปแบบการเรียน<select name="studyFormat">'+option('both','เรียนเดี่ยวและกลุ่ม',curFmt)+option('individual','เรียนเดี่ยว',curFmt)+option('group','เรียนกลุ่ม',curFmt)+'</select></label><label>ประเภทเนื้อหา<select name="type">'+option('content','เนื้อหา',item.type)+option('exam','ตะลุยโจทย์',item.type)+'</select></label></div>'+check('university','ระดับมหาวิทยาลัย')+(state.manager?check('active','เปิดรับสมัคร'):'<p>คอร์สสดที่ครูสร้างจะส่งให้เจ้าของสถาบัน (Manager) อนุมัติก่อนเปิดรับสมัคร</p>');
   }
   if(op==='video')html+='<div class="pair">'+field('price','ราคา (บาท)','number','min="0.01" step="0.01" required')+field('days','สิทธิ์เรียน (วัน)','number','min="1" max="3650" required',item.days||180)+'</div>'+(row.id?check('active','เปิดรับสมัคร'):'<p>บันทึกร่างก่อน แล้วเพิ่มวิดีโอเพื่อเปิดรับสมัคร</p>');
-  if(op==='clip')html+=field('chapter','ชื่อบท','text','required')+field('duration','ความยาว (วินาที)','number','required min="1"')+field('videoUrl','ลิงก์วิดีโอ (YouTube / Google Drive / Cloudflare Stream / R2 · เว้นว่างถ้าอัปโหลดไฟล์)','url','placeholder="https://youtu.be/... หรือ https://drive.google.com/file/d/..."',item.videoUrl||'')+field('path',lesson?'หรืออัปโหลดไฟล์วิดีโอแทนที่ (เว้นว่างเพื่อใช้เดิม/ลิงก์ด้านบน)':'หรืออัปโหลดไฟล์วิดีโอ (.mp4 / .webm)','file','accept=".mp4,.webm"','')+field('sheet','ชีทประกอบ (ถ้ามี)','file','accept=".pdf"','')+check('free','เปิดให้สมาชิกดูเป็นตัวอย่าง');
+  if(op==='clip')html+=field('chapter','ชื่อบท','text','required')+field('videoUrl','ลิงก์วิดีโอ (YouTube / Google Drive / Cloudflare Stream / R2 · เว้นว่างถ้าอัปโหลดไฟล์)','url','placeholder="https://youtu.be/... หรือ https://drive.google.com/file/d/..."',item.videoUrl||'')+field('path',lesson?'หรืออัปโหลดไฟล์วิดีโอแทนที่ (เว้นว่างเพื่อใช้เดิม/ลิงก์ด้านบน)':'หรืออัปโหลดไฟล์วิดีโอ (.mp4 / .webm)','file','accept=".mp4,.webm"','')+field('duration','ความยาวคลิป (วินาที · ตรวจจับอัตโนมัติเมื่อเลือกไฟล์หรือวางลิงก์)','number','required min="1" placeholder="ตรวจจับให้อัตโนมัติ"')+field('sheet','ชีทประกอบ (ถ้ามี)','file','accept=".pdf"','')+check('free','เปิดให้สมาชิกดูเป็นตัวอย่าง');
  }
  shell(btn('‹ ย้อนกลับ','cancel')+'<div class="editHead30"><em>BIOARE &nbsp; / &nbsp; MANAGER</em><img alt="" src="../website/assets/books.webp"><h3>'+({clip:'บทเรียนวิดีโอ',profile:'แก้ไขโปรไฟล์',teacher:'เพิ่มติวเตอร์',invite:'สร้างบัญชีครู',link:'เชื่อมบัญชีติวเตอร์',setpass:'ตั้งรหัสผ่านครู',event:'นัดคาบเรียนสด',live:'คอร์สสด',video:'วิดีโอคอร์ส'})[op]+'</h3></div><form>'+html+'<div class="buttons" style="margin-top:8px"><button class="primary" type="submit">บันทึก'+(op==='video'&&!row.id?'และเพิ่มบทเรียน':'')+'</button>'+((op==='live'||op==='video')?'<button type="button" id="previewDetail30">👁 ดูตัวอย่างหน้ารายละเอียด</button>':'')+'</div></form>');
  const prevBtn=hub.querySelector('#previewDetail30');
@@ -136,6 +136,7 @@ function form(op,row={},lesson){
   };
   coverInp.addEventListener('input',showPreview);showPreview();
  }
+ if(op==='clip') window.BioVideoDuration30?.attach?.(hub.querySelector('form'));
  const selector=hub.querySelector('form select[name=tutor]');
  if(selector){
   const info=document.createElement('div');info.className='teachInfo30';selector.closest('label').after(info);

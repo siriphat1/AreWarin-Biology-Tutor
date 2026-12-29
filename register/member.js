@@ -44,8 +44,11 @@ function typeSignupPrompt30(el,text,onDone,speed=28){
     }
   },speed);
 }
+const isLocalPreview = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
 function buildLineTargets30(){
-  const target=new URL('../Notify/index.html',location.href);
+  const baseOrigin = location.hostname === 'www.bioare.online' ? 'https://bioare.online' : location.origin;
+  const target=new URL('/Notify/index.html', baseOrigin);
+  if(location.protocol==='file:') target.href=new URL('../Notify/index.html',location.href).href;
   target.searchParams.set('login','1');
   for(const k of ['course','vc','title','return','section','group','returning','action','ref'])if(params.has(k))target.searchParams.set(k,params.get(k));
   const pwaTarget=new URL('https://bioare.online/Notify/index.html');
@@ -55,12 +58,22 @@ function buildLineTargets30(){
   return {target,pwaTarget};
 }
 function mountPwaPanel30(anchorEl,lineBtn){
+  // On localhost preview, explain cleanly instead of bouncing away to bioare.online
+  if(isLocalPreview && lineBtn){
+    lineBtn.onclick=(ev)=>{
+      ev.preventDefault();
+      note('การเข้าสู่ระบบด้วย LINE ทำงานบนเว็บจริง https://bioare.online เท่านั้น — ในโหมดทดสอบ localhost กรุณาเลือก “เข้าสู่ระบบด้วยอีเมล” (เช่น student@demo.test / bioare28)');
+    };
+  }
+  // Only show the 6-digit handoff panel inside installed iOS/Android Home Screen PWA (standalone)
+  // Normal web browsers (Safari, Chrome, LINE) log in directly with LINE and NEVER need a 6-digit code.
+  if(!isStandalone && params.get('pwa_line')!=='1') return;
   const {pwaTarget}=buildLineTargets30();
   const pwaPanel=document.createElement('div');
   pwaPanel.className='pwa-code-panel';
   pwaPanel.hidden=!(isStandalone&&params.get('pwa_line')==='1');
   pwaPanel.innerHTML=
-    '<div class="pwa-code-head"><b>🔑 เข้าสู่ระบบแอปด้วย LINE (ไม่เด้งค้างเบราว์เซอร์)</b><small>ยืนยัน LINE แล้วรับรหัส 6 หลักกลับมาวางที่นี่ครั้งเดียว หลังจากนั้นแอปจะจำบัญชีไว้ให้ตลอดครับ</small></div>'+
+    '<div class="pwa-code-head"><b>🔑 เข้าสู่ระบบแอปบนหน้าจอโฮมด้วย LINE</b><small>เพราะ iOS/Android แยกข้อมูลแอปบนหน้าจอโฮมออกจาก Safari จึงต้องยืนยัน LINE ผ่านเบราว์เซอร์แล้วนำรหัส 6 หลักกลับมาวางครั้งเดียวครับ</small></div>'+
     '<a class="pwa-open-line" href="'+pwaTarget.href+'" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-line"></i> 1. เปิด LINE เพื่อรับรหัส 6 หลัก ↗</a>'+
     '<div class="pwa-code-step2"><label>2. กรอกหรือวางรหัส 6 หลักที่ได้จากเบราว์เซอร์</label>'+
     '<div class="pwa-code-row"><input id="pwaCodeInput" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="7" placeholder="000 000" aria-label="รหัสเข้าแอป 6 หลัก">'+
@@ -110,13 +123,6 @@ function mountPwaPanel30(anchorEl,lineBtn){
     }catch{codeMsg.textContent='แตะค้างในช่องตัวเลขแล้วเลือก “วาง” ได้เลยครับ';codeInput.focus()}
   };
   redeemBtn.onclick=redeemCode;
-  if(!isStandalone){
-    const codeToggle=document.createElement('button');
-    codeToggle.type='button';codeToggle.className='link pwa-code-toggle';
-    codeToggle.textContent='🔑 มีรหัสเข้าแอป 6 หลัก? กดกรอกที่นี่';
-    codeToggle.onclick=()=>{pwaPanel.hidden=!pwaPanel.hidden;if(!pwaPanel.hidden)codeInput.focus()};
-    pwaPanel.after(codeToggle);
-  }
 }
 function showAuth(view){
   note('');
@@ -418,11 +424,36 @@ async function boot(quiet=false){
   note('');
   try{
     if(!db)throw Error();
-    const {data:sessionData,error}=await db.auth.getSession();
+    let {data:sessionData,error}=await db.auth.getSession();
     if(error)throw error;
+    if(!sessionData.session && params.get('signed_in')==='line'){
+      // Brief retry in case mobile Safari/LINE browser is still flushing localStorage after OAuth redirect
+      await new Promise(r=>setTimeout(r,260));
+      const retry=await db.auth.getSession();
+      if(!retry.error && retry.data?.session) sessionData=retry.data;
+    }
     if(!sessionData.session){
+      if(params.get('pwa_line')==='1'){
+        showAuth('login-choose');
+        const p=document.querySelector('.pwa-code-panel');
+        if(p){p.hidden=false;p.querySelector('#pwaCodeInput')?.focus()}
+        return;
+      }
+      if(params.get('connect_line')==='1'){
+        showAuth('login');
+        note('เข้าสู่ระบบด้วยอีเมลเดิมก่อน แล้วระบบจะพาไปเชื่อมบัญชี LINE ให้อัตโนมัติครับ');
+        return;
+      }
+      if(params.get('signed_in')==='line'){
+        showAuth('login-choose');
+        note('ไม่พบเซสชัน LINE ในแท็บนี้ (มักเกิดจากเปิดผ่านโหมดไม่ระบุตัวตน, แอปหน้าจอโฮม หรือเข้าผ่าน www.bioare.online) กรุณาเปิด https://bioare.online ใน Safari/Chrome ปกติแล้วลองกดเข้าสู่ระบบด้วย LINE อีกครั้งครับ');
+        return;
+      }
+      if(startLogin && params.get('link')==='1'){
+        showAuth('login');
+        return;
+      }
       showAuth('welcome');
-      if(params.get('signed_in')==='line')note('ไม่พบเซสชัน LINE ในเบราว์เซอร์นี้ กรุณาเปิด bioare.online ในแท็บเดิมและอนุญาตการจัดเก็บข้อมูลเว็บไซต์');
       return;
     }
     if(params.get('signed_in')==='line'){

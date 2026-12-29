@@ -14,6 +14,47 @@ h1,h2,h3,.pay30-brand,.pay30-btn{font-family:"Anuphan","IBM Plex Sans Thai",sans
 .pay30-card-stage{display:grid;place-items:center}
 .pay30-canvas{width:100%;max-width:440px;height:auto;border-radius:24px;box-shadow:0 20px 44px -18px #33207036;border:1px solid #e5ddf9;background:#fff;display:block}
 .pay30-cta-row{display:grid;grid-template-columns:1fr;gap:10px;margin-top:14px}
+.pay30-banks-box{
+  margin-top:14px;background:#ffffff;border:1px solid #e6dff7;border-radius:24px;
+  padding:18px;box-shadow:0 14px 32px -24px rgba(58,40,124,.24);
+  display:grid;gap:13px;
+}
+.pay30-banks-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pay30-banks-head h2{margin:6px 0 3px;font-size:17.5px;font-weight:800;color:#291d4f;line-height:1.3}
+.pay30-banks-head p{margin:0;font-size:12.8px;color:#695d8f;line-height:1.5}
+.pay30-copy-pp{
+  flex:none;padding:7px 12px;border-radius:999px;border:1px solid #dcd3f8;
+  background:#f6f3ff;color:#5134b3;font:700 12.5px "Anuphan","IBM Plex Sans Thai",sans-serif;
+  cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s;
+}
+.pay30-copy-pp:hover{background:#ece6ff;border-color:#bba6f5}
+.pay30-banks-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pay30-bank-btn{
+  display:flex;align-items:center;gap:8px;width:100%;min-width:0;padding:9px 10px;
+  border-radius:15px;border:1.5px solid #ebe5fb;background:#faf9ff;color:#291d4f;
+  text-align:left;cursor:pointer;font-family:inherit;transition:transform .14s,border-color .14s,background .14s,box-shadow .14s;
+}
+.pay30-bank-btn:hover{border-color:var(--bk-c,#6c49ca);background:#ffffff;transform:translateY(-1px);box-shadow:0 10px 20px -16px rgba(45,30,100,.35)}
+.pay30-bank-ico{
+  width:34px;height:34px;border-radius:11px;flex:none;display:grid;place-items:center;
+  background:var(--bk-bg,#efeaff);color:var(--bk-c,#5a37bd);
+  font:800 11px/1 "Anuphan",sans-serif;letter-spacing:-.02em;border:1px solid rgba(0,0,0,.05);
+}
+.pay30-bank-txt{min-width:0;flex:1;display:grid;gap:1px}
+.pay30-bank-txt strong{font-size:12.8px;font-weight:800;color:#271c4b;line-height:1.22;white-space:normal;word-break:break-word}
+.pay30-bank-txt small{font-size:11px;color:#6f6395;line-height:1.2}
+.pay30-bank-arr{color:var(--bk-c,#6c49ca);font-size:13px;font-weight:800;flex:none}
+.pay30-banks-msg{min-height:0;font-size:12.8px;font-weight:650;color:#4f35ad;line-height:1.5}
+.pay30-banks-msg:empty{display:none}
+@media(max-width:440px){
+  .pay30-bank-arr{display:none}
+  .pay30-bank-ico{width:30px;height:30px;font-size:10.5px;border-radius:10px}
+  .pay30-bank-btn{padding:9px 9px;gap:7px}
+  .pay30-bank-txt strong{font-size:12.2px}
+}
+@media(max-width:340px){
+  .pay30-banks-grid{grid-template-columns:1fr}
+}
 .pay30-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:11px 18px;border-radius:16px;border:1px solid #dfd7f7;background:#fff;color:#4f39ad;font:750 15px/1.3 inherit;text-decoration:none;cursor:pointer;width:100%}
 .pay30-btn.primary{background:linear-gradient(120deg,#7c54e0,#5d38c2);color:#fff;border:0;box-shadow:0 10px 22px -10px #5d38c266}
 .pay30-btn.line{background:#e7faef;color:#0b6d3f;border-color:#bdecd3}

@@ -9,12 +9,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700;800&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="pay30.css?v=30.11" />
+  <link rel="stylesheet" href="pay30.css?v=30.12" />
   <script src="../config.js" defer></script>
   <script src="../register/supabase.min.js" defer></script>
   <script src="../supabase-bridge.js" defer></script>
-  <script src="../manager/qr-bill30.js?v=30.11" defer></script>
-  <script src="pay30.js?v=30.11" defer></script>
+  <script src="../manager/qr-bill30.js?v=30.12" defer></script>
+  <script src="pay30.js?v=30.12" defer></script>
 </head>
 <body>
   <header class="pay30-bar">
@@ -36,6 +36,19 @@
         <button type="button" class="pay30-btn primary" id="paySavePng">📥 บันทึกรูป QR / การ์ดแจ้งยอด</button>
         <a class="pay30-btn line" href="https://lin.ee/JLiQSeC" target="_blank" rel="noopener">💬 ส่งสลิปทาง LINE OA ↗</a>
       </div>
+
+      <section class="pay30-banks-box" id="payBanksBox" aria-label="เปิดแอปธนาคารเพื่อสแกนจ่าย">
+        <div class="pay30-banks-head">
+          <div>
+            <span class="pay30-hist-kicker">OPEN BANKING APP</span>
+            <h2>🏦 เปิดแอปธนาคารเพื่อสแกนจ่าย</h2>
+            <p>กด <b>“บันทึกรูป QR”</b> ด้านบนก่อน แล้วแตะเลือกธนาคารเพื่อเปิดแอปและเลือกรูปจากอัลบั้มได้เลยครับ</p>
+          </div>
+          <button type="button" class="pay30-copy-pp" id="payCopyPp">📋 คัดลอกพร้อมเพย์</button>
+        </div>
+        <div class="pay30-banks-grid" id="payBanksGrid"></div>
+        <div class="pay30-banks-msg" id="payBankMsg" role="status"></div>
+      </section>
 
       <section class="pay30-hist-box" id="payHistoryBox" hidden aria-label="ประวัติการเรียนในรอบนี้"></section>
 

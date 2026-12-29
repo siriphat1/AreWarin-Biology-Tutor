@@ -20,14 +20,34 @@ dialog.qr30-dlg::backdrop{background:#1c153878;backdrop-filter:blur(5px)}
 .qr30-btn:disabled{opacity:.55;cursor:not-allowed}
 .qr30-linkbox{display:grid;gap:8px;padding:12px 14px;border-radius:16px;background:#f2eeff;border:1px solid #ded4fb;width:100%;box-sizing:border-box}
 .qr30-linkbox code{display:block;font-size:12px;word-break:break-all;color:#442ea0;background:#fff;padding:8px 10px;border-radius:10px;border:1px solid #e5ddf9}
-.qr30-sessions-box{display:grid;gap:8px;padding:12px 14px;border-radius:16px;background:linear-gradient(145deg,#faf8ff,#eefaf5);border:1px solid #dfd6f9}
+.qr30-sessions-box{display:grid;gap:9px;padding:12px 14px;border-radius:16px;background:linear-gradient(145deg,#faf8ff,#eefaf5);border:1px solid #dfd6f9}
+.qr30-sess-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .qr30-sess-chk{display:flex!important;align-items:center;gap:8px;margin:0!important;font-size:13px;font-weight:750;color:#432d98;cursor:pointer}
 .qr30-sess-chk input{width:17px!important;height:17px;accent-color:#6745cc;margin:0;flex:none}
-.qr30-sess-list{display:grid;gap:5px}
-.qr30-sess-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 10px;border-radius:11px;background:#fff;border:1px solid #eae3fb;font-size:12px;color:#4c3f73}
+.qr30-sess-sum{font-size:12px;font-weight:800;color:#0e6f49;background:#dff7ec;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.qr30-sess-tools{display:grid;gap:7px;padding:8px 10px;border-radius:12px;background:#ffffffcc;border:1px solid #ebe4fb}
+.qr30-sess-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.qr30-mini-tab{padding:4px 10px;border-radius:999px;border:1px solid #dfd7f7;background:#fff;color:#594987;font:700 12px "Anuphan","IBM Plex Sans Thai",sans-serif;cursor:pointer}
+.qr30-mini-tab.is-active{background:#6745cc;color:#fff;border-color:#6745cc}
+.qr30-sess-dates{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qr30-sess-dates label{display:flex!important;align-items:center;gap:6px;margin:0!important;font-size:11.5px;font-weight:700;color:#625589}
+.qr30-sess-dates input[type=date]{padding:5px 8px!important;font-size:12px!important;border-radius:9px!important;min-width:0;flex:1}
+.qr30-sess-quick{display:flex;gap:10px;flex-wrap:wrap}
+.qr30-mini-link{padding:0;border:0;background:none;color:#6142c4;font:700 11.5px inherit;cursor:pointer;text-decoration:underline}
+.qr30-sess-list{display:grid;gap:5px;max-height:190px;overflow-y:auto;padding-right:4px;scrollbar-width:thin;scrollbar-color:#a58aeb #f3efff}
+.qr30-sess-item{display:grid!important;grid-template-columns:auto auto minmax(0,1fr) auto;gap:8px;align-items:center;margin:0!important;padding:7px 10px;border-radius:11px;background:#fff;border:1px solid #eae3fb;font-size:12px;font-weight:500!important;color:#4c3f73;cursor:pointer}
+.qr30-sess-item.is-picked{border-color:#c6b4f7;background:#fcfaff}
+.qr30-sess-item.is-billed{opacity:.76;background:#f7f6fb}
+.qr30-sess-item input[type=checkbox]{width:15px!important;height:15px;accent-color:#6745cc;margin:0;flex:none}
+.qr30-sess-date{white-space:nowrap;color:#554684}
+.qr30-sess-topic{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qr30-cut-tag{font-style:normal;font-size:10.5px;font-weight:750;color:#8a5308;background:#fff3da;padding:1px 6px;border-radius:999px;margin-left:4px}
 .qr30-sess-item b{color:#4d31ab;white-space:nowrap}
-.qr30-sess-item span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.qr30-sess-more{font-size:11.5px;color:#6c5e94;text-align:center;padding-top:2px}
+.qr30-sess-more{font-size:11.5px;color:#6c5e94;text-align:center;padding:6px 2px}
+.qr30-cut-chk{display:flex!important;align-items:flex-start;gap:8px;margin:2px 0 0!important;padding:8px 10px;border-radius:11px;background:#fff7e8;border:1px solid #f4daa4;font-size:12px;font-weight:700;color:#854f08;cursor:pointer}
+.qr30-cut-chk input{width:16px!important;height:16px;accent-color:#c27803;margin:2px 0 0;flex:none}
+.qr30-cut-chk small{display:block;font-weight:500;color:#996518}
+.qr30-badge.is-cut{background:#fff3da;color:#8e5407}
 .qr30-msg{min-height:1.2em;font-size:13px;font-weight:700;color:#5539b5}
 
 /* Trigger button in Classtime & Manager Payments */

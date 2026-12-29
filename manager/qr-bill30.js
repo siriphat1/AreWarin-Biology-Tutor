@@ -71,8 +71,8 @@
       }
       return rem;
     }
-    // Version 1..10 ECC-M: [totalCodewords, ecPerBlock, [[numBlocks, dataCodewords]...], alignCenters]
-    const SPEC = [
+    // Version 1..10 ECC-M & ECC-H: [totalCodewords, ecPerBlock, [[numBlocks, dataCodewords]...], alignCenters]
+    const SPEC_M = [
       null,
       [26, 10, [[1, 16]], []],
       [44, 16, [[1, 28]], [6, 18]],
@@ -85,7 +85,22 @@
       [292, 22, [[3, 36], [2, 37]], [6, 26, 46]],
       [346, 26, [[4, 43], [1, 44]], [6, 28, 50]]
     ];
-    function encode(text) {
+    const SPEC_H = [
+      null,
+      [26, 17, [[1, 9]], []],
+      [44, 28, [[1, 16]], [6, 18]],
+      [70, 22, [[2, 13]], [6, 22]],
+      [100, 16, [[4, 9]], [6, 26]],
+      [134, 22, [[2, 11], [2, 12]], [6, 30]],
+      [172, 28, [[4, 15]], [6, 34]],
+      [196, 26, [[4, 13], [1, 14]], [6, 22, 38]],
+      [242, 26, [[4, 14], [2, 15]], [6, 24, 42]],
+      [292, 24, [[4, 12], [4, 13]], [6, 26, 46]],
+      [346, 28, [[6, 15], [2, 16]], [6, 28, 50]]
+    ];
+    function encode(text, level = 'M') {
+      const useH = level === 'H';
+      const SPEC = useH ? SPEC_H : SPEC_M;
       const bytes = Array.from(new TextEncoder().encode(text));
       let ver = 0;
       for (let v = 1; v < SPEC.length; v++) {
@@ -93,6 +108,7 @@
         const hdr = v < 10 ? 2 : 3;
         if (bytes.length + hdr <= cap) { ver = v; break; }
       }
+      if (!ver && useH) return encode(text, 'M');
       if (!ver) throw Error('QR payload too long');
       const [, ecPer, groups, aligns] = SPEC[ver];
       const cap = groups.reduce((s, [n, d]) => s + n * d, 0);
@@ -184,8 +200,9 @@
         }
         if (pen < bestScore) { bestScore = pen; bestMask = mk; bestGrid = g; }
       }
-      // Format info: ECC-M = 00, mask = bestMask (3 bits)
-      const fmtData = (0b00 << 3) | bestMask;
+      // Format info: ECC-M = 00, ECC-H = 10, mask = bestMask (3 bits)
+      const ecBits = useH ? 0b10 : 0b00;
+      const fmtData = (ecBits << 3) | bestMask;
       let fRem = fmtData << 10;
       for (let i = 4; i >= 0; i--) if ((fRem >>> (i + 10)) & 1) fRem ^= 0x537 << i;
       const fmt = ((fmtData << 10) | fRem) ^ 0x5412;
@@ -253,7 +270,7 @@
     const showLinkQr = Boolean(bill.token && !bill.hideLinkQr);
     const sessions = Array.isArray(bill.sessions) ? bill.sessions : [];
     const totalSessHours = Math.round(sessions.reduce((s, x) => s + Number(x.hours || 0), 0) * 100) / 100;
-    const W = 880, H = showLinkQr ? 1520 : 1320;
+    const W = 880, H = showLinkQr ? 1560 : 1360;
     canvas.width = W; canvas.height = H;
     const ctx = canvas.getContext('2d');
     const font = '"Anuphan","IBM Plex Sans Thai","Leelawadee UI",Tahoma,sans-serif';
@@ -463,14 +480,14 @@
     ctx.stroke();
     ctx.restore();
 
-    // 7. Framed PromptPay QR Zone
+    // 7. Framed PromptPay QR Zone (ECC-H 30% for safe center BioAre logo!)
     y += 24;
     const ppId = String(bill.promptpayId || DEFAULT_PP).replace(/\D/g, '') || DEFAULT_PP;
     const payload = buildPromptPayPayload(ppId, Number(bill.amount || 0));
-    const grid = QR.encode(payload);
+    const grid = QR.encode(payload, 'H');
     const n = grid.length;
-    const qrTarget = 296;
-    const cell = Math.floor(qrTarget / (n + 4));
+    const qrTarget = 324;
+    const cell = Math.max(4, Math.floor(qrTarget / (n + 4)));
     const actual = cell * (n + 4);
     const qrX = Math.floor((W - actual) / 2);
 
@@ -514,6 +531,35 @@
         if (grid[r][c]) ctx.fillRect(qrX + (c + 2) * cell, qrY + (r + 2) * cell, cell, cell);
       }
     }
+
+    // Center BioAre Logo Emblem (safe <= 20% width on ECC-H 30% QR)
+    const logoBadge = Math.round(actual * 0.21);
+    const lCx = qrX + actual / 2;
+    const lCy = qrY + actual / 2;
+    const lBoxX = Math.round(lCx - logoBadge / 2);
+    const lBoxY = Math.round(lCy - logoBadge / 2);
+    ctx.save();
+    rrect(ctx, lBoxX - 5, lBoxY - 5, logoBadge + 10, logoBadge + 10, 18);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    rrect(ctx, lBoxX, lBoxY, logoBadge, logoBadge, 14);
+    ctx.fillStyle = '#f6f2ff';
+    ctx.fill();
+    ctx.strokeStyle = '#d8cbf8';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    if (assets.logo) {
+      const pad = 7;
+      ctx.drawImage(assets.logo, lBoxX + pad, lBoxY + pad, logoBadge - pad * 2, logoBadge - pad * 2);
+    } else {
+      ctx.fillStyle = '#603dc4';
+      ctx.font = '800 24px ' + font;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('BA', lCx, lCy + 1);
+      ctx.textBaseline = 'alphabetic';
+    }
+    ctx.restore();
 
     // Account Details Pill below QR
     const accY = qrY + actual + 32;
@@ -645,13 +691,38 @@
             <label>ชื่อบัญชี<input name="accountName" value="${DEFAULT_ACC}"></label>
           </div>
           <div class="qr30-sessions-box" id="qr30SessionsBox" hidden>
-            <label class="qr30-sess-chk">
-              <input type="checkbox" name="includeHistory" checked>
-              <span id="qr30SessTitle">แนบประวัติการเรียนรอบนี้ไปกับ QR อัตโนมัติ</span>
-            </label>
+            <div class="qr30-sess-top">
+              <label class="qr30-sess-chk">
+                <input type="checkbox" name="includeHistory" checked>
+                <span id="qr30SessTitle">เลือกรอบเวลาเรียนที่จะแนบไปกับ QR</span>
+              </label>
+              <span class="qr30-sess-sum" id="qr30SessSum"></span>
+            </div>
+            <div class="qr30-sess-tools" id="qr30SessTools">
+              <div class="qr30-sess-tabs">
+                <button type="button" class="qr30-mini-tab is-active" data-qr-scope="unbilled" id="qr30ScopeUnbilled">รอบใหม่ที่ยังไม่ตัด</button>
+                <button type="button" class="qr30-mini-tab" data-qr-scope="all" id="qr30ScopeAll">ทั้งหมด</button>
+              </div>
+              <div class="qr30-sess-dates">
+                <label><span>ตั้งแต่</span><input type="date" id="qr30DateFrom" aria-label="ตั้งแต่วันที่"></label>
+                <label><span>ถึง</span><input type="date" id="qr30DateTo" aria-label="ถึงวันที่"></label>
+              </div>
+              <div class="qr30-sess-quick">
+                <button type="button" class="qr30-mini-link" id="qr30PickAll">เลือกทั้งหมดในรายการ</button>
+                <button type="button" class="qr30-mini-link" id="qr30PickNone">ล้างที่เลือก</button>
+                <button type="button" class="qr30-mini-link" id="qr30ClearDates">ล้างช่วงวันที่</button>
+              </div>
+            </div>
             <div class="qr30-sess-list" id="qr30SessList"></div>
+            <label class="qr30-cut-chk" id="qr30CutWrap" hidden>
+              <input type="checkbox" name="cutAfterCreate">
+              <span>✂️ ตัดรอบคาบที่เลือกทันทีหลังออกบิล <small>(ซ่อนจากรอบถัดไปใน Manager · เด็กยังดูย้อนหลังได้ครบ)</small></span>
+            </label>
           </div>
-          <button type="submit" class="qr30-btn primary" id="qr30CreateBtn">สร้าง / อัปเดตลิงก์ &amp; QR ให้ผู้ปกครอง</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="submit" class="qr30-btn primary" id="qr30CreateBtn" style="flex:1">สร้าง / อัปเดตลิงก์ &amp; QR ให้ผู้ปกครอง</button>
+            <button type="button" class="qr30-btn" id="qr30CutNowBtn" hidden title="ตัดรอบคาบที่เลือกไว้ทันทีโดยซ่อนจาก Manager แต่เด็กยังดูย้อนหลังได้">✂️ ตัดรอบคาบที่เลือก</button>
+          </div>
           <div class="qr30-linkbox" id="qr30LinkBox" hidden>
             <strong style="font-size:13px;color:#4a32a6">ลิงก์เฉพาะนักเรียนคนนี้ (เปิดดูประวัติเรียนรอบนี้ + สแกน QR + แนบสลิปได้ทันที):</strong>
             <code id="qr30LinkUrl"></code>
@@ -701,10 +772,35 @@
     const linkBox = modal.querySelector('#qr30LinkBox');
     const sessBox = modal.querySelector('#qr30SessionsBox');
     const sessTitle = modal.querySelector('#qr30SessTitle');
+    const sessSum = modal.querySelector('#qr30SessSum');
     const sessList = modal.querySelector('#qr30SessList');
+    const scopeUnbilledBtn = modal.querySelector('#qr30ScopeUnbilled');
+    const scopeAllBtn = modal.querySelector('#qr30ScopeAll');
+    const dateFromEl = modal.querySelector('#qr30DateFrom');
+    const dateToEl = modal.querySelector('#qr30DateTo');
+    const cutWrap = modal.querySelector('#qr30CutWrap');
+    const cutNowBtn = modal.querySelector('#qr30CutNowBtn');
     const msg = modal.querySelector('#qr30Msg');
     const btn = modal.querySelector('#qr30CreateBtn');
-    const initSessions = Array.isArray(prefill.sessions) ? prefill.sessions : [];
+
+    const rawSessions = Array.isArray(prefill.allSessions)
+      ? prefill.allSessions
+      : Array.isArray(prefill.sessions)
+      ? prefill.sessions
+      : [];
+    const allSessions = rawSessions.map((x, idx) => ({ ...x, _idx: idx }));
+    const unbilledCount = allSessions.filter((x) => !x.billed).length;
+    const isMgr = prefill.isManager === true || (!window.BIOARE_TUTOR_STUDIO_MODE && prefill.isManager !== false);
+    const isHourly = Boolean(prefill.hourly);
+    const hourlyRate = Number(prefill.hourlyRate || 200);
+
+    let scope = unbilledCount > 0 ? 'unbilled' : 'all';
+    const selectedSet = new Set(
+      allSessions
+        .filter((x) => (scope === 'unbilled' ? !x.billed : true))
+        .map((x) => x._idx)
+    );
+
     let currentBill = {
       studentId: prefill.studentId || '',
       enrollmentId: prefill.enrollmentId || '',
@@ -712,7 +808,7 @@
       courseName: prefill.courseName || 'คอร์สเรียน BioAre',
       detail: prefill.detail || '',
       periodLabel: prefill.periodLabel || '',
-      sessions: initSessions,
+      sessions: allSessions.filter((x) => selectedSet.has(x._idx)),
       includeHistory: prefill.includeHistory !== false,
       amount: Number(prefill.amount || 0) || '',
       promptpayId: prefill.promptpayId || DEFAULT_PP,
@@ -729,25 +825,39 @@
     form.elements.promptpayId.value = currentBill.promptpayId;
     form.elements.accountName.value = currentBill.accountName;
     if (form.elements.includeHistory) form.elements.includeHistory.checked = currentBill.includeHistory;
+    if (form.elements.cutAfterCreate) form.elements.cutAfterCreate.checked = false;
+    if (dateFromEl) dateFromEl.value = '';
+    if (dateToEl) dateToEl.value = '';
     msg.textContent = '';
 
-    if (initSessions.length) {
-      const sumHrs = Math.round(initSessions.reduce((s, x) => s + Number(x.hours || 0), 0) * 100) / 100;
-      sessBox.hidden = false;
-      sessTitle.textContent = `แนบประวัติการเรียนรอบนี้ (${initSessions.length} คาบ · รวม ${sumHrs.toLocaleString('th-TH', { maximumFractionDigits: 2 })} ชม.)`;
-      const previewRows = initSessions.slice(0, 4).map((x) => {
-        const hrs = Number(x.hours || 0).toLocaleString('th-TH', { maximumFractionDigits: 2 });
-        return `<div class="qr30-sess-item"><span><b>${esc(fmtDayShort(x.day))}</b>${x.start ? ' · ' + esc(x.start) + (x.end ? '–' + esc(x.end) : '') : ''}</span><span>${esc(x.topic || currentBill.courseName)}</span><b>${hrs} ชม.</b></div>`;
-      }).join('');
-      const more = initSessions.length > 4 ? `<div class="qr30-sess-more">+ อีก ${initSessions.length - 4} คาบเรียน (แสดงครบทั้งหมดเมื่อผู้ปกครองสแกนเปิดลิงก์)</div>` : '';
-      sessList.innerHTML = previewRows + more;
-    } else {
-      sessBox.hidden = true;
-      sessList.innerHTML = '';
-    }
+    const visibleSessions = () => {
+      const df = dateFromEl?.value || '';
+      const dt = dateToEl?.value || '';
+      return allSessions.filter((x) => {
+        if (scope === 'unbilled' && x.billed) return false;
+        const d = String(x.day || '').slice(0, 10);
+        if (df && d && d < df) return false;
+        if (dt && d && d > dt) return false;
+        return true;
+      });
+    };
+
+    const getPickedSessions = () => allSessions.filter((x) => selectedSet.has(x._idx));
+
+    const computePeriodLabel = (picked) => {
+      if (!picked.length) return '';
+      const hrs = Math.round(picked.reduce((s, x) => s + Number(x.hours || 0), 0) * 100) / 100;
+      const days = picked.map((x) => String(x.day || '').slice(0, 10)).filter(Boolean).sort();
+      const first = days[0] || '';
+      const last = days[days.length - 1] || first;
+      const range = first && last && first !== last ? `${fmtDayShort(first)} – ${fmtDayShort(last)}` : fmtDayShort(last);
+      return `รอบเรียน ${range} · ${picked.length} คาบ (${hrs.toLocaleString('th-TH', { maximumFractionDigits: 2 })} ชม.)`;
+    };
 
     const readForm = () => {
       const inc = form.elements.includeHistory ? form.elements.includeHistory.checked : true;
+      const picked = inc ? getPickedSessions() : [];
+      const pLbl = picked.length ? computePeriodLabel(picked) : currentBill.periodLabel;
       return {
         ...currentBill,
         studentId: form.elements.studentId.value.trim(),
@@ -755,17 +865,156 @@
         studentName: form.elements.studentName.value.trim(),
         courseName: form.elements.courseName.value.trim(),
         detail: form.elements.detail.value.trim(),
+        periodLabel: pLbl,
         amount: Number(form.elements.amount.value || 0),
         promptpayId: form.elements.promptpayId.value.trim() || DEFAULT_PP,
         accountName: form.elements.accountName.value.trim() || DEFAULT_ACC,
         includeHistory: inc,
-        sessions: inc ? currentBill.sessions : []
+        cutAfterCreate: Boolean(form.elements.cutAfterCreate?.checked),
+        sessions: picked.map(({ _idx, ...rest }) => rest)
       };
     };
 
     const redraw = () => {
       try { drawBillCard(canvas, readForm()); } catch {}
     };
+
+    const renderSessionPicker = ({ syncAmount = false } = {}) => {
+      if (!allSessions.length) {
+        sessBox.hidden = true;
+        sessList.innerHTML = '';
+        if (cutWrap) cutWrap.hidden = true;
+        if (cutNowBtn) cutNowBtn.hidden = true;
+        return;
+      }
+      sessBox.hidden = false;
+      const vis = visibleSessions();
+      const picked = getPickedSessions();
+      const sumHrs = Math.round(picked.reduce((s, x) => s + Number(x.hours || 0), 0) * 100) / 100;
+      const unbCnt = allSessions.filter((x) => !x.billed).length;
+      sessTitle.textContent = `เลือกรอบเวลาเรียนที่จะแนบใน QR`;
+      if (sessSum) sessSum.textContent = `เลือก ${picked.length} คาบ · รวม ${sumHrs.toLocaleString('th-TH', { maximumFractionDigits: 2 })} ชม.`;
+      if (scopeUnbilledBtn) {
+        scopeUnbilledBtn.textContent = `รอบใหม่ที่ยังไม่ตัด (${unbCnt})`;
+        scopeUnbilledBtn.classList.toggle('is-active', scope === 'unbilled');
+      }
+      if (scopeAllBtn) {
+        scopeAllBtn.textContent = `ทั้งหมด (${allSessions.length})`;
+        scopeAllBtn.classList.toggle('is-active', scope === 'all');
+      }
+      const hasCuttable = isMgr && currentBill.studentId && picked.some((x) => !x.billed && x.session_id);
+      if (cutWrap) cutWrap.hidden = !hasCuttable;
+      if (cutNowBtn) cutNowBtn.hidden = !hasCuttable;
+
+      if (syncAmount && picked.length) {
+        currentBill.periodLabel = computePeriodLabel(picked);
+        if (isHourly && sumHrs > 0) {
+          form.elements.amount.value = Math.round(sumHrs * hourlyRate);
+          form.elements.detail.value = `เรียนรายชั่วโมง · ${picked.length} คาบ (${sumHrs.toLocaleString('th-TH', { maximumFractionDigits: 2 })} ชม.)`;
+        } else if (/^สรุปการเรียนรอบนี้/.test(form.elements.detail.value || '')) {
+          form.elements.detail.value = `สรุปการเรียนรอบนี้ ${picked.length} คาบ (${sumHrs.toLocaleString('th-TH', { maximumFractionDigits: 2 })} ชม.)`;
+        }
+      }
+
+      sessList.innerHTML = vis.length
+        ? vis
+            .map((x) => {
+              const checked = selectedSet.has(x._idx);
+              const hrs = Number(x.hours || 0).toLocaleString('th-TH', { maximumFractionDigits: 2 });
+              return `<label class="qr30-sess-item ${x.billed ? 'is-billed' : ''} ${checked ? 'is-picked' : ''}">
+                <input type="checkbox" data-qr-sess-idx="${x._idx}" ${checked ? 'checked' : ''}>
+                <span class="qr30-sess-date"><b>${esc(fmtDayShort(x.day))}</b>${x.start ? ' ' + esc(x.start) : ''}</span>
+                <span class="qr30-sess-topic">${esc(x.topic || currentBill.courseName)}${x.billed ? ' <em class="qr30-cut-tag">✂️ ตัดรอบแล้ว</em>' : ''}</span>
+                <b>${hrs} ชม.</b>
+              </label>`;
+            })
+            .join('')
+        : `<div class="qr30-sess-more">ไม่มีคาบเรียนในช่วงที่กรอง (ลองสลับไปดู “ทั้งหมด” หรือล้างช่วงวันที่ครับ)</div>`;
+
+      sessList.querySelectorAll('[data-qr-sess-idx]').forEach((chk) => {
+        chk.onchange = () => {
+          const idx = Number(chk.dataset.qrSessIdx);
+          if (chk.checked) selectedSet.add(idx);
+          else selectedSet.delete(idx);
+          renderSessionPicker({ syncAmount: true });
+          redraw();
+          if (currentBill.token) {
+            msg.textContent = 'ปรับรอบเวลาเรียนแล้ว · กด “สร้าง / อัปเดตลิงก์ & QR” เพื่อบันทึกคาบที่เลือกลงลิงก์ครับ';
+          }
+        };
+      });
+    };
+
+    if (scopeUnbilledBtn) {
+      scopeUnbilledBtn.onclick = () => {
+        scope = 'unbilled';
+        selectedSet.clear();
+        visibleSessions().forEach((x) => selectedSet.add(x._idx));
+        renderSessionPicker({ syncAmount: true });
+        redraw();
+      };
+    }
+    if (scopeAllBtn) {
+      scopeAllBtn.onclick = () => {
+        scope = 'all';
+        renderSessionPicker({ syncAmount: false });
+        redraw();
+      };
+    }
+    const onDateFilterChange = () => {
+      selectedSet.clear();
+      visibleSessions().forEach((x) => selectedSet.add(x._idx));
+      renderSessionPicker({ syncAmount: true });
+      redraw();
+    };
+    if (dateFromEl) dateFromEl.onchange = onDateFilterChange;
+    if (dateToEl) dateToEl.onchange = onDateFilterChange;
+    modal.querySelector('#qr30PickAll').onclick = () => {
+      visibleSessions().forEach((x) => selectedSet.add(x._idx));
+      renderSessionPicker({ syncAmount: true });
+      redraw();
+    };
+    modal.querySelector('#qr30PickNone').onclick = () => {
+      selectedSet.clear();
+      renderSessionPicker({ syncAmount: false });
+      redraw();
+    };
+    modal.querySelector('#qr30ClearDates').onclick = () => {
+      if (dateFromEl) dateFromEl.value = '';
+      if (dateToEl) dateToEl.value = '';
+      onDateFilterChange();
+    };
+
+    if (cutNowBtn) {
+      cutNowBtn.onclick = async () => {
+        const picked = getPickedSessions().filter((x) => !x.billed && x.session_id);
+        if (!picked.length || !currentBill.studentId) return;
+        if (!confirm(`ยืนยันตัดรอบบิล ${picked.length} คาบเรียนนี้?\n\nคาบเหล่านี้จะถูกซ่อนออกจากรอบบิลถัดไปใน Manager/Studio แต่นักเรียนยังสามารถเข้าดูประวัติการเรียนย้อนหลังได้ครบ 100% ครับ`)) return;
+        cutNowBtn.disabled = true;
+        msg.textContent = 'กำลังตัดรอบบิล…';
+        try {
+          const sb = sbClient();
+          const { data, error } = await sb.rpc('bioare_cut_cycle30', {
+            p: {
+              op: 'cut',
+              studentId: currentBill.studentId,
+              sessionIds: picked.map((x) => x.session_id),
+              cycleLabel: computePeriodLabel(picked)
+            }
+          });
+          if (error) throw error;
+          picked.forEach((x) => { x.billed = true; });
+          renderSessionPicker({ syncAmount: false });
+          msg.textContent = `✓ ตัดรอบเรียบร้อยแล้ว ${data?.count || picked.length} คาบ (ซ่อนในรอบถัดไป · เด็กยังดูย้อนหลังได้ครบ)`;
+          window.BioClassTime?.reload?.();
+          refreshAdminPanel();
+        } catch (err) {
+          msg.textContent = err?.message || 'ตัดรอบไม่สำเร็จ (กรุณารัน PATCH-30.11 ใน Supabase ก่อน)';
+        } finally {
+          cutNowBtn.disabled = false;
+        }
+      };
+    }
 
     const showLink = (token) => {
       currentBill.token = token;
@@ -803,13 +1052,17 @@
         const sb = sbClient();
         if (!sb) throw Error('ไม่พบการเชื่อมต่อระบบ');
         const { data, error } = await sb.rpc('bioare_parent_bill_create30', { p: b });
-        if (error || !data?.token) throw Error(error?.message || 'สร้างลิงก์ไม่สำเร็จ (กรุณารัน PATCH 30.10 ใน Supabase ก่อน)');
-        if (Array.isArray(data.sessions) && data.sessions.length && !currentBill.sessions.length) {
-          currentBill.sessions = data.sessions;
+        if (error || !data?.token) throw Error(error?.message || 'สร้างลิงก์ไม่สำเร็จ (กรุณารัน PATCH 30.11 ใน Supabase ก่อน)');
+        if (b.cutAfterCreate) {
+          getPickedSessions().forEach((x) => { x.billed = true; });
+          renderSessionPicker({ syncAmount: false });
+          window.BioClassTime?.reload?.();
         }
         showLink(data.token);
         msg.textContent = auto
-          ? '✓ สร้าง QR อัตโนมัติพร้อมลิงก์ประวัติการเรียนแล้ว ส่งให้ผู้ปกครองหรือปรับยอดใหม่ได้เลยครับ'
+          ? '✓ สร้าง QR อัตโนมัติพร้อมรอบเรียนที่เลือกแล้ว (เลือกรอบเวลาเรียนใหม่หรือปรับยอดได้ตลอดครับ)'
+          : b.cutAfterCreate
+          ? '✓ อัปเดตลิงก์ QR และตัดรอบคาบเรียนที่เลือกเรียบร้อยแล้วครับ'
           : '✓ อัปเดตลิงก์และบันทึกใบแจ้งยอดแล้ว ส่งให้ผู้ปกครองได้เลยครับ';
         refreshAdminPanel();
       } catch (err) {
@@ -817,10 +1070,12 @@
       } finally { btn.disabled = false; }
     };
 
+    renderSessionPicker({ syncAmount: false });
     if (currentBill.token) showLink(currentBill.token);
     else linkBox.hidden = true;
 
-    form.oninput = () => {
+    form.oninput = (ev) => {
+      if (ev.target?.matches?.('[data-qr-sess-idx], #qr30DateFrom, #qr30DateTo')) return;
       redraw();
       if (currentBill.token) {
         msg.textContent = 'มีการแก้ไขข้อมูล · กดปุ่ม “สร้าง / อัปเดตลิงก์ & QR” เพื่อบันทึกยอดใหม่ลงลิงก์';
@@ -876,19 +1131,28 @@
       listBox.innerHTML = data.slice(0, 15).map((b, idx) => `
         <div class="qr30-row ${b.status === 'slip_submitted' ? 'has-slip' : ''}">
           <div class="qr30-row-info">
-            <strong>${esc(b.studentName)} · ฿${fmtMoney(b.amount)} ${badgeOf(b.status)}</strong>
-            <small>${esc(b.courseName)}${b.detail ? ' · ' + esc(b.detail) : ''}${b.payerNote ? ' · หมายเหตุผู้โอน: ' + esc(b.payerNote) : ''}</small>
+            <strong>${esc(b.studentName)} · ฿${fmtMoney(b.amount)} ${badgeOf(b.status)}${Number(b.cutCount || 0) > 0 ? `<span class="qr30-badge is-cut">✂️ ตัดรอบแล้ว ${b.cutCount} คาบ</span>` : ''}</strong>
+            <small>${esc(b.courseName)}${b.periodLabel ? ' · ' + esc(b.periodLabel) : b.detail ? ' · ' + esc(b.detail) : ''}${b.payerNote ? ' · หมายเหตุผู้โอน: ' + esc(b.payerNote) : ''}</small>
           </div>
           <div class="qr30-row-acts">
             <button type="button" data-qr-reopen="${idx}">การ์ด / ลิงก์</button>
             ${b.slipData ? `<button type="button" data-qr-slip="${idx}">ดูสลิป</button>` : ''}
-            ${b.status !== 'paid' && b.status !== 'cancelled' ? `<button type="button" class="ok" data-qr-paid="${esc(b.id)}">✓ ยืนยันรับยอด</button>` : ''}
+            ${Array.isArray(b.sessions) && b.sessions.length && !Number(b.cutCount || 0) ? `<button type="button" data-qr-cut="${esc(b.id)}" title="ซ่อนคาบของบิลนี้จากรอบถัดไป (เด็กยังดูย้อนหลังได้)">✂️ ตัดรอบ</button>` : ''}
+            ${b.status !== 'paid' && b.status !== 'cancelled' ? `<button type="button" class="ok" data-qr-paid="${esc(b.id)}">✓ ยืนยันรับยอด &amp; ตัดรอบ</button>` : ''}
           </div>
         </div>
       `).join('');
 
       listBox.querySelectorAll('[data-qr-reopen]').forEach((btn) => {
         btn.onclick = () => open(data[Number(btn.dataset.qrReopen)]);
+      });
+      listBox.querySelectorAll('[data-qr-cut]').forEach((btn) => {
+        btn.onclick = async () => {
+          if (!confirm('ตัดรอบคาบเรียนในบิลนี้และซ่อนออกจากรอบถัดไปใน Manager? (นักเรียนยังเข้าดูประวัติย้อนหลังได้ครบครับ)')) return;
+          await sb.rpc('bioare_parent_bills_admin30', { p: { op: 'cut_bill', id: btn.dataset.qrCut } });
+          window.BioClassTime?.reload?.();
+          refreshAdminPanel();
+        };
       });
       listBox.querySelectorAll('[data-qr-slip]').forEach((btn) => {
         btn.onclick = () => {

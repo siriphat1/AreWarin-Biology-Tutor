@@ -17,7 +17,79 @@
     } catch { return iso; }
   };
   const fmtHrs = (n) => Number(n || 0).toLocaleString('th-TH', { maximumFractionDigits: 2 });
+  const THAI_BANKS = [
+    { id: 'kplus', name: 'K PLUS', sub: 'กสิกรไทย', code: 'K+', color: '#138f2d', bg: '#eaf9ee', scheme: 'kplus', pkg: 'com.kasikorn.retail.mbanking.wap' },
+    { id: 'scb', name: 'SCB EASY', sub: 'ไทยพาณิชย์', code: 'SCB', color: '#4e2a84', bg: '#f2ecfb', scheme: 'scbeasy', pkg: 'com.scb.phone' },
+    { id: 'ktb', name: 'Krungthai NEXT', sub: 'กรุงไทย', code: 'KTB', color: '#009fe3', bg: '#e8f7fe', scheme: 'ktbnext', pkg: 'ktbcs.netbank' },
+    { id: 'bbl', name: 'Bangkok Bank', sub: 'กรุงเทพ', code: 'BBL', color: '#1e4598', bg: '#ecf1fc', scheme: 'bualuangmbanking', pkg: 'com.bbl.mobilebanking' },
+    { id: 'kma', name: 'KMA กรุงศรี', sub: 'กรุงศรีอยุธยา', code: 'KMA', color: '#b47b00', bg: '#fff8e6', scheme: 'krungsri-kma', pkg: 'com.krungsri.kma' },
+    { id: 'ttb', name: 'ttb touch', sub: 'ทีทีบี', code: 'ttb', color: '#0050f0', bg: '#edf3ff', scheme: 'tmbtouch', pkg: 'com.TMBTOUCH.PRODUCTION' }
+  ];
   const token = (new URLSearchParams(location.search).get('t') || '').trim();
+
+  function setupBankButtons(data) {
+    const grid = $('payBanksGrid');
+    const msg = $('payBankMsg');
+    const copyBtn = $('payCopyPp');
+    if (!grid) return;
+    const ppDigits = String(data?.promptpayId || '1901001151577').replace(/\D/g, '') || '1901001151577';
+    const isAndroid = /Android/i.test(navigator.userAgent || '');
+    const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+    const isMobile = isAndroid || isIOS;
+
+    const copyPp = async () => {
+      try {
+        await navigator.clipboard.writeText(ppDigits);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
+    if (copyBtn) {
+      copyBtn.onclick = async () => {
+        const ok = await copyPp();
+        if (msg) {
+          msg.textContent = ok
+            ? `✓ คัดลอกเลขพร้อมเพย์ ${ppDigits} (${data?.accountName || 'กวดวิชาชีววิทยา อาวริน'}) แล้ว`
+            : `เลขพร้อมเพย์: ${ppDigits} (${data?.accountName || 'กวดวิชาชีววิทยา อาวริน'})`;
+        }
+      };
+    }
+
+    grid.innerHTML = THAI_BANKS.map(
+      (b) => `
+      <button type="button" class="pay30-bank-btn" data-bank-id="${b.id}" style="--bk-c:${b.color};--bk-bg:${b.bg}">
+        <span class="pay30-bank-ico">${esc(b.code)}</span>
+        <span class="pay30-bank-txt">
+          <strong>${esc(b.name)}</strong>
+          <small>${esc(b.sub)}</small>
+        </span>
+        <span class="pay30-bank-arr" aria-hidden="true">↗</span>
+      </button>`
+    ).join('');
+
+    grid.querySelectorAll('[data-bank-id]').forEach((btn) => {
+      btn.onclick = async () => {
+        const bank = THAI_BANKS.find((x) => x.id === btn.dataset.bankId);
+        if (!bank) return;
+        const copied = await copyPp();
+        if (!isMobile) {
+          if (msg) {
+            msg.textContent = `ปุ่มเปิดแอป ${bank.name} รองรับบนมือถือ — หากอยู่บนคอมพิวเตอร์ สามารถใช้มือถือสแกน QR ด้านบนได้เลยครับ${copied ? ` (คัดลอกเลขพร้อมเพย์ ${ppDigits} ให้แล้ว ✓)` : ''}`;
+          }
+          return;
+        }
+        if (msg) {
+          msg.textContent = `กำลังเปิดแอป ${bank.name}… ${copied ? `(คัดลอกเลขพร้อมเพย์ ${ppDigits} สำรองให้แล้ว) ` : ''}เมื่อเข้าแอปแล้วกด “สแกน → เลือกรูป QR” ได้เลยครับ`;
+        }
+        const deepUrl = isAndroid
+          ? `intent://#Intent;scheme=${bank.scheme};package=${bank.pkg};end`
+          : `${bank.scheme}://`;
+        window.location.href = deepUrl;
+      };
+    });
+  }
 
   function renderCycleHistory(data) {
     const box = $('payHistoryBox');
@@ -145,6 +217,7 @@
 
     const canvas = $('payCanvas');
     window.BioParentQR.drawBillCard(canvas, { ...data, hideLinkQr: true });
+    setupBankButtons(data);
     renderCycleHistory(data);
 
     $('paySavePng').onclick = () => {

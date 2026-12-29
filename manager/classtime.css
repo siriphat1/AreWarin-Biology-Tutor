@@ -112,6 +112,12 @@
   display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:12px;align-items:center;
   padding:11px 13px;border-radius:15px;background:#faf8ff;border:1px solid #ede7fc;
 }
+.ct-st-hist-row30.is-billed{background:#f7f6fb;opacity:.82;border-style:dashed}
+.ct-uncut-btn30{
+  padding:2px 8px;border-radius:999px;border:1px solid #d9cff8;background:#fff;
+  color:#5b3dc0;font:700 11px "Anuphan","IBM Plex Sans Thai",sans-serif;cursor:pointer;
+}
+.ct-uncut-btn30:hover{background:#f1ecff}
 .ct-st-hist-date30{
   padding:6px 8px;border-radius:12px;background:#ffffff;border:1px solid #e5dcfb;text-align:center;
 }

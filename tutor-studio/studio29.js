@@ -480,9 +480,9 @@
       if (op === 'clip') {
         fieldsHtml +=
           field('chapter', 'ชื่อบท', 'text', 'required') +
-          field('duration', 'ความยาวคลิป (วินาที)', 'number', 'required min="1"') +
           field('videoUrl', 'ลิงก์วิดีโอ (YouTube / Google Drive / Cloudflare Stream / R2 · เว้นว่างถ้าอัปโหลดไฟล์)', 'url', 'placeholder="https://youtu.be/... หรือ https://drive.google.com/file/d/..."', item.videoUrl || '') +
           field('path', lesson ? 'หรืออัปโหลดไฟล์วิดีโอแทนที่ (เว้นว่างเพื่อใช้เดิม/ลิงก์ด้านบน)' : 'หรืออัปโหลดไฟล์วิดีโอ (.mp4 / .webm)', 'file', 'accept=".mp4,.webm"', '') +
+          field('duration', 'ความยาวคลิป (วินาที · ตรวจจับอัตโนมัติเมื่อเลือกไฟล์หรือวางลิงก์)', 'number', 'required min="1" placeholder="ตรวจจับให้อัตโนมัติ"') +
           field('sheet', 'ชีทประกอบการเรียน (.pdf · ไม่บังคับ)', 'file', 'accept=".pdf"', '') +
           check('free', 'เปิดให้สมาชิกดูเป็นบทตัวอย่างฟรี');
       }
@@ -557,6 +557,10 @@
       };
       coverInp.addEventListener('input', showPreview);
       showPreview();
+    }
+
+    if (op === 'clip') {
+      window.BioVideoDuration30?.attach?.($('#s29Form'));
     }
 
     $('#s29Form').onsubmit = (e) => {

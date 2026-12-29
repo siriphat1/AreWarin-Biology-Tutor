@@ -53,7 +53,10 @@
         status: raw.status || 'present',
         topic: raw.topic || raw.title || c.course || 'คอร์สเรียนสด',
         tutor: raw.tutor || raw.tutor_name || c.tutor || '',
-        source: raw.source || raw.duration_source || 'manual'
+        source: raw.source || raw.duration_source || 'manual',
+        billed: Boolean(raw.billed),
+        billed_at: raw.billed_at || null,
+        cycle_label: raw.cycle_label || ''
       });
     };
     if (Array.isArray(c.history) && c.history.length) {
@@ -133,6 +136,7 @@
     groupMessageTone: '',
     // Fallback mode when SQL 19.2 isn't installed yet
     legacyMode: false,
+    showCutHistory: false,
     isManager: !window.BIOARE_TUTOR_STUDIO_MODE
   };
 
@@ -969,41 +973,69 @@
           </section>`
         : '';
 
+      const unbilledSessions = courseSessions.filter((x) => !x.billed);
+      const billedSessions = courseSessions.filter((x) => x.billed);
+      const activeCycleSum = buildCycleSummary(unbilledSessions);
+      const visibleHistList = S.showCutHistory ? courseSessions : unbilledSessions;
+
       const studentHistoryHtml = c
         ? `<section class="ct-st-history30" aria-label="ประวัติการเรียนของนักเรียน">
             <div class="ct-st-hist-head30">
               <div>
                 <strong>📚 ประวัติการเรียนของ ${esc(st.nickname || st.name)}</strong>
-                <small>${cycleSum.count ? `${cycleSum.count} คาบเรียน · รวม ${fmt(cycleSum.totalHours)} ชม. (${esc(cycleSum.rangeText)})` : 'ยังไม่มีประวัติการลงเวลาในคอร์สนี้'}</small>
+                <small>${
+                  activeCycleSum.count
+                    ? `รอบปัจจุบัน ${activeCycleSum.count} คาบ · รวม ${fmt(activeCycleSum.totalHours)} ชม. (${esc(activeCycleSum.rangeText)})`
+                    : billedSessions.length
+                    ? `ตัดรอบครบแล้ว (${billedSessions.length} คาบถูกซ่อน · น้องยังดูย้อนหลังได้ครบ)`
+                    : 'ยังไม่มีประวัติการลงเวลาในคอร์สนี้'
+                }${billedSessions.length && activeCycleSum.count ? ` · ตัดรอบแล้ว ${billedSessions.length} คาบ` : ''}</small>
               </div>
-              <button type="button" class="qr30-trigger" data-qr-bill-student="${esc(st.id)}" title="ออกใบแจ้งยอด QR พร้อมแนบประวัติการเรียนรอบนี้">🧾 ออก QR รอบนี้</button>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                ${
+                  billedSessions.length
+                    ? `<button type="button" class="ct-btn small" id="ctToggleCutHist">${S.showCutHistory ? `🙈 ซ่อนที่ตัดรอบแล้ว (${billedSessions.length})` : `👁 ดูที่ตัดรอบแล้ว (${billedSessions.length})`}</button>`
+                    : ''
+                }
+                ${
+                  S.isManager && unbilledSessions.some((x) => x.session_id)
+                    ? `<button type="button" class="ct-btn small" id="ctCutCycleBtn" title="ซ่อนคาบในรอบนี้จาก Manager/Studio (เด็กยังดูประวัติย้อนหลังได้ครบ)">✂️ ตัดรอบบิลนี้</button>`
+                    : ''
+                }
+                <button type="button" class="qr30-trigger" data-qr-bill-student="${esc(st.id)}" title="ออกใบแจ้งยอด QR พร้อมเลือกรอบเวลาเรียน">🧾 ออก QR รอบนี้</button>
+              </div>
             </div>
             ${
-              courseSessions.length
+              visibleHistList.length
                 ? `<div class="ct-st-hist-list30">
-                    ${courseSessions
+                    ${visibleHistList
                       .map((hs) => {
                         const stTone = hs.status === 'present' ? 'ok' : hs.status === 'late' ? 'warn' : hs.status === 'leave' ? 'info' : 'err';
                         const srcTxt = hs.source === 'meet' ? 'Meet' : 'ลงเวลาเอง';
                         return `
-                        <div class="ct-st-hist-row30">
+                        <div class="ct-st-hist-row30 ${hs.billed ? 'is-billed' : ''}">
                           <div class="ct-st-hist-date30">
                             <b>${fmtThaiDate(hs.day)}</b>
                             <small>${hs.start && hs.end ? `${esc(hs.start)}–${esc(hs.end)}` : '—'}</small>
                           </div>
                           <div class="ct-st-hist-body30">
-                            <strong>${esc(hs.topic)}</strong>
-                            <small>${esc([hs.tutor ? 'ผู้สอน: ' + hs.tutor : '', srcTxt].filter(Boolean).join(' · '))}</small>
+                            <strong>${esc(hs.topic)} ${hs.billed ? '<span class="ct-pill warn">✂️ ตัดรอบแล้ว</span>' : ''}</strong>
+                            <small>${esc([hs.tutor ? 'ผู้สอน: ' + hs.tutor : '', srcTxt, hs.billed && hs.cycle_label ? hs.cycle_label : ''].filter(Boolean).join(' · '))}</small>
                           </div>
                           <div class="ct-st-hist-right30">
                             <span class="ct-pill ${stTone}">${esc(STATUS_TH[hs.status] || hs.status)}</span>
                             <b>${fmt(hs.hours)} ชม.</b>
+                            ${hs.billed && S.isManager && hs.session_id ? `<button type="button" class="ct-uncut-btn30" data-uncut-session="${esc(hs.session_id)}">↩ คืนรอบ</button>` : ''}
                           </div>
                         </div>`;
                       })
                       .join('')}
                   </div>`
-                : `<div class="ct-st-hist-empty30">เมื่อบันทึกเวลาเรียนด้านบน ประวัติการเรียนทั้งหมดของคอร์สนี้จะแสดงที่นี่และแนบไปกับใบแจ้งยอด QR อัตโนมัติครับ</div>`
+                : `<div class="ct-st-hist-empty30">${
+                    billedSessions.length
+                      ? `ไม่มีคาบค้างรอบปัจจุบัน (มี ${billedSessions.length} คาบที่ตัดรอบแล้ว · กด “👁 ดูที่ตัดรอบแล้ว” เพื่อเปิดดูได้ทุกเมื่อ และนักเรียนยังดูประวัติย้อนหลังได้ครบครับ)`
+                      : 'เมื่อบันทึกเวลาเรียนด้านบน ประวัติการเรียนทั้งหมดของคอร์สนี้จะแสดงที่นี่และแนบไปกับใบแจ้งยอด QR อัตโนมัติครับ'
+                  }</div>`
             }
           </section>`
         : '';
@@ -1994,6 +2026,51 @@
           window.BioGrowth30?.open?.('progress');
         };
       });
+      root.querySelector('#ctToggleCutHist')?.addEventListener('click', () => {
+        S.showCutHistory = !S.showCutHistory;
+        render();
+      });
+      root.querySelector('#ctCutCycleBtn')?.addEventListener('click', async () => {
+        const stObj = currentStudent();
+        const curC = currentCourse();
+        if (!stObj || !curC) return;
+        const unbilled = getCourseSessions(stObj, curC).filter((x) => !x.billed && x.session_id);
+        if (!unbilled.length) return;
+        const cyc = buildCycleSummary(unbilled);
+        if (!confirm(`ยืนยันตัดรอบบิล ${unbilled.length} คาบ (${fmt(cyc.totalHours)} ชม.) ของ ${stObj.name}?\n\nคาบเหล่านี้จะถูกซ่อนจากรอบใหม่ใน Manager/Studio แต่นักเรียนยังสามารถเข้าดูประวัติย้อนหลังได้ครบ 100% ครับ`)) return;
+        try {
+          const { error } = await db.rpc('bioare_cut_cycle30', {
+            p: { op: 'cut', studentId: stObj.id, sessionIds: unbilled.map((x) => x.session_id), cycleLabel: cyc.periodLabel }
+          });
+          if (error) throw error;
+          S.message = `✓ ตัดรอบเรียบร้อยแล้ว ${unbilled.length} คาบ (ซ่อนจากรอบใหม่ · เด็กยังดูย้อนหลังได้ครบ)`;
+          S.messageTone = 'ok';
+          await loadData(true);
+        } catch (err) {
+          S.message = err?.message || 'ตัดรอบไม่สำเร็จ (กรุณารัน PATCH-30.11 ใน Supabase ก่อน)';
+          S.messageTone = 'err';
+          render();
+        }
+      });
+      root.querySelectorAll('[data-uncut-session]').forEach((b) => {
+        b.onclick = async () => {
+          const stObj = currentStudent();
+          if (!stObj) return;
+          try {
+            const { error } = await db.rpc('bioare_cut_cycle30', {
+              p: { op: 'uncut', studentId: stObj.id, sessionIds: [b.dataset.uncutSession] }
+            });
+            if (error) throw error;
+            S.message = '↩ คืนคาบเรียนกลับมารอบปัจจุบันแล้ว';
+            S.messageTone = 'ok';
+            await loadData(true);
+          } catch (err) {
+            S.message = err?.message || 'คืนรอบไม่สำเร็จ';
+            S.messageTone = 'err';
+            render();
+          }
+        };
+      });
       root.querySelectorAll('[data-qr-bill-student]').forEach((b) => {
         b.onclick = () => {
           const stObj = findStudent(b.dataset.qrBillStudent);
@@ -2001,10 +2078,12 @@
           if (!stObj || !window.BioParentQR) return;
           const used = Number(curC?.hours_used || 0);
           const rem = Number(curC?.remaining || 0);
-          const sessions = getCourseSessions(stObj, curC);
-          const cyc = buildCycleSummary(sessions);
+          const allSess = getCourseSessions(stObj, curC);
+          const unbilled = allSess.filter((x) => !x.billed);
+          const activeSess = unbilled.length ? unbilled : allSess;
+          const cyc = buildCycleSummary(activeSess);
           const detail = curC?.hourly
-            ? `เรียนรายชั่วโมง · รอชำระ ${fmt(used || cyc.totalHours)} ชม.${cyc.count ? ` (${cyc.count} คาบ)` : ''}`
+            ? `เรียนรายชั่วโมง · รอชำระ ${fmt(cyc.totalHours || used)} ชม.${cyc.count ? ` (${cyc.count} คาบ)` : ''}`
             : curC && !curC.unlimited && rem <= 4
             ? `ชั่วโมงเรียนคงเหลือ ${fmt(rem)} ชม. (แจ้งเติมชั่วโมง / ต่อคอร์ส)`
             : cyc.count
@@ -2012,7 +2091,7 @@
             : 'แจ้งยอดชำระค่าเรียน';
           const rate = Number(curC?.hourly_rate || 200);
           const estAmount = curC?.hourly
-            ? Math.max(rate, Math.round((used || cyc.totalHours || 1) * rate))
+            ? Math.max(rate, Math.round((cyc.totalHours || used || 1) * rate))
             : (PKG_EST_PRICE[curC?.package_code] || 1650);
           window.BioParentQR.open({
             studentId: stObj.id,
@@ -2021,7 +2100,11 @@
             courseName: curC?.course || 'คอร์สเรียน BioAre',
             detail,
             periodLabel: cyc.periodLabel,
-            sessions,
+            sessions: activeSess,
+            allSessions: allSess,
+            isManager: S.isManager,
+            hourly: Boolean(curC?.hourly),
+            hourlyRate: rate,
             amount: estAmount,
             autoCreate: true
           });
