@@ -26,6 +26,7 @@
   let time30=['group','meet','history','manual'].includes(route30)?route30:'';
   let activeTab=['teachers','events','live','video'].includes(route30)?route30:'classtime'; // 'classtime' | 'video' | 'events' | 'live' | 'teachers'
   let scheduleSub = 'availability'; // 'availability' | 'events'
+  let availTutor = '';
   let searchTerm = '';
   let tutorFilter = '';
   let busy = false;
@@ -212,21 +213,35 @@
     const art30=activeTab==='events'?'assets/books':activeTab==='live'?'assets/welcome':key30&&key30!=='ar'?'subjects/'+key30:'assets/course';
     const img30=activeTab==='teachers'&&!isMgr&&pic?pic:'../website/'+art30+'.webp';
     const count30=state.video.reduce((n,c)=>n+c.clips.length,0);
-    const total30 = isAvailView ? (state.availability || []).filter((x) => !tutorFilter || x.tutor === tutorFilter).length : state[activeTab].length;
-    const summary30={video:total30+' คอร์ส · '+count30+' บทเรียน',live:total30+' คอร์ส · '+state.live.filter(x=>x.active).length+' เปิดรับสมัคร',events:isAvailView?total30+' รอบเวลาในตารางว่าง':total30+' นัดหมาย',teachers:isMgr?total30+' โปรไฟล์':esc(findTeacher(state.self)?.full||teacher)};
-    const sub30={video:isMgr?'วิดีโอทั้งหมด':'คอร์สของฉัน',live:'รายการคอร์สสด',events:isAvailView?'ตารางเวลาว่างประจำสัปดาห์':'รายการนัดหมายคาบเรียน',teachers:isMgr?'รายชื่อผู้สอน':'ข้อมูลการสอน'};
+    const ownTutorId = state.self || state.teachers.find((t) => /พี่อาร์/.test(t.name || ''))?.id || state.teachers[0]?.id || '';
+    const activeAvailTutor = isMgr ? (availTutor || ownTutorId) : ownTutorId;
+    const availForSelected = (state.availability || []).filter((x) => String(x.tutor) === String(activeAvailTutor));
+    const total30 = isAvailView ? availForSelected.length : state[activeTab].length;
+    const activeAvailName = findTeacher(activeAvailTutor)?.name || 'ฉัน';
+    const summary30={video:total30+' คอร์ส · '+count30+' บทเรียน',live:total30+' คอร์ส · '+state.live.filter(x=>x.active).length+' เปิดรับสมัคร',events:isAvailView?activeAvailName+' · '+total30+' รอบเวลาในตารางว่าง':total30+' นัดหมาย',teachers:isMgr?total30+' โปรไฟล์':esc(findTeacher(state.self)?.full||teacher)};
+    const sub30={video:isMgr?'วิดีโอทั้งหมด':'คอร์สของฉัน',live:'รายการคอร์สสด',events:isAvailView?'ตารางเวลาว่างของ '+activeAvailName:'รายการนัดหมายคาบเรียน',teachers:isMgr?'รายชื่อผู้สอน':'ข้อมูลการสอน'};
     const scheduleSwitchHtml = activeTab === 'events'
       ? `<div class="s29-subtabs" role="tablist" aria-label="หมวดตาราง">
-          <button type="button" class="s29-subtab ${scheduleSub === 'availability' ? 'is-active' : ''}" data-s29-sched="availability">ตารางว่างของฉัน (${(state.availability || []).filter((x) => !tutorFilter || x.tutor === tutorFilter).length})</button>
+          <button type="button" class="s29-subtab ${scheduleSub === 'availability' ? 'is-active' : ''}" data-s29-sched="availability">ตารางว่างของฉัน (${availForSelected.length})</button>
           <button type="button" class="s29-subtab ${scheduleSub === 'events' ? 'is-active' : ''}" data-s29-sched="events">คาบเรียนที่นัดไว้ (${(state.events || []).length})</button>
         </div>`
       : '';
 
     let finalBodyHtml = `<div class="${['live','video'].includes(activeTab)?'tiles30':'s29-list'}">${cardsHtml}</div>`;
     if (isAvailView) {
-      const availRows = (state.availability || []).filter((x) => {
-        if (tutorFilter && x.tutor !== tutorFilter) return false;
-        const hay = [dayNames[x.weekday], x.label, x.start, x.end, x.note, findTeacher(x.tutor)?.name].join(' ').toLowerCase();
+      const tutorPickerHtml = isMgr && state.teachers.length > 1
+        ? `<div class="s29-avail-who" role="tablist" aria-label="เลือกดูตารางว่างของติวเตอร์">${state.teachers
+            .filter((t) => t.active || String(t.id) === String(activeAvailTutor))
+            .map((t) => {
+              const picUrl = portraitFor(t.name) || '../website/assets/mito.svg';
+              const cnt = (state.availability || []).filter((x) => String(x.tutor) === String(t.id)).length;
+              const isSelf = String(t.id) === String(ownTutorId);
+              return `<button type="button" class="s29-who-btn ${String(t.id) === String(activeAvailTutor) ? 'is-active' : ''}" data-s29-who="${esc(t.id)}"><img src="${esc(picUrl)}" alt=""><span>${esc(t.name)}${isSelf ? ' (ของฉัน)' : ''}</span><small>${cnt}</small></button>`;
+            })
+            .join('')}</div>`
+        : '';
+      const availRows = availForSelected.filter((x) => {
+        const hay = [dayNames[x.weekday], x.label, x.start, x.end, x.note].join(' ').toLowerCase();
         return hay.includes(searchTerm.trim().toLowerCase());
       });
       const dayCards = [1, 2, 3, 4, 5, 6, 7].map((w) => {
@@ -241,7 +256,7 @@
                     <div class="s29-slot-info">
                       <b>${esc(sl.start)} – ${esc(sl.end)} น.</b>
                       <span class="s29-badge ${open ? 'is-on' : ''}">${open ? 'เปิดว่าง' : 'ปิดชั่วคราว'}</span>
-                      <small>${isMgr ? teacherName(sl.tutor) + ' · ' : ''}รับได้ ${Number(sl.capacity || 1)} ที่นั่ง${sl.note ? ' · ' + esc(sl.note) : ''}</small>
+                      <small>รับได้ ${Number(sl.capacity || 1)} ที่นั่ง${sl.note ? ' · ' + esc(sl.note) : ''}</small>
                     </div>
                     <div class="s29-slot-btns">
                       <button type="button" class="s29-btn s29-btn--sm" data-s29-act="slot_toggle" data-id="${esc(sl.id)}">${open ? 'ปิดชั่วคราว' : 'เปิดว่าง'}</button>
@@ -253,7 +268,7 @@
           }</div>
         </article>`;
       }).join('');
-      finalBodyHtml = `<div class="s29-avail-days">${dayCards}</div>`;
+      finalBodyHtml = `${tutorPickerHtml}<div class="s29-avail-days">${dayCards}</div>`;
     }
 
     const header30='<div class="prohero30"><div><small><i></i> '+esc(isMgr?'BioAre':teacher||'BioAre')+' &nbsp; / &nbsp; Studio</small><h1>'+(activeTab==='events'?(isAvailView?'ตารางว่างของฉัน':'ตารางเรียน'):heading)+'</h1><p>'+summary30[activeTab]+'</p>'+(canAdd?'<button class="create30" type="button" data-s29-act="'+(isAvailView?'slot_new':'new')+'">'+(activeTab==='video'?'＋ สร้างคอร์ส':addLabel)+'</button>':'')+'</div><img src="'+img30+'" alt=""></div>';
@@ -270,7 +285,7 @@
             ${canAdd ? `<button type="button" class="s29-btn s29-btn--coral s29-btn--sm" data-s29-act="${isAvailView ? 'slot_new' : 'new'}">${activeTab==="video"?"＋ เพิ่มคอร์ส":addLabel}</button>` : ''}
           </div>
         </div>
-        <div class="s29-toolbar">
+        <div class="s29-toolbar"${isAvailView ? ' style="display:none"' : ''}>
           <input type="search" id="s29Search" placeholder="ค้นหาชื่อคอร์ส วิชา หรือนักเรียน..." value="${esc(searchTerm)}">
           ${isMgr && activeTab !== 'teachers' ? `<select id="s29TutorFilter" aria-label="กรองตามติวเตอร์">${teacherOptions(tutorFilter, true)}</select>` : ''}
         </div>
@@ -352,12 +367,14 @@
     let fieldsHtml = '';
     if (op === 'slot_save') {
       const defDay = Number(row.weekday) || 1;
+      const ownTutorId = state.self || state.teachers.find((t) => /พี่อาร์/.test(t.name || ''))?.id || state.teachers[0]?.id || '';
+      const defTutor = isMgr ? (availTutor || row.tutor || ownTutorId) : ownTutorId;
       const dayLabels = [[1, 'จ.'], [2, 'อ.'], [3, 'พ.'], [4, 'พฤ.'], [5, 'ศ.'], [6, 'ส.'], [7, 'อา.']];
       const templates = state.templates || [];
       fieldsHtml =
         (isMgr
-          ? `<label class="s29-field">ติวเตอร์<select name="tutor" required>${teacherOptions(tutorFilter || row.tutor || state.self, false)}</select></label>`
-          : `<p style="margin:0;font-weight:600;color:var(--teal-deep)">ผู้สอน: ${teacherName(state.self)}</p>`) +
+          ? `<label class="s29-field">ติวเตอร์<select name="tutor" required>${teacherOptions(defTutor, false)}</select></label>`
+          : `<p style="margin:0;font-weight:600;color:var(--teal-deep)">ผู้สอน: ${teacherName(ownTutorId)}</p>`) +
         `<div class="s29-field"><span>เลือกวันในสัปดาห์ (เลือกได้หลายวันพร้อมกัน)</span><div class="s29-day-picks">${dayLabels
           .map(([d, lb]) => `<label class="s29-day-pick"><input type="checkbox" name="weekdays" value="${d}" ${d === defDay ? 'checked' : ''}><span>${lb}</span></label>`)
           .join('')}</div></div>` +
@@ -660,6 +677,12 @@
     const subBtn = e.target.closest('[data-s29-sched]');
     if (subBtn) {
       scheduleSub = subBtn.dataset.s29Sched;
+      renderManageList();
+      return;
+    }
+    const whoBtn = e.target.closest('[data-s29-who]');
+    if (whoBtn) {
+      availTutor = whoBtn.dataset.s29Who;
       renderManageList();
       return;
     }

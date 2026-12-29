@@ -123,7 +123,7 @@
     $('dynTeamGrid').innerHTML=team.map(t=>{
       const src=resolveImg(t.image_url)||localPortrait(t.slug)||'../website/assets/mito.svg';
       const isCur=String(t.id)===String(tutor.id);
-      return '<a class="t29-team-mini '+(isCur?'is-current':'')+'" href="'+esc(linkFor(t))+'"><img src="'+esc(src)+'" alt="'+esc(t.name)+'" referrerpolicy="no-referrer"><div><strong>'+esc(t.name)+'</strong><span>'+esc((t.subjects||[]).slice(0,2).join(' · ')||'BioAre')+'</span></div></a>';
+      return '<a class="t29-peer '+(isCur?'is-current':'')+'" href="'+esc(linkFor(t))+'"><img src="'+esc(src)+'" alt="'+esc(t.name)+'" referrerpolicy="no-referrer"><div style="min-width:0"><strong>'+esc(t.name)+'</strong><span>'+esc((t.subjects||[]).slice(0,2).join(' · ')||'BioAre')+'</span></div></a>';
     }).join('');
   }
 
