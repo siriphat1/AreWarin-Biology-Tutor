@@ -34,11 +34,12 @@ function card(row){
   if(tab==='live'){
    const appr=row.approval||'approved';
    const fmtTxt={individual:'เรียนเดี่ยว',group:'เรียนกลุ่ม',both:'เดี่ยว & กลุ่ม'}[row.studyFormat||'both']||'เดี่ยว & กลุ่ม';
+   const daysTxt=Number(row.days??180)>0?'อายุ '+Number(row.days??180)+' วัน':'ไม่จำกัดอายุ';
    mark=badge(appr==='approved'&&active,appr==='pending'?'รออนุมัติ':appr==='rejected'?'ไม่ผ่านอนุมัติ':'เปิดรับสมัคร',appr==='pending'?'รออนุมัติจาก Manager':appr==='rejected'?'ไม่ผ่านอนุมัติ':'ปิดรับสมัคร');
-   note=name(tutor)+' · '+esc(row.subject||'ทั่วไป')+' · '+fmtTxt+' · '+(row.type==='exam'?'ตะลุยโจทย์':'เนื้อหา')+' · '+state.roster.filter(x=>x.courseId===id).length+' รายการเรียน';
-   actions=(state.manager&&appr==='pending'?btn('✓ อนุมัติเปิดรับ','approve_live',id,'primary')+btn('ไม่อนุมัติ','reject_live',id):'')+btn('ดูตัวอย่าง','preview',id)+edit;
+   note=name(tutor)+' · '+esc(row.subject||'ทั่วไป')+' · '+fmtTxt+' · '+daysTxt+' · '+state.roster.filter(x=>x.courseId===id).length+' รายการเรียน';
+   actions=(state.manager&&appr==='pending'?btn('✓ อนุมัติเปิดรับ','approve_live',id,'primary')+btn('ไม่อนุมัติ','reject_live',id):'')+btn('ดูตัวอย่าง','preview',id)+edit+(state.manager||appr==='approved'?btn(active?'ปิดรับ':'เปิดรับ','toggle_course',id):'')+btn('🗑️ ลบ','delete_course',id);
   }
-  else{note=name(tutor)+' · '+esc(row.subject||'ทั่วไป')+' · '+row.clips.length+' บทเรียน · '+Number(row.price).toLocaleString('th-TH')+' บาท / '+row.days+' วัน';actions=btn('ดูตัวอย่าง','preview',id)+edit+btn('บทเรียน','lessons',id,'primary')}
+  else{note=name(tutor)+' · '+esc(row.subject||'ทั่วไป')+' · '+row.clips.length+' บทเรียน · '+Number(row.price).toLocaleString('th-TH')+' บาท / อายุ '+row.days+' วัน';actions=btn('ดูตัวอย่าง','preview',id)+edit+btn(active?'ปิดรับ':'เปิดรับ','toggle_course',id)+btn('🗑️ ลบ','delete_course',id)+btn('บทเรียน','lessons',id,'primary')}
  }
  return '<article><div class="symbol">'+pic+'</div><div class="grow"><strong>'+line+'</strong>'+mark+'<p>'+note+'</p></div><div class="buttons">'+actions+'</div></article>';
 }
@@ -116,7 +117,7 @@ function form(op,row={},lesson){
   if(op==='live'||op==='video')html+='<label>รายละเอียดคอร์สฉบับเต็ม<textarea name="fullDesc" placeholder="อธิบายแนวทางการสอน จุดเด่น สิ่งที่นักเรียนจะได้รับ...">'+esc(row.fullDesc)+'</textarea></label><label>หัวข้อ / โครงสร้างเนื้อหาที่เรียน (ขึ้นบรรทัดใหม่ต่อ 1 หัวข้อ)<textarea name="syllabus" placeholder="บทที่ 1 ...&#10;บทที่ 2 ...">'+esc(row.syllabus)+'</textarea></label>';
   if(op==='live'){
    const curFmt=item.studyFormat||'both';
-   html+='<div class="pair"><label>รูปแบบการเรียน<select name="studyFormat">'+option('both','เรียนเดี่ยวและกลุ่ม',curFmt)+option('individual','เรียนเดี่ยว',curFmt)+option('group','เรียนกลุ่ม',curFmt)+'</select></label><label>ประเภทเนื้อหา<select name="type">'+option('content','เนื้อหา',item.type)+option('exam','ตะลุยโจทย์',item.type)+'</select></label></div>'+check('university','ระดับมหาวิทยาลัย')+(state.manager?check('active','เปิดรับสมัคร'):'<p>คอร์สสดที่ครูสร้างจะส่งให้เจ้าของสถาบัน (Manager) อนุมัติก่อนเปิดรับสมัคร</p>');
+   html+='<div class="pair"><label>รูปแบบการเรียน<select name="studyFormat">'+option('both','เรียนเดี่ยวและกลุ่ม',curFmt)+option('individual','เรียนเดี่ยว',curFmt)+option('group','เรียนกลุ่ม',curFmt)+'</select></label><label>ประเภทเนื้อหา<select name="type">'+option('content','เนื้อหา',item.type)+option('exam','ตะลุยโจทย์',item.type)+'</select></label></div>'+field('days','อายุคอร์ส (วันนับจากวันสมัคร · ใส่ 0 = ไม่จำกัด)','number','min="0" max="3650" required',item.days??180)+check('university','ระดับมหาวิทยาลัย')+(state.manager?check('active','เปิดรับสมัคร'):'<p>คอร์สสดที่ครูสร้างจะส่งให้เจ้าของสถาบัน (Manager) อนุมัติก่อนเปิดรับสมัคร</p>');
   }
   if(op==='video')html+='<div class="pair">'+field('price','ราคา (บาท)','number','min="0.01" step="0.01" required')+field('days','สิทธิ์เรียน (วัน)','number','min="1" max="3650" required',item.days||180)+'</div>'+(row.id?check('active','เปิดรับสมัคร'):'<p>บันทึกร่างก่อน แล้วเพิ่มวิดีโอเพื่อเปิดรับสมัคร</p>');
   if(op==='clip'){
@@ -355,6 +356,19 @@ hub.onclick=e=>{
   if(act==='permission'){
    if(!confirm((row.enabled?'พัก':'เปิด')+'สิทธิ์ Tutor Studio ของ '+row.name+'?'))return;
    await rpc({op:'permission',tutor:id,enabled:!row.enabled});return refresh();
+  }
+  if(act==='toggle_course'&&row){
+   const nextOn=!row.active;
+   if(!confirm((nextOn?'เปิดรับสมัคร':'ปิดรับสมัคร')+'คอร์ส "'+row.title+'"?'))return;
+   await rpc({op:'toggle_course',kind:tab,id,active:nextOn});
+   if(!studio&&typeof window.loadAll==='function')Promise.resolve(window.loadAll()).catch(()=>{});
+   await refresh();return status(nextOn?'เปิดรับสมัครแล้ว':'ปิดรับสมัครแล้ว');
+  }
+  if(act==='delete_course'&&row){
+   if(!confirm('ลบคอร์ส "'+row.title+'" ออกจากระบบถาวร?\n(หากมีนักเรียนลงทะเบียนแล้ว ระบบจะป้องกันและแนะนำให้ปิดรับแทน)'))return;
+   await rpc({op:'delete_course',kind:tab,id});
+   if(!studio&&typeof window.loadAll==='function')Promise.resolve(window.loadAll()).catch(()=>{});
+   await refresh();return status('ลบคอร์สเรียบร้อยแล้ว');
   }
   if(act==='approve_live'||act==='reject_live'){
    const ok=act==='approve_live';

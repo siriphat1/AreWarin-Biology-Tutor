@@ -396,6 +396,7 @@ async function dashboard(data,pending=false){
   if(chosen)target.searchParams.set('title',chosen);
   byId('enroll').href=target.href;
   renderClub(data,enrollments,pending);
+  window.BioCourseValidity30?.refresh?.();
   Campus.mount({data,db,linked,enrollments});window.Hub16?.mount({data,user,linked,enrollments});
 
 }

@@ -101,14 +101,15 @@
   const fullDesc=c.full_desc||c.fullDesc||'';
   const shortDesc=c.about||'';
   const sylLines=String(c.syllabus||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  const daysNum=Number(c.days||0);
   const priceHtml=isVideo&&c.price
-   ?'<strong>฿'+Number(c.price).toLocaleString('th-TH')+'</strong>'+(c.days?'<small>สิทธิ์เรียน '+esc(c.days)+' วัน</small>':'')
-   :'<strong>'+esc(fmtMap[fmtKey]||'เรียนเดี่ยวและกลุ่ม')+'</strong><small>คอร์สเรียนสดกับผู้สอนโดยตรง</small>';
+   ?'<strong>฿'+Number(c.price).toLocaleString('th-TH')+'</strong>'+(daysNum>0?'<small>อายุคอร์ส '+esc(daysNum)+' วันนับจากวันสมัคร</small>':'')
+   :'<strong>'+esc(fmtMap[fmtKey]||'เรียนเดี่ยวและกลุ่ม')+'</strong><small>'+(daysNum>0?'อายุคอร์ส '+esc(daysNum)+' วันนับจากวันสมัคร':'คอร์สเรียนสดกับผู้สอนโดยตรง')+'</small>';
 
   const chips=[];
   if(c.subject)chips.push('<span class="d30-chip is-subj">'+icon('book')+esc(c.subject)+'</span>');
   chips.push('<span class="d30-chip '+(isVideo?'is-vid':'is-live')+'">'+icon(isVideo?'video':'live')+esc(isVideo?'วิดีโอคอร์ส':(fmtMap[fmtKey]||'เรียนสด'))+'</span>');
-  if(isVideo&&c.days)chips.push('<span class="d30-chip">'+icon('time')+'เรียนได้ '+esc(c.days)+' วัน</span>');
+  if(daysNum>0)chips.push('<span class="d30-chip">'+icon('time')+'อายุคอร์ส '+esc(daysNum)+' วัน</span>');
   if(c.clipsCount)chips.push('<span class="d30-chip">'+icon('video')+esc(c.clipsCount)+' บทเรียน</span>');
 
   const coverImgHtml=coverSrc

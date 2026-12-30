@@ -40,11 +40,15 @@ const library=$('library30');
    const dir=await db().rpc('bioare_directory28');
    $('progress30').textContent=mine.length?'เรียนจบแล้ว '+mine.reduce((a,c)=>a+completed(c),0)+' จาก '+mine.reduce((a,c)=>a+c.lessons.length,0)+' บทเรียน':'วิดีโอที่เปิดสิทธิ์แล้วจะอยู่ที่นี่';
    node.replaceChildren();
+   const fmtExp=iso=>{try{return iso?new Date(iso).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit',timeZone:'Asia/Bangkok'}):''}catch{return ''}};
    for(const c of mine){
     const course=dir.data?.find(x=>x.kind==='video'&&x.id===c.id);
     const card=document.createElement('article');card.className='tile30';
     const upcoming=c.lessons.find(l=>l.path&&!l.done&&l.seconds>0)||c.lessons.find(l=>l.path&&!l.done)||c.lessons.find(l=>l.path);
-    card.innerHTML=BioCards30.cover({...c,subject:course?.subject||'วิดีโอคอร์ส',slug:course?.slug})+'<div class="watch30"><div class="info30"><span>'+completed(c)+' / '+c.lessons.length+' บทเรียน</span><strong>'+percent(c)+'%</strong></div><progress max="100" value="'+percent(c)+'"></progress>'+(upcoming?'<div class="lesson30">'+BioCards30.icon('video')+'<span>'+esc(upcoming.title)+'</span><time>'+esc(clock(upcoming.duration||0))+'</time></div>':'')+'<button type="button">'+icon('play')+(percent(c)===100?'ทบทวนบทเรียน':c.lessons.some(l=>l.seconds||l.done)?'เรียนต่อ':'เริ่มเรียน')+'</button></div>';
+    const remBadge=c.days_left!=null
+     ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 10px;border-radius:10px;background:${c.days_left<=14?'#fffbeb':'#ecfdf5'};border:1px solid ${c.days_left<=14?'#fde68a':'#a7f3d0'};color:${c.days_left<=14?'#b45309':'#047857'};font-size:12px;font-weight:700"><span>⏳ เหลือ ${c.days_left} วัน</span>${c.expires_at?`<small style="font-weight:600;opacity:.85">หมดอายุ ${esc(fmtExp(c.expires_at))}</small>`:''}</div>`
+     : `<div style="font-size:12px;color:#64748b">⏳ อายุคอร์ส ${esc(c.days||180)} วันนับจากวันสมัคร</div>`;
+    card.innerHTML=BioCards30.cover({...c,subject:course?.subject||'วิดีโอคอร์ส',slug:course?.slug})+'<div class="watch30"><div class="info30"><span>'+completed(c)+' / '+c.lessons.length+' บทเรียน</span><strong>'+percent(c)+'%</strong></div><progress max="100" value="'+percent(c)+'"></progress>'+remBadge+(upcoming?'<div class="lesson30">'+BioCards30.icon('video')+'<span>'+esc(upcoming.title)+'</span><time>'+esc(clock(upcoming.duration||0))+'</time></div>':'')+'<button type="button">'+icon('play')+(percent(c)===100?'ทบทวนบทเรียน':c.lessons.some(l=>l.seconds||l.done)?'เรียนต่อ':'เริ่มเรียน')+'</button></div>';
     card.querySelector('button').onclick=()=>{outline(c);$('continue27')?.click()};node.append(card);
    }
    for(const c of pending)node.append(Object.assign(document.createElement('p'),{textContent:c.title+' · รอตรวจสอบการชำระเงิน'}));
@@ -172,7 +176,10 @@ const library=$('library30');
   }).join('');
   const info=c.owned?`<div class="vc-resume"><div class="vc-ring" id="ring27"></div><div class="vc-resume-text"><b id="done27"></b><span id="target27"></span></div></div>${control('เรียนต่อ','continue27','play')}`:
    `<div class="vc-offer">${stats(c)}<p>${esc(c.about)}</p>${c.pending?'<strong>ส่งใบสมัครแล้ว · รอตรวจสอบการชำระเงิน</strong>':control('สมัครคอร์สนี้ · '+money(c),'join27')}</div>`;
-  draw(c.title,c.teacher+' · เรียนได้ '+c.days+' วัน',`<div class="vc-body"><div class="vc-summary" id="summary27">${info}</div>
+  const expTxt=c.owned&&c.days_left!=null
+   ? ` · เหลือ ${c.days_left} วัน`+(c.expires_at?' (หมดอายุ '+new Date(c.expires_at).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit',timeZone:'Asia/Bangkok'})+')':'')
+   : ` · อายุคอร์ส ${c.days} วันนับจากวันสมัคร`;
+  draw(c.title,c.teacher+expTxt,`<div class="vc-body"><div class="vc-summary" id="summary27">${info}</div>
     <div id="watch27"></div><div class="vc-heading"><h3>เนื้อหาในคอร์ส</h3><span>${groups.size} หัวข้อ</span></div>${chapters}</div>`,catalog,'outline',c.owned?'ห้องเรียนของฉัน':'รายละเอียดคอร์ส',art(c));
   const progress=()=>{
    if(!c.owned||!$('ring27'))return;

@@ -158,8 +158,14 @@
               badgeOn = appr === 'approved' && !!row.active;
               badgeText = appr === 'pending' ? 'รออนุมัติจาก Manager' : appr === 'rejected' ? 'ไม่ผ่านอนุมัติ' : row.active ? 'เปิดรับสมัคร' : 'ปิดรับสมัคร';
               const rosterCount = (state.roster || []).filter((x) => x.courseId === id).length;
-              meta = `${teacherName(row.tutor)} · ${esc(row.subject || 'ทั่วไป')} · ${formatLabel(row.studyFormat)} · ${row.type === 'exam' ? 'ตะลุยโจทย์' : 'เนื้อหา'} · นักเรียน ${rosterCount} รายการ`;
-              actions = `<button type="button" class="s29-btn s29-btn--sm" data-s29-act="preview" data-id="${esc(id)}">ดูตัวอย่าง</button><button type="button" class="s29-btn s29-btn--sm" data-s29-act="edit" data-id="${esc(id)}">แก้ไข</button>`;
+              const liveDaysTxt = Number(row.days ?? 180) > 0 ? `อายุ ${Number(row.days ?? 180)} วัน` : 'ไม่จำกัดอายุ';
+              meta = `${teacherName(row.tutor)} · ${esc(row.subject || 'ทั่วไป')} · ${formatLabel(row.studyFormat)} · ${liveDaysTxt} · นักเรียน ${rosterCount} รายการ`;
+              const canToggle = isMgr || appr === 'approved';
+              actions =
+                `<button type="button" class="s29-btn s29-btn--sm" data-s29-act="preview" data-id="${esc(id)}">ดูตัวอย่าง</button>` +
+                `<button type="button" class="s29-btn s29-btn--sm" data-s29-act="edit" data-id="${esc(id)}">แก้ไข</button>` +
+                (canToggle ? `<button type="button" class="s29-btn s29-btn--sm" data-s29-act="toggle_course" data-kind="live" data-id="${esc(id)}">${row.active ? 'ปิดรับ' : 'เปิดรับ'}</button>` : '') +
+                `<button type="button" class="s29-btn s29-btn--sm s29-btn--danger" data-s29-act="delete_course" data-kind="live" data-id="${esc(id)}" title="ลบคอร์สสด">🗑️ ลบ</button>`;
               if (isMgr && appr === 'pending') {
                 actions =
                   `<button type="button" class="s29-btn s29-btn--primary s29-btn--sm" data-s29-act="approve_live" data-id="${esc(id)}">✓ อนุมัติเปิดรับ</button>` +
@@ -169,11 +175,13 @@
             } else if (activeTab === 'video') {
               thumb = '▶';
               badgeOn = !!row.active;
-              badgeText = row.active ? 'เปิดรับสมัคร' : 'ฉบับร่าง';
-              meta = `${teacherName(row.tutor)} · ${esc(row.subject || 'ทั่วไป')} · ${(row.clips || []).length} บทเรียน · ${Number(row.price || 0).toLocaleString('th-TH')} บาท / ${row.days} วัน`;
+              badgeText = row.active ? 'เปิดรับสมัคร' : 'ปิดรับ / ร่าง';
+              meta = `${teacherName(row.tutor)} · ${esc(row.subject || 'ทั่วไป')} · ${(row.clips || []).length} บทเรียน · ${Number(row.price || 0).toLocaleString('th-TH')} บาท / อายุ ${row.days} วัน`;
               actions =
                 `<button type="button" class="s29-btn s29-btn--sm" data-s29-act="preview" data-id="${esc(id)}">ดูตัวอย่าง</button>` +
                 `<button type="button" class="s29-btn s29-btn--sm" data-s29-act="edit" data-id="${esc(id)}">แก้ไขคอร์ส</button>` +
+                `<button type="button" class="s29-btn s29-btn--sm" data-s29-act="toggle_course" data-kind="video" data-id="${esc(id)}">${row.active ? 'ปิดรับ' : 'เปิดรับ'}</button>` +
+                `<button type="button" class="s29-btn s29-btn--sm s29-btn--danger" data-s29-act="delete_course" data-kind="video" data-id="${esc(id)}" title="ลบวิดีโอคอร์ส">🗑️ ลบ</button>` +
                 `<button type="button" class="s29-btn s29-btn--primary s29-btn--sm" data-s29-act="lessons" data-id="${esc(id)}">จัดการบทเรียน (${(row.clips || []).length})</button>`;
             }
 
@@ -188,7 +196,8 @@
                  '<div class="tuition30"><strong>฿'+Number(row.price).toLocaleString('th-TH')+'</strong><span>เรียนได้ '+row.days+' วัน</span></div>'+
                  '<div class="controls30">'+actions.replace('แก้ไขคอร์ส','แก้ไข').replace(/จัดการบทเรียน \(\d+\)/,'จัดการบทเรียน ↗')+'</div></article>';
               }
-              const info=video?Number(row.price).toLocaleString('th-TH')+' บาท · '+row.days+' วัน':(formatLabel(row.studyFormat)+' · '+(row.type==='exam'?'ตะลุยโจทย์':'เรียนเนื้อหา'));
+              const liveDaysTxt = Number(row.days ?? 180) > 0 ? `อายุ ${Number(row.days ?? 180)} วัน` : 'ไม่จำกัดอายุ';
+              const info = video ? Number(row.price).toLocaleString('th-TH') + ' บาท · อายุ ' + row.days + ' วัน' : (formatLabel(row.studyFormat) + ' · ' + liveDaysTxt);
               return '<article class="tile30">'+BioCards30.cover(cardData)+'<div class="meta30"><span class="s29-badge '+(badgeOn?'is-on':'')+'">'+badgeText+'</span><span>'+info+'</span></div>'+(actions?'<div class="controls30">'+actions.replace('แก้ไขคอร์ส','แก้ไข').replace('จัดการบทเรียน','บทเรียน')+'</div>':'')+'</article>';
             }
             return `
@@ -537,6 +546,7 @@
           `<label class="s29-field">รูปแบบการเรียน<select name="studyFormat"><option value="both" ${curFmt === 'both' ? 'selected' : ''}>เรียนเดี่ยวและกลุ่ม</option><option value="individual" ${curFmt === 'individual' ? 'selected' : ''}>เรียนเดี่ยว</option><option value="group" ${curFmt === 'group' ? 'selected' : ''}>เรียนกลุ่ม</option></select></label>` +
           `<label class="s29-field">ประเภทเนื้อหา<select name="type"><option value="content" ${item.type !== 'exam' ? 'selected' : ''}>เนื้อหา</option><option value="exam" ${item.type === 'exam' ? 'selected' : ''}>ตะลุยโจทย์</option></select></label>` +
           `</div>` +
+          field('days', 'อายุคอร์สเรียน (วันนับจากวันสมัคร · ใส่ 0 = ไม่จำกัดอายุ)', 'number', 'min="0" max="3650" required', item.days ?? 180) +
           check('university', 'ระดับมหาวิทยาลัย') +
           (isMgr
             ? check('active', 'เปิดรับสมัครบนหน้าเว็บ')
@@ -544,7 +554,7 @@
       }
       if (op === 'video') {
         fieldsHtml +=
-          `<div class="s29-pair">${field('price', 'ราคา (บาท)', 'number', 'min="1" step="1" required')}${field('days', 'อายุสิทธิ์เรียน (วัน)', 'number', 'min="1" max="3650" required', item.days || 180)}</div>` +
+          `<div class="s29-pair">${field('price', 'ราคา (บาท)', 'number', 'min="1" step="1" required')}${field('days', 'อายุคอร์ส (วันนับจากวันสมัคร)', 'number', 'min="1" max="3650" required', item.days || 180)}</div>` +
           (row.id ? check('active', 'เปิดรับสมัครบนหน้าเว็บ') : '<p style="margin:0;font-size:0.84rem;color:var(--ink-2)">บันทึกร่างก่อน แล้วเพิ่มอย่างน้อย 1 บทเรียนเพื่อเปิดรับสมัคร</p>');
       }
       if (op === 'chapter_sheet') {
@@ -1043,6 +1053,19 @@
           },
           { root: '../', preview: true }
         );
+      }
+      if (act === 'toggle_course' && row.id) {
+        const kind = btn.dataset.kind || activeTab;
+        const nextOn = !row.active;
+        if (!confirm(`${nextOn ? 'เปิดรับสมัคร' : 'ปิดรับสมัครชั่วคราว'}คอร์ส "${row.title}"?`)) return;
+        await rpc({ op: 'toggle_course', kind, id: row.id, active: nextOn });
+        return loadStudioState(nextOn ? `เปิดรับสมัคร "${row.title}" แล้ว` : `ปิดรับสมัคร "${row.title}" แล้ว`);
+      }
+      if (act === 'delete_course' && row.id) {
+        const kind = btn.dataset.kind || activeTab;
+        if (!confirm(`ลบคอร์ส "${row.title}" ออกจากระบบถาวร?\n(หากมีนักเรียนลงทะเบียนเรียนแล้ว ระบบจะป้องกันไม่ให้ลบและแนะนำให้ปิดรับสมัครแทน)`)) return;
+        await rpc({ op: 'delete_course', kind, id: row.id });
+        return loadStudioState(`ลบคอร์ส "${row.title}" เรียบร้อยแล้ว`);
       }
       if (act === 'permission') {
         if (!confirm(`${row.enabled ? 'พัก' : 'เปิด'}สิทธิ์ Tutor Studio ของ ${row.name}?`)) return;
