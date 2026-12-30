@@ -156,16 +156,19 @@ const library=$('library30');
   c.lessons.forEach((l,i)=>{if(!groups.has(l.chapter))groups.set(l.chapter,[]);groups.get(l.chapter).push([i,l])});
   const resume=()=>{const partial=c.lessons.findIndex(l=>l.path&&!l.done&&l.seconds>0);if(partial>=0)return partial;
     const todo=c.lessons.findIndex(l=>l.path&&!l.done);return todo>=0?todo:c.lessons.findIndex(l=>l.path)};
-  const row=(i,l)=>`<button type="button" class="vc-clip" data-clip="${i}" data-done="${Boolean(l.done)}" ${l.path?'':'disabled'}>
-    <i>${icon(l.done?'check':l.path?'play':'lock')}</i><span>${esc(l.title)}
+  const chapSheetMap=new Map((c.chapter_sheets||[]).map(cs=>[String(cs.chapter||'').trim(),cs]));
+  const row=(i,l,gIdx,sIdx)=>`<button type="button" class="vc-clip" data-clip="${i}" data-done="${Boolean(l.done)}" ${l.path?'':'disabled'}>
+    <i>${icon(l.done?'check':l.path?'play':'lock')}</i><span><small style="font-weight:700;color:#64748b;margin-right:6px">${gIdx+1}.${sIdx+1}</small>${esc(l.title)}
     ${l.preview&&!c.owned?'<b class="vc-free">เรียนฟรี</b>':''}
     ${l.seconds>0&&!l.done?`<small>ดูถึง ${clock(l.seconds)}</small>`:''}</span>
     <time>${l.duration?clock(l.duration):''}</time></button>`;
   const chapters=[...groups.entries()].map(([title,items],idx)=>{
    const open=items.some(([i])=>i===resume())||(resume()<0&&!idx);
+   const cs=chapSheetMap.get(String(title||'').trim());
+   const sheetBar=cs&&c.owned?`<div style="padding:8px 14px 4px;display:flex;justify-content:flex-end"><button type="button" class="vc-chap-sheet30" data-chap-sheet="${esc(cs.path)}" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font:650 12.5px inherit;cursor:pointer">${icon('file')} ${esc(cs.title||'ดาวน์โหลดชีทประจำบท')}</button></div>`:'';
    return `<details ${open?'open':''}><summary><span class="vc-chapno">${String(idx+1).padStart(2,'0')}</span>
-    <span>${esc(title)}<small>${[items.length+' บทเรียน',totalTime(items.map(x=>x[1]))].filter(Boolean).join(' · ')}</small></span>${icon('chev')}</summary>
-    ${items.map(([i,l])=>row(i,l)).join('')}</details>`
+    <span>${esc(title)}<small>${[items.length+' บทเรียนย่อย',totalTime(items.map(x=>x[1])),cs&&c.owned?'มีชีทประจำบท':''].filter(Boolean).join(' · ')}</small></span>${icon('chev')}</summary>
+    ${sheetBar}${items.map(([i,l],sIdx)=>row(i,l,idx,sIdx)).join('')}</details>`
   }).join('');
   const info=c.owned?`<div class="vc-resume"><div class="vc-ring" id="ring27"></div><div class="vc-resume-text"><b id="done27"></b><span id="target27"></span></div></div>${control('เรียนต่อ','continue27','play')}`:
    `<div class="vc-offer">${stats(c)}<p>${esc(c.about)}</p>${c.pending?'<strong>ส่งใบสมัครแล้ว · รอตรวจสอบการชำระเงิน</strong>':control('สมัครคอร์สนี้ · '+money(c),'join27')}</div>`;
@@ -185,6 +188,16 @@ const library=$('library30');
    const result=await db().storage.from('bioare-course27').createSignedUrl(path,3600);
    if(result.error||!result.data?.signedUrl)throw Error();return result.data.signedUrl
   };
+  panel.querySelectorAll('[data-chap-sheet]').forEach(btn=>{
+   btn.onclick=async()=>{
+    btn.disabled=true;
+    try{
+     const url=await file(btn.dataset.chapSheet);
+     window.open(url,'_blank','noopener,noreferrer');
+    }catch{alert('เปิดชีทประจำบทไม่สำเร็จ กรุณาลองใหม่อีกครั้ง')}
+    finally{btn.disabled=false}
+   };
+  });
   const parseEmbed=url=>{
    if(!/^https:\/\//i.test(url))return null;
    try{
