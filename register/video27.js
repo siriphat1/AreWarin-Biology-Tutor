@@ -162,8 +162,9 @@ const library=$('library30');
     const todo=c.lessons.findIndex(l=>l.path&&!l.done);return todo>=0?todo:c.lessons.findIndex(l=>l.path)};
   const chapSheetMap=new Map((c.chapter_sheets||[]).map(cs=>[String(cs.chapter||'').trim(),cs]));
   const row=(i,l,gIdx,sIdx)=>`<button type="button" class="vc-clip" data-clip="${i}" data-done="${Boolean(l.done)}" ${l.path?'':'disabled'}>
-    <i>${icon(l.done?'check':l.path?'play':'lock')}</i><span><small style="font-weight:700;color:#64748b;margin-right:6px">${gIdx+1}.${sIdx+1}</small>${esc(l.title)}
+    <i>${icon(l.done?'check':l.path?'play':c.owned?'clock':'lock')}</i><span><small style="font-weight:700;color:#64748b;margin-right:6px">${gIdx+1}.${sIdx+1}</small>${esc(l.title)}
     ${l.preview&&!c.owned?'<b class="vc-free">เรียนฟรี</b>':''}
+    ${!l.path&&c.owned?'<small style="color:#6450c8;font-weight:600">กำลังอัปเดตคลิป</small>':''}
     ${l.seconds>0&&!l.done?`<small>ดูถึง ${clock(l.seconds)}</small>`:''}</span>
     <time>${l.duration?clock(l.duration):''}</time></button>`;
   const chapters=[...groups.entries()].map(([title,items],idx)=>{
@@ -285,15 +286,73 @@ const library=$('library30');
     slot.innerHTML=`<div class="vc-player">${stageHtml}
      <div class="vc-now"><small>บทเรียนที่ ${i+1} / ${c.lessons.length} · ระบบป้องกันเนื้อหา BioAre</small><strong>${esc(lesson.title)}</strong>
      <span role="status" id="save27"></span></div>
-     <div class="vc-tools">${embed&&embed.kind!=='youtube'&&c.owned&&!lesson.done?`<button type="button" id="markDone27">${icon('check')} ทำเครื่องหมายว่าเรียนจบแล้ว</button>`:''}${lesson.sheet?`<button type="button" id="sheet27">${icon('file')} ดาวน์โหลดชีท</button>`:''}
+     <div class="vc-tools">${embed?.kind!=='youtube'?`<button type="button" id="vcFsBtn27">⛶ เต็มจอ</button>`:''}${embed&&embed.kind!=='youtube'&&c.owned&&!lesson.done?`<button type="button" id="markDone27">${icon('check')} ทำเครื่องหมายว่าเรียนจบแล้ว</button>`:''}${lesson.sheet?`<button type="button" id="sheet27">${icon('file')} ดาวน์โหลดชีท</button>`:''}
      ${c.lessons[i+1]?.path?control('บทถัดไป','next27','next'):''}</div></div>`;
 
     // Lock right-click & drag on player stage + gently move watermark every 16s
-    const stageEl=$('vcStage27'),wmEl=$('vcWm27');
+    const stageEl=$('vcStage27'),wmEl=$('vcWm27'),wrapEl=slot.querySelector('.vc-player');
     if(stageEl){
      stageEl.oncontextmenu=e=>{e.preventDefault();return false};
      stageEl.ondragstart=e=>{e.preventDefault();return false};
+     if(embed?.kind!=='youtube'){
+      const exitBtn=document.createElement('button');
+      exitBtn.type='button';exitBtn.id='vcFsExit27';exitBtn.className='vc-fs-exit30';exitBtn.textContent='✕ ออกเต็มจอ';
+      stageEl.append(exitBtn);
+     }
     }
+    const setFsUI=(isFs,btn)=>{
+     if(btn){
+      btn.textContent=isFs?'✕':'⛶';
+      btn.title=isFs?'ออกจากเต็มจอ':'เต็มจอ';
+      btn.setAttribute('aria-label',isFs?'ออกจากเต็มจอ':'เต็มจอ');
+     }
+     document.body.classList.toggle('vc-fs-lock30',isFs);
+    };
+    const togglePlayerFs=async(btn)=>{
+     if(!wrapEl)return;
+     const nativeFs=document.fullscreenElement||document.webkitFullscreenElement;
+     if(nativeFs){
+      try{await(document.exitFullscreen?.()||document.webkitExitFullscreen?.())}catch{}
+      wrapEl.classList.remove('vc-fs30');
+      setFsUI(false,btn);
+      try{screen.orientation?.unlock?.()}catch{}
+      return;
+     }
+     if(wrapEl.classList.contains('vc-fs30')){
+      wrapEl.classList.remove('vc-fs30');
+      setFsUI(false,btn);
+      try{screen.orientation?.unlock?.()}catch{}
+      return;
+     }
+     const req=(document.fullscreenEnabled||document.webkitFullscreenEnabled)?(wrapEl.requestFullscreen||wrapEl.webkitRequestFullscreen):null;
+     let enteredNative=false;
+     if(typeof req==='function'){
+      try{
+       const p=req.call(wrapEl,{navigationUI:'hide'});
+       if(p&&typeof p.then==='function'){
+        await Promise.race([p.catch(()=>{}),new Promise(r=>setTimeout(r,220))]);
+       }
+       enteredNative=!!(document.fullscreenElement||document.webkitFullscreenElement);
+      }catch{}
+     }
+     if(!enteredNative)wrapEl.classList.add('vc-fs30');
+     setFsUI(true,btn);
+     try{await Promise.race([Promise.resolve(screen.orientation?.lock?.('landscape')).catch(()=>{}),new Promise(r=>setTimeout(r,150))])}catch{}
+    };
+    const onFsChange=()=>{
+     const nativeFs=!!(document.fullscreenElement||document.webkitFullscreenElement);
+     const ytBtn=$('ytFull');
+     if(!nativeFs&&wrapEl&&!wrapEl.classList.contains('vc-fs30')){
+      setFsUI(false,ytBtn);
+      try{screen.orientation?.unlock?.()}catch{}
+     }else if(nativeFs){
+      setFsUI(true,ytBtn);
+     }
+    };
+    document.addEventListener('fullscreenchange',onFsChange);
+    document.addEventListener('webkitfullscreenchange',onFsChange);
+    if($('vcFsBtn27'))$('vcFsBtn27').onclick=()=>togglePlayerFs(null);
+    if($('vcFsExit27'))$('vcFsExit27').onclick=()=>togglePlayerFs(null);
     const moveWm=()=>{
      if(!wmEl)return;
      const spots=[[12,8],[14,52],[46,18],[64,48],[74,12],[28,62]];
@@ -352,18 +411,21 @@ const library=$('library30');
       if(!ytPlayer)return;
       if(ytPlayer.isMuted?.()){ytPlayer.unMute();muteBtn.textContent='🔊'}else{ytPlayer.mute();muteBtn.textContent='🔇'}
      };
-     fullBtn.onclick=()=>{
-      const wrap=slot.querySelector('.vc-player');
-      if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
-      else wrap?.requestFullscreen?.().catch(()=>{});
-     };
+     fullBtn.onclick=()=>togglePlayerFs(fullBtn);
      seekEl.oninput=()=>{isSeeking=true};
      seekEl.onchange=()=>{
       isSeeking=false;
       const dur=ytPlayer?.getDuration?.()||0;
       if(dur>0)ytPlayer.seekTo((Number(seekEl.value)/100)*dur,true);
      };
-     activeCleanup=()=>{clearInterval(wmTimer);clearInterval(ytTimer);try{ytPlayer?.destroy?.()}catch{}};
+     activeCleanup=()=>{
+      clearInterval(wmTimer);clearInterval(ytTimer);
+      document.removeEventListener('fullscreenchange',onFsChange);
+      document.removeEventListener('webkitfullscreenchange',onFsChange);
+      document.body.classList.remove('vc-fs-lock30');
+      try{screen.orientation?.unlock?.()}catch{}
+      try{ytPlayer?.destroy?.()}catch{}
+     };
      try{
       const YT=await loadYouTubeAPI();
       if(request!==version)return;
@@ -403,14 +465,26 @@ const library=$('library30');
       }
      }
     }else if(video){
-     activeCleanup=()=>clearInterval(wmTimer);
+     activeCleanup=()=>{
+      clearInterval(wmTimer);
+      document.removeEventListener('fullscreenchange',onFsChange);
+      document.removeEventListener('webkitfullscreenchange',onFsChange);
+      document.body.classList.remove('vc-fs-lock30');
+      try{screen.orientation?.unlock?.()}catch{}
+     };
      video.onloadedmetadata=()=>{if(!lesson.done&&last<video.duration)video.currentTime=last};
      video.ontimeupdate=()=>{if(Math.abs(video.currentTime-last)>=15)save(false)};
      video.onpause=()=>save(video.ended);video.onended=()=>{if(!lesson.done)save(true)};
      video.onerror=()=>note.textContent='เปิดคลิปไม่ได้ กรุณาเลือกบทเรียนอีกครั้ง';
      video.src=videoURL;if(library)video.play().catch(()=>{});
     }else{
-     activeCleanup=()=>clearInterval(wmTimer);
+     activeCleanup=()=>{
+      clearInterval(wmTimer);
+      document.removeEventListener('fullscreenchange',onFsChange);
+      document.removeEventListener('webkitfullscreenchange',onFsChange);
+      document.body.classList.remove('vc-fs-lock30');
+      try{screen.orientation?.unlock?.()}catch{}
+     };
      if($('markDone27'))$('markDone27').onclick=()=>save(true,lesson.duration||0);
     }
     if($('next27'))$('next27').onclick=()=>play(i+1);

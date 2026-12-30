@@ -162,25 +162,49 @@
   let globalTypeTimer = null;
 
   function runTypeText(el, text, onDone, speed = 30) {
-    if (!el) {
-      onDone?.();
+    const full = String(text || '');
+    const chars = Array.from(full);
+    let doneFired = false;
+    const finish = () => {
+      if (doneFired) return;
+      doneFired = true;
+      if (el) {
+        clearInterval(el.__en30TypeTimer);
+        clearTimeout(el.__en30DoneTimer);
+        clearTimeout(el.__en30FailTimer);
+        el.__en30TypeTimer = null;
+        el.__en30DoneTimer = null;
+        el.__en30FailTimer = null;
+        const sp = el.querySelector('.en30-t');
+        if (sp) sp.textContent = full;
+        else el.textContent = full;
+        el.querySelector('.en30-caret')?.remove();
+      }
+      try {
+        onDone?.();
+      } catch {}
+    };
+    if (!el || !chars.length) {
+      finish();
       return;
     }
-    clearInterval(globalTypeTimer);
+    clearInterval(el.__en30TypeTimer);
+    clearTimeout(el.__en30DoneTimer);
+    clearTimeout(el.__en30FailTimer);
     el.innerHTML = '<span class="en30-t"></span><span class="en30-caret" aria-hidden="true"></span>';
     const span = el.querySelector('.en30-t');
     let i = 0;
-    globalTypeTimer = setInterval(() => {
+    el.__en30TypeTimer = setInterval(() => {
       i++;
-      span.textContent = text.slice(0, i);
-      if (i >= text.length) {
-        clearInterval(globalTypeTimer);
-        setTimeout(() => {
-          el.querySelector('.en30-caret')?.remove();
-          onDone?.();
-        }, 140);
+      if (span) span.textContent = chars.slice(0, i).join('');
+      if (i >= chars.length) {
+        clearInterval(el.__en30TypeTimer);
+        el.__en30TypeTimer = null;
+        el.__en30DoneTimer = setTimeout(finish, 120);
       }
     }, speed);
+    // Hard failsafe so mobile WebViews (LINE/iOS) can never freeze mid-typing
+    el.__en30FailTimer = setTimeout(finish, Math.max(900, chars.length * speed + 500));
   }
 
   function showWelcomeBeforePolicy() {
@@ -842,22 +866,7 @@
   }
 
   function playTypewriter(el, text, onDone) {
-    if (!el) return;
-    clearInterval(wizTypeTimer);
-    el.innerHTML = '<span class="en30-t"></span><span class="en30-caret" aria-hidden="true"></span>';
-    const span = el.querySelector('.en30-t');
-    let i = 0;
-    wizTypeTimer = setInterval(() => {
-      i++;
-      span.textContent = text.slice(0, i);
-      if (i >= text.length) {
-        clearInterval(wizTypeTimer);
-        setTimeout(() => {
-          el.querySelector('.en30-caret')?.remove();
-          onDone?.();
-        }, 180);
-      }
-    }, 32);
+    runTypeText(el, text, onDone, 30);
   }
 
   function mountStep4Wizard(mode = wizMode) {
@@ -1846,7 +1855,14 @@
   function installSummaryOverride() {
     const origSummary = window.renderSummary;
     window.renderSummary = function () {
+      const vc = window.BioCourse27?.current || null;
+      const prevVideoTime = vc ? ($('sumTime')?.textContent || '').trim() : '';
+      const prevVideoMode = vc ? ($('sumMode')?.textContent || '').trim() : '';
       if (typeof origSummary === 'function') origSummary();
+      if (vc) {
+        if ($('sumTime')) $('sumTime').textContent = prevVideoTime || 'เรียนได้ทุกเวลา';
+        if ($('sumMode')) $('sumMode').textContent = prevVideoMode || `วิดีโอคอร์ส · ${vc.days || 90} วัน`;
+      }
       const S = st();
       const cart = S.courseCart || [];
       const step6 = $('step6');
@@ -1905,9 +1921,6 @@
           s6Hero = document.createElement('div');
           s6Hero.id = 'en30Step6Hero';
           s6Hero.className = 'en30-s5-hero';
-          grid.before(s6Hero);
-        }
-        if (s6Hero) {
           s6Hero.innerHTML = `
             <div class="en30-type-mito"><img src="../website/assets/welcome.webp" alt="น้อง Mito"></div>
             <div style="min-width:0;flex:1">
@@ -1916,6 +1929,7 @@
               <p class="en30-wiz-sub">เช็กชื่อ–นามสกุล ข้อมูลติดต่อ คอร์สเรียน และตารางเวลาให้ครบถ้วนก่อนกดชำระเงินนะครับ</p>
             </div>
           `;
+          grid.before(s6Hero);
         }
 
         let profCard = $('en30Step6FullProfile');
@@ -1971,10 +1985,13 @@
     const grid = step6?.querySelector('.grid.grid-cols-1');
     const nick = getActiveStudentNick();
     const nong = nick ? formatNong(nick) : 'น้อง';
-    grid?.classList.add('en30-fade-box', 'is-waiting');
-    runTypeText($('en30S6TypeHead'), `เรียบร้อยแล้วครับ${nong} ✨ ตรวจสอบข้อมูลและรายการสมัครก่อนชำระเงินนะ`, () => {
-      grid?.classList.remove('is-waiting');
-    }, 25);
+    const revealGrid = () => grid?.classList.remove('is-waiting');
+    if (grid) {
+      grid.classList.add('en30-fade-box', 'is-waiting');
+      // Reveal summary cards swiftly & deterministically so Step 6 can NEVER hang on mobile
+      setTimeout(revealGrid, 160);
+    }
+    runTypeText($('en30S6TypeHead'), `เรียบร้อยแล้วครับ${nong} ✨ ตรวจสอบข้อมูลและรายการสมัครก่อนชำระเงินนะ`, revealGrid, 20);
   }
 
   /* ---------------- 6. Upgrade #successView Thermal Printer Receipt (Right on Top + Official Logo) ---------------- */

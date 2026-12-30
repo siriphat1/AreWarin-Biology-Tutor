@@ -100,9 +100,104 @@
 .vc-bar30 .vc-b .vc-i{width:17px;height:17px}
 .vc-bar30 input[type=range]{flex:1;min-width:60px;accent-color:#9b7bff;cursor:pointer;height:5px}
 .vc-t30{font-size:12px;font-variant-numeric:tabular-nums;color:#d6cef2;white-space:nowrap;flex:none}
-.vc-player:fullscreen{display:flex;flex-direction:column;background:#0e0b1a;border-radius:0}
-.vc-player:fullscreen .vc-stage{flex:1;aspect-ratio:auto;height:auto}
-.vc-player:fullscreen .vc-now,.vc-player:fullscreen .vc-tools{display:none}
+#stepCourse27 .vc-player:fullscreen,
+#stepCourse27 .vc-player:-webkit-full-screen,
+#stepCourse27 .vc-player.vc-fs30,
+.vc-player:fullscreen,
+.vc-player:-webkit-full-screen,
+.vc-player.vc-fs30{
+ display:flex!important;
+ flex-direction:column!important;
+ justify-content:center!important;
+ width:100vw!important;
+ height:100vh!important;
+ height:100dvh!important;
+ max-width:none!important;
+ max-height:none!important;
+ margin:0!important;
+ padding:0!important;
+ background:#000!important;
+ border:0!important;
+ border-radius:0!important;
+ box-shadow:none!important;
+ overflow:hidden!important;
+}
+#stepCourse27 .vc-player.vc-fs30,
+.vc-player.vc-fs30{
+ position:fixed!important;
+ inset:0!important;
+ z-index:2147483646!important;
+}
+#stepCourse27 .vc-player:fullscreen .vc-stage,
+#stepCourse27 .vc-player:-webkit-full-screen .vc-stage,
+#stepCourse27 .vc-player.vc-fs30 .vc-stage,
+.vc-player:fullscreen .vc-stage,
+.vc-player:-webkit-full-screen .vc-stage,
+.vc-player.vc-fs30 .vc-stage{
+ flex:1 1 auto!important;
+ width:100%!important;
+ height:100%!important;
+ min-height:0!important;
+ aspect-ratio:auto!important;
+ background:#000!important;
+}
+#stepCourse27 .vc-player:fullscreen video,
+#stepCourse27 .vc-player:-webkit-full-screen video,
+#stepCourse27 .vc-player.vc-fs30 video,
+#stepCourse27 .vc-player:fullscreen iframe,
+#stepCourse27 .vc-player:-webkit-full-screen iframe,
+#stepCourse27 .vc-player.vc-fs30 iframe{
+ max-height:none!important;
+ aspect-ratio:auto!important;
+ width:100%!important;
+ height:100%!important;
+ object-fit:contain!important;
+ background:#000!important;
+}
+#stepCourse27 .vc-player:fullscreen .vc-yt-crop>div,
+#stepCourse27 .vc-player:fullscreen .vc-yt-crop iframe,
+#stepCourse27 .vc-player:-webkit-full-screen .vc-yt-crop>div,
+#stepCourse27 .vc-player:-webkit-full-screen .vc-yt-crop iframe,
+#stepCourse27 .vc-player.vc-fs30 .vc-yt-crop>div,
+#stepCourse27 .vc-player.vc-fs30 .vc-yt-crop iframe{
+ height:calc(100% + 120px)!important;
+}
+#stepCourse27 .vc-player:fullscreen .vc-bar30,
+#stepCourse27 .vc-player:-webkit-full-screen .vc-bar30,
+#stepCourse27 .vc-player.vc-fs30 .vc-bar30{
+ flex:none!important;
+ background:#0e0b1a!important;
+ padding-bottom:calc(9px + env(safe-area-inset-bottom, 0px))!important;
+ padding-left:calc(10px + env(safe-area-inset-left, 0px))!important;
+ padding-right:calc(10px + env(safe-area-inset-right, 0px))!important;
+}
+#stepCourse27 .vc-player:fullscreen .vc-now,
+#stepCourse27 .vc-player:fullscreen .vc-tools,
+#stepCourse27 .vc-player:-webkit-full-screen .vc-now,
+#stepCourse27 .vc-player:-webkit-full-screen .vc-tools,
+#stepCourse27 .vc-player.vc-fs30 .vc-now,
+#stepCourse27 .vc-player.vc-fs30 .vc-tools{
+ display:none!important;
+}
+#stepCourse27 video:fullscreen,
+#stepCourse27 video:-webkit-full-screen{
+ max-height:none!important;
+ width:100%!important;
+ height:100%!important;
+ aspect-ratio:auto!important;
+ background:#000!important;
+ object-fit:contain!important;
+}
+.vc-fs-exit30{display:none!important;position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));z-index:20;padding:8px 14px;border-radius:999px;border:1px solid #ffffff38;background:#0e0b1acc;color:#fff;font:700 13px/1.2 "Anuphan",sans-serif;backdrop-filter:blur(8px);cursor:pointer}
+#stepCourse27 .vc-player:fullscreen .vc-fs-exit30,
+#stepCourse27 .vc-player:-webkit-full-screen .vc-fs-exit30,
+#stepCourse27 .vc-player.vc-fs30 .vc-fs-exit30{display:inline-flex!important;align-items:center;gap:6px}
+#stepCourse27 .vc-player.vc-fs30 .vc-stage video{padding-bottom:env(safe-area-inset-bottom,0px)}
+body.vc-fs-lock30{
+ overflow:hidden!important;
+ background:#000!important;
+ touch-action:none!important;
+}
 @media(max-width:560px){
  .vc-bar30{gap:4px;padding:8px 8px;flex-wrap:wrap}
  .vc-bar30 input[type=range]{order:-1;flex:1 0 100%;margin-bottom:4px}
