@@ -188,12 +188,12 @@
         if (!document.querySelector('link[href*="tutor-card30.css"]')) {
           const lk = document.createElement('link');
           lk.rel = 'stylesheet';
-          lk.href = '../../website/tutor-card30.css?v=30.22';
+          lk.href = '../../website/tutor-card30.css?v=30.23';
           document.head.append(lk);
         }
         await new Promise((resolve) => {
           const sc = document.createElement('script');
-          sc.src = '../../website/tutor-card30.js?v=30.22';
+          sc.src = '../../website/tutor-card30.js?v=30.23';
           sc.onload = resolve;
           sc.onerror = resolve;
           document.head.append(sc);

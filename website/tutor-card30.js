@@ -355,7 +355,7 @@
     ctx.closePath();
   }
 
-  function drawCoverCircle(ctx, img, cx, cy, r) {
+  function drawCoverCircle(ctx, img, cx, cy, r, zoom = 1, offsetY = 0) {
     ctx.save();
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -363,11 +363,13 @@
     ctx.clip();
     const iw = img.naturalWidth || img.width;
     const ih = img.naturalHeight || img.height;
-    const scale = Math.max((r * 2) / iw, (r * 2) / ih);
+    const z = Math.max(1, Math.min(2, Number(zoom || 1)));
+    const scale = Math.max((r * 2) / iw, (r * 2) / ih) * z;
     const dw = iw * scale;
     const dh = ih * scale;
     const dx = cx - dw / 2;
-    const dy = cy - dh * 0.34;
+    const shift = (Number(offsetY || 0) / 100) * r * 1.4;
+    const dy = cy - dh * 0.34 + shift;
     ctx.drawImage(img, dx, Math.min(cy - r, Math.max(cy + r - dh, dy)), dw, dh);
     ctx.restore();
   }
@@ -620,9 +622,10 @@
 
     const root = resolveRootPrefix();
     const mascotObj = MASCOTS.find((m) => m.id === cfg.mascot) || MASCOTS[0];
+    const mascotSrc = cfg.customMascotSrc || (root + mascotObj.path);
     const [logoImg, mascotImg, av1] = await Promise.all([
       loadImg(root + 'website/assets/mito.svg', true),
-      loadImg(root + mascotObj.path, true),
+      loadImg(mascotSrc, true),
       loadImg(cfg.photoSrc, true)
     ]);
     let avatarImg = av1;
@@ -728,7 +731,7 @@
       ctx.restore();
 
       if (avatarImg) {
-        drawCoverCircle(ctx, avatarImg, cx, cy, r);
+        drawCoverCircle(ctx, avatarImg, cx, cy, r, cfg.photoZoom, cfg.photoOffsetY);
       } else {
         ctx.save();
         ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -917,7 +920,7 @@
       ctx.restore();
 
       if (avatarImg) {
-        drawCoverCircle(ctx, avatarImg, cx, cy, r);
+        drawCoverCircle(ctx, avatarImg, cx, cy, r, cfg.photoZoom, cfg.photoOffsetY);
       } else {
         ctx.save();
         ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -1074,6 +1077,10 @@
       sysAwards: [...sysAwards],
       photoSrc: photoObj.src,
       photoFallback: photoObj.fallback,
+      defaultPhotoSrc: photoObj.src,
+      photoZoom: 1,
+      photoOffsetY: 0,
+      customMascotSrc: '',
       profileUrl: rawTutor.profileUrl || profileUrlFor(rawTutor, slug),
       code: shortId,
       layout: 'portrait',
@@ -1149,10 +1156,30 @@
                 <button type="button" id="btc30AddHl" class="btc30-hl-add">＋ เพิ่มข้อ Profile &amp; Highlight</button>
               </div>
             </div>
+            <div class="btc30-photo-box">
+              <span class="btc30-label">🖼️ เปลี่ยนภาพติวเตอร์ &amp; ปรับกรอบ (รองรับอัปโหลด / ลากวาง / ลิงก์ Drive)</span>
+              <div class="btc30-photo-bar">
+                <input type="file" id="btc30PhotoFile" accept="image/jpeg,image/png,image/webp" hidden />
+                <input type="file" id="btc30MascotFile" accept="image/jpeg,image/png,image/webp" hidden />
+                <button type="button" id="btc30PickPhoto" class="btc30-btn btc30-btn--sm">📁 เลือกภาพจากเครื่อง</button>
+                <button type="button" id="btc30PickMascot" class="btc30-btn btc30-btn--sm">✨ มาสคอทจากเครื่อง</button>
+                <button type="button" id="btc30ResetPhoto" class="btc30-btn btc30-btn--sm">↺ ภาพเดิม</button>
+              </div>
+              <div class="btc30-url-row">
+                <input type="url" id="btc30PhotoUrl" placeholder="หรือวางลิงก์ภาพ Google Drive / https://..." />
+                <button type="button" id="btc30ApplyUrl" class="btc30-btn btc30-btn--sm">ใช้ลิงก์นี้</button>
+              </div>
+              <div class="btc30-sliders">
+                <label class="btc30-slider-lbl"><div><span>🔍 ซูมภาพ</span><b id="btc30ZoomVal">100%</b></div>
+                  <input type="range" id="btc30Zoom" min="100" max="180" step="2" value="100" />
+                </label>
+                <label class="btc30-slider-lbl"><div><span>↕ เลื่อนขึ้น–ลง</span><b id="btc30OffVal">0</b></div>
+                  <input type="range" id="btc30OffsetY" min="-60" max="60" step="2" value="0" />
+                </label>
+              </div>
+            </div>
             <div class="btc30-photo-bar">
-              <input type="file" id="btc30PhotoFile" accept="image/jpeg,image/png,image/webp" hidden />
-              <button type="button" id="btc30PickPhoto" class="btc30-btn btc30-btn--sm">🖼️ เปลี่ยนภาพบนบัตร</button>
-              <button type="button" id="btc30CopyLink" class="btc30-btn btc30-btn--sm">🔗 คัดลอกลิงก์โปรไฟล์</button>
+              <button type="button" id="btc30CopyLink" class="btc30-btn btc30-btn--sm" style="flex:1">🔗 คัดลอกลิงก์โปรไฟล์</button>
             </div>
             <button type="button" id="btc30Download" class="btc30-btn btc30-btn--primary">⬇ บันทึกบัตรติวเตอร์ (PNG คมชัด)</button>
             <p id="btc30Status" class="btc30-status" role="status"></p>
@@ -1223,6 +1250,7 @@
     dlg.querySelectorAll('[data-btc-mascot]').forEach((b) => {
       b.onclick = () => {
         cfg.mascot = b.dataset.btcMascot;
+        cfg.customMascotSrc = '';
         dlg.querySelectorAll('[data-btc-mascot]').forEach((x) => x.classList.toggle('is-on', x === b));
         redraw();
       };
@@ -1385,20 +1413,86 @@
       } catch (_) {}
     })();
 
-    const fileInput = dlg.querySelector('#btc30PhotoFile');
-    dlg.querySelector('#btc30PickPhoto').onclick = () => fileInput.click();
-    fileInput.onchange = () => {
-      const f = fileInput.files?.[0];
-      if (!f) return;
+    const applyImageFile = (f, target = 'photo') => {
+      if (!f || !/^image\//i.test(f.type)) {
+        statusEl.className = 'btc30-status is-warn';
+        statusEl.textContent = 'กรุณาเลือกไฟล์รูปภาพ (JPG, PNG หรือ WebP)';
+        return;
+      }
       const reader = new FileReader();
       reader.onload = () => {
-        cfg.photoSrc = String(reader.result || '');
-        statusEl.className = 'btc30-status';
-        statusEl.textContent = 'อัปเดตภาพบนบัตรเรียบร้อยแล้ว ✓';
+        if (target === 'mascot') {
+          cfg.customMascotSrc = String(reader.result || '');
+          dlg.querySelectorAll('[data-btc-mascot]').forEach((x) => x.classList.remove('is-on'));
+          statusEl.className = 'btc30-status';
+          statusEl.textContent = '✓ อัปเดตมาสคอทบนบัตรเรียบร้อยแล้ว';
+        } else {
+          cfg.photoSrc = String(reader.result || '');
+          statusEl.className = 'btc30-status';
+          statusEl.textContent = '✓ เปลี่ยนภาพติวเตอร์บนบัตรเรียบร้อยแล้ว (ปรับซูม/เลื่อนตำแหน่งได้ทันที)';
+        }
         redraw();
       };
       reader.readAsDataURL(f);
     };
+
+    const fileInput = dlg.querySelector('#btc30PhotoFile');
+    dlg.querySelector('#btc30PickPhoto').onclick = () => fileInput.click();
+    fileInput.onchange = () => { const f = fileInput.files?.[0]; fileInput.value = ''; if (f) applyImageFile(f, 'photo'); };
+
+    const mascotInput = dlg.querySelector('#btc30MascotFile');
+    dlg.querySelector('#btc30PickMascot').onclick = () => mascotInput.click();
+    mascotInput.onchange = () => { const f = mascotInput.files?.[0]; mascotInput.value = ''; if (f) applyImageFile(f, 'mascot'); };
+
+    const zoomInp = dlg.querySelector('#btc30Zoom');
+    const offInp = dlg.querySelector('#btc30OffsetY');
+    const zoomVal = dlg.querySelector('#btc30ZoomVal');
+    const offVal = dlg.querySelector('#btc30OffVal');
+    zoomInp.oninput = () => { cfg.photoZoom = Number(zoomInp.value) / 100; zoomVal.textContent = zoomInp.value + '%'; scheduleRedraw(); };
+    offInp.oninput = () => { cfg.photoOffsetY = Number(offInp.value); offVal.textContent = offInp.value; scheduleRedraw(); };
+
+    dlg.querySelector('#btc30ResetPhoto').onclick = () => {
+      cfg.photoSrc = cfg.defaultPhotoSrc;
+      cfg.photoZoom = 1;
+      cfg.photoOffsetY = 0;
+      cfg.customMascotSrc = '';
+      zoomInp.value = '100'; zoomVal.textContent = '100%';
+      offInp.value = '0'; offVal.textContent = '0';
+      dlg.querySelector('#btc30PhotoUrl').value = '';
+      dlg.querySelectorAll('[data-btc-mascot]').forEach((x) => x.classList.toggle('is-on', x.dataset.btcMascot === cfg.mascot));
+      statusEl.className = 'btc30-status';
+      statusEl.textContent = '↺ คืนค่าภาพและตำแหน่งเริ่มต้นแล้ว';
+      redraw();
+    };
+
+    const applyUrl = () => {
+      const raw = (dlg.querySelector('#btc30PhotoUrl').value || '').trim();
+      if (!raw) return;
+      const resolved = resolveTutorPhotoUrl(raw, slug, root);
+      if (!resolved.src) {
+        statusEl.className = 'btc30-status is-warn';
+        statusEl.textContent = 'กรุณาวางลิงก์รูปภาพ Google Drive หรือ https:// ที่ถูกต้อง';
+        return;
+      }
+      cfg.photoSrc = resolved.src;
+      statusEl.className = 'btc30-status';
+      statusEl.textContent = '✓ โหลดภาพจากลิงก์เรียบร้อยแล้ว';
+      redraw();
+    };
+    dlg.querySelector('#btc30ApplyUrl').onclick = applyUrl;
+    dlg.querySelector('#btc30PhotoUrl').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applyUrl(); } });
+
+    // Drag-and-drop image directly onto the 3D card preview
+    if (tiltBox) {
+      tiltBox.addEventListener('dragover', (e) => { e.preventDefault(); tiltBox.classList.add('is-dragover'); });
+      tiltBox.addEventListener('dragleave', () => tiltBox.classList.remove('is-dragover'));
+      tiltBox.addEventListener('drop', (e) => {
+        e.preventDefault();
+        tiltBox.classList.remove('is-dragover');
+        const f = e.dataTransfer?.files?.[0];
+        if (f) applyImageFile(f, 'photo');
+      });
+    }
 
     dlg.querySelector('#btc30CopyLink').onclick = async () => {
       try {

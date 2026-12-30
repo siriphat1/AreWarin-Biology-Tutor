@@ -82,6 +82,8 @@ dialog.btc30-dlg, dialog.btc30-dlg * { box-sizing: border-box; }
 
 /* 3D Holographic Interactive Stage */
 .btc30-stage {
+  position: sticky;
+  top: 0;
   background:
     radial-gradient(circle at 18% 12%, rgba(214, 199, 255, 0.65), transparent 48%),
     radial-gradient(circle at 86% 84%, rgba(186, 240, 224, 0.55), transparent 48%),
@@ -377,6 +379,62 @@ dialog.btc30-dlg, dialog.btc30-dlg * { box-sizing: border-box; }
 }
 .btc30-hl-add:hover { background: #f3eeff; border-style: solid; border-color: #6450c8; }
 
+/* Full Photo Studio Switcher (Upload / Drive URL / Zoom / Vertical Framing / Custom Mascot) */
+.btc30-photo-box {
+  padding: 11px 12px;
+  border-radius: 15px;
+  background: #faf9ff;
+  border: 1px solid #e4ddf8;
+  display: grid;
+  gap: 8px;
+}
+.btc30-url-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+.btc30-url-row input {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid #d9d1f2;
+  background: #ffffff;
+  color: #1e1838;
+  font: 500 12px/1.4 'IBM Plex Sans Thai', 'Anuphan', sans-serif;
+  outline: none;
+}
+.btc30-url-row input:focus { border-color: #6450c8; box-shadow: 0 0 0 3px rgba(100, 80, 200, 0.12); }
+.btc30-sliders {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.btc30-slider-lbl {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #554c7c;
+}
+.btc30-slider-lbl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  white-space: nowrap;
+}
+.btc30-slider-lbl input[type="range"] {
+  width: 100%;
+  accent-color: #6450c8;
+  margin: 0;
+  cursor: pointer;
+}
+.btc30-card-3d.is-dragover {
+  outline: 3px dashed #6450c8;
+  outline-offset: 6px;
+}
+
 .btc30-photo-bar {
   display: flex;
   align-items: center;
@@ -424,7 +482,7 @@ dialog.btc30-dlg, dialog.btc30-dlg * { box-sizing: border-box; }
   .btc30-head { padding: 13px 16px; }
   .btc30-head h3 { font-size: 16px; }
   .btc30-body { grid-template-columns: 1fr; padding: 14px 15px 18px; gap: 15px; }
-  .btc30-stage { padding: 14px 12px; }
+  .btc30-stage { position: static; padding: 14px 12px; }
   .btc30-canvas { max-height: 430px; }
   .btc30-mascots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
