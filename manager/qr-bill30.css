@@ -51,8 +51,8 @@ dialog.qr30-dlg::backdrop{background:#1c153878;backdrop-filter:blur(5px)}
 .qr30-msg{min-height:1.2em;font-size:13px;font-weight:700;color:#5539b5}
 
 /* Trigger button in Classtime & Manager Payments */
-.qr30-trigger{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 12px;border-radius:12px;border:1.5px solid #d5c7f7;background:linear-gradient(135deg,#f6f2ff,#ede6ff);color:#5436b3;font:700 12.5px/1.3 "Anuphan",sans-serif;cursor:pointer;white-space:nowrap;transition:transform .12s,background .15s}
-.qr30-trigger:hover{background:#6745cc;color:#fff;border-color:#6745cc;transform:translateY(-1px)}
+.qr30-trigger{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 12px;border-radius:10px;border:1px solid #cbd5e1;background:#ffffff;color:#1e293b;font:650 12.5px/1.3 "Anuphan","IBM Plex Sans Thai",sans-serif;cursor:pointer;white-space:nowrap;transition:transform .12s,background .15s,border-color .15s,color .15s}
+.qr30-trigger:hover{background:#4f46e5;color:#ffffff;border-color:#4f46e5;transform:translateY(-1px)}
 .qr30-trigger.is-icon{padding:6px 9px}
 .qr30-trigger svg{width:16px;height:16px;flex:none}
 

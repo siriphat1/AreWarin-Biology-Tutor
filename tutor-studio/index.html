@@ -5,14 +5,20 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>BioAre · Tutor Studio (ศูนย์ผู้สอนครบวงจร)</title>
   <link rel="icon" href="../website/assets/mito.svg" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#5b41c7" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="BioAre Studio" />
+  <link rel="apple-touch-icon" href="../student/mito-180.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../manager/classtime.css?v=30.13" />
-  <link rel="stylesheet" href="../manager/qr-bill30.css?v=30.13" />
-  <link rel="stylesheet" href="../manager/growth30.css?v=30.9" />
-  <link rel="stylesheet" href="studio29.css?v=30.5" />
-<link rel="stylesheet" href="../website/cards30.css?v=30.5"><script src="../website/cards30.js?v=30.5"></script><link rel="stylesheet" href="attendance30.css?v=30.11"></head>
+  <link rel="stylesheet" href="../manager/classtime.css?v=30.16" />
+  <link rel="stylesheet" href="../manager/qr-bill30.css?v=30.14" />
+  <link rel="stylesheet" href="../manager/growth30.css?v=30.16" />
+  <link rel="stylesheet" href="studio29.css?v=30.17" />
+<link rel="stylesheet" href="../website/cards30.css?v=30.5"><script src="../website/cards30.js?v=30.5"></script><link rel="stylesheet" href="attendance30.css?v=30.16"></head>
 <body class="studio29-body">
 
   <!-- 1. Login / Invite Password Setup -->
@@ -47,16 +53,27 @@
   <div id="s29AppWrap" class="s29-hidden">
     <header class="s29-topbar">
       <div class="s29-topbar-inner">
-        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <div class="s29-top-left">
           <a class="s29-brand" href="../index.html">
             <img class="icon30" src="../website/assets/mito.svg" alt="">
-            <span>BioAre · Tutor Studio</span>
+            <span>BioAre Studio</span>
           </a>
-          <span id="s29RolePill" class="s29-role-pill">กำลังตรวจสอบสิทธิ์…</span>
+          <span id="s29RolePill" class="s29-role-pill">กำลังตรวจสอบ…</span>
         </div>
         <div class="s29-topbar-actions">
-          <a id="s29MgrLink" class="s29-btn s29-btn--sm s29-hidden" href="../manager/">ไปที่ Manager หลัก ↗</a>
-          <button type="button" id="s29LogoutBtn" class="s29-btn s29-btn--sm">ออกจากระบบ</button>
+          <button type="button" id="s29UpdateBtn" class="s29-top-chip" title="ตรวจสอบอัปเดตเวอร์ชันใหม่">↻ อัปเดต</button>
+          <button type="button" id="s29InstallBtn" class="s29-top-chip" data-new-since="2026-12-30" title="ติดตั้งแอปลงมือถือหรือคอมพิวเตอร์">📲 ติดตั้ง</button>
+          <div class="s29-menu-wrap">
+            <button type="button" id="s29MenuBtn" class="s29-top-chip is-menu" aria-expanded="false" aria-controls="s29MenuPop">☰ เมนู</button>
+            <div id="s29MenuPop" class="s29-menu-pop" hidden>
+              <button type="button" id="s29MenuGrowthBtn" class="s29-menu-item" data-new-since="2026-12-30">📊 รายงานผู้ปกครอง &amp; คิวทดลอง</button>
+              <button type="button" id="s29MenuInstallBtn" class="s29-menu-item">📲 ติดตั้งแอปลงอุปกรณ์ต่างๆ</button>
+              <button type="button" id="s29MenuUpdateBtn" class="s29-menu-item">🔄 ตรวจสอบอัปเดตระบบ (v30.16)</button>
+              <a id="s29MgrLink" class="s29-menu-item s29-hidden" href="../manager/">⚙️ ไปที่ Manager หลัก ↗</a>
+              <hr class="s29-menu-sep" />
+              <button type="button" id="s29LogoutBtn" class="s29-menu-item is-danger">ออกจากระบบ</button>
+            </div>
+          </div>
         </div>
       </div>
     </header>
@@ -80,9 +97,10 @@
   <script src="../supabase-bridge.js"></script>
   <script src="../manager/awt-meet.js?v=30.4"></script>
   <script src="../manager/qr-bill30.js?v=30.13"></script>
-  <script src="../manager/growth30.js?v=30.9"></script>
+  <script src="../manager/growth30.js?v=30.16"></script>
   <script src="../manager/video-duration30.js?v=30.13"></script>
-  <script src="../manager/classtime.js?v=30.13"></script>
-  <script src="studio29.js?v=30.13"></script>
+  <script src="studio-pwa30.js?v=30.16"></script>
+  <script src="../manager/classtime.js?v=30.16"></script>
+  <script src="studio29.js?v=30.17"></script>
 </body>
 </html>

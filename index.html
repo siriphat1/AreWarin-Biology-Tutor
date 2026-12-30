@@ -44,7 +44,7 @@
 <link rel="stylesheet" href="website/team27.css?v=30.5">
 <link rel="stylesheet" href="website/home27.css?v=30.4">
 <script defer src="website/portraits27.js?v=30.4"></script>
-<link rel="stylesheet" href="website/cards30.css?v=30.5"><link rel="stylesheet" href="website/directory28.css?v=30.5"><script defer src="website/cards30.js?v=30.5"></script><script defer src="website/directory28.js?v=30.5"></script></head>
+<link rel="stylesheet" href="website/cards30.css?v=30.5"><link rel="stylesheet" href="website/directory28.css?v=30.5"><link rel="stylesheet" href="website/intro-video30.css?v=30.14"><script defer src="website/cards30.js?v=30.5"></script><script defer src="website/directory28.js?v=30.5"></script><script defer src="website/intro-video30.js?v=30.14"></script><script defer src="website/atmosphere30.js?v=30.17"></script></head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
@@ -68,6 +68,7 @@
     <a href="#home">หน้าแรก</a>
     <a href="#courses">คอร์สเรียน</a>
     <a href="#team">ผู้สอน</a>
+    <a href="./about/index.html">เกี่ยวกับเรา</a>
     <div class="library">
       <button id="shelf" aria-expanded="false" aria-controls="submenu">ห้องสมุด <svg class="down"><use href="#chev"/></svg></button>
       <div id="submenu" hidden>
@@ -195,6 +196,38 @@
       <article class="card"><div class="why-icon"><svg viewBox="0 0 76 76" aria-hidden="true"><rect x="11" y="17" width="42" height="35" rx="7" transform="rotate(-14 32 34)"/><rect x="22" y="25" width="43" height="34" rx="7" transform="rotate(8 43 42)"/><path d="M44 32c1 7 3 9 9 10-7 1-9 3-10 10-1-7-3-9-10-10 7-1 10-3 11-10z"/></svg></div><h3>ทบทวนได้ทุกวัน</h3><p>ใช้บัตรคำ เกมจับคู่ และโจทย์ประจำวันบนมือถือหรือคอมพิวเตอร์</p></article>
     </div>
   </section>
+
+  <section class="block ba-vid30-section" id="intro-video" aria-labelledby="introVideoTitle">
+    <div class="ba-vid30-card">
+      <div class="ba-vid30-stage">
+        <video id="bioareIntroVideo" controls playsinline preload="metadata" poster="website/assets/sky.webp">
+          <source src="website/assets/video1.mp4" type="video/mp4">
+          เบราว์เซอร์ของคุณไม่รองรับการเล่นวิดีโอ HTML5
+        </video>
+        <button type="button" class="ba-vid30-overlay" id="bioareIntroOverlay" aria-label="เล่นวิดีโอแนะนำสถาบัน BioAre">
+          <span class="ba-vid30-play">
+            <span class="ba-vid30-play-ic" aria-hidden="true">▶</span>
+            <span>ชมวิดีโอแนะนำสถาบัน<small>BioAre Academy · <b id="bioareIntroDur">01:24</b> นาที</small></span>
+          </span>
+        </button>
+      </div>
+      <div class="ba-vid30-copy">
+        <span class="ba-vid30-eyebrow">✦ แนะนำ BioAre Academy</span>
+        <h2 id="introVideoTitle">ทำไมเรียนกับ BioAre แล้วเข้าใจจริง?</h2>
+        <p>เคยมั้ย… เรียนแล้วงง จำได้แค่แป๊บเดียวก็ลืม? ชมวิดีโอแนะนำสถาบัน 1 นาทีกว่า พาไปรู้จักแนวคิดการสอนแบบเชื่อมโยงเข้าใจแก่นแท้ พร้อมระบบดูแลผู้เรียนครบวงจรของ BioAre</p>
+        <div class="ba-vid30-pills">
+          <span>🧠 สอนเข้าใจเชื่อมโยง ไม่ท่องจำ</span>
+          <span>📖 ห้องสมุดชีท &amp; คลังข้อสอบ</span>
+          <span>💬 ติดตามเวลาเรียนผ่าน LINE</span>
+        </div>
+        <div class="ba-vid30-actions">
+          <a class="primary" href="./trial/index.html">ทดลองเรียน / ปรึกษาฟรี <svg><use href="#arrow"/></svg></a>
+          <a class="ba-vid30-btn-ghost" href="#courses">ดูคอร์สที่เปิดสอน →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="block" id="team">
     <h2 class="dream-title">รู้จักผู้สอน <svg><use href="#spark"/></svg></h2>
     <div id="teachers" class="cards"></div>
@@ -397,7 +430,7 @@
         <a id="registry" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v5q1 8 9 11 8-3 9-11V6ZM8 12l3 3 5-6"/></svg>ตรวจสอบทะเบียนพาณิชย์ ↗</a>
       </section>
       <nav aria-label="เกี่ยวกับเรา"><h3>เกี่ยวกับเรา</h3>
-        <button data-topic="about">รู้จัก BioAre</button><a href="#team">ครูพี่อาร์และทีม</a>
+        <a href="./about/index.html">รู้จัก BioAre</a><a href="#team">ครูพี่อาร์และทีม</a>
         <a href="./register/speaker.html">เชิญวิทยากร ↗</a><a href="./Form/index.html">แบบประเมินการบรรยาย</a><a href="./tutor-apply/index.html">สมัครเป็นติวเตอร์</a>
       </nav>
       <nav aria-label="นโยบาย"><h3>นโยบาย</h3>

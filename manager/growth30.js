@@ -371,6 +371,17 @@
   function mountButton() {
     if (triggerBtn && triggerBtn.isConnected) return;
     if (isTutorStudio) {
+      // If Tutor Studio uses the clean 1-row topbar menu, bind the menu item directly!
+      const menuItem = document.getElementById('s29MenuGrowthBtn');
+      if (menuItem) {
+        triggerBtn = menuItem;
+        menuItem.onclick = () => {
+          const pop = document.getElementById('s29MenuPop');
+          if (pop) pop.hidden = true;
+          openHub('trials');
+        };
+        return;
+      }
       const actions = document.querySelector('.s29-topbar-actions');
       if (!actions) return;
       triggerBtn = document.createElement('button');

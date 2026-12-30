@@ -828,20 +828,23 @@
                 : `<span class="ct-pill ${Number(firstCourse.remaining || 0) <= 4 ? 'warn' : ''}">เหลือ ${fmt(firstCourse.remaining)} ชม.</span>`
               : '';
             return `
-            <button type="button" class="ct-student-card ${active ? 'active' : ''}" data-pick-student="${esc(item.id)}">
-              <div class="ct-avatar">${esc(firstChar)}</div>
-              <div class="ct-st-meta">
-                <strong>${esc(item.name)}${item.nickname ? ` <span style="font-weight:600;color:#6c4ac7">(${esc(item.nickname)})</span>` : ''}</strong>
-                <small>${esc([item.code || 'ไม่มีรหัส', item.grade, item.phone].filter(Boolean).join(' · '))}</small>
-                <div class="ct-badges">
-                  <span class="ct-pill">${item.courses.length} คอร์ส</span>
-                  ${remQuick}
-                  ${item.has_slot_today ? `<span class="ct-pill info">📅 มีคาบวันนี้</span>` : ''}
-                  ${totalSavedToday ? `<span class="ct-pill ok">✓ ลงเวลาแล้ว ${totalSavedToday}</span>` : ''}
-                  ${item.line_linked ? `<span class="ct-pill ok">LINE ✓</span>` : ''}
+            <div class="ct-student-row30 ${active ? 'active' : ''}">
+              <button type="button" class="ct-student-card ${active ? 'active' : ''}" data-pick-student="${esc(item.id)}">
+                <div class="ct-avatar">${esc(firstChar)}</div>
+                <div class="ct-st-meta">
+                  <strong>${esc(item.name)}${item.nickname ? ` <span style="font-weight:600;color:#6c4ac7">(${esc(item.nickname)})</span>` : ''}</strong>
+                  <small>${esc([item.code || 'ไม่มีรหัส', item.grade, item.phone].filter(Boolean).join(' · '))}</small>
+                  <div class="ct-badges">
+                    <span class="ct-pill">${item.courses.length} คอร์ส</span>
+                    ${remQuick}
+                    ${item.has_slot_today ? `<span class="ct-pill info">📅 มีคาบวันนี้</span>` : ''}
+                    ${totalSavedToday ? `<span class="ct-pill ok">✓ ลงเวลาแล้ว ${totalSavedToday}</span>` : ''}
+                    ${item.line_linked ? `<span class="ct-pill ok">LINE ✓</span>` : ''}
+                  </div>
                 </div>
-              </div>
-            </button>`;
+              </button>
+              <button type="button" class="ct-qlog-chip30" data-quick-log-student="${esc(item.id)}" title="ลงเวลาด่วนสำหรับ ${esc(item.name)}">⚡ ลงเวลา</button>
+            </div>`;
           })
           .join('')
       : `<div style="padding:28px;text-align:center;color:#75679b">ไม่พบนักเรียนที่ตรงกับคำค้นหา</div>`;
@@ -1041,10 +1044,15 @@
         : '';
 
       rightHtml = `
+        <div class="ct-mobile-backbar30">
+          <button type="button" class="ct-btn small" id="ctMobileBackBtn">← รายชื่อทั้งหมด</button>
+          <strong class="ct-mobile-stname30">${esc(st.nickname || st.name)}</strong>
+          <button type="button" class="ct-btn primary small" data-quick-log-student="${esc(st.id)}">⚡ ลงเวลาด่วน</button>
+        </div>
         <div class="ct-selected-student">
           <div>
-            <div style="font-size:18px;font-weight:800;color:#2c1f50">${esc(st.name)}${st.nickname ? ` (${esc(st.nickname)})` : ''}</div>
-            <div style="font-size:12.5px;color:#5f5287">${esc([st.code, st.grade, st.school, st.phone].filter(Boolean).join(' · '))}</div>
+            <div style="font-size:18px;font-weight:800;color:#0f172a">${esc(st.name)}${st.nickname ? ` (${esc(st.nickname)})` : ''}</div>
+            <div style="font-size:12.5px;color:#64748b">${esc([st.code, st.grade, st.school, st.phone].filter(Boolean).join(' · '))}</div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
             ${
@@ -1056,6 +1064,7 @@
             <button type="button" class="qr30-trigger" data-qr-bill-student="${esc(st.id)}" title="สร้างการ์ด QR แจ้งยอดผู้ปกครองพร้อมประวัติการเรียนรอบนี้"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg> QR แจ้งผู้ปกครอง</button>
           </div>
         </div>
+        ${c ? `<div class="ct-jump-strip30"><button type="button" class="ct-jump-pill30" data-jump-to="#ctManualForm">⚡ ไปฟอร์มลงเวลา</button><button type="button" class="ct-jump-pill30" data-jump-to=".ct-course-overview30">📊 ภาพรวมคอร์ส</button><button type="button" class="ct-jump-pill30" data-jump-to=".ct-st-history30">📚 ประวัติเรียน</button></div>` : ''}
 
         <span class="ct-step-kicker">ขั้นที่ 2 · เลือกคอร์สที่จะลงเวลา</span>
         <div class="ct-course-grid">${coursesHtml}</div>
@@ -1125,7 +1134,7 @@
     }
 
     return `
-      <div class="ct-grid">
+      <div class="ct-grid ${st ? 'ct-has-picked' : ''}">
         <div class="ct-panel">
           <span class="ct-step-kicker">ขั้นที่ 1 · เลือกนักเรียน</span>
           <div class="ct-search-wrap">
@@ -1813,7 +1822,7 @@
     }
 
     return `
-      <div class="ct-grid">
+      <div class="ct-grid ${st ? 'ct-has-picked' : ''}">
         <div class="ct-panel">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px">
             <span class="ct-step-kicker" style="margin:0">① เลือกคลาสกลุ่ม (${S.groups.length})</span>
@@ -1825,17 +1834,224 @@
       </div>`;
   }
 
+  // Quick 1-Tap Time-Log Modal (2 taps from anywhere, zero scrolling!)
+  function openQuickLogModal(preStudentId = '') {
+    if (!S.students.length) return;
+    let qdlg = document.getElementById('ctQuickLogDlg');
+    if (qdlg) qdlg.remove();
+    qdlg = document.createElement('dialog');
+    qdlg.id = 'ctQuickLogDlg';
+    qdlg.className = 'ct-dialog ct-qlog-dlg';
+    const today = todayBkk();
+    const yesterday = offsetDayBkk(-1);
+    const defaultStId = preStudentId || S.selectedStudentId || S.students[0]?.id || '';
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const calcPairForDur = (mins) => {
+      const now = new Date();
+      const bkk = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Bangkok' }));
+      let endMin = bkk.getHours() * 60 + bkk.getMinutes();
+      endMin = Math.floor(endMin / 5) * 5;
+      if (endMin < mins + 60) {
+        return { start: '18:00', end: pad2(Math.floor((18 * 60 + mins) / 60)) + ':' + pad2((18 * 60 + mins) % 60) };
+      }
+      const startMin = endMin - mins;
+      return {
+        start: pad2(Math.floor(startMin / 60)) + ':' + pad2(startMin % 60),
+        end: pad2(Math.floor(endMin / 60)) + ':' + pad2(endMin % 60)
+      };
+    };
+    const initPair = calcPairForDur(90);
+
+    qdlg.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
+        <h3>⚡ ลงเวลาเรียนด่วน</h3>
+        <button type="button" class="ct-btn small" id="qlCloseBtn">✕ ปิด</button>
+      </div>
+      <form id="ctQuickLogForm" style="display:grid;gap:10px">
+        <label style="margin:0">เลือกนักเรียน
+          <select name="studentId" id="qlStudentSel" required>
+            ${S.students.map((st) => `<option value="${esc(st.id)}" ${st.id === defaultStId ? 'selected' : ''}>${esc(st.name)}${st.nickname ? ' (' + esc(st.nickname) + ')' : ''}</option>`).join('')}
+          </select>
+        </label>
+        <label style="margin:0">เลือกคอร์ส
+          <select name="courseId" id="qlCourseSel" required></select>
+        </label>
+        <div>
+          <span style="display:block;font-size:12.5px;font-weight:700;color:#334155;margin-bottom:5px">วันเรียน</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+            <button type="button" class="ct-quick-pill active" data-ql-day="${today}">วันนี้</button>
+            <button type="button" class="ct-quick-pill" data-ql-day="${yesterday}">เมื่อวาน</button>
+            <input type="date" name="day" id="qlDayInp" max="${today}" value="${today}" style="flex:1;min-width:135px;margin:0">
+          </div>
+        </div>
+        <div>
+          <span style="display:block;font-size:12.5px;font-weight:700;color:#334155;margin-bottom:5px">ระยะเวลาเรียน (กดเลือกได้เลย)</span>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
+            <button type="button" class="ct-quick-pill" data-ql-dur="60">1 ชม.</button>
+            <button type="button" class="ct-quick-pill active" data-ql-dur="90">1.5 ชม.</button>
+            <button type="button" class="ct-quick-pill" data-ql-dur="120">2 ชม.</button>
+            <button type="button" class="ct-quick-pill" data-ql-dur="180">3 ชม.</button>
+          </div>
+          <div class="ct-times" style="margin-top:8px">
+            <label style="margin:0">เวลาเข้า<input type="time" name="start" id="qlStartInp" value="${initPair.start}" required></label>
+            <label style="margin:0">เวลาออก<input type="time" name="end" id="qlEndInp" value="${initPair.end}" required></label>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <label style="margin:0">สถานะ
+            <select name="status" id="qlStatusSel">
+              <option value="present" selected>มาเรียน</option>
+              <option value="late">มาสาย</option>
+              <option value="leave">ลา (ไม่หักชม.)</option>
+              <option value="absent">ขาดเรียน</option>
+            </select>
+          </label>
+          <label style="margin:0">หัวข้อที่สอน (ไม่บังคับ)
+            <input type="text" name="topic" id="qlTopicInp" maxlength="160" placeholder="เช่น ตะลุยโจทย์บทที่ 3">
+          </label>
+        </div>
+        <label class="ct-check-line" style="margin:2px 0!important">
+          <input type="checkbox" name="notify" id="qlNotifyChk" checked>
+          <span id="qlNotifyLbl">ส่งการ์ดสรุปเข้า LINE นักเรียนทันที</span>
+        </label>
+        <div id="qlMsg" class="ct-msg" role="status" style="margin:0"></div>
+        <button type="submit" class="ct-btn primary" id="qlSaveBtn" style="width:100%;padding:12px">✓ บันทึกเวลาเรียนทันที</button>
+      </form>
+    `;
+    document.body.append(qdlg);
+    const stSel = qdlg.querySelector('#qlStudentSel');
+    const cSel = qdlg.querySelector('#qlCourseSel');
+    const dayInp = qdlg.querySelector('#qlDayInp');
+    const startInp = qdlg.querySelector('#qlStartInp');
+    const endInp = qdlg.querySelector('#qlEndInp');
+    const notifyChk = qdlg.querySelector('#qlNotifyChk');
+    const notifyLbl = qdlg.querySelector('#qlNotifyLbl');
+    const qlMsg = qdlg.querySelector('#qlMsg');
+    const qlSaveBtn = qdlg.querySelector('#qlSaveBtn');
+
+    const syncCourses = () => {
+      const st = findStudent(stSel.value);
+      const courses = st?.courses || [];
+      cSel.innerHTML = courses
+        .map((c) => `<option value="${esc(c.id)}">${esc(c.course)} (${c.hourly ? 'รายชม.' : c.unlimited ? 'ไม่จำกัด' : 'เหลือ ' + fmt(c.remaining) + ' ชม.'})</option>`)
+        .join('');
+      notifyChk.checked = Boolean(st?.line_linked && st.notify_enabled !== false);
+      notifyLbl.textContent = st?.line_linked
+        ? 'ส่งการ์ดสรุปเข้า LINE นักเรียนทันที (เชื่อม LINE แล้ว ✓)'
+        : 'บันทึกเวลาเรียนปกติ (น้องยังไม่เชื่อม LINE)';
+    };
+    stSel.onchange = syncCourses;
+    syncCourses();
+
+    qdlg.querySelectorAll('[data-ql-day]').forEach((b) => {
+      b.onclick = () => {
+        dayInp.value = b.dataset.qlDay;
+        qdlg.querySelectorAll('[data-ql-day]').forEach((x) => x.classList.toggle('active', x === b));
+      };
+    });
+    qdlg.querySelectorAll('[data-ql-dur]').forEach((b) => {
+      b.onclick = () => {
+        const mins = Number(b.dataset.qlDur || 90);
+        const pair = calcPairForDur(mins);
+        startInp.value = pair.start;
+        endInp.value = pair.end;
+        qdlg.querySelectorAll('[data-ql-dur]').forEach((x) => x.classList.toggle('active', x === b));
+      };
+    });
+    qdlg.querySelector('#qlCloseBtn').onclick = () => { qdlg.close(); qdlg.remove(); };
+    qdlg.onclick = (e) => { if (e.target === qdlg) { qdlg.close(); qdlg.remove(); } };
+
+    qdlg.querySelector('#ctQuickLogForm').onsubmit = async (ev) => {
+      ev.preventDefault();
+      const st = findStudent(stSel.value);
+      const c = findCourse(stSel.value, cSel.value);
+      if (!st || !c) return;
+      const dayVal = dayInp.value;
+      const startVal = startInp.value;
+      const endVal = endInp.value;
+      const statusVal = qdlg.querySelector('#qlStatusSel').value;
+      const topicVal = qdlg.querySelector('#qlTopicInp').value.trim() || c.course;
+      const wantLine = notifyChk.checked;
+      if (!dayVal || !startVal || !endVal || endVal <= startVal) {
+        qlMsg.className = 'ct-msg err';
+        qlMsg.textContent = 'กรุณาตรวจสอบวันและเวลาเข้า–ออกให้ถูกต้องครับ';
+        return;
+      }
+      qlSaveBtn.disabled = true;
+      qlMsg.className = 'ct-msg';
+      qlMsg.textContent = 'กำลังบันทึกเวลาเรียน…';
+      try {
+        const { data, error } = await db.rpc(wantLine ? 'bioare_log_time19' : 'bioare_quiet_time218', {
+          p_enrollment: c.id,
+          p_day: dayVal,
+          p_start: startVal,
+          p_end: endVal,
+          p_status: statusVal,
+          p_slot: null,
+          p_topic: topicVal,
+          p_source: 'manual'
+        });
+        if (error) throw error;
+        if (wantLine && st.line_linked && data?.notification_id) {
+          await pushAttendanceToLine({
+            studentId: st.id,
+            notificationId: data.notification_id,
+            studentName: st.name,
+            courseName: c.course,
+            topic: topicVal,
+            lessonDate: dayVal,
+            startTime: startVal,
+            endTime: endVal,
+            status: statusVal,
+            hours: data.hours ?? 0,
+            remaining: data.remaining,
+            unlimited: c.unlimited,
+            hourly: c.hourly,
+            coins: data.coins ?? 0
+          }).catch(() => {});
+        }
+        S.selectedStudentId = st.id;
+        S.selectedCourseId = c.id;
+        S.message = `✓ ลงเวลาด่วนให้ ${st.nickname || st.name} (${c.course}) เรียบร้อยแล้ว`;
+        S.messageTone = 'ok';
+        qdlg.close();
+        qdlg.remove();
+        await loadData(true);
+      } catch (err) {
+        qlMsg.className = 'ct-msg err';
+        qlMsg.textContent = err?.message || 'บันทึกเวลาไม่สำเร็จ กรุณาตรวจสอบเวลาหรือชั่วโมงคงเหลือ';
+        qlSaveBtn.disabled = false;
+      }
+    };
+    qdlg.showModal();
+  }
+
   // The Studio presentation shares the Manager state, validations and save handlers.
   function studioHeader30(){
     const {icon}=window.BioCards30;
     const day=S.mode==='group'?S.groupDay:S.day;
     const sections=[['manual','รายคน','teachers','ลงเวลาเรียน'],['group','กลุ่ม','people','เช็กชื่อกลุ่ม'],['meet','Google Meet','upload','นำเข้า Google Meet'],['history','ประวัติ','history','ประวัติลงเวลา']];
     const heading=sections.find(([id])=>id===S.mode)[3];
-    return '<div class="roll30"><div><b>BIOARE &nbsp; / &nbsp; STUDIO</b><h1>'+heading+'</h1>'+
-     (['manual','group'].includes(S.mode)?'<label>'+icon('events')+esc(fmtThaiDate(day))+'<input id="rollDay30" type="date" max="'+todayBkk()+'" value="'+esc(day)+'" aria-label="เลือกวันที่ลงเวลา"></label>':S.mode==='history'?'<span>'+S.recentLogs.length+' รายการล่าสุด</span>':'<span>ลงเวลาจากไฟล์รายชื่อ</span>')+
-     '</div><img alt="" src="../website/assets/course.webp"></div>'+
+    const selfInfo=window.BIOARE_STUDIO_SELF||{};
+    const tutorLabel=selfInfo.name||(S.isManager?'พี่อาร์':'ผู้สอน BioAre');
+    const slug=window.BioCards30?.slug?.(tutorLabel)||'ar';
+    const photo=window.BioCards30?.resolveTutorPhoto
+      ? window.BioCards30.resolveTutorPhoto(selfInfo.imageUrl||'',slug,'../')
+      : {src:slug==='ar'?'../website/assets/ar-profile.webp':'../website/portraits/'+slug+'.webp',fallback:'../website/assets/ar-profile.webp'};
+    const todayCount=S.students.filter(x=>x.has_slot_today).length;
+    const subline=S.mode==='manual'
+      ? `${S.students.length} นักเรียน${todayCount?' · '+todayCount+' คาบวันนี้':''}`
+      : S.mode==='history'
+      ? `${S.recentLogs.length} รายการล่าสุด`
+      : S.mode==='group'
+      ? `${S.groups.length} คลาสกลุ่ม`
+      : 'ลงเวลาจากไฟล์รายชื่อ Google Meet';
+    return '<div class="roll30 roll30-portrait"><div class="roll30-main"><b><i></i> '+esc(tutorLabel)+' &nbsp;/&nbsp; Studio</b><h1>'+(S.mode==='manual'?'สวัสดี '+esc(tutorLabel):heading)+'</h1><p class="roll30-sub">'+esc(subline)+'</p><div class="roll30-acts">'+
+     (['manual','group'].includes(S.mode)?'<label class="roll30-date">'+icon('events')+esc(fmtThaiDate(day))+'<input id="rollDay30" type="date" max="'+todayBkk()+'" value="'+esc(day)+'" aria-label="เลือกวันที่ลงเวลา"></label>':'')+
+     (S.students.length?'<button type="button" class="roll30-qbtn" id="ctHeroQuickLog">⚡ ลงเวลาด่วน'+(window.BioStudioPWA30?.badgeHtml?.('2026-12-30')||'')+'</button>':'')+
+     '</div></div><div class="roll30-portrait-wrap"><img class="roll30-avatar" alt="'+esc(tutorLabel)+'" src="'+esc(photo.src)+'" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=\''+esc(photo.fallback)+'\'"></div></div>'+
      '<nav class="switch30" aria-label="วิธีลงเวลา">'+sections.map(([id,label,pic])=>'<button type="button" data-ct-mode="'+id+'" aria-pressed="'+(S.mode===id)+'">'+icon(pic)+label+'</button>').join('')+'</nav>'+
-     (S.isManager?'<button class="ct-btn line" id="ctOpenTestLine" type="button">ทดสอบแจ้ง LINE</button>':'');
+     (S.isManager?'<button class="ct-btn line small" id="ctOpenTestLine" type="button" style="margin-bottom:10px">🧪 ทดสอบแจ้ง LINE</button>':'');
   }
   function studioRoster30(){
     const {icon}=window.BioCards30;
@@ -1879,6 +2095,7 @@
           <p>${S.isManager ? 'เลือกนักเรียนก่อน → เลือกคอร์ส → เลือกวันเรียน (วันนี้ / ย้อนหลัง) หรือลากไฟล์ Google Meet มาลงเวลาทั้งห้องในคลิกเดียว' : 'ระบบแสดงเฉพาะนักเรียนและคอร์สในความดูแลของคุณ บันทึกเวลา นำเข้า Google Meet และส่งแจ้งเตือน LINE ในชื่อคุณได้ทันที'}</p>
         </div>
         <div class="ct-head-actions">
+          ${S.students.length ? `<button type="button" class="ct-btn primary" id="ctHeroQuickLog">⚡ ลงเวลาด่วน</button>` : ''}
           ${S.isManager ? `<button type="button" class="ct-btn line" id="ctOpenTestLine">🧪 ทดสอบแจ้ง LINE</button>` : ''}
           <button type="button" class="ct-btn" id="ctRefreshAll">↻ รีเฟรชรายชื่อ</button>
         </div>
@@ -1915,6 +2132,7 @@
   }
 
   function bindEvents() {
+    root.querySelector('#ctHeroQuickLog')?.addEventListener('click', () => openQuickLogModal(S.selectedStudentId));
     root.querySelector('#ctOpenTestLine')?.addEventListener('click', () => openLineTestModal(S.selectedStudentId));
     root.querySelector('#ctRefreshAll')?.addEventListener('click', () => loadData(true));
     root.querySelectorAll('[data-ct-mode]').forEach((b) => {
@@ -1997,16 +2215,36 @@
       root.querySelectorAll('[data-st-filter]').forEach((b) => {
         b.onclick = () => { S.filter = b.dataset.stFilter; render(); };
       });
+      root.querySelector('#ctMobileBackBtn')?.addEventListener('click', () => {
+        S.selectedStudentId = S.selectedCourseId = S.selectedSlotId = '';
+        S.message = '';
+        render();
+        root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      root.querySelectorAll('[data-jump-to]').forEach((b) => {
+        b.onclick = () => {
+          const target = root.querySelector(b.dataset.jumpTo);
+          target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+      });
+      root.querySelectorAll('[data-quick-log-student]').forEach((b) => {
+        b.onclick = (ev) => {
+          ev.stopPropagation();
+          openQuickLogModal(b.dataset.quickLogStudent);
+        };
+      });
       root.querySelectorAll('[data-pick-student]').forEach((b) => {
         b.onclick = () => {
           S.selectedStudentId = b.dataset.pickStudent;
-          if(window.BIOARE_TUTOR_STUDIO_MODE && innerWidth<761)window.scrollTo(0,0);
           const st = currentStudent();
           S.selectedCourseId = st?.courses?.length === 1 ? st.courses[0].id : '';
           S.message = '';
           syncCourseDefaults();
           render();
           enrichSelectedCourse();
+          if (window.innerWidth <= 960) {
+            requestAnimationFrame(() => root.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+          }
         };
       });
       root.querySelectorAll('[data-pick-course]').forEach((b) => {

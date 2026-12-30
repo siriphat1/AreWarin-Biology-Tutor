@@ -1,0 +1,30 @@
+{
+  "name": "BioAre Tutor Studio",
+  "short_name": "BioAre Studio",
+  "description": "ศูนย์ผู้สอนครบวงจร BioAre Academy — ลงเวลาเรียน, ตารางสอน, คอร์สเรียน และรายงานผู้ปกครอง",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f7f8fa",
+  "theme_color": "#5b41c7",
+  "icons": [
+    {
+      "src": "../student/mito-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "../student/mito-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "../website/assets/mito.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

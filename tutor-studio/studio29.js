@@ -315,26 +315,60 @@
   function renderLessons(videoId) {
     const v = (state.video || []).find((x) => x.id === videoId);
     if (!v) return renderManageList();
-    const listHtml = (v.clips || []).length
-      ? v.clips
-          .map(
-            (l, i) => `
-          <article class="s29-item">
-            <div class="s29-item-left">
-              <div class="s29-item-thumb">${i + 1}</div>
-              <div>
-                <div class="s29-item-title">${esc(l.title)} ${l.free ? '<span class="s29-badge is-on">ดูฟรี</span>' : ''}</div>
-                <div class="s29-item-meta">${esc(l.chapter)} · ${Math.floor(l.duration / 60)}:${String(l.duration % 60).padStart(2, '0')} นาที${l.sheet ? ' · มีชีท PDF' : ''}</div>
-              </div>
-            </div>
-            <div class="s29-item-actions">
-              <button type="button" class="s29-btn s29-btn--sm" data-s29-act="clip" data-id="${esc(videoId)}/${esc(l.id)}">แก้ไข</button>
-            </div>
-          </article>
-        `
-          )
+    const sheetMap = new Map((v.chapterSheets || []).map((cs) => [String(cs.chapter || '').trim(), cs]));
+    const groups = new Map();
+    (v.clips || []).forEach((l) => {
+      const ch = String(l.chapter || 'บทเรียนทั่วไป').trim();
+      if (!groups.has(ch)) groups.set(ch, []);
+      groups.get(ch).push(l);
+    });
+    for (const cs of v.chapterSheets || []) {
+      const ch = String(cs.chapter || '').trim();
+      if (ch && !groups.has(ch)) groups.set(ch, []);
+    }
+
+    const fmtMin = (sec) => `${Math.floor((sec || 0) / 60)}:${String((sec || 0) % 60).padStart(2, '0')}`;
+    const chaptersHtml = groups.size
+      ? [...groups.entries()]
+          .map(([chap, items], gIdx) => {
+            const chSheet = sheetMap.get(chap);
+            const chSec = items.reduce((s, x) => s + Number(x.duration || 0), 0);
+            const subHtml = items.length
+              ? items
+                  .map(
+                    (l, subIdx) => `
+                  <article class="s29-sub-item">
+                    <div class="s29-sub-num">${gIdx + 1}.${subIdx + 1}</div>
+                    <div class="s29-sub-body">
+                      <strong>${esc(l.title)} ${l.free ? '<span class="s29-badge is-on">ดูฟรี</span>' : ''}</strong>
+                      <small>⏱ ${fmtMin(l.duration)} นาที${l.sheet ? ' · 📎 มีชีทเฉพาะบทเรียนย่อย' : ''}</small>
+                    </div>
+                    <button type="button" class="s29-btn s29-btn--sm" data-s29-act="clip" data-id="${esc(videoId)}/${esc(l.id)}">แก้ไข</button>
+                  </article>`
+                  )
+                  .join('')
+              : '<div class="s29-sub-empty">ยังไม่มีบทเรียนย่อยในบทนี้ · กด “＋ เพิ่มบทเรียนย่อย” ด้านบนได้เลย</div>';
+
+            return `
+              <section class="s29-chap-group">
+                <header class="s29-chap-head">
+                  <div class="s29-chap-title">
+                    <span class="s29-chap-no">บทที่ ${gIdx + 1}</span>
+                    <div>
+                      <strong>${esc(chap)}</strong>
+                      <small>${items.length} บทเรียนย่อย · รวม ${fmtMin(chSec)} นาที${chSheet ? ` · 📎 ${esc(chSheet.title || 'มีชีทประจำบทแล้ว')}` : ''}</small>
+                    </div>
+                  </div>
+                  <div class="s29-chap-acts">
+                    <button type="button" class="s29-btn s29-btn--sm ${chSheet ? 'is-sheet-ok' : ''}" data-s29-act="chapter_sheet" data-id="${esc(videoId)}" data-chapter="${esc(chap)}">${chSheet ? '📎 แก้ไขชีทประจำบท ✓' : '📎 เพิ่มชีทประจำบท'}${window.BioStudioPWA30?.badgeHtml?.('2026-12-30') || ''}</button>
+                    <button type="button" class="s29-btn s29-btn--primary s29-btn--sm" data-s29-act="clip_in_chapter" data-id="${esc(videoId)}" data-chapter="${esc(chap)}">＋ บทเรียนย่อย${window.BioStudioPWA30?.badgeHtml?.('2026-12-30') || ''}</button>
+                  </div>
+                </header>
+                <div class="s29-sub-list">${subHtml}</div>
+              </section>`;
+          })
           .join('')
-      : '<div class="s29-empty">ยังไม่มีบทเรียน กด “＋ เพิ่มบทเรียน” แล้วค่อยเปิดรับสมัครคอร์สครับ</div>';
+      : '<div class="s29-empty">ยังไม่มีบทเรียน กด “＋ เพิ่มบท / บทเรียนย่อย” แล้วค่อยเปิดรับสมัครคอร์สครับ</div>';
 
     managePane.innerHTML = `
       <div class="s29-panel">
@@ -342,14 +376,14 @@
           <div>
             <button type="button" class="s29-btn s29-btn--sm" data-s29-act="back" style="margin-bottom:10px">← กลับไปวิดีโอคอร์ส</button>
             <h2>${esc(v.title)}</h2>
-            <p>เพิ่มบทเรียนให้ครบ จากนั้นกด “แก้ไขคอร์ส” เพื่อติ๊กเปิดรับสมัคร</p>
+            <p>จัดหมวดหมู่เป็นบทหลัก → บทเรียนย่อย (1.1, 1.2…) และแนบชีท PDF / ลิงก์ Google Drive ประจำบทได้เลยครับ</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button type="button" class="s29-btn s29-btn--sm" data-s29-act="edit" data-id="${esc(videoId)}">แก้ไขคอร์ส / เปิดรับสมัคร</button>
-            <button type="button" class="s29-btn s29-btn--coral s29-btn--sm" data-s29-act="clip" data-id="${esc(videoId)}">＋ เพิ่มบทเรียน</button>
+            <button type="button" class="s29-btn s29-btn--coral s29-btn--sm" data-s29-act="clip" data-id="${esc(videoId)}">＋ เพิ่มบท / บทเรียนย่อย</button>
           </div>
         </div>
-        <div class="s29-list">${listHtml}</div>
+        <div class="s29-chap-stack">${chaptersHtml}</div>
         <div class="s29-toast" role="status">${esc(toastText)}</div>
       </div>
     `;
@@ -394,13 +428,49 @@
         toastText = 'ยังไม่มีนักเรียนที่มีคอร์สสดในความดูแล';
         return renderManageList();
       }
+      const todayBkk = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
+      const defWeekday = (() => {
+        const d = new Date(todayBkk + 'T12:00:00+07:00').getDay();
+        return d === 0 ? 7 : d;
+      })();
       fieldsHtml =
         `<label class="s29-field">นักเรียนและคอร์สที่ลงเรียน<select required name="id"><option value="">เลือกรายการ</option>${roster
           .map((x) => `<option value="${esc(x.id)}">${esc(x.name)} · ${esc(x.course)} · ${teacherName(x.tutor)}</option>`)
           .join('')}</select></label>` +
-        field('title', 'หัวข้อคาบเรียน', 'text', 'required') +
-        field('day', 'วันที่เรียน (เวลาไทย)', 'date', 'required') +
-        `<div class="s29-pair">${field('start', 'เวลาเริ่ม', 'time', 'required')}${field('end', 'เวลาสิ้นสุด', 'time', 'required')}</div>`;
+        field('title', 'หัวข้อคาบเรียน', 'text', 'required placeholder="เช่น ปูพื้นฐานชีววิทยา ม.ปลาย"') +
+        `<div class="s29-field">รูปแบบการนัดหมาย
+          <div class="s29-ev-modes" id="s29EvModes" role="radiogroup" aria-label="รูปแบบการนัดหมาย">
+            <button type="button" class="s29-ev-mode is-active" data-ev-mode="weekly">🔁 หลายวันประจำสัปดาห์</button>
+            <button type="button" class="s29-ev-mode" data-ev-mode="custom">🗓️ หลายวัน / แยกเวลาเอง</button>
+            <button type="button" class="s29-ev-mode" data-ev-mode="single">📅 นัดวันเดียว</button>
+          </div>
+          <input type="hidden" name="eventMode" value="weekly" />
+        </div>` +
+        `<div id="s29EvWeekly" class="s29-ev-box">
+          <div class="s29-field">เลือกวันเรียนในสัปดาห์ (เลือกได้หลายวัน)
+            <div class="s29-day-picks">${[[1, 'จ'], [2, 'อ'], [3, 'พ'], [4, 'พฤ'], [5, 'ศ'], [6, 'ส'], [7, 'อา']]
+              .map(([d, lb]) => `<label class="s29-day-pick"><input type="checkbox" name="eventWeekdays" value="${d}" ${d === defWeekday ? 'checked' : ''}><span>${lb}</span></label>`)
+              .join('')}</div>
+          </div>
+          <div class="s29-pair">
+            ${field('startDay', 'เริ่มตั้งแต่วันที่', 'date', `min="${todayBkk}"`, todayBkk)}
+            ${field('weeks', 'จำนวนสัปดาห์ (1–24)', 'number', 'min="1" max="24"', 4)}
+          </div>
+          <div class="s29-pair">
+            ${field('weeklyStart', 'เวลาเริ่ม', 'time', '', '18:00')}
+            ${field('weeklyEnd', 'เวลาสิ้นสุด', 'time', '', '19:30')}
+          </div>
+          <div id="s29EvPreview" class="s29-ev-preview"></div>
+        </div>` +
+        `<div id="s29EvCustom" class="s29-ev-box" hidden>
+          <p class="s29-ev-hint">กำหนดวันและเวลาแยกแต่ละคาบได้อิสระ เช่น อังคาร 17:00–18:30 และ เสาร์ 10:00–12:00</p>
+          <div id="s29EvRows" class="s29-ev-rows"></div>
+          <button type="button" id="s29EvAddRow" class="s29-btn s29-btn--sm">＋ เพิ่มวันเรียนอีกวัน</button>
+        </div>` +
+        `<div id="s29EvSingle" class="s29-ev-box" hidden>
+          ${field('day', 'วันที่เรียน (เวลาไทย)', 'date', `min="${todayBkk}"`, todayBkk)}
+          <div class="s29-pair">${field('start', 'เวลาเริ่ม', 'time', '', '18:00')}${field('end', 'เวลาสิ้นสุด', 'time', '', '19:30')}</div>
+        </div>`;
     } else if (op === 'setpass') {
       fieldsHtml =
         `<p style="margin:0;font-size:0.88rem;color:var(--ink-2)">${esc(row.name)} · ตั้งหรือเปลี่ยนรหัสผ่านใหม่สำหรับบัญชี <b>${esc(row.email)}</b> เพื่อให้ครูเข้า Tutor Studio ได้ทันที</p>` +
@@ -477,19 +547,34 @@
           `<div class="s29-pair">${field('price', 'ราคา (บาท)', 'number', 'min="1" step="1" required')}${field('days', 'อายุสิทธิ์เรียน (วัน)', 'number', 'min="1" max="3650" required', item.days || 180)}</div>` +
           (row.id ? check('active', 'เปิดรับสมัครบนหน้าเว็บ') : '<p style="margin:0;font-size:0.84rem;color:var(--ink-2)">บันทึกร่างก่อน แล้วเพิ่มอย่างน้อย 1 บทเรียนเพื่อเปิดรับสมัคร</p>');
       }
+      if (op === 'chapter_sheet') {
+        const curSheet = (row.chapterSheets || []).find((cs) => String(cs.chapter || '').trim() === String(lesson?.chapter || '').trim()) || null;
+        fieldsHtml =
+          `<p style="margin:0;font-size:0.88rem;color:var(--ink-2)">คอร์ส <b>${esc(row.title)}</b> · แนบชีท PDF หรือลิงก์ Google Drive ประจำบทนี้ นักเรียนทุกคนที่เปิดสิทธิ์คอร์สจะเห็นปุ่มดาวน์โหลดชีทประจำบททันที</p>` +
+          field('chapter', 'ชื่อบทหลัก', 'text', 'required readonly', lesson?.chapter || '') +
+          field('sheetTitle', 'ชื่อชีท (ไม่บังคับ · เช่น ชีทสรุปบทที่ 1 + โจทย์ฝึกหัด)', 'text', 'maxlength="160" placeholder="เช่น เอกสารประกอบการเรียนบทที่ 1"', curSheet?.title || '') +
+          field('sheetUrl', 'ลิงก์ชีท (Google Drive / PDF https:// · เว้นว่างถ้าอัปโหลดไฟล์ PDF ด้านล่าง)', 'url', 'placeholder="https://drive.google.com/file/d/.../view"', curSheet?.isUrl ? curSheet.path : '') +
+          field('sheet', curSheet && !curSheet.isUrl ? 'หรืออัปโหลดไฟล์ PDF ใหม่เพื่อแทนที่ชีทเดิม' : 'หรืออัปโหลดไฟล์ชีทประจำบท (.pdf)', 'file', 'accept=".pdf"', '') +
+          (curSheet ? `<label class="s29-check"><input type="checkbox" name="remove"><span>ลบชีทประจำบทนี้ออก</span></label>` : '');
+      }
       if (op === 'clip') {
+        const chapList = [...new Set([...(row.clips || []).map((x) => x.chapter), ...(row.chapterSheets || []).map((x) => x.chapter)].filter(Boolean))];
+        const defChap = lesson?.chapter || '';
         fieldsHtml +=
-          field('chapter', 'ชื่อบท', 'text', 'required') +
+          field('chapter', 'ชื่อบทหลัก (เลือกบทเดิมเพื่อเพิ่มเป็นบทเรียนย่อย หรือพิมพ์ชื่อบทใหม่)', 'text', 'required list="s29Chapters30" placeholder="เช่น บทที่ 1 · กลศาสตร์"', defChap) +
+          `<datalist id="s29Chapters30">${chapList.map((ch) => `<option value="${esc(ch)}"></option>`).join('')}</datalist>` +
           field('videoUrl', 'ลิงก์วิดีโอ (YouTube / Google Drive / Cloudflare Stream / R2 · เว้นว่างถ้าอัปโหลดไฟล์)', 'url', 'placeholder="https://youtu.be/... หรือ https://drive.google.com/file/d/..."', item.videoUrl || '') +
-          field('path', lesson ? 'หรืออัปโหลดไฟล์วิดีโอแทนที่ (เว้นว่างเพื่อใช้เดิม/ลิงก์ด้านบน)' : 'หรืออัปโหลดไฟล์วิดีโอ (.mp4 / .webm)', 'file', 'accept=".mp4,.webm"', '') +
+          field('path', lesson?.id ? 'หรืออัปโหลดไฟล์วิดีโอแทนที่ (เว้นว่างเพื่อใช้เดิม/ลิงก์ด้านบน)' : 'หรืออัปโหลดไฟล์วิดีโอ (.mp4 / .webm)', 'file', 'accept=".mp4,.webm"', '') +
           field('duration', 'ความยาวคลิป (วินาที · ตรวจจับอัตโนมัติเมื่อเลือกไฟล์หรือวางลิงก์)', 'number', 'required min="1" placeholder="ตรวจจับให้อัตโนมัติ"') +
-          field('sheet', 'ชีทประกอบการเรียน (.pdf · ไม่บังคับ)', 'file', 'accept=".pdf"', '') +
+          field('sheetUrl', 'ลิงก์ชีทเฉพาะบทเรียนย่อยนี้ (ไม่บังคับ · Google Drive / PDF https://)', 'url', 'placeholder="https://drive.google.com/file/d/.../view"', item.sheetUrl || '') +
+          field('sheet', 'หรืออัปโหลดไฟล์ชีทเฉพาะตอน (.pdf · ไม่บังคับ)', 'file', 'accept=".pdf"', '') +
           check('free', 'เปิดให้สมาชิกดูเป็นบทตัวอย่างฟรี');
       }
     }
 
     const titles = {
-      clip: 'เพิ่ม / แก้ไขบทเรียนวิดีโอ',
+      clip: 'เพิ่ม / แก้ไขบทเรียนย่อย',
+      chapter_sheet: 'จัดการชีทประจำบท',
       profile: 'แก้ไขโปรไฟล์ผู้สอน',
       teacher: 'เพิ่มติวเตอร์ใหม่',
       invite: 'สร้างบัญชีและส่งคำเชิญครู',
@@ -563,6 +648,92 @@
       window.BioVideoDuration30?.attach?.($('#s29Form'));
     }
 
+    if (op === 'event') {
+      const formEl = $('#s29Form');
+      const modeInput = formEl.querySelector('input[name="eventMode"]');
+      const boxes = {
+        weekly: $('#s29EvWeekly'),
+        custom: $('#s29EvCustom'),
+        single: $('#s29EvSingle')
+      };
+      const rowsEl = $('#s29EvRows');
+      const previewEl = $('#s29EvPreview');
+      const todayBkk = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
+      const addDaysIso = (iso, n) => {
+        const d = new Date(iso + 'T12:00:00+07:00');
+        d.setDate(d.getDate() + n);
+        return d.toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
+      };
+      const addCustomRow = (dayVal = '', st = '18:00', en = '19:30') => {
+        const r = document.createElement('div');
+        r.className = 's29-ev-row';
+        r.innerHTML =
+          `<input type="date" class="ev-r-day" min="${todayBkk}" value="${esc(dayVal)}" aria-label="วันที่เรียน" />` +
+          `<input type="time" class="ev-r-start" value="${esc(st)}" aria-label="เวลาเริ่ม" />` +
+          `<input type="time" class="ev-r-end" value="${esc(en)}" aria-label="เวลาสิ้นสุด" />` +
+          `<button type="button" class="s29-btn s29-btn--sm s29-btn--danger ev-r-del" aria-label="ลบวันเรียน">×</button>`;
+        r.querySelector('.ev-r-del').onclick = () => {
+          if (rowsEl.children.length > 1) r.remove();
+        };
+        rowsEl.appendChild(r);
+      };
+      addCustomRow(addDaysIso(todayBkk, 1), '18:00', '19:30');
+      addCustomRow(addDaysIso(todayBkk, 3), '18:00', '19:30');
+      $('#s29EvAddRow').onclick = () => {
+        const last = rowsEl.lastElementChild;
+        const baseDay = last?.querySelector('.ev-r-day')?.value || todayBkk;
+        const baseSt = last?.querySelector('.ev-r-start')?.value || '18:00';
+        const baseEn = last?.querySelector('.ev-r-end')?.value || '19:30';
+        addCustomRow(addDaysIso(baseDay, 2), baseSt, baseEn);
+      };
+      const buildWeeklyDates = () => {
+        const startIso = formEl.querySelector('input[name="startDay"]')?.value || todayBkk;
+        const weeks = Math.max(1, Math.min(24, Number(formEl.querySelector('input[name="weeks"]')?.value || 4)));
+        const st = formEl.querySelector('input[name="weeklyStart"]')?.value || '';
+        const en = formEl.querySelector('input[name="weeklyEnd"]')?.value || '';
+        const picked = new Set([...formEl.querySelectorAll('input[name="eventWeekdays"]:checked')].map((x) => Number(x.value)));
+        if (!picked.size || !startIso) return [];
+        const out = [];
+        const nowMs = Date.now();
+        for (let i = 0; i < weeks * 7 && out.length < 60; i++) {
+          const iso = addDaysIso(startIso, i);
+          const jsDay = new Date(iso + 'T12:00:00+07:00').getDay();
+          const isoDay = jsDay === 0 ? 7 : jsDay;
+          if (!picked.has(isoDay)) continue;
+          if (en) {
+            const endMs = new Date(`${iso}T${en}:00+07:00`).getTime();
+            if (Number.isFinite(endMs) && endMs <= nowMs) continue;
+          }
+          out.push({ day: iso, start: st, end: en });
+        }
+        return out;
+      };
+      const refreshPreview = () => {
+        const list = buildWeeklyDates();
+        if (!list.length) {
+          previewEl.innerHTML = '<span class="s29-ev-empty">เลือกวันในสัปดาห์อย่างน้อย 1 วัน เพื่อดูรายการคาบที่จะสร้าง</span>';
+          return;
+        }
+        const fmtChip = (iso) => new Date(iso + 'T12:00:00+07:00').toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' });
+        const chips = list.slice(0, 12).map((x) => `<span class="s29-ev-chip">${esc(fmtChip(x.day))}</span>`).join('');
+        const more = list.length > 12 ? `<span class="s29-ev-chip is-more">+อีก ${list.length - 12} คาบ</span>` : '';
+        previewEl.innerHTML = `<div class="s29-ev-prev-head">จะสร้างทั้งหมด <b>${list.length} คาบ</b> (${esc(list[0].start || '--:--')}–${esc(list[0].end || '--:--')} น.)</div><div class="s29-ev-chips">${chips}${more}</div>`;
+      };
+      const setMode = (m) => {
+        modeInput.value = m;
+        formEl.querySelectorAll('[data-ev-mode]').forEach((b) => b.classList.toggle('is-active', b.dataset.evMode === m));
+        Object.entries(boxes).forEach(([k, el]) => { if (el) el.hidden = k !== m; });
+        if (m === 'weekly') refreshPreview();
+      };
+      formEl.querySelectorAll('[data-ev-mode]').forEach((b) => {
+        b.onclick = () => setMode(b.dataset.evMode);
+      });
+      boxes.weekly.addEventListener('change', refreshPreview);
+      boxes.weekly.addEventListener('input', refreshPreview);
+      formEl._buildWeeklyDates = buildWeeklyDates;
+      setMode('weekly');
+    }
+
     $('#s29Form').onsubmit = (e) => {
       e.preventDefault();
       runSafe(() => submitForm(e.target));
@@ -604,6 +775,53 @@
       return;
     }
 
+    if (op === 'event') {
+      const mode = p.eventMode || 'single';
+      let sessions = [];
+      if (mode === 'weekly') {
+        sessions = typeof formEl._buildWeeklyDates === 'function' ? formEl._buildWeeklyDates() : [];
+        if (!sessions.length) throw Error('กรุณาเลือกวันในสัปดาห์และวันเริ่มเรียนที่ยังไม่ผ่านมาอย่างน้อย 1 คาบ');
+      } else if (mode === 'custom') {
+        sessions = [...formEl.querySelectorAll('#s29EvRows .s29-ev-row')].map((r) => ({
+          day: (r.querySelector('.ev-r-day')?.value || '').trim(),
+          start: (r.querySelector('.ev-r-start')?.value || '').trim(),
+          end: (r.querySelector('.ev-r-end')?.value || '').trim()
+        })).filter((x) => x.day || x.start || x.end);
+        if (!sessions.length) throw Error('กรุณากรอกวันและเวลาเรียนอย่างน้อย 1 คาบ');
+      } else {
+        if (!p.day || !p.start || !p.end) throw Error('กรุณากรอกวันที่และเวลาเรียนให้ครบ');
+        sessions = [{ day: p.day, start: p.start, end: p.end }];
+      }
+      const seen = new Set();
+      const uniqueSessions = [];
+      for (const s of sessions) {
+        if (!s.day || !s.start || !s.end) throw Error('กรุณากรอกวันที่ เวลาเริ่ม และเวลาสิ้นสุดให้ครบทุกแถว');
+        if (s.start >= s.end) throw Error(`เวลาสิ้นสุดต้องมากกว่าเวลาเริ่ม (${s.day})`);
+        const key = `${s.day}|${s.start}|${s.end}`;
+        if (!seen.has(key)) { seen.add(key); uniqueSessions.push(s); }
+      }
+      let created = 0;
+      const skipped = [];
+      const toastEl = managePane.querySelector('.s29-toast');
+      for (let i = 0; i < uniqueSessions.length; i++) {
+        const s = uniqueSessions[i];
+        if (toastEl && uniqueSessions.length > 1) toastEl.textContent = `กำลังบันทึกคาบเรียน ${i + 1}/${uniqueSessions.length} (${s.day})…`;
+        try {
+          await rpc({ op: 'event', id: p.id, title: p.title, day: s.day, start: s.start, end: s.end });
+          created++;
+        } catch (err) {
+          skipped.push(`${s.day} (${err?.message || 'ไม่สำเร็จ'})`);
+        }
+      }
+      if (!created) throw Error(skipped[0] || 'ไม่สามารถนัดคาบเรียนได้ กรุณาตรวจสอบวันและเวลา');
+      scheduleSub = 'events';
+      const summary = skipped.length
+        ? `นัดคาบเรียนสำเร็จ ${created} คาบ (ข้าม ${skipped.length} คาบ: ${skipped.slice(0, 2).join(', ')})`
+        : `นัดคาบเรียนสำเร็จ ${created} คาบเรียบร้อยแล้ว`;
+      await loadStudioState(summary);
+      return;
+    }
+
     if (op === 'invite') {
       if (!confirm(`สร้างบัญชี ${row.name} ด้วย ${p.email}${p.password ? ' พร้อมตั้งรหัสผ่านให้ทันที?' : ' และส่งอีเมลคำเชิญ?'}`)) return;
       const { data, error } = await client().functions.invoke('invite-tutor28', { body: { mode: 'invite', tutor: row.id, email: p.email, password: p.password || '' } });
@@ -635,15 +853,46 @@
     if (['live', 'video'].includes(op)) p.tutor = state.manager && p.tutor ? p.tutor : row.tutor || state.self;
     if (op === 'clip') p.tutor = row.tutor || p.tutor || state.self;
 
+    if (op === 'chapter_sheet') {
+      p.tutor = row.tutor || state.self;
+      const sheetUrl = p.sheetUrl || '';
+      delete p.sheetUrl;
+      const pdfFile = fd.get('sheet');
+      if (!p.remove) {
+        if (pdfFile && pdfFile.size) {
+          const ext = pdfFile.name.split('.').pop().toLowerCase();
+          if (ext !== 'pdf') throw Error('ชีทอัปโหลดรองรับเฉพาะไฟล์ .pdf เท่านั้น');
+          const path = `${p.tutor}/${crypto.randomUUID()}.pdf`;
+          toastText = `กำลังอัปโหลดชีท ${pdfFile.name}…`;
+          managePane.querySelector('.s29-toast').textContent = toastText;
+          const { error } = await client().storage.from('bioare-course27').upload(path, pdfFile, { upsert: false });
+          if (error) throw Error(error.message);
+          p.sheet = path;
+        } else if (sheetUrl) {
+          p.sheet = sheetUrl;
+        } else {
+          throw Error('กรุณาอัปโหลดไฟล์ PDF หรือวางลิงก์ชีทประจำบท (https://)');
+        }
+      }
+      await rpc(p);
+      await loadStudioState(p.remove ? 'ลบชีทประจำบทแล้ว' : 'บันทึกชีทประจำบทเรียบร้อยแล้ว');
+      renderLessons(row.id);
+      return;
+    }
+
     if (op === 'clip') {
-      if (lesson) p.clip = lesson.id;
+      if (lesson?.id) p.clip = lesson.id;
       const videoUrl = p.videoUrl || '';
+      const sheetUrl = p.sheetUrl || '';
       delete p.videoUrl;
+      delete p.sheetUrl;
       const videoFile = fd.get('path');
-      if (!lesson && !videoUrl && (!videoFile || !videoFile.size)) {
+      if (!lesson?.id && !videoUrl && (!videoFile || !videoFile.size)) {
         throw Error('กรุณาวางลิงก์วิดีโอ (YouTube / Google Drive / Cloudflare) หรือเลือกไฟล์วิดีโอ');
       }
       if (videoUrl && (!videoFile || !videoFile.size)) p.path = videoUrl;
+      const sheetFile = fd.get('sheet');
+      if (sheetUrl && (!sheetFile || !sheetFile.size)) p.sheet = sheetUrl;
       for (const key of ['path', 'sheet']) {
         const file = fd.get(key);
         if (!file?.size) continue;
@@ -670,9 +919,17 @@
     state = await rpc({ op: 'list' });
     toastText = msg;
     const isMgr = !!state.manager;
-    window.BIOARE_TUTOR_STUDIO_MODE = !isMgr;
+    window.BIOARE_TUTOR_STUDIO_MODE = true;
+    const selfObj = findTeacher(state.self) || (isMgr ? (state.teachers || []).find((t) => /พี่อาร์/.test(t.name || '')) || state.teachers?.[0] : null);
+    window.BIOARE_STUDIO_SELF = {
+      id: selfObj?.id || state.self || '',
+      name: selfObj?.name || (isMgr ? 'พี่อาร์' : 'ผู้สอน BioAre'),
+      full: selfObj?.full || '',
+      imageUrl: selfObj?.imageUrl || '',
+      isManager: isMgr
+    };
 
-    const profileName=findTeacher(state.self)?.name||'';
+    const profileName=selfObj?.name||'';
     const photo=portraitFor(profileName);
     const brand=appWrap.querySelector('.s29-brand span');if(brand)brand.textContent='BioAre Studio';
     rolePill.className = `s29-role-pill ${isMgr ? 'is-owner' : ''}`;
@@ -731,7 +988,7 @@
     runSafe(async () => {
       if (act === 'refresh') return loadStudioState('อัปเดตข้อมูลล่าสุดแล้ว');
       if (act === 'back') return renderManageList();
-      if (act === 'cancel') return editing?.op === 'clip' ? renderLessons(editing.row.id) : renderManageList();
+      if (act === 'cancel') return ['clip', 'chapter_sheet'].includes(editing?.op) ? renderLessons(editing.row.id) : renderManageList();
       if (act === 'slot_new') return renderForm('slot_save', { weekday: Number(id) || 1 });
       if (act === 'slot_toggle') {
         const sl = (state.availability || []).find((x) => x.id === id);
@@ -746,6 +1003,14 @@
         return loadStudioState('ลบรอบเวลาเรียบร้อยแล้ว');
       }
       if (act === 'lessons') return renderLessons(id);
+      if (act === 'chapter_sheet') {
+        const course = (state.video || []).find((x) => x.id === id);
+        return renderForm('chapter_sheet', course, { chapter: btn.dataset.chapter || '' });
+      }
+      if (act === 'clip_in_chapter') {
+        const course = (state.video || []).find((x) => x.id === id);
+        return renderForm('clip', course, { chapter: btn.dataset.chapter || '' });
+      }
       if (act === 'clip') {
         const [vid, cid] = id.split('/');
         const course = (state.video || []).find((x) => x.id === vid);

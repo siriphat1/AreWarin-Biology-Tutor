@@ -65,8 +65,16 @@ function home(message=''){
 }
 function lessons(id){
  const v=state.video.find(x=>x.id===id);
- shell(btn('‹ วิดีโอคอร์ส','back')+'<div class="bar"><h3>'+esc(v.title)+'</h3>'+btn('＋ เพิ่มบทเรียน','clip',id,'primary')+'</div><p>เพิ่มบทเรียนแล้วกดแก้ไขคอร์สเพื่อเปิดรับสมัคร</p>'+
- v.clips.map((l,i)=>'<article><div class="symbol">'+(i+1)+'</div><div class="grow"><strong>'+esc(l.title)+'</strong><p>'+esc(l.chapter)+' · '+Math.floor(l.duration/60)+':'+String(l.duration%60).padStart(2,'0')+(l.free?' · ดูฟรี':'')+(l.sheet?' · PDF':'')+'</p></div>'+btn('แก้ไข','clip',id+'/'+l.id)+'</article>').join('')+btn('แก้ไขคอร์ส','edit',id));
+ const sheetMap=new Map((v.chapterSheets||[]).map(cs=>[String(cs.chapter||'').trim(),cs]));
+ const groups=new Map();
+ (v.clips||[]).forEach(l=>{const ch=String(l.chapter||'บทเรียนทั่วไป').trim();if(!groups.has(ch))groups.set(ch,[]);groups.get(ch).push(l)});
+ (v.chapterSheets||[]).forEach(cs=>{const ch=String(cs.chapter||'').trim();if(ch&&!groups.has(ch))groups.set(ch,[])});
+ const grouped=[...groups.entries()].map(([chap,items],gIdx)=>{
+  const cs=sheetMap.get(chap);
+  const subRows=items.map((l,sIdx)=>'<article style="margin-left:14px"><div class="symbol">'+(gIdx+1)+'.'+(sIdx+1)+'</div><div class="grow"><strong>'+esc(l.title)+'</strong><p>'+Math.floor(l.duration/60)+':'+String(l.duration%60).padStart(2,'0')+(l.free?' · ดูฟรี':'')+(l.sheet?' · 📎 ชีทตอน':'')+'</p></div>'+btn('แก้ไข','clip',id+'/'+l.id)+'</article>').join('');
+  return '<div style="margin:12px 0;padding:12px;border:1px solid #e2e8f0;border-radius:16px;background:#f8fafc"><div class="bar" style="margin:0 0 8px"><div><strong>บทที่ '+(gIdx+1)+' · '+esc(chap)+'</strong><small style="display:block;color:#64748b">'+items.length+' บทเรียนย่อย'+(cs?' · 📎 '+esc(cs.title||'มีชีทประจำบทแล้ว'):'')+'</small></div><div class="buttons"><button type="button" data-do="chapter_sheet" data-id="'+esc(id)+'" data-chapter="'+esc(chap)+'">'+(cs?'📎 แก้ไขชีทประจำบท ✓':'📎 ชีทประจำบท')+'</button><button type="button" class="primary" data-do="clip_in_chapter" data-id="'+esc(id)+'" data-chapter="'+esc(chap)+'">＋ บทเรียนย่อย</button></div></div>'+subRows+'</div>';
+ }).join('');
+ shell(btn('‹ วิดีโอคอร์ส','back')+'<div class="bar"><h3>'+esc(v.title)+'</h3>'+btn('＋ เพิ่มบท / บทเรียนย่อย','clip',id,'primary')+'</div><p>จัดกลุ่มเป็นบทหลัก → บทเรียนย่อย พร้อมแนบชีท PDF หรือ Google Drive ประจำบทได้เลย</p>'+grouped+btn('แก้ไขคอร์ส','edit',id));
 }
 function form(op,row={},lesson){
  editing={op,row,lesson};
@@ -78,11 +86,25 @@ function form(op,row={},lesson){
  if(op==='event'){
   let roster=state.roster.filter(x=>x.tutor&&(!filter||x.tutor===filter));
   if(!roster.length)return status('ยังไม่มีนักเรียนที่มีคอร์สสดและครูในรายการนี้');
-  html='<label>นักเรียนและคอร์สที่ลงเรียน<select required name="id">'+option('','เลือกรายการ')+roster.map(x=>option(x.id,x.name+' · '+x.course+' · '+find(x.tutor)?.name+' · '+x.id.slice(-6))).join('')+'</select></label>'+field('title','หัวข้อคาบเรียน','text','required')+field('day','วันที่เรียน (เวลาไทย)','date','required')+'<div class="pair">'+field('start','เริ่ม','time','required')+field('end','สิ้นสุด','time','required')+'</div>';
+  const todayBkk=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'});
+  const defWd=(()=>{const d=new Date(todayBkk+'T12:00:00+07:00').getDay();return d===0?7:d})();
+  html='<label>นักเรียนและคอร์สที่ลงเรียน<select required name="id">'+option('','เลือกรายการ')+roster.map(x=>option(x.id,x.name+' · '+x.course+' · '+find(x.tutor)?.name+' · '+x.id.slice(-6))).join('')+'</select></label>'+
+   field('title','หัวข้อคาบเรียน','text','required')+
+   '<label>รูปแบบการนัดหมาย<select name="eventMode"><option value="weekly" selected>🔁 นัดหลายวันประจำสัปดาห์</option><option value="custom">🗓️ เลือกหลายวัน / แยกเวลาเอง</option><option value="single">📅 นัดครั้งเดียว (1 วัน)</option></select></label>'+
+   '<div id="t28EvWeekly" style="padding:12px;border:1px solid #e2e8f0;border-radius:14px;background:#f8fafc;display:grid;gap:10px">'+
+   '<div><small style="font-weight:700;color:#475569;display:block;margin-bottom:6px">เลือกวันเรียนในสัปดาห์ (เลือกได้หลายวัน)</small><div style="display:flex;flex-wrap:wrap;gap:6px">'+[[1,'จ'],[2,'อ'],[3,'พ'],[4,'พฤ'],[5,'ศ'],[6,'ส'],[7,'อา']].map(([d,lb])=>'<label style="display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;cursor:pointer;margin:0"><input type="checkbox" name="eventWeekdays" value="'+d+'" '+(d===defWd?'checked':'')+' style="width:auto;margin:0"><span>'+lb+'</span></label>').join('')+'</div></div>'+
+   '<div class="pair">'+field('startDay','เริ่มตั้งแต่วันที่','date','min="'+todayBkk+'"',todayBkk)+field('weeks','จำนวนสัปดาห์ (1–24)','number','min="1" max="24"',4)+'</div>'+
+   '<div class="pair">'+field('weeklyStart','เริ่ม','time','','18:00')+field('weeklyEnd','สิ้นสุด','time','','19:30')+'</div>'+
+   '<div id="t28EvPreview" style="font-size:12.5px;color:#475569"></div></div>'+
+   '<div id="t28EvCustom" hidden style="padding:12px;border:1px solid #e2e8f0;border-radius:14px;background:#f8fafc;display:grid;gap:8px"><div id="t28EvRows" style="display:grid;gap:6px"></div><button type="button" id="t28EvAddRow">＋ เพิ่มวันเรียนอีกวัน</button></div>'+
+   '<div id="t28EvSingle" hidden>'+field('day','วันที่เรียน (เวลาไทย)','date','min="'+todayBkk+'"',todayBkk)+'<div class="pair">'+field('start','เริ่ม','time','','18:00')+field('end','สิ้นสุด','time','','19:30')+'</div></div>';
  }else if(op==='invite'){
   html='<p>'+esc(row.name)+' · กรอกรหัสผ่านเพื่อสร้างบัญชีให้ครูใช้งานได้ทันที หรือเว้นว่างเพื่อส่งลิงก์ทางอีเมล</p>'+field('email','อีเมลครู','email','required')+field('password','รหัสผ่านครู (อย่างน้อย 8 ตัว · เว้นว่างเพื่อส่งเมลเชิญ)','password','minlength="8" autocomplete="new-password"','');
  }else if(op==='link'){
   html='<p>'+esc(row.name)+' · ใช้อีเมลบัญชีครูเดิม (ห้ามใช้บัญชีนักเรียน) สามารถตั้งรหัสผ่านใหม่ให้ครูพร้อมเชื่อมบัญชีได้ทันที</p>'+field('email','อีเมลครู','email','required')+field('password','ตั้ง/รีเซ็ตรหัสผ่านให้ครู (อย่างน้อย 8 ตัว · เว้นว่างเพื่อใช้รหัสเดิม)','password','minlength="8" autocomplete="new-password"','');
+ }else if(op==='chapter_sheet'){
+  const curCs=(row.chapterSheets||[]).find(cs=>String(cs.chapter||'').trim()===String(lesson?.chapter||'').trim())||null;
+  html='<p>คอร์ส <b>'+esc(row.title)+'</b> · แนบชีท PDF หรือลิงก์ Google Drive ประจำบทนี้</p>'+field('chapter','ชื่อบทหลัก','text','required readonly',lesson?.chapter||'')+field('sheetTitle','ชื่อชีท (ไม่บังคับ)','text','maxlength="160" placeholder="เช่น เอกสารประกอบบทที่ 1"',curCs?.title||'')+field('sheetUrl','ลิงก์ชีท (Google Drive / PDF https://)','url','placeholder="https://drive.google.com/file/d/.../view"',curCs?.isUrl?curCs.path:'')+field('sheet','หรืออัปโหลดไฟล์ชีทประจำบท (.pdf)','file','accept=".pdf"','')+(curCs?check('remove','ลบชีทประจำบทนี้ออก',false):'');
  }else if(op==='setpass'){
   html='<p>'+esc(row.name)+' · ตั้งหรือเปลี่ยนรหัสผ่านใหม่สำหรับบัญชี <b>'+esc(row.email)+'</b> เพื่อให้ครูเข้า Tutor Studio ได้ทันที</p>'+field('email','อีเมลบัญชีครู','email','required readonly',row.email)+field('password','รหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร)','password','required minlength="8" autocomplete="new-password"','');
  }else{
@@ -97,9 +119,12 @@ function form(op,row={},lesson){
    html+='<div class="pair"><label>รูปแบบการเรียน<select name="studyFormat">'+option('both','เรียนเดี่ยวและกลุ่ม',curFmt)+option('individual','เรียนเดี่ยว',curFmt)+option('group','เรียนกลุ่ม',curFmt)+'</select></label><label>ประเภทเนื้อหา<select name="type">'+option('content','เนื้อหา',item.type)+option('exam','ตะลุยโจทย์',item.type)+'</select></label></div>'+check('university','ระดับมหาวิทยาลัย')+(state.manager?check('active','เปิดรับสมัคร'):'<p>คอร์สสดที่ครูสร้างจะส่งให้เจ้าของสถาบัน (Manager) อนุมัติก่อนเปิดรับสมัคร</p>');
   }
   if(op==='video')html+='<div class="pair">'+field('price','ราคา (บาท)','number','min="0.01" step="0.01" required')+field('days','สิทธิ์เรียน (วัน)','number','min="1" max="3650" required',item.days||180)+'</div>'+(row.id?check('active','เปิดรับสมัคร'):'<p>บันทึกร่างก่อน แล้วเพิ่มวิดีโอเพื่อเปิดรับสมัคร</p>');
-  if(op==='clip')html+=field('chapter','ชื่อบท','text','required')+field('videoUrl','ลิงก์วิดีโอ (YouTube / Google Drive / Cloudflare Stream / R2 · เว้นว่างถ้าอัปโหลดไฟล์)','url','placeholder="https://youtu.be/... หรือ https://drive.google.com/file/d/..."',item.videoUrl||'')+field('path',lesson?'หรืออัปโหลดไฟล์วิดีโอแทนที่ (เว้นว่างเพื่อใช้เดิม/ลิงก์ด้านบน)':'หรืออัปโหลดไฟล์วิดีโอ (.mp4 / .webm)','file','accept=".mp4,.webm"','')+field('duration','ความยาวคลิป (วินาที · ตรวจจับอัตโนมัติเมื่อเลือกไฟล์หรือวางลิงก์)','number','required min="1" placeholder="ตรวจจับให้อัตโนมัติ"')+field('sheet','ชีทประกอบ (ถ้ามี)','file','accept=".pdf"','')+check('free','เปิดให้สมาชิกดูเป็นตัวอย่าง');
+  if(op==='clip'){
+   const chapList=[...new Set([...(row.clips||[]).map(x=>x.chapter),...(row.chapterSheets||[]).map(x=>x.chapter)].filter(Boolean))];
+   html+=field('chapter','ชื่อบทหลัก (เลือกบทเดิมเพื่อเพิ่มบทเรียนย่อย หรือพิมพ์บทใหม่)','text','required list="ch28List" placeholder="เช่น บทที่ 1"',lesson?.chapter||'')+'<datalist id="ch28List">'+chapList.map(ch=>option(ch,ch)).join('')+'</datalist>'+field('videoUrl','ลิงก์วิดีโอ (YouTube / Google Drive / Cloudflare Stream / R2 · เว้นว่างถ้าอัปโหลดไฟล์)','url','placeholder="https://youtu.be/... หรือ https://drive.google.com/file/d/..."',item.videoUrl||'')+field('path',lesson?.id?'หรืออัปโหลดไฟล์วิดีโอแทนที่ (เว้นว่างเพื่อใช้เดิม/ลิงก์ด้านบน)':'หรืออัปโหลดไฟล์วิดีโอ (.mp4 / .webm)','file','accept=".mp4,.webm"','')+field('duration','ความยาวคลิป (วินาที · ตรวจจับอัตโนมัติเมื่อเลือกไฟล์หรือวางลิงก์)','number','required min="1" placeholder="ตรวจจับให้อัตโนมัติ"')+field('sheetUrl','ลิงก์ชีทเฉพาะบทเรียนย่อย (ไม่บังคับ · Google Drive / https://)','url','placeholder="https://drive.google.com/file/d/.../view"',item.sheetUrl||'')+field('sheet','หรืออัปโหลดชีทเฉพาะตอน (.pdf · ไม่บังคับ)','file','accept=".pdf"','')+check('free','เปิดให้สมาชิกดูเป็นตัวอย่าง');
+  }
  }
- shell(btn('‹ ย้อนกลับ','cancel')+'<div class="editHead30"><em>BIOARE &nbsp; / &nbsp; MANAGER</em><img alt="" src="../website/assets/books.webp"><h3>'+({clip:'บทเรียนวิดีโอ',profile:'แก้ไขโปรไฟล์',teacher:'เพิ่มติวเตอร์',invite:'สร้างบัญชีครู',link:'เชื่อมบัญชีติวเตอร์',setpass:'ตั้งรหัสผ่านครู',event:'นัดคาบเรียนสด',live:'คอร์สสด',video:'วิดีโอคอร์ส'})[op]+'</h3></div><form>'+html+'<div class="buttons" style="margin-top:8px"><button class="primary" type="submit">บันทึก'+(op==='video'&&!row.id?'และเพิ่มบทเรียน':'')+'</button>'+((op==='live'||op==='video')?'<button type="button" id="previewDetail30">👁 ดูตัวอย่างหน้ารายละเอียด</button>':'')+'</div></form>');
+ shell(btn('‹ ย้อนกลับ','cancel')+'<div class="editHead30"><em>BIOARE &nbsp; / &nbsp; MANAGER</em><img alt="" src="../website/assets/books.webp"><h3>'+({clip:'บทเรียนย่อย',chapter_sheet:'ชีทประจำบท',profile:'แก้ไขโปรไฟล์',teacher:'เพิ่มติวเตอร์',invite:'สร้างบัญชีครู',link:'เชื่อมบัญชีติวเตอร์',setpass:'ตั้งรหัสผ่านครู',event:'นัดคาบเรียนสด',live:'คอร์สสด',video:'วิดีโอคอร์ส'})[op]+'</h3></div><form>'+html+'<div class="buttons" style="margin-top:8px"><button class="primary" type="submit">บันทึก'+(op==='video'&&!row.id?'และเพิ่มบทเรียน':'')+'</button>'+((op==='live'||op==='video')?'<button type="button" id="previewDetail30">👁 ดูตัวอย่างหน้ารายละเอียด</button>':'')+'</div></form>');
  const prevBtn=hub.querySelector('#previewDetail30');
  if(prevBtn){
   prevBtn.onclick=()=>{
@@ -137,6 +162,42 @@ function form(op,row={},lesson){
   coverInp.addEventListener('input',showPreview);showPreview();
  }
  if(op==='clip') window.BioVideoDuration30?.attach?.(hub.querySelector('form'));
+ if(op==='event'){
+  const f=hub.querySelector('form'),modeSel=f.querySelector('select[name=eventMode]');
+  const boxes={weekly:f.querySelector('#t28EvWeekly'),custom:f.querySelector('#t28EvCustom'),single:f.querySelector('#t28EvSingle')};
+  const rowsEl=f.querySelector('#t28EvRows'),prevEl=f.querySelector('#t28EvPreview');
+  const todayBkk=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'});
+  const addDays=(iso,n)=>{const d=new Date(iso+'T12:00:00+07:00');d.setDate(d.getDate()+n);return d.toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'})};
+  const addRow=(dv,st='18:00',en='19:30')=>{
+   const r=document.createElement('div');r.style.cssText='display:grid;grid-template-columns:1.3fr 1fr 1fr auto;gap:6px;align-items:center';
+   r.innerHTML='<input type="date" class="ev-d" min="'+todayBkk+'" value="'+esc(dv)+'"><input type="time" class="ev-s" value="'+esc(st)+'"><input type="time" class="ev-e" value="'+esc(en)+'"><button type="button" class="ev-x">×</button>';
+   r.querySelector('.ev-x').onclick=()=>{if(rowsEl.children.length>1)r.remove()};
+   rowsEl.appendChild(r);
+  };
+  addRow(addDays(todayBkk,1));addRow(addDays(todayBkk,3));
+  f.querySelector('#t28EvAddRow').onclick=()=>{const l=rowsEl.lastElementChild;addRow(addDays(l?.querySelector('.ev-d')?.value||todayBkk,2),l?.querySelector('.ev-s')?.value||'18:00',l?.querySelector('.ev-e')?.value||'19:30')};
+  const buildWeekly=()=>{
+   const sd=f.querySelector('input[name=startDay]')?.value||todayBkk,w=Math.max(1,Math.min(24,Number(f.querySelector('input[name=weeks]')?.value||4)));
+   const st=f.querySelector('input[name=weeklyStart]')?.value||'',en=f.querySelector('input[name=weeklyEnd]')?.value||'';
+   const set=new Set([...f.querySelectorAll('input[name=eventWeekdays]:checked')].map(x=>Number(x.value)));
+   if(!set.size||!sd)return [];
+   const out=[],nowMs=Date.now();
+   for(let i=0;i<w*7&&out.length<60;i++){
+    const iso=addDays(sd,i),jd=new Date(iso+'T12:00:00+07:00').getDay(),wd=jd===0?7:jd;
+    if(!set.has(wd))continue;
+    if(en&&new Date(iso+'T'+en+':00+07:00').getTime()<=nowMs)continue;
+    out.push({day:iso,start:st,end:en});
+   }
+   return out;
+  };
+  const refreshPrev=()=>{
+   const list=buildWeekly();
+   prevEl.textContent=list.length?'จะสร้างทั้งหมด '+list.length+' คาบ ('+list.slice(0,5).map(x=>x.day).join(', ')+(list.length>5?' …':'')+')':'เลือกวันในสัปดาห์อย่างน้อย 1 วัน';
+  };
+  const syncMode=()=>{const m=modeSel.value;Object.entries(boxes).forEach(([k,el])=>{if(el)el.hidden=k!==m});if(m==='weekly')refreshPrev()};
+  modeSel.onchange=syncMode;boxes.weekly.addEventListener('change',refreshPrev);boxes.weekly.addEventListener('input',refreshPrev);
+  f._buildWeekly=buildWeekly;syncMode();
+ }
  const selector=hub.querySelector('form select[name=tutor]');
  if(selector){
   const info=document.createElement('div');info.className='teachInfo30';selector.closest('label').after(info);
@@ -180,13 +241,59 @@ async function save(f){
   p.tutor=row.id;delete p.id;delete p.password;
  }
  if(['live','video'].includes(op))p.tutor=(state.manager&&p.tutor)?p.tutor:(row.tutor||state.self);
+ if(op==='event'){
+  const mode=p.eventMode||'single';
+  let sessions=[];
+  if(mode==='weekly'){sessions=typeof f._buildWeekly==='function'?f._buildWeekly():[];if(!sessions.length)throw Error('กรุณาเลือกวันในสัปดาห์อย่างน้อย 1 คาบ')}
+  else if(mode==='custom'){sessions=[...f.querySelectorAll('#t28EvRows>div')].map(r=>({day:(r.querySelector('.ev-d')?.value||'').trim(),start:(r.querySelector('.ev-s')?.value||'').trim(),end:(r.querySelector('.ev-e')?.value||'').trim()})).filter(x=>x.day||x.start||x.end);if(!sessions.length)throw Error('กรุณากรอกวันและเวลาอย่างน้อย 1 คาบ')}
+  else{if(!p.day||!p.start||!p.end)throw Error('กรุณากรอกวันที่และเวลาเรียนให้ครบ');sessions=[{day:p.day,start:p.start,end:p.end}]}
+  const seen=new Set(),uniq=[];
+  for(const s of sessions){
+   if(!s.day||!s.start||!s.end)throw Error('กรุณากรอกวันและเวลาให้ครบทุกแถว');
+   if(s.start>=s.end)throw Error('เวลาสิ้นสุดต้องมากกว่าเวลาเริ่ม ('+s.day+')');
+   const k=s.day+'|'+s.start+'|'+s.end;if(!seen.has(k)){seen.add(k);uniq.push(s)}
+  }
+  let created=0,skipped=[];
+  for(let i=0;i<uniq.length;i++){
+   const s=uniq[i];
+   if(uniq.length>1)status('กำลังบันทึกคาบเรียน '+(i+1)+'/'+uniq.length+' ('+s.day+')…');
+   try{await rpc({op:'event',id:p.id,title:p.title,day:s.day,start:s.start,end:s.end});created++}
+   catch(err){skipped.push(s.day+' ('+(err?.message||'ไม่สำเร็จ')+')')}
+  }
+  if(!created)throw Error(skipped[0]||'ไม่สามารถนัดคาบเรียนได้');
+  editing=null;term='';filter='';
+  if(!studio&&typeof window.loadAll==='function')Promise.resolve(window.loadAll()).catch(()=>{});
+  await refresh();
+  status(skipped.length?'นัดคาบเรียนสำเร็จ '+created+' คาบ (ข้าม '+skipped.length+' คาบ: '+skipped.slice(0,2).join(', ')+')':'นัดคาบเรียนสำเร็จ '+created+' คาบเรียบร้อยแล้ว');
+  return;
+ }
+ if(op==='chapter_sheet'){
+  p.tutor=row.tutor||state.self;
+  const sheetUrl=p.sheetUrl||'';delete p.sheetUrl;
+  const pdfFile=fd.get('sheet');
+  if(!p.remove){
+   if(pdfFile?.size){
+    const ext=pdfFile.name.split('.').pop().toLowerCase();
+    if(ext!=='pdf')throw Error('รองรับเฉพาะไฟล์ชีท .pdf');
+    const path=p.tutor+'/'+crypto.randomUUID()+'.pdf';
+    status('กำลังอัปโหลด '+pdfFile.name);
+    const {error}=await client().storage.from('bioare-course27').upload(path,pdfFile,{upsert:false});
+    if(error)throw Error(error.message);
+    p.sheet=path;
+   }else if(sheetUrl)p.sheet=sheetUrl;
+   else throw Error('กรุณาอัปโหลดไฟล์ PDF หรือวางลิงก์ชีท (https://)');
+  }
+  await rpc(p);editing=null;await refresh();lessons(row.id);
+  status(p.remove?'ลบชีทประจำบทแล้ว':'บันทึกชีทประจำบทแล้ว');return;
+ }
  if(op==='clip')p.tutor=row.tutor||p.tutor||state.self;
  if(op==='clip'){
-  if(lesson)p.clip=lesson.id;
-  const videoUrl=p.videoUrl||'';delete p.videoUrl;
-  const videoFile=fd.get('path');
-  if(!lesson&&!videoUrl&&(!videoFile||!videoFile.size))throw Error('กรุณาวางลิงก์วิดีโอ (YouTube / Google Drive / Cloudflare) หรือเลือกไฟล์วิดีโอ');
+  if(lesson?.id)p.clip=lesson.id;
+  const videoUrl=p.videoUrl||'',sheetUrl=p.sheetUrl||'';delete p.videoUrl;delete p.sheetUrl;
+  const videoFile=fd.get('path'),sheetFile=fd.get('sheet');
+  if(!lesson?.id&&!videoUrl&&(!videoFile||!videoFile.size))throw Error('กรุณาวางลิงก์วิดีโอ (YouTube / Google Drive / Cloudflare) หรือเลือกไฟล์วิดีโอ');
   if(videoUrl&&(!videoFile||!videoFile.size))p.path=videoUrl;
+  if(sheetUrl&&(!sheetFile||!sheetFile.size))p.sheet=sheetUrl;
   for(const key of ['path','sheet']){
    const file=fd.get(key);if(!file?.size)continue;
    const ext=file.name.split('.').pop().toLowerCase();
@@ -226,7 +333,7 @@ hub.onclick=e=>{
   if(act==='refresh')return refresh();
   if(act==='copy'){await navigator.clipboard.writeText(new URL('../tutor-studio/',location.href).href);return status('คัดลอกลิงก์แล้ว')}
   if(act==='tab'){tab=id;term='';filter='';return home()}
-  if(act==='cancel'&&editing?.op==='clip')return lessons(editing.row.id);
+  if(act==='cancel'&&['clip','chapter_sheet'].includes(editing?.op))return lessons(editing.row.id);
   if(act==='back'||act==='cancel')return home();
   const row=state[tab].find(x=>x.id===id);
   if(act==='preview'&&row){
@@ -239,6 +346,8 @@ hub.onclick=e=>{
    },{root:'../',preview:true});
   }
   if(act==='lessons')return lessons(id);
+  if(act==='chapter_sheet'){const course=state.video.find(x=>x.id===id);return form('chapter_sheet',course,{chapter:b.dataset.chapter||''})}
+  if(act==='clip_in_chapter'){const course=state.video.find(x=>x.id===id);return form('clip',course,{chapter:b.dataset.chapter||''})}
   if(act==='clip'){const [v,c]=id.split('/'),course=state.video.find(x=>x.id===v);return form('clip',course,course.clips.find(x=>x.id===c))}
   if(act==='permission'){
    if(!confirm((row.enabled?'พัก':'เปิด')+'สิทธิ์ Tutor Studio ของ '+row.name+'?'))return;
