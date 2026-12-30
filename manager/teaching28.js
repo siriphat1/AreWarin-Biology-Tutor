@@ -23,7 +23,7 @@ function card(row){
   line=esc(row.name)+' · '+esc(row.full);
   note=esc(row.subjects.join(' · '))+'<br>'+[...state.live,...state.video].filter(c=>c.tutor===id).length+' คอร์ส'+(state.manager?' · '+esc(row.email||'ยังไม่ผูกอีเมล'):'');
   mark=badge(active,'เปิดโปรไฟล์','พักโปรไฟล์');
-  actions=edit+(state.manager?(row.email?btn('ตั้งรหัสผ่าน','setpass',id)+btn(row.enabled?'พักสิทธิ์ Studio':'เปิดสิทธิ์ Studio','permission',id):btn('เชื่อมบัญชี','link',id)+btn('สร้างบัญชีครู','invite',id,'primary')):'');
+  actions=btn('🪪 บัตรติวเตอร์','tutor_card',id)+edit+(state.manager?(row.email?btn('ตั้งรหัสผ่าน','setpass',id)+btn(row.enabled?'พักสิทธิ์ Studio':'เปิดสิทธิ์ Studio','permission',id):btn('เชื่อมบัญชี','link',id)+btn('สร้างบัญชีครู','invite',id,'primary')):'');
  }else if(tab==='events'){
   line=esc(title)+' · '+esc(row.name);
   const fmt=(date,options)=>new Date(date).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',...options});
@@ -336,6 +336,9 @@ hub.onclick=e=>{
   if(act==='cancel'&&['clip','chapter_sheet'].includes(editing?.op))return lessons(editing.row.id);
   if(act==='back'||act==='cancel')return home();
   const row=state[tab].find(x=>x.id===id);
+  if(act==='tutor_card'&&row){
+   return window.BioTutorCard30?.open?.(row);
+  }
   if(act==='preview'&&row){
    const tObj=find(row.tutor);
    return window.BioCards30?.openDetail?.({

@@ -1,5 +1,5 @@
 /* BioAre Parent Payment QR Card Modal & Admin Panel */
-dialog.qr30-dlg{width:min(860px,calc(100vw - 20px));max-height:92dvh;padding:0;border:1px solid #e6dff7;border-radius:26px;background:#faf9ff;box-shadow:0 28px 70px #21164a3d;overflow:auto;font-family:"Anuphan","IBM Plex Sans Thai",Tahoma,sans-serif;color:#2a2149}
+dialog.qr30-dlg{width:min(860px,calc(100vw - 20px));max-height:92dvh;margin:auto!important;inset:0;padding:0;border:1px solid #e6dff7;border-radius:26px;background:#faf9ff;box-shadow:0 28px 70px #21164a3d;overflow:auto;font-family:"Anuphan","IBM Plex Sans Thai",Tahoma,sans-serif;color:#2a2149}
 dialog.qr30-dlg::backdrop{background:#1c153878;backdrop-filter:blur(5px)}
 .qr30-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 22px;background:#fff;border-bottom:1px solid #ede8fa;position:sticky;top:0;z-index:2}
 .qr30-head h3{margin:0;font-size:19px;font-weight:800;color:#2b214f;display:flex;align-items:center;gap:8px}
@@ -74,6 +74,8 @@ dialog.qr30-dlg::backdrop{background:#1c153878;backdrop-filter:blur(5px)}
 .qr30-row-acts{display:flex;gap:6px;flex-wrap:wrap}
 .qr30-row-acts button{padding:7px 11px;border-radius:11px;border:1px solid #dfd7f7;background:#fff;color:#4f39ad;font:700 12.5px "Anuphan",sans-serif;cursor:pointer}
 .qr30-row-acts button.ok{background:#0b8756;color:#fff;border-color:#0b8756}
+.qr30-row-acts button.danger{background:#fff1f2;color:#be123c;border-color:#fecdd3}
+.qr30-row-acts button.danger:hover{background:#ffe4e6;border-color:#fda4af}
 @media(max-width:740px){
   dialog.qr30-dlg{width:100vw;max-width:100vw;max-height:100dvh;border-radius:0}
   .qr30-body{grid-template-columns:1fr;padding:15px}

@@ -117,6 +117,7 @@
     const tutorId = row?.id || mine[0]?.tutor_id || null;
     const tutorName = row?.name || tutorLabel;
     renderAvailabilitySection(tutorId, tutorName).catch(()=>{});
+    return row || { name: tutorLabel };
   }
 
   async function renderAvailabilitySection(tutorId, tutorName){
@@ -173,5 +174,38 @@
     </div>`;
   }
 
-  boot().catch(() => renderCourses([]));
+  function mountTutorCardButton(tutorRow) {
+    const heroAct = document.querySelector('.em-actions, .em-hero-actions, .t29-hero .t29-actions');
+    if (!heroAct || document.getElementById('openTutorCardSub30')) return;
+    const isEmmy = heroAct.classList.contains('em-actions') || heroAct.classList.contains('em-hero-actions');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.id = 'openTutorCardSub30';
+    b.className = isEmmy ? 'em-btn em-btn--ghost' : 't29-btn t29-btn--ghost';
+    b.textContent = '🪪 บัตรติวเตอร์';
+    b.onclick = async () => {
+      if (!window.BioTutorCard30) {
+        if (!document.querySelector('link[href*="tutor-card30.css"]')) {
+          const lk = document.createElement('link');
+          lk.rel = 'stylesheet';
+          lk.href = '../../website/tutor-card30.css?v=30.22';
+          document.head.append(lk);
+        }
+        await new Promise((resolve) => {
+          const sc = document.createElement('script');
+          sc.src = '../../website/tutor-card30.js?v=30.22';
+          sc.onload = resolve;
+          sc.onerror = resolve;
+          document.head.append(sc);
+        });
+      }
+      window.BioTutorCard30?.open?.(tutorRow || { name: tutorLabel });
+    };
+    heroAct.append(b);
+  }
+
+  boot().then((row) => mountTutorCardButton(row || { name: tutorLabel })).catch(() => {
+    renderCourses([]);
+    mountTutorCardButton({ name: tutorLabel });
+  });
 })();

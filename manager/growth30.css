@@ -40,6 +40,8 @@
 dialog.gr30-dlg {
   width: min(940px, calc(100vw - 20px));
   max-height: min(90vh, 840px);
+  margin: auto !important;
+  inset: 0;
   padding: 0;
   border: 1px solid #e5ddf9;
   border-radius: 28px;

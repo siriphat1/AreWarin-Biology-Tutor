@@ -1128,7 +1128,7 @@
         cancelled: '<span class="qr30-badge is-cancel">ยกเลิก</span>'
       }[st] || '');
 
-      listBox.innerHTML = data.slice(0, 15).map((b, idx) => `
+      listBox.innerHTML = data.slice(0, 30).map((b, idx) => `
         <div class="qr30-row ${b.status === 'slip_submitted' ? 'has-slip' : ''}">
           <div class="qr30-row-info">
             <strong>${esc(b.studentName)} · ฿${fmtMoney(b.amount)} ${badgeOf(b.status)}${Number(b.cutCount || 0) > 0 ? `<span class="qr30-badge is-cut">✂️ ตัดรอบแล้ว ${b.cutCount} คาบ</span>` : ''}</strong>
@@ -1139,6 +1139,7 @@
             ${b.slipData ? `<button type="button" data-qr-slip="${idx}">ดูสลิป</button>` : ''}
             ${Array.isArray(b.sessions) && b.sessions.length && !Number(b.cutCount || 0) ? `<button type="button" data-qr-cut="${esc(b.id)}" title="ซ่อนคาบของบิลนี้จากรอบถัดไป (เด็กยังดูย้อนหลังได้)">✂️ ตัดรอบ</button>` : ''}
             ${b.status !== 'paid' && b.status !== 'cancelled' ? `<button type="button" class="ok" data-qr-paid="${esc(b.id)}">✓ ยืนยันรับยอด &amp; ตัดรอบ</button>` : ''}
+            <button type="button" class="danger" data-qr-del="${esc(b.id)}" data-qr-label="${esc(b.studentName + ' (฿' + fmtMoney(b.amount) + ')')}" title="ลบการ์ด QR นี้ออกจากระบบถาวร">🗑️ ลบ</button>
           </div>
         </div>
       `).join('');
@@ -1172,6 +1173,23 @@
         btn.onclick = async () => {
           if (!confirm('ยืนยันว่าได้รับยอดชำระเรียบร้อยแล้ว?')) return;
           await sb.rpc('bioare_parent_bills_admin30', { p: { op: 'mark_paid', id: btn.dataset.qrPaid } });
+          refreshAdminPanel();
+        };
+      });
+      listBox.querySelectorAll('[data-qr-del]').forEach((btn) => {
+        btn.onclick = async () => {
+          const label = btn.dataset.qrLabel || 'ใบแจ้งยอดนี้';
+          if (!confirm(`ลบการ์ด QR ของ ${label} ออกจากระบบถาวร?\n(ลิงก์ QR ของใบนี้จะไม่สามารถเปิดได้อีก และคาบที่ตัดรอบไว้กับใบนี้จะถูกคืนสถานะให้อัตโนมัติ)`)) return;
+          btn.disabled = true;
+          const { error: delErr } = await sb.rpc('bioare_parent_bills_admin30', { p: { op: 'delete', id: btn.dataset.qrDel } });
+          if (delErr) {
+            btn.disabled = false;
+            alert(delErr.message?.includes('ไม่มีสิทธิ์ทำรายการนี้')
+              ? 'กรุณารัน PATCH-30.13-QR-BILL-DELETE.sql ใน Supabase SQL Editor ก่อนใช้ปุ่มลบถาวรครับ'
+              : (delErr.message || 'ลบรายการไม่สำเร็จ'));
+            return;
+          }
+          window.BioClassTime?.reload?.();
           refreshAdminPanel();
         };
       });

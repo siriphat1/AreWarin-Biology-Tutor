@@ -139,7 +139,7 @@
               badgeText = row.active ? 'เปิดโปรไฟล์' : 'พักโปรไฟล์';
               const courseCount = [...state.live, ...state.video].filter((c) => c.tutor === id).length;
               meta = `${esc((row.subjects || []).join(' · ') || 'ยังไม่ระบุวิชา')} · ${courseCount} คอร์ส${isMgr ? ` · ${esc(row.email || 'ยังไม่ผูกอีเมล')}` : ''}`;
-              actions = `<button type="button" class="s29-btn s29-btn--sm" data-s29-act="edit" data-id="${esc(id)}">แก้ไขโปรไฟล์</button>`;
+              actions = `<button type="button" class="s29-btn s29-btn--sm" data-s29-act="tutor_card" data-id="${esc(id)}">🪪 บัตรติวเตอร์${window.BioStudioPWA30?.badgeHtml?.('2026-12-30') || ''}</button><button type="button" class="s29-btn s29-btn--sm" data-s29-act="edit" data-id="${esc(id)}">แก้ไขโปรไฟล์</button>`;
               if (isMgr) {
                 actions += row.email
                   ? `<button type="button" class="s29-btn s29-btn--sm" data-s29-act="setpass" data-id="${esc(id)}">ตั้งรหัสผ่าน</button><button type="button" class="s29-btn s29-btn--sm" data-s29-act="permission" data-id="${esc(id)}">${row.enabled ? 'พักสิทธิ์' : 'เปิดสิทธิ์'}</button>`
@@ -1017,6 +1017,9 @@
         return renderForm('clip', course, (course?.clips || []).find((c) => c.id === cid) || null);
       }
       const row = (state[activeTab] || []).find((x) => x.id === id) || {};
+      if (act === 'tutor_card' && row.id) {
+        return window.BioTutorCard30?.open?.(row);
+      }
       if (act === 'preview' && row.id) {
         const tObj = findTeacher(row.tutor);
         return window.BioCards30?.openDetail?.(
