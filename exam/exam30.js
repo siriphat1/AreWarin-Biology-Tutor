@@ -1418,6 +1418,13 @@
     const qs = new URLSearchParams(location.search);
     const quizId = qs.get('quiz');
     const examId = qs.get('exam');
+    const initTab = qs.get('tab');
+    const initCount = Number(qs.get('count') || 0);
+    if (initTab === 'custom' || initTab === 'history') tab = initTab;
+    if (initCount >= 1 && initCount <= 200) {
+      customCfg.count = Math.floor(initCount);
+      customCfg.durationMinutes = Math.max(5, Math.round(customCfg.count * 1.5));
+    }
     if (quizId) return startChapterQuiz(quizId);
     try {
       await loadCatalog();
