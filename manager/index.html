@@ -36200,8 +36200,11 @@ console.info('[BioAre Manager V27.4] Status SweetAlert reliability fix loaded');
 
     list.innerHTML=rows.map(t=>{
       const linked=STATE.identities.get(String(t.id));
-      const img=t.image_url
-        ? `<img class="aw-tutor-avatar" src="${esc(t.image_url)}" alt="">`
+      const tn=String(t.display_name||'').replace(/\s+/g,'');
+      const localPic=/พี่อาร์/.test(tn)?'../website/assets/ar-profile.webp':/พี่ต้อง/.test(tn)?'../website/portraits/tong.webp':/พี่ต่อ/.test(tn)?'../website/portraits/tor.webp':/พี่เอ[็็]?มมี่/.test(tn)?'../website/portraits/emmy.webp':'';
+      const picUrl=(t.image_url&&!/pic\.in\.th/i.test(t.image_url))?t.image_url:localPic;
+      const img=picUrl
+        ? `<img class="aw-tutor-avatar" src="${esc(picUrl)}" alt="" onerror="this.onerror=null;this.src='${esc(localPic||picUrl)}'">`
         : `<div class="aw-tutor-avatar-fallback">${esc((t.display_name||'T').slice(0,1))}</div>`;
       return `<article class="aw-tutor-card">
         ${img}
