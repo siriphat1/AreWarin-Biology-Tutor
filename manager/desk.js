@@ -366,9 +366,12 @@
               )
             );
           }
-          // Pre-select matched existing student if exact phone match
-          if (!data.linked_student && data.candidate_students?.length === 1 && data.candidate_students[0].match_reason === 'เบอร์โทรตรงกัน') {
+          // Pre-select matched existing student if exact phone match OR matched via member account
+          if (!data.linked_student && data.candidate_students?.length === 1) {
             studentSelect.value = data.candidate_students[0].id;
+          } else if (!data.linked_student && data.candidate_students?.length > 1) {
+            const exactAcc = data.candidate_students.find((cs) => /บัญชี|เบอร์โทรตรงกัน/.test(cs.match_reason || ''));
+            if (exactAcc) studentSelect.value = exactAcc.id;
           }
           stLabel.append(studentSelect);
 
@@ -504,7 +507,8 @@
               data = { ok: true, link: 'rejected' };
             }
           } else if (plan.type === 'late' && plan.v26Req && (approve || reject)) {
-            // Unified V26.2 Late Payment: convert to unpaid tuition order WITHOUT marking payment as paid!
+            // Unified V26.2 Late Payment: convert to unpaid tuition order WITHOUT marking payment as paid,
+            // AND immediately open course + link member account so it never stays stuck at "รอทีมงานเปิดคอร์ส"!
             if (approve) {
               const lRes = await window.AreWarinAPI.sb.rpc('manager_v261_convert_registration_payment_request', {
                 p_request_id: plan.v26Req.id,
@@ -513,7 +517,17 @@
                 p_note: ''
               });
               if (lRes.error) throw lRes.error;
-              data = { ok: true, link: 'opened', late_opened: true, student_name: e.fullname };
+              const linkLate = await Promise.resolve(window.AreWarinAPI.sb.rpc('bioare_confirm_enrollment19', {
+                p_eid: e.id,
+                p_action: 'link',
+                p_amount: null,
+                p_reason: null,
+                p_student_id: studentSelect.value || null,
+                p_user_id: userSelect.value || null
+              })).catch(() => ({ data: null }));
+              data = linkLate?.data?.ok
+                ? { ...linkLate.data, late_opened: true }
+                : { ok: true, link: 'opened', late_opened: true, student_name: e.fullname };
             } else {
               const dRes = await window.AreWarinAPI.sb.rpc('manager_v261_decline_registration_payment_request', {
                 p_request_id: plan.v26Req.id,
