@@ -1361,6 +1361,56 @@ dialog.ex30-zoom-dlg img { display: block; max-width: 100%; max-height: 84dvh; b
   place-items: center;
 }
 .ex30-stmt-t { flex: 1 1 auto; min-width: 0; }
+.ex30-stmt.is-rowdata { flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 12px; background: #ffffff; border: 1px solid #ebe4fc; }
+.ex30-stmt-lbl { font: 700 13.5px/1.3 'Anuphan', sans-serif; color: #392385; }
+.ex30-stmt-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ex30-stmt-chip { padding: 4px 10px; border-radius: 999px; background: #f3efff; border: 1px solid #e2d9fa; font-size: 13px; font-weight: 600; color: #342663; }
+
+/* Auto-parsed Experiment / Data Tables inside Questions (v30.65) */
+.ex30-qtable-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 15px;
+  border: 1px solid #e2d9fa;
+  background: #ffffff;
+  box-shadow: 0 8px 20px -18px rgba(62, 38, 146, 0.28);
+}
+.ex30-qtable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.8px;
+  line-height: 1.48;
+  color: #271b54;
+}
+.ex30-qtable thead th {
+  background: linear-gradient(180deg, #f3efff, #ebe4fe);
+  color: #4225a3;
+  font: 800 13px/1.35 'Anuphan', sans-serif;
+  padding: 10px 12px;
+  text-align: center;
+  border-bottom: 1.5px solid #dcd0fb;
+  white-space: nowrap;
+}
+.ex30-qtable thead th:first-child { text-align: left; }
+.ex30-qtable tbody td {
+  padding: 9px 12px;
+  text-align: center;
+  border-bottom: 1px solid #f1ecfc;
+  color: #352964;
+  font-weight: 500;
+}
+.ex30-qtable tbody tr:last-child td { border-bottom: 0; }
+.ex30-qtable tbody tr:nth-child(even) td { background: #faf8ff; }
+.ex30-qtable tbody td.is-label {
+  text-align: left;
+  font-weight: 700;
+  color: #261856;
+  background: rgba(246, 242, 255, 0.55);
+}
+@media (max-width: 640px) {
+  .ex30-qtable { font-size: 12.8px; }
+  .ex30-qtable thead th, .ex30-qtable tbody td { padding: 8px 9px; }
+}
 .ex30-qprompt {
   font-family: 'Anuphan', 'IBM Plex Sans Thai', sans-serif;
   font-size: 15px;

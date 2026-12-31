@@ -807,6 +807,53 @@
   };
   const KEY_TO_TH = { A: 'ก', B: 'ข', C: 'ค', D: 'ง', E: 'จ' };
 
+  function tryBuildExamTable(items) {
+    if (!items || items.length < 2) return null;
+    if (!items.every((it) => it.text.includes('|'))) return null;
+
+    const parsed = items.map((it) => {
+      let rowLabel = '';
+      let rest = it.text;
+      const colonIdx = rest.indexOf(':');
+      const firstPipe = rest.indexOf('|');
+      if (colonIdx > 0 && colonIdx < firstPipe) {
+        rowLabel = rest.slice(0, colonIdx).trim();
+        rest = rest.slice(colonIdx + 1).trim();
+      }
+      const cells = rest.split('|').map((c) => c.trim()).filter(Boolean);
+      return { rowLabel, cells };
+    });
+
+    const colCount = parsed[0].cells.length;
+    if (colCount < 2 || !parsed.every((r) => r.cells.length === colCount)) return null;
+
+    const matchers = [
+      /^(.+?)\s*(?:->|→|=)\s*(.+)$/,
+      /^([^\d?]+?)\s+([\d?].*)$/,
+      /^([^:]+?)\s*:\s*(.+)$/
+    ];
+    for (const re of matchers) {
+      if (parsed.every((r) => r.cells.every((c) => re.test(c)))) {
+        const firstHeaders = parsed[0].cells.map((c) => c.match(re)[1].trim());
+        const sameHeaders = parsed.every((r) => r.cells.every((c, ci) => c.match(re)[1].trim() === firstHeaders[ci]));
+        if (sameHeaders) {
+          const hasRowLabel = parsed.some((r) => r.rowLabel);
+          const headers = hasRowLabel ? ['รายการ', ...firstHeaders] : firstHeaders;
+          const rows = parsed.map((r) => {
+            const vals = r.cells.map((c) => c.match(re)[2].trim());
+            return hasRowLabel ? [r.rowLabel, ...vals] : vals;
+          });
+          return { headers, rows };
+        }
+      }
+    }
+    return null;
+  }
+
+  function formatInlineArrows(s) {
+    return esc(String(s || '').replace(/\s*->\s*/g, ' → '));
+  }
+
   function parseStructuredQuestion(rawText) {
     let text = String(rawText || '').trim();
     let sourceTag = '';
@@ -816,7 +863,6 @@
       text = text.slice(m[0].length).trim();
     }
 
-    // Expand inline " - Item A ... - Item B ..." patterns when used for compact tabular data
     const rawLines = [];
     for (const ln of text.split(/\r?\n/)) {
       const t = ln.trim();
@@ -848,7 +894,7 @@
         const isClosingPrompt =
           i === rawLines.length - 1 &&
           blocks.length > 0 &&
-          ln.length <= 100 &&
+          ln.length <= 120 &&
           /ข้อใด|ถูกต้อง|กล่าวถูก|กล่าวผิด|เป็นจริง|ตรงกับ|มีค่า|เท่าใด|อย่างไร|\?$/.test(ln);
         blocks.push({ type: isClosingPrompt ? 'prompt' : 'lead', text: ln });
       }
@@ -857,19 +903,41 @@
     const html = blocks
       .map((b) => {
         if (b.type === 'list') {
+          const tbl = tryBuildExamTable(b.items);
+          if (tbl) {
+            return `<div class="ex30-qtable-wrap"><table class="ex30-qtable"><thead><tr>${tbl.headers
+              .map((h) => `<th>${formatInlineArrows(h)}</th>`)
+              .join('')}</tr></thead><tbody>${tbl.rows
+              .map(
+                (row) =>
+                  `<tr>${row
+                    .map((cell, ci) => `<td${ci === 0 ? ' class="is-label"' : ''}>${formatInlineArrows(cell)}</td>`)
+                    .join('')}</tr>`
+              )
+              .join('')}</tbody></table></div>`;
+          }
           return `<div class="ex30-stmts">${b.items
-            .map(
-              (it) =>
-                `<div class="ex30-stmt"><span class="ex30-stmt-k">${esc(it.key)}</span><span class="ex30-stmt-t">${esc(it.text)}</span></div>`
-            )
+            .map((it) => {
+              if (it.text.includes('|')) {
+                const colonIdx = it.text.indexOf(':');
+                const firstPipe = it.text.indexOf('|');
+                const rowLbl = colonIdx > 0 && colonIdx < firstPipe ? it.text.slice(0, colonIdx).trim() : '';
+                const rest = rowLbl ? it.text.slice(colonIdx + 1).trim() : it.text;
+                const segs = rest.split('|').map((x) => x.trim()).filter(Boolean);
+                return `<div class="ex30-stmt is-rowdata">${
+                  rowLbl ? `<span class="ex30-stmt-lbl">${formatInlineArrows(rowLbl)}</span>` : `<span class="ex30-stmt-k">${esc(it.key)}</span>`
+                }<div class="ex30-stmt-chips">${segs.map((sg) => `<span class="ex30-stmt-chip">${formatInlineArrows(sg)}</span>`).join('')}</div></div>`;
+              }
+              return `<div class="ex30-stmt"><span class="ex30-stmt-k">${esc(it.key)}</span><span class="ex30-stmt-t">${formatInlineArrows(it.text)}</span></div>`;
+            })
             .join('')}</div>`;
         }
-        if (b.type === 'prompt') return `<div class="ex30-qprompt">${esc(b.text)}</div>`;
-        return `<div class="ex30-qlead">${esc(b.text)}</div>`;
+        if (b.type === 'prompt') return `<div class="ex30-qprompt">${formatInlineArrows(b.text)}</div>`;
+        return `<div class="ex30-qlead">${formatInlineArrows(b.text)}</div>`;
       })
       .join('');
 
-    return { sourceTag, html: html || `<div class="ex30-qlead">${esc(text)}</div>` };
+    return { sourceTag, html: html || `<div class="ex30-qlead">${formatInlineArrows(text)}</div>` };
   }
 
   const isCompactChoices = (choices) =>
