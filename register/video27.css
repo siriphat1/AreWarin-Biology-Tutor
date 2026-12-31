@@ -79,30 +79,123 @@
 #stepCourse27 .vc-clip[aria-current],#stepCourse27 .vc-clip:not(:disabled):hover{background:#f6f3ff;color:var(--purple)}
 #stepCourse27 .vc-clip time{font-variant-numeric:tabular-nums;font-size:13px;color:var(--soft)}
 #watch27:empty,#stepCourse27 .vc-tools:empty{display:none}
-#stepCourse27 .vc-player{background:#fff;border:1px solid var(--line);overflow:visible;border-radius:21px;box-shadow:0 8px 20px #3d226409}
-#watch27 video,#watch27 iframe{display:block;width:100%;aspect-ratio:16/9;border:0;background:#19172e}
-/* Locked BioAre Video Player + Watermark + YouTube Shield + Drive Pop-out Blocker */
-.vc-stage{position:relative;width:100%;aspect-ratio:16/9;background:#141126;overflow:hidden;border-radius:20px 20px 0 0;user-select:none;-webkit-user-select:none}
-.vc-stage video,.vc-stage iframe{position:absolute;inset:0;width:100%!important;height:100%!important;border:0;margin:0;object-fit:contain}
-.vc-yt-crop{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.vc-yt-crop>div,.vc-yt-crop iframe{position:absolute;inset:0;top:0!important;left:0!important;width:100%!important;height:100%!important;border:0}
+#stepCourse27 .vc-player{background:#fff;border:1px solid #e6e0f8;overflow:visible;border-radius:24px;box-shadow:0 26px 56px -30px rgba(34,18,92,.36)}
+#watch27 video,#watch27 iframe{display:block;width:100%;aspect-ratio:16/9;border:0;background:#090714}
+/* BioAre Cinema Classroom Studio (v30.53 — Zero Nested Boxes, Unified MasterClass Playlist) */
+.vc-studio-bar30{margin:12px 0 18px;padding:14px 18px;border-radius:20px;background:rgba(255,255,255,.82);backdrop-filter:blur(12px);border:1px solid #ebe5fb;box-shadow:0 10px 28px -22px rgba(56,34,132,.25)}
+.vc-course-id30{display:flex;align-items:center;gap:14px;min-width:0}
+.vc-t-av30{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none;border:2px solid #e8e0fd;box-shadow:0 6px 14px -8px rgba(72,46,160,.45);background:#f3eeff}
+.vc-course-titles30{min-width:0;flex:1;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.vc-course-titles30 h2{margin:0;font-size:clamp(17px,2vw,21px);line-height:1.3;font-weight:800;color:#1e1738;letter-spacing:-.02em;overflow-wrap:anywhere}
+.vc-course-chips30{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.vc-chip30{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font:700 12px/1.25 "Anuphan",sans-serif;background:#f5f2ff;color:#4f31b0;border:1px solid #e5ddfc;white-space:nowrap}
+.vc-chip30.is-tutor{background:#f7f5ff;color:#342270;border-color:#e8e1fb}
+.vc-chip30.is-ok{background:#ecfdf5;color:#047857;border-color:#bbf7d0}
+.vc-chip30.is-warn{background:#fffbeb;color:#b45309;border-color:#fde68a}
+.vc-chip30.is-purple{background:#f1ecff;color:#5130bc;border-color:#dcd2fb}
+
+.vc-workspace30{display:grid;grid-template-columns:minmax(0,1.82fr) minmax(320px,390px);gap:22px;align-items:start}
+.vc-stage-col30{min-width:0;display:grid;gap:14px}
+.vc-side-col30{min-width:0;position:sticky;top:16px}
+
+/* Unified MasterClass Playlist Panel */
+.vc-playlist30{background:#fff;border:1px solid #e8e1fa;border-radius:24px;overflow:hidden;box-shadow:0 22px 48px -30px rgba(42,24,110,.3)}
+.vc-pl-head30{padding:18px 20px;background:linear-gradient(132deg,#3c2396 0%,#6341d4 62%,#8867f0 100%);color:#fff;display:grid;gap:9px}
+.vc-pl-top30{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.vc-pl-top30 small{display:block;font:800 10px/1.2 "Anuphan",sans-serif;letter-spacing:.12em;color:#ddd3ff;opacity:.9;margin-bottom:2px}
+.vc-pl-top30 strong{font-size:15px;font-weight:800;color:#fff;line-height:1.3}
+.vc-pl-pct30{padding:4px 11px;border-radius:999px;background:rgba(255,255,255,.18);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.22);color:#fff;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vc-pl-track30{height:6px;border-radius:999px;background:rgba(255,255,255,.22);overflow:hidden}
+.vc-pl-track30>span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#fff,#dfd5ff);transition:width .35s ease}
+.vc-pl-sub30{margin:0;font-size:12.5px;color:#ede7ff;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vc-pl-head30 .vc-cta{margin-top:4px;min-height:42px;padding:10px 14px;font-size:14px;border-radius:13px;background:#fff;color:#4a2aa8;box-shadow:0 8px 20px -10px rgba(18,8,54,.45)}
+
+.vc-pl-label30{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 18px 10px;border-bottom:1px solid #f2eefc}
+.vc-pl-label30 h3{margin:0;font-size:14.5px;font-weight:800;color:#231b42}
+.vc-pl-label30 span{font-size:12px;font-weight:700;color:#736a92}
+
+.vc-chapters30{display:grid;gap:0}
+.vc-playlist30 details{border:0!important;border-bottom:1px solid #f2eefc!important;border-radius:0!important;background:#fff!important}
+.vc-playlist30 details:last-child{border-bottom:0!important}
+.vc-playlist30 summary{padding:13px 16px!important;gap:11px!important;background:#fff!important;font-size:14px!important}
+.vc-playlist30 details[open]>summary{background:#faf8ff!important}
+.vc-chap-txt30{flex:1;min-width:0;display:grid;gap:1px}
+.vc-chap-txt30 b{font-size:13.5px;font-weight:800;color:#231b42;line-height:1.35}
+.vc-chap-txt30 small{font-size:11.5px;color:#776e96;font-weight:600;margin:0!important}
+.vc-playlist30 .vc-chapno{padding:5px 8px!important;border-radius:9px!important;font-size:12px!important;background:#ede8fe!important;color:#5230bf!important}
+.vc-chap-sheet-row30{padding:6px 16px 8px;background:#faf8ff;border-top:1px solid #f2eefc}
+.vc-chap-sheet30{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:10px;border:1px solid #e2daf8;background:#fff;color:#4a2da0;font:700 12px/1.2 "Anuphan",sans-serif;cursor:pointer;transition:.15s}
+.vc-chap-sheet30:hover{background:#f3eeff;border-color:#c6b5f5}
+.vc-chap-sheet30 .vc-i{width:14px!important;height:14px!important}
+
+.vc-clip-list30{display:grid;padding:6px 8px 10px;gap:3px}
+.vc-playlist30 .vc-clip{padding:10px 11px!important;gap:10px!important;border-top:0!important;border-radius:13px!important;font-size:13.5px!important;transition:background .15s,color .15s}
+.vc-playlist30 .vc-clip i{width:28px!important;height:28px!important}
+.vc-playlist30 .vc-clip .vc-cnum30{font-style:normal;font-size:11px;font-weight:800;color:#8278a3;margin-right:6px}
+.vc-playlist30 .vc-clip b{font-weight:650;color:inherit;line-height:1.38}
+.vc-playlist30 .vc-clip[aria-current=true]{background:#f1ecff!important;color:#4a28b5!important;border-left:0!important;padding-left:11px!important;box-shadow:inset 3px 0 0 #6640d8}
+.vc-playlist30 .vc-clip[aria-current=true] b{font-weight:800}
+.vc-playlist30 .vc-clip[aria-current=true] i{background:#623cd6!important;color:#fff!important}
+.vc-playlist30 .vc-clip time{font-size:12px!important;font-weight:650;color:#80779e}
+.vc-soon30{color:#6450c8;font-weight:650}
+
+/* Editorial Now-Playing Footer inside Player Card (Compact Pill Actions, NEVER clunky full-width brick!) */
+.vc-now-wrap30{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:16px 20px;background:#fff;border-radius:0 0 23px 23px}
+#stepCourse27 .vc-now{display:grid;gap:4px;padding:0!important;border:0!important;min-width:0;flex:1 1 240px}
+.vc-now-meta30{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#stepCourse27 .vc-now small{display:inline-flex;width:fit-content;padding:3px 10px;border-radius:999px;background:#f2edff;font-size:11.5px;color:#5532c2;font-weight:800}
+#stepCourse27 .vc-now strong{font-size:18px;line-height:1.36;color:#1d1636;font-weight:800;letter-spacing:-.015em}
+#save27{color:#786f96;font-size:12px;font-weight:600}
+#stepCourse27 .vc-tools{padding:0!important;gap:8px;flex:none;display:flex;align-items:center;flex-wrap:wrap}
+#stepCourse27 .vc-tools button{min-height:40px;flex:none!important;width:auto!important;padding:0 16px!important;border-radius:12px!important;font-size:13.5px!important;font-weight:750!important;margin:0!important}
+#stepCourse27 .vc-tools .vc-cta{box-shadow:0 10px 20px -12px rgba(84,50,196,.68)}
+
+@media(max-width:980px){
+  .vc-workspace30{grid-template-columns:minmax(0,1fr);gap:16px}
+  .vc-side-col30{position:static}
+}
+@media(max-width:640px){
+  .vc-studio-bar30{margin:10px 0 12px;padding:12px 14px;border-radius:18px}
+  .vc-t-av30{width:40px;height:40px}
+  .vc-course-titles30{gap:6px}
+  .vc-course-titles30 h2{font-size:16.5px}
+  .vc-chip30{font-size:11px;padding:3.5px 9px}
+  .vc-now-wrap30{padding:14px 15px;gap:10px}
+  #stepCourse27 .vc-now strong{font-size:16px}
+  #stepCourse27 .vc-tools{width:100%}
+  #stepCourse27 .vc-tools button{flex:1 1 auto!important}
+}
+/* Locked BioAre Video Player + Watermark + Zero-Crop YouTube Shield + Drive Scaler (v30.53) */
+.vc-stage{position:relative;width:100%;aspect-ratio:16/9;background:#090714;overflow:hidden;border-radius:23px 23px 0 0;user-select:none;-webkit-user-select:none;display:flex;align-items:center;justify-content:center}
+.vc-stage video{position:absolute;inset:0;width:100%!important;height:100%!important;border:0;margin:0;object-fit:contain}
+.vc-stage>iframe{position:absolute;inset:0;width:100%!important;height:100%!important;border:0;margin:0}
+/* Exact 16:9 clip box so YouTube's top title & bottom logo sit inside hidden +-115px letterbox with ZERO video crop */
+.vc-yt-framebox30{position:relative;width:100%;height:100%;overflow:hidden;background:#000}
+.vc-yt-crop{position:absolute;left:0;right:0;top:-115px!important;height:calc(100% + 230px)!important;overflow:hidden;pointer-events:none}
+.vc-yt-crop>div,.vc-yt-crop iframe{position:absolute;inset:0;top:0!important;left:0!important;width:100%!important;height:100%!important;border:0!important}
 .vc-yt-shield{position:absolute;inset:0;z-index:3;cursor:pointer;background:transparent}
 .vc-yt-cover{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:radial-gradient(circle at 30% 20%,#3b287c,#16112b 72%);color:#fff;cursor:pointer;transition:opacity .28s ease}
 .vc-yt-cover.is-playing{opacity:0;pointer-events:none}
 .vc-yt-cover small{font-size:13px;color:#dfd7ff;max-width:85%;text-align:center}
 .vc-bigplay{display:inline-flex;align-items:center;gap:10px;padding:13px 26px;border-radius:999px;border:1px solid #ffffff38;background:linear-gradient(120deg,#8c66f0,#6240c8);color:#fff;font:700 16px/1.3 "Anuphan",sans-serif;box-shadow:0 12px 28px #180d3d66;cursor:pointer}
 .vc-bigplay .vc-i{width:22px;height:22px;fill:currentColor}
-.vc-stage.vc-locked-drive{min-height:245px;background:#000}
-.vc-drive-blocker{position:absolute;top:0;right:0;z-index:4;width:54px;height:50px;background:rgba(12,10,24,.92);color:#c7bdf2;display:grid;place-items:center;font:700 10px "Anuphan",Arial,sans-serif;letter-spacing:.3px;border-bottom-left-radius:10px}
+.vc-stage.vc-locked-drive{background:#000}
+.vc-drive-scaler30{position:absolute;top:0;left:0;width:100%;height:100%;transform-origin:top left}
+.vc-drive-scaler30 iframe{position:absolute;inset:0;width:100%!important;height:100%!important;border:0!important;margin:0}
+.vc-drive-blocker{position:absolute;top:0;right:0;z-index:4;width:46px;height:44px;background:rgba(12,10,24,.92);color:#c7bdf2;display:grid;place-items:center;font:700 9.5px "Anuphan",Arial,sans-serif;letter-spacing:.2px;border-bottom-left-radius:10px;pointer-events:auto}
 .vc-wm30{position:absolute;z-index:5;pointer-events:none;font:700 12px/1.3 "Anuphan",Arial,sans-serif;color:#ffffff52;text-shadow:0 1px 3px #00000075;letter-spacing:.3px;padding:3px 9px;border-radius:8px;background:#00000018;transition:top 1.2s ease,left 1.2s ease;white-space:nowrap}
-.vc-bar30{position:relative;display:grid;gap:5px;padding:7px 11px 9px;background:#19142c;color:#f3efff}
-.vc-seek-row30{display:flex;align-items:center}
-.vc-seek-row30 input[type=range]{width:100%;margin:0;accent-color:#9b7bff;cursor:pointer;height:4px}
-.vc-ctrl-row30{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0}
+.vc-bar30{position:relative;display:grid;gap:6px;padding:9px 13px 10px;background:linear-gradient(180deg,#151026 0%,#0f0b1d 100%);color:#f3efff;border-top:1px solid rgba(255,255,255,.07)}
+.vc-seek-row30{display:flex;align-items:center;padding:2px 0}
+.vc-seek-row30 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;margin:0;height:5px;border-radius:999px;background:rgba(255,255,255,.18);accent-color:#9e7eff;cursor:pointer}
+.vc-seek-row30 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:14px;height:14px;border-radius:50%;background:#b69cff;border:2px solid #fff;box-shadow:0 0 0 3px rgba(155,123,255,.28)}
+.vc-ctrl-row30{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;min-width:0}
 .vc-ctrl-spacer30{flex:1 1 auto;min-width:4px}
-.vc-bar30 .vc-b{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:34px;height:34px;padding:0 8px;border:0;border-radius:10px;background:transparent;color:#f3efff;font:700 12.5px/1 "Anuphan",sans-serif;cursor:pointer;flex:none;white-space:nowrap}
-.vc-bar30 .vc-b:hover,.vc-bar30 .vc-b.is-on{background:#ffffff1a;color:#fff}
-.vc-bar30 .vc-b .vc-i{width:17px;height:17px}
+.vc-bar30 .vc-b{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:34px;height:34px;padding:0 8px;border:0;border-radius:10px;background:transparent;color:#f3efff;font:700 12px/1 "Anuphan",sans-serif;cursor:pointer;flex:none;white-space:nowrap;transition:background .15s}
+.vc-bar30 .vc-b:hover,.vc-bar30 .vc-b.is-on{background:rgba(255,255,255,.14);color:#fff}
+.vc-bar30 .vc-b .vc-i{width:17px;height:17px;stroke-width:2}
+.vc-bar30 .vc-qbtn30{padding:0 9px;background:rgba(255,255,255,.08)}
+.vc-bar30 .vc-qbtn30 span{font-size:11.5px;letter-spacing:.02em}
+@media(max-width:680px){.vc-bar30 .vc-skip{display:none!important}}
 .vc-t30{font-size:12px;font-variant-numeric:tabular-nums;color:#d6cef2;white-space:nowrap;flex:none;padding:0 4px}
 .vc-qrates30{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:2px 0 4px}
 .vc-qrates30 button{padding:5px 0!important;justify-content:center!important;font-size:11.5px!important;border-radius:8px!important;background:#ffffff10!important}
@@ -199,6 +292,26 @@ body.vc-protected30{user-select:none;-webkit-user-select:none;-webkit-touch-call
  object-fit:contain!important;
  background:#000!important;
 }
+#stepCourse27 .vc-player:fullscreen .vc-yt-framebox30,
+#stepCourse27 .vc-player:-webkit-full-screen .vc-yt-framebox30,
+#stepCourse27 .vc-player.vc-fs30 .vc-yt-framebox30,
+.vc-player:fullscreen .vc-yt-framebox30,
+.vc-player:-webkit-full-screen .vc-yt-framebox30,
+.vc-player.vc-fs30 .vc-yt-framebox30{
+ width:min(100vw,calc(100dvh * 16 / 9))!important;
+ height:min(100dvh,calc(100vw * 9 / 16))!important;
+ flex:none!important;
+ overflow:hidden!important;
+}
+#stepCourse27 .vc-player:fullscreen .vc-yt-crop,
+#stepCourse27 .vc-player:-webkit-full-screen .vc-yt-crop,
+#stepCourse27 .vc-player.vc-fs30 .vc-yt-crop,
+.vc-player:fullscreen .vc-yt-crop,
+.vc-player:-webkit-full-screen .vc-yt-crop,
+.vc-player.vc-fs30 .vc-yt-crop{
+ top:-115px!important;
+ height:calc(100% + 230px)!important;
+}
 #stepCourse27 .vc-player:fullscreen .vc-yt-crop>div,
 #stepCourse27 .vc-player:fullscreen .vc-yt-crop iframe,
 #stepCourse27 .vc-player:-webkit-full-screen .vc-yt-crop>div,
@@ -231,6 +344,9 @@ body.vc-protected30{user-select:none;-webkit-user-select:none;-webkit-touch-call
  transform:translateY(10px)!important;
  pointer-events:none!important;
 }
+#stepCourse27 .vc-player:fullscreen .vc-now-wrap30,
+#stepCourse27 .vc-player:-webkit-full-screen .vc-now-wrap30,
+#stepCourse27 .vc-player.vc-fs30 .vc-now-wrap30,
 #stepCourse27 .vc-player:fullscreen .vc-now,
 #stepCourse27 .vc-player:fullscreen .vc-tools,
 #stepCourse27 .vc-player:-webkit-full-screen .vc-now,
@@ -305,11 +421,12 @@ body.vc-fs-lock30{
  .vc-t30{font-size:11.5px}
  .vc-wm30{font-size:10px}
 }
-#stepCourse27 .vc-now{display:grid;gap:3px;padding:15px}
-#stepCourse27 .vc-now small{font-size:12px;color:var(--purple);font-weight:700}
-#stepCourse27 .vc-now strong{font-size:17px;color:var(--ink)}
-#save27{color:var(--soft);font-size:13px}
-#stepCourse27 .vc-tools{padding:0 14px 14px;flex-wrap:wrap}
+#stepCourse27 .vc-clip[aria-current=true]{background:#f4f0ff!important;color:var(--purple);border-left:3.5px solid #6a44d8;padding-left:14px}
+#stepCourse27 .vc-now{display:grid;gap:4px;padding:15px 18px 14px;border-top:1px solid #f2eefc}
+#stepCourse27 .vc-now small{display:inline-flex;width:fit-content;padding:2px 9px;border-radius:999px;background:#f2edff;font-size:11.5px;color:#5a37c4;font-weight:800}
+#stepCourse27 .vc-now strong{font-size:17px;line-height:1.38;color:#221942;font-weight:800}
+#save27{color:#6f668f;font-size:12.5px;font-weight:500}
+#stepCourse27 .vc-tools{padding:0 18px 16px;flex-wrap:wrap;gap:8px}
 #stepCourse27 .vc-tools button{min-height:44px;justify-content:center;padding:10px 14px;border-radius:13px;flex:1;font-size:14px;white-space:nowrap;margin:0;font-weight:700}
 #stepCourse27 #sheet27{background:var(--pale);color:var(--purple)}
 @media(hover:hover){#stepCourse27 :is(.vc-course,.vc-mode,.vc-cta):hover{transform:translateY(-3px);box-shadow:0 10px 30px #59419721}}

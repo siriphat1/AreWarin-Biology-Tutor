@@ -238,9 +238,9 @@ const library=$('library30');
     const card=document.createElement('article');card.className='tile30';
     const upcoming=c.lessons.find(l=>l.path&&!l.done&&l.seconds>0)||c.lessons.find(l=>l.path&&!l.done)||c.lessons.find(l=>l.path);
     const remBadge=c.days_left!=null
-     ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 10px;border-radius:10px;background:${c.days_left<=14?'#fffbeb':'#ecfdf5'};border:1px solid ${c.days_left<=14?'#fde68a':'#a7f3d0'};color:${c.days_left<=14?'#b45309':'#047857'};font-size:12px;font-weight:700"><span>⏳ เหลือ ${c.days_left} วัน</span>${c.expires_at?`<small style="font-weight:600;opacity:.85">หมดอายุ ${esc(fmtExp(c.expires_at))}</small>`:''}</div>`
-     : `<div style="font-size:12px;color:#64748b">⏳ อายุคอร์ส ${esc(c.days||180)} วันนับจากวันสมัคร</div>`;
-    card.innerHTML=BioCards30.cover({...c,subject:course?.subject||'วิดีโอคอร์ส',slug:course?.slug})+'<div class="watch30"><div class="info30"><span>'+completed(c)+' / '+c.lessons.length+' บทเรียน</span><strong>'+percent(c)+'%</strong></div><progress max="100" value="'+percent(c)+'"></progress>'+remBadge+(upcoming?'<div class="lesson30">'+BioCards30.icon('video')+'<span>'+esc(upcoming.title)+'</span><time>'+esc(clock(upcoming.duration||0))+'</time></div>':'')+'<button type="button">'+icon('play')+(percent(c)===100?'ทบทวนบทเรียน':c.lessons.some(l=>l.seconds||l.done)?'เรียนต่อ':'เริ่มเรียน')+'</button></div>';
+     ? `<div class="rem30 ${c.days_left<=14?'is-warn':''}"><span><i class="rem-dot30"></i>เหลือ ${c.days_left} วัน</span>${c.expires_at?`<small>หมดอายุ ${esc(fmtExp(c.expires_at))}</small>`:''}</div>`
+     : `<div class="rem30 is-neutral"><span>⏳ อายุคอร์ส ${esc(c.days||180)} วันนับจากวันสมัคร</span></div>`;
+    card.innerHTML=BioCards30.cover({...c,kind:'video',subject:course?.subject||'วิดีโอคอร์ส',slug:course?.slug})+'<div class="watch30"><div class="info30"><span>'+completed(c)+' / '+c.lessons.length+' บทเรียน</span><strong>'+percent(c)+'%</strong></div><progress max="100" value="'+percent(c)+'"></progress>'+remBadge+(upcoming?'<div class="lesson30"><span class="l-ico30">'+BioCards30.icon('video')+'</span><div class="l-txt30"><b>'+esc(upcoming.title)+'</b><time>'+esc(clock(upcoming.duration||0))+'</time></div></div>':'')+'<button type="button" class="cta30">'+icon('play')+(percent(c)===100?'ทบทวนบทเรียน':c.lessons.some(l=>l.seconds||l.done)?'เรียนต่อ':'เริ่มเรียน')+'</button></div>';
     card.querySelector('button').onclick=()=>{outline(c);$('continue27')?.click()};node.append(card);
    }
    for(const c of pending)node.append(Object.assign(document.createElement('p'),{textContent:c.title+' · รอตรวจสอบการชำระเงิน'}));
@@ -256,16 +256,21 @@ const library=$('library30');
 
  const icon=(kind)=>{
   const paths={
-   play:'M8 5v14l11-7Z',next:'M6 5v14l10-7Z M19 5v14',video:'M3 6h12v12H3z M15 10l6-3v10l-6-3',
+   play:'M8 5v14l11-7Z',pause:'M7 5v14M17 5v14',next:'M6 5v14l10-7Z M19 5v14',video:'M3 6h12v12H3z M15 10l6-3v10l-6-3',
    arrow:'M4 12h16m-7-7 7 7-7 7',back:'M20 12H4m7-7-7 7 7 7',chev:'M6 9l6 6 6-6',
    clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M12 6v6l4 2',check:'m5 12 4 4 10-10',
    book:'M3 5Q7 3 12 6Q17 3 21 5v14q-4-2-9 1-5-3-9-1zM12 6v14',
    file:'M5 3h9l5 5v13H5z M14 3v6h5M9 13h6M9 17h4',
    lock:'M5 10h14v10H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v2',
    screen:'M2 4h20v13H2zM8 21h8M12 17v4M10 8l4 2.5-4 2.5Z',
-   search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6'
+   search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6',
+   gear:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.5 7.5 0 0 0-.1-1l2-1.5-2-3.4-2.3 1a7.3 7.3 0 0 0-1.7-1L15 3h-6l-.3 2.5a7.3 7.3 0 0 0-1.7 1l-2.3-1-2 3.4 2 1.5a7.5 7.5 0 0 0 0 2l-2 1.5 2 3.4 2.3-1a7.3 7.3 0 0 0 1.7 1L9 21h6l.3-2.5a7.3 7.3 0 0 0 1.7-1l2.3 1 2-3.4-2-1.5c.1-.3.1-.7.1-1Z',
+   vol:'M11 5 6 9H2v6h4l5 4V5Zm4.5 3.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13',
+   mute:'M11 5 6 9H2v6h4l5 4V5Zm11 4-6 6m0-6 6 6',
+   fs:'M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3',
+   fsExit:'M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7'
   };
-  return `<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" class="vc-i" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[kind]}"/></svg>`
+  return `<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" class="vc-i" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[kind]}"/></svg>`
  };
  const money=c=>Number(c.price).toLocaleString('th-TH',{maximumFractionDigits:2})+' บาท';
  const totalTime=list=>{
@@ -354,31 +359,45 @@ const library=$('library30');
     const todo=c.lessons.findIndex(l=>l.path&&!l.done);return todo>=0?todo:c.lessons.findIndex(l=>l.path)};
   const chapSheetMap=new Map((c.chapter_sheets||[]).map(cs=>[String(cs.chapter||'').trim(),cs]));
   const row=(i,l,gIdx,sIdx)=>`<button type="button" class="vc-clip" data-clip="${i}" data-done="${Boolean(l.done)}" ${l.path?'':'disabled'}>
-    <i>${icon(l.done?'check':l.path?'play':c.owned?'clock':'lock')}</i><span><small style="font-weight:700;color:#64748b;margin-right:6px">${gIdx+1}.${sIdx+1}</small>${esc(l.title)}
+    <i>${icon(l.done?'check':l.path?'play':c.owned?'clock':'lock')}</i><span><em class="vc-cnum30">${gIdx+1}.${sIdx+1}</em><b>${esc(l.title)}</b>
     ${l.preview&&!c.owned?'<b class="vc-free">เรียนฟรี</b>':''}
-    ${!l.path&&c.owned?'<small style="color:#6450c8;font-weight:600">กำลังอัปเดตคลิป</small>':''}
+    ${!l.path&&c.owned?'<small class="vc-soon30">กำลังอัปเดตคลิป</small>':''}
     ${l.seconds>0&&!l.done?`<small>ดูถึง ${clock(l.seconds)}</small>`:''}</span>
     <time>${l.duration?clock(l.duration):''}</time></button>`;
   const chapters=[...groups.entries()].map(([title,items],idx)=>{
    const open=items.some(([i])=>i===resume())||(resume()<0&&!idx);
    const cs=chapSheetMap.get(String(title||'').trim());
-   const sheetBar=cs&&c.owned?`<div style="padding:8px 14px 4px;display:flex;justify-content:flex-end"><button type="button" class="vc-chap-sheet30" data-chap-sheet="${esc(cs.path)}" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font:650 12.5px inherit;cursor:pointer">${icon('file')} ${esc(cs.title||'ดาวน์โหลดชีทประจำบท')}</button></div>`:'';
+   const sheetBar=cs&&c.owned?`<div class="vc-chap-sheet-row30"><button type="button" class="vc-chap-sheet30" data-chap-sheet="${esc(cs.path)}">${icon('file')}<span>${esc(cs.title||'ดาวน์โหลดชีทประจำบท')}</span></button></div>`:'';
    return `<details ${open?'open':''}><summary><span class="vc-chapno">${String(idx+1).padStart(2,'0')}</span>
-    <span>${esc(title)}<small>${[items.length+' บทเรียนย่อย',totalTime(items.map(x=>x[1])),cs&&c.owned?'มีชีทประจำบท':''].filter(Boolean).join(' · ')}</small></span>${icon('chev')}</summary>
-    ${sheetBar}${items.map(([i,l],sIdx)=>row(i,l,idx,sIdx)).join('')}</details>`
+    <span class="vc-chap-txt30"><b>${esc(title)}</b><small>${[items.length+' คลิป',totalTime(items.map(x=>x[1]))].filter(Boolean).join(' · ')}</small></span>${icon('chev')}</summary>
+    ${sheetBar}<div class="vc-clip-list30">${items.map(([i,l],sIdx)=>row(i,l,idx,sIdx)).join('')}</div></details>`
   }).join('');
   const info=c.isReplay
-   ? `<div class="vc-resume"><div class="vc-resume-text"><b>📼 คลิปเรียนย้อนหลังประจำคลาส</b><span>${c.lessons.length} คลิป · เลือกวันที่ด้านล่างเพื่อเริ่มดูได้เลย</span></div></div>`
+   ? `<div class="vc-pl-head30"><div class="vc-pl-top30"><div><small>CLASS REPLAY</small><strong>คลิปเรียนย้อนหลังประจำคลาส</strong></div><span class="vc-pl-pct30">${c.lessons.length} คลิป</span></div><p class="vc-pl-sub30">เลือกวันที่หรือหัวข้อด้านล่างเพื่อรับชมย้อนหลังได้ทันที</p></div>`
    : c.owned
-   ? `<div class="vc-resume"><div class="vc-ring" id="ring27"></div><div class="vc-resume-text"><b id="done27"></b><span id="target27"></span></div></div>${control('เรียนต่อ','continue27','play')}`
+   ? `<div class="vc-pl-head30"><div class="vc-pl-top30"><div><small>COURSE PROGRESS</small><strong id="done27"></strong></div><span class="vc-pl-pct30" id="ring27">0%</span></div><div class="vc-pl-track30"><span id="progFill27" style="width:0%"></span></div><p class="vc-pl-sub30" id="target27"></p>${control('เริ่มเรียน','continue27','play')}</div>`
    : `<div class="vc-offer">${stats(c)}<p>${esc(c.about)}</p>${c.pending?'<strong>ส่งใบสมัครแล้ว · รอตรวจสอบการชำระเงิน</strong>':control('สมัครคอร์สนี้ · '+money(c),'join27')}</div>`;
-  const expTxt=c.isReplay
-   ? ' · ห้องเรียนย้อนหลัง'
+  const expChip=c.isReplay
+   ? `<span class="vc-chip30 is-purple">📼 ห้องเรียนย้อนหลัง</span>`
    : c.owned&&c.days_left!=null
-   ? ` · เหลือ ${c.days_left} วัน`+(c.expires_at?' (หมดอายุ '+new Date(c.expires_at).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit',timeZone:'Asia/Bangkok'})+')':'')
-   : ` · อายุคอร์ส ${c.days} วันนับจากวันสมัคร`;
-  draw(c.title,c.teacher+expTxt,`<div class="vc-body"><div class="vc-summary" id="summary27">${info}</div>
-    <div id="watch27"></div><div class="vc-heading"><h3>${c.isReplay?'รายการคลิปย้อนหลัง':'เนื้อหาในคอร์ส'}</h3><span>${groups.size} หัวข้อ</span></div>${chapters}</div>`,catalog,'outline',c.isReplay?'เรียนย้อนหลัง':c.owned?'ห้องเรียนของฉัน':'รายละเอียดคอร์ส',art(c));
+   ? `<span class="vc-chip30 ${c.days_left<=14?'is-warn':'is-ok'}"><i class="rem-dot30"></i>เหลือ ${c.days_left} วัน${c.expires_at?' · หมดอายุ '+new Date(c.expires_at).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit',timeZone:'Asia/Bangkok'}):''}</span>`
+   : `<span class="vc-chip30">⏳ อายุคอร์ส ${c.days} วัน</span>`;
+  const tKey=art(c);
+  const tFallback=tKey==='ar'?'../website/assets/ar-profile.webp':'../website/portraits/'+tKey+'.webp';
+  const teacherPhoto=(c.teacher_image&&/^https:\/\//i.test(c.teacher_image)&&!/pic\.in\.th/i.test(c.teacher_image))?c.teacher_image:tFallback;
+  const classroomBody=
+   `<div class="vc-studio-bar30">`+
+    `<div class="vc-course-id30">`+
+     `<img class="vc-t-av30" src="${esc(teacherPhoto)}" alt="${esc(c.teacher)}" onerror="this.onerror=null;this.src='../website/assets/mito.svg'">`+
+     `<div class="vc-course-titles30"><h2>${esc(c.title)}</h2><div class="vc-course-chips30"><span class="vc-chip30 is-tutor">${esc(c.teacher)}</span>${expChip}</div></div>`+
+    `</div>`+
+   `</div>`+
+   `<div class="vc-workspace30">`+
+    `<div class="vc-stage-col30"><div id="watch27"></div>${!c.owned?`<div class="vc-summary" id="summary27">${info}</div>`:''}</div>`+
+    `<aside class="vc-side-col30"><div class="vc-playlist30">${c.owned?`<div id="summary27">${info}</div>`:''}<div class="vc-pl-label30"><h3>${c.isReplay?'รายการคลิปย้อนหลัง':'สารบัญบทเรียน'}</h3><span>${groups.size} บท · ${c.lessons.length} คลิป</span></div><div class="vc-chapters30">${chapters}</div></div></aside>`+
+   `</div>`;
+  draw(c.title,'',classroomBody,catalog,'outline',c.isReplay?'เรียนย้อนหลัง':c.owned?'ห้องเรียนของฉัน':'รายละเอียดคอร์ส',art(c));
+  panel.querySelector('.vc-head')?.remove();
   if(c.isReplay&&$('back27'))$('back27').innerHTML=icon('back')+'เรียนย้อนหลัง';
   // Load Video Course Chapter Quizzes from Cloudflare Exam API (non-blocking)
   if(c.owned&&!c.isReplay){
@@ -412,9 +431,10 @@ const library=$('library30');
   const progress=()=>{
    if(!c.owned||!$('ring27'))return;
    const n=percent(c),i=resume();
-   $('ring27').textContent=n+'%';$('ring27').style.setProperty('--pct',n+'%');
-   $('done27').textContent='เรียนจบแล้ว '+completed(c)+' จาก '+c.lessons.length+' บท';
-   $('target27').textContent=n===100?'เรียนครบทุกบทแล้ว':c.lessons[i]?.title||'';
+   $('ring27').textContent=n+'%';
+   const fillEl=$('progFill27');if(fillEl)fillEl.style.width=n+'%';
+   $('done27').textContent='เรียนจบแล้ว '+completed(c)+' / '+c.lessons.length+' บท';
+   $('target27').textContent=n===100?'🎉 เรียนครบทุกบทแล้ว':(c.lessons[i]?.title?'ถัดไป: '+c.lessons[i].title:'');
    $('continue27').innerHTML=(n===100?'ทบทวนบทเรียน':completed(c)||c.lessons[i]?.seconds?'เรียนต่อ':'เริ่มเรียน')+icon('play');
    $('continue27').disabled=i<0;$('continue27').onclick=()=>play(i)
   };progress();
@@ -441,7 +461,8 @@ const library=$('library30');
     if(h.includes('youtu.be')||h.includes('youtube.com')||h.includes('youtube-nocookie.com')){
      let id=u.searchParams.get('v')||'';
      if(!id){const m=u.pathname.match(/^\/(?:embed|shorts|live)\/([a-zA-Z0-9_-]{6,})/)|| (h.includes('youtu.be')&&u.pathname.match(/^\/([a-zA-Z0-9_-]{6,})/));if(m)id=m[1]}
-     if(id)return {kind:'youtube',id,url:'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'?controls=0&rel=0&iv_load_policy=3&cc_load_policy=0&disablekb=1&fs=0&playsinline=1&modestbranding=1&enablejsapi=1&origin='+encodeURIComponent(location.origin)};
+     const ytOrigin=location.protocol==='https:'?'&origin='+encodeURIComponent(location.origin):'';
+     if(id)return {kind:'youtube',id,url:'https://www.youtube.com/embed/'+encodeURIComponent(id)+'?controls=0&rel=0&iv_load_policy=3&cc_load_policy=0&disablekb=1&fs=0&playsinline=1&modestbranding=1&enablejsapi=1'+ytOrigin};
     }
     // Google Drive (file/d/ID/view or open?id=ID) -> preview with pop-out blocker
     if(h==='drive.google.com'){
@@ -591,9 +612,9 @@ const library=$('library30');
       `<button type="button" class="vc-b vc-skip" id="${prefix}Fwd10" title="ข้าม 10 วินาที">↻10</button>`+
       `<span class="vc-t30" id="${prefix}Time">0:00 / 0:00</span>`+
       `<span class="vc-ctrl-spacer30"></span>`+
-      `<div class="vc-qwrap30"><button type="button" class="vc-b" id="${prefix}Qual" title="ตั้งค่าความคมชัดและความเร็ว" aria-label="ตั้งค่าวิดีโอ">⚙</button><div class="vc-qmenu30" id="${prefix}QualMenu" hidden></div></div>`+
-      `<button type="button" class="vc-b" id="${prefix}Mute" title="เสียง" aria-label="เสียง">🔊</button>`+
-      `<button type="button" class="vc-b" id="${prefix}Full" title="เต็มจอ" aria-label="เต็มจอ">⛶</button>`+
+      `<div class="vc-qwrap30"><button type="button" class="vc-b vc-qbtn30" id="${prefix}Qual" title="ตั้งค่าความคมชัดและความเร็ว" aria-label="ตั้งค่าวิดีโอ">${icon('gear')}</button><div class="vc-qmenu30" id="${prefix}QualMenu" hidden></div></div>`+
+      `<button type="button" class="vc-b" id="${prefix}Mute" title="เสียง" aria-label="เสียง">${icon('vol')}</button>`+
+      `<button type="button" class="vc-b" id="${prefix}Full" title="เต็มจอ" aria-label="เต็มจอ">${icon('fs')}</button>`+
      `</div>`+
     `</div>`;
     const skipToastHtml=`<div class="vc-skip-toast30 is-left" id="vcSkipL27">↺ 10 วิ</div><div class="vc-skip-toast30 is-right" id="vcSkipR27">↻ 10 วิ</div>`;
@@ -602,7 +623,7 @@ const library=$('library30');
     if(embed?.kind==='youtube'){
      stageHtml=
       `<div class="vc-stage vc-locked-yt" id="vcStage27">`+
-       `<div class="vc-yt-crop"><div id="ytMount27"></div></div>`+
+       `<div class="vc-yt-framebox30"><div class="vc-yt-crop"><div id="ytMount27"></div></div></div>`+
        `<div class="vc-yt-shield" id="ytShield27" title="แตะเพื่อเล่น/หยุด · แตะซ้ำ 2 ครั้งซ้าย/ขวาเพื่อข้าม 10 วิ"></div>`+
        `<div class="vc-yt-cover" id="ytCover27"><button type="button" class="vc-bigplay" aria-label="เล่นวิดีโอ">${icon('play')}<span>กดเพื่อเริ่มเรียน</span></button><small>${esc(lesson.title)}</small></div>`+
        skipToastHtml+
@@ -614,7 +635,7 @@ const library=$('library30');
     }else if(embed?.kind==='drive'){
      stageHtml=
       `<div class="vc-stage vc-locked-drive" id="vcStage27">`+
-       `<iframe src="${esc(videoURL)}" title="${esc(lesson.title)}" allow="autoplay; fullscreen" allowfullscreen referrerpolicy="no-referrer"></iframe>`+
+       `<div class="vc-drive-scaler30" id="vcDriveScaler27"><iframe src="${esc(videoURL)}" title="${esc(lesson.title)}" allow="autoplay; fullscreen" allowfullscreen referrerpolicy="no-referrer"></iframe></div>`+
        `<div class="vc-drive-blocker" title="ป้องกันการคัดลอกลิงก์">BioAre</div>`+
        wmGridHtml+
        `<div class="vc-wm30" id="vcWm27">${esc(wmText)}</div>`+
@@ -642,10 +663,11 @@ const library=$('library30');
     }
 
     slot.innerHTML=`<div class="vc-player">${stageHtml}
-     <div class="vc-now"><small>บทเรียนที่ ${i+1} / ${c.lessons.length}</small><strong>${esc(lesson.title)}</strong>
-     <span role="status" id="save27"></span></div>
-     <div class="vc-tools">${!usesCustomBar?`<button type="button" id="vcFsBtn27">⛶ เต็มจอ</button><button type="button" id="vcSharpBtn27">✨ คมชัดพิเศษ</button>`:''}${embed&&embed.kind!=='youtube'&&c.owned&&!c.isReplay&&!lesson.done?`<button type="button" id="markDone27">${icon('check')} ทำเครื่องหมายว่าเรียนจบแล้ว</button>`:''}${lesson.sheet?`<button type="button" id="sheet27">${icon('file')} ดาวน์โหลดชีท</button>`:''}
-     ${c.lessons[i+1]?.path?control('บทถัดไป','next27','next'):''}</div></div>`;
+     <div class="vc-now-wrap30">
+      <div class="vc-now"><div class="vc-now-meta30"><small>บทเรียนที่ ${i+1} จาก ${c.lessons.length}</small><span role="status" id="save27"></span></div><strong>${esc(lesson.title)}</strong></div>
+      <div class="vc-tools">${!usesCustomBar?`<button type="button" id="vcFsBtn27">⛶ เต็มจอ</button><button type="button" id="vcSharpBtn27">✨ คมชัดพิเศษ</button>`:''}${embed&&embed.kind!=='youtube'&&c.owned&&!c.isReplay&&!lesson.done?`<button type="button" id="markDone27">${icon('check')} เรียนจบแล้ว</button>`:''}${lesson.sheet?`<button type="button" id="sheet27">${icon('file')} ชีทบทนี้</button>`:''}
+      ${c.lessons[i+1]?.path?control('บทถัดไป','next27','next'):''}</div>
+     </div></div>`;
 
     // Lock right-click & drag on player stage + gently move watermark every 16s
     const stageEl=$('vcStage27'),wmEl=$('vcWm27'),wmGridEl=$('vcWmGrid27'),wrapEl=slot.querySelector('.vc-player');
@@ -660,7 +682,7 @@ const library=$('library30');
     }
     const setFsUI=(isFs,btn)=>{
      if(btn){
-      btn.textContent=isFs?'✕':'⛶';
+      btn.innerHTML=isFs?icon('fsExit'):icon('fs');
       btn.title=isFs?'ออกจากเต็มจอ':'เต็มจอ';
       btn.setAttribute('aria-label',isFs?'ออกจากเต็มจอ':'เต็มจอ');
      }
@@ -744,6 +766,28 @@ const library=$('library30');
     document.addEventListener('webkitfullscreenchange',onFsChange);
     if($('vcFsBtn27'))$('vcFsBtn27').onclick=()=>togglePlayerFs(null);
     if($('vcFsExit27'))$('vcFsExit27').onclick=()=>togglePlayerFs(null);
+    // Keep Google Drive /preview at virtual 640px desktop width on narrow phones so its seek bar stays cleanly at the bottom!
+    let driveResizeObs=null,fitDriveFn=null;
+    const driveScaler=$('vcDriveScaler27');
+    if(embed?.kind==='drive'&&stageEl&&driveScaler){
+     fitDriveFn=()=>{
+      const w=stageEl.clientWidth||0,h=stageEl.clientHeight||0;
+      if(!w||!h)return;
+      if(w<640){
+       const sc=w/640;
+       driveScaler.style.width='640px';
+       driveScaler.style.height=Math.round(h/sc)+'px';
+       driveScaler.style.transform=`scale(${sc})`;
+      }else{
+       driveScaler.style.width='100%';
+       driveScaler.style.height='100%';
+       driveScaler.style.transform='none';
+      }
+     };
+     fitDriveFn();
+     if(typeof ResizeObserver==='function'){driveResizeObs=new ResizeObserver(fitDriveFn);driveResizeObs.observe(stageEl)}
+     window.addEventListener('resize',fitDriveFn);
+    }
     const moveWm=()=>{
      const stamp=baseTag+' · '+nowClock();
      if(wmEl){
@@ -830,7 +874,8 @@ const library=$('library30');
       let curQ='';
       try{curQ=ytPlayer?.getPlaybackQuality?.()||''}catch{}
       const curShort=YT_QLABELS[curQ]?.short||'';
-      qualBtn.textContent=selectedQuality==='auto'?(curShort?'⚙ '+curShort:'⚙'):'⚙ '+(YT_QLABELS[selectedQuality]?.short||'HD');
+      const qBadge=selectedQuality==='auto'?curShort:(YT_QLABELS[selectedQuality]?.short||'HD');
+      qualBtn.innerHTML=icon('gear')+(qBadge?`<span>${qBadge}</span>`:'');
       qualMenu.innerHTML=
        `<div class="vc-qhead30"><span>ความละเอียด · ${curShort||'Auto'}</span><button type="button" data-qclose="1" style="width:auto;padding:2px 8px;border-radius:8px;background:#ffffff1c;color:#fff;font-size:12px">✕</button></div>`+
        `<button type="button" data-q="auto" class="${selectedQuality==='auto'?'is-active':''}"><span>อัตโนมัติ (Auto${curShort?' · '+curShort:''})</span>${selectedQuality==='auto'?'<span>✓</span>':''}</button>`+
@@ -924,7 +969,7 @@ const library=$('library30');
      }
      muteBtn.onclick=()=>{
       if(!ytPlayer)return;
-      if(ytPlayer.isMuted?.()){ytPlayer.unMute();muteBtn.textContent='🔊'}else{ytPlayer.mute();muteBtn.textContent='🔇'}
+      if(ytPlayer.isMuted?.()){ytPlayer.unMute();muteBtn.innerHTML=icon('vol')}else{ytPlayer.mute();muteBtn.innerHTML=icon('mute')}
       wakeBars();
      };
      fullBtn.onclick=async()=>{await togglePlayerFs(fullBtn);wakeBars()};
@@ -947,10 +992,12 @@ const library=$('library30');
      try{
       const YT=await loadYouTubeAPI();
       if(request!==version)return;
+      const pv={controls:0,rel:0,iv_load_policy:3,cc_load_policy:0,disablekb:1,fs:0,playsinline:1,modestbranding:1};
+      if(location.protocol==='https:')pv.origin=location.origin;
       ytPlayer=new YT.Player('ytMount27',{
-       host:'https://www.youtube-nocookie.com',
+       host:'https://www.youtube.com',
        videoId:embed.id,
-       playerVars:{controls:0,rel:0,iv_load_policy:3,cc_load_policy:0,disablekb:1,fs:0,playsinline:1,modestbranding:1,origin:location.origin},
+       playerVars:pv,
        events:{
         onReady:ev=>{
          if(request!==version)return;
@@ -999,7 +1046,7 @@ const library=$('library30');
       const tiers=buildNativeLevels(srcHeight);
       const top=tiers[0];
       const curLabel=selectedNvQ==='auto'?top.label:selectedNvQ+'p';
-      qualBtn.textContent=srcHeight?'⚙ '+curLabel:'⚙';
+      qualBtn.innerHTML=icon('gear')+(srcHeight?`<span>${curLabel}</span>`:'');
       qualMenu.innerHTML=
        `<div class="vc-qhead30"><span>ความละเอียด · ${srcHeight?srcHeight+'p':'Auto'}</span><button type="button" data-qclose="1" style="width:auto;padding:2px 8px;border-radius:8px;background:#ffffff1c;color:#fff;font-size:12px">✕</button></div>`+
        `<button type="button" data-nq="auto" class="${selectedNvQ==='auto'?'is-active':''}"><span>อัตโนมัติ (ต้นฉบับ ${top.label})</span>${selectedNvQ==='auto'?'<span>✓</span>':''}</button>`+
@@ -1065,7 +1112,7 @@ const library=$('library30');
        if(!qualMenu.hidden)clearTimeout(barHideTimer);else scheduleBarHide();
       };
      }
-     muteBtn.onclick=()=>{video.muted=!video.muted;muteBtn.textContent=video.muted?'🔇':'🔊';wakeBars()};
+     muteBtn.onclick=()=>{video.muted=!video.muted;muteBtn.innerHTML=video.muted?icon('mute'):icon('vol');wakeBars()};
      fullBtn.onclick=async()=>{await togglePlayerFs(fullBtn);wakeBars()};
      seekEl.oninput=()=>{isSeeking=true;clearTimeout(barHideTimer)};
      seekEl.onchange=()=>{
@@ -1103,6 +1150,8 @@ const library=$('library30');
      activeCleanup=()=>{
       clearInterval(wmTimer);
       cleanupShield();
+      driveResizeObs?.disconnect();
+      if(fitDriveFn)window.removeEventListener('resize',fitDriveFn);
       document.removeEventListener('fullscreenchange',onFsChange);
       document.removeEventListener('webkitfullscreenchange',onFsChange);
       document.body.classList.remove('vc-fs-lock30');

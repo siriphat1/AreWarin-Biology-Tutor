@@ -1,29 +1,79 @@
-*{box-sizing:border-box}body{margin:0;background:#f8f8ff;font:500 16px/1.6 "Anuphan","Leelawadee UI",Tahoma,sans-serif;color:#292348}a{text-decoration:none;color:#6543bb}button{cursor:pointer;border:none;font:inherit}header,main{width:min(1060px,92%);margin:0 auto}header,.top30,header a,.info30{display:flex;align-items:center;justify-content:space-between;gap:8px}header{padding:19px 0 23px}header a:first-child{color:#423573;font:bold 24px Arial;letter-spacing:-1.1px}header img{width:38px}header a:last-child,.top30 a{font-size:14px;font-weight:650;padding:9px 13px;background:white;border:1px solid #e8e2fa;border-radius:14px}
-.hero30{isolation:isolate;min-height:192px;display:flex;align-items:center;position:relative;background:radial-gradient(circle at 79% 40%,#fff2 0 19%,transparent 19.3% 23%,#fff1 23.3% 23.5%,transparent 23.8%),linear-gradient(126deg,#4b35a1,#8160df 67%,#c2aeff);border-radius:27px;padding:30px;color:white;box-shadow:0 12px 25px #3c28821a;overflow:hidden}
-.hero30 small{font:bold 11px Arial;letter-spacing:1.3px;color:#e9dfff}.hero30 h1{margin:11px 0 7px;font-size:32px;line-height:1.35}.hero30 p{margin:0;font-size:15px;color:#f7f5ff}.hero30 img{height:97%;width:40%;position:absolute;right:1%;bottom:0;object-fit:contain;z-index:-1;filter:drop-shadow(0 12px 15px #3a257967)}
-.top30{margin:27px 0 16px}.top30 h2{margin:0;font-size:21px}.watch30{display:grid;gap:12px;padding:17px}.info30{font-size:14px;color:#665e83}.info30 strong{color:#603db6}.watch30 progress{width:100%;height:8px;appearance:none;border:none;border-radius:8px;overflow:hidden}.watch30 progress::-webkit-progress-bar{background:#f1ecfe}.watch30 progress::-webkit-progress-value{background:#865be2;border-radius:9px}.watch30 button{background:#6945ce;color:white;padding:12px 15px;border-radius:15px;display:flex;gap:8px;align-items:center;justify-content:center;font-weight:700}
-.library30 #stepCourse27{background:white;padding:clamp(13px,3vw,32px);border-radius:26px;border:1px solid #eee9fd}.library30 #stepCourse27[hidden]{display:none}.library30 #stepCourse27 video{background:#191533;width:100%;max-height:60vh}.library30 button.vc-clip{background:white;text-align:left}.library30 main{padding-bottom:90px}.library30 #stepCourse27 .vc-trail button{background:transparent}
-@media(max-width:650px){.hero30{min-height:175px;padding:21px 18px}.hero30>div{width:62%}.hero30 img{width:49%;right:-4%;bottom:-7%}.hero30 h1{font-size:24px}.hero30 p{font-size:14px}.hero30 small{font-size:10px}.top30 h2{font-size:18px}.tiles30{grid-template-columns:1fr}.top30 a{padding:8px 10px;font-size:13px}.library30 #stepCourse27{padding:11px}.library30 #stepCourse27 .vc-clip{padding-inline:5px}}
-.watch30 button{min-height:48px;line-height:1.4;white-space:nowrap;background:linear-gradient(110deg,#8661ed,#6143ca);box-shadow:0 5px 12px #4832941a}
-.watch30 button svg.vc-i{width:20px;height:20px;flex:0 0 20px;fill:currentColor;stroke:currentColor;stroke-linejoin:round}
-.lesson30{display:flex;align-items:center;gap:10px;font-size:15px;margin:7px 0 5px;color:#332657;font-weight:650}.lesson30 .ic30{color:#855cde}.lesson30 time{margin-left:auto;font-size:13px;color:#736d85}.lesson30 span{overflow-wrap:anywhere}
-.watch30{flex:1;align-content:end}.hero30 img{right:0;width:42%;bottom:0}
-.library30 button:hover{filter:brightness(.96)}.library30 .hero30 h1{font-weight:730;font-size:clamp(20px,5.6vw,32px)}.library30 #owned30 .visual30{min-height:165px}
-@media(max-width:650px){.hero30 img{width:45%;bottom:-4%;right:0}.hero30{min-height:163px}.hero30>div{width:60%}.library30 .watch30{gap:10px}}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse 80% 420px at 50% -80px,#e9e2ff 0%,#f5f3fc 46%,#f8f7fd 100%);font:500 15.5px/1.6 "Anuphan","IBM Plex Sans Thai","Leelawadee UI",sans-serif;color:#1e1738;-webkit-font-smoothing:antialiased}
+a{text-decoration:none;color:#5835c4}
+button{cursor:pointer;border:none;font:inherit}
+header,main{width:min(1220px,94%);margin:0 auto}
+header,.top30,header a,.info30{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{padding:14px 0 16px}
+header a:first-child{color:#261b4d;font:800 21px "Anuphan",sans-serif;letter-spacing:-.5px}
+header img{width:34px;height:34px}
+header a:last-child,.top30 a{font-size:13px;font-weight:700;padding:8px 14px;background:rgba(255,255,255,.88);backdrop-filter:blur(10px);border:1px solid #e5def8;border-radius:999px;color:#45299a;box-shadow:0 4px 14px -10px rgba(64,38,152,.32);transition:.18s}
+header a:last-child:hover,.top30 a:hover{transform:translateY(-1px);background:#fff;border-color:#c6b5f5}
 
+/* Luxury Hero Banner */
+.hero30{isolation:isolate;min-height:176px;display:flex;align-items:center;position:relative;background:radial-gradient(circle at 84% 25%,rgba(255,255,255,.22) 0 16%,transparent 16.5% 24%,rgba(255,255,255,.08) 24.3% 24.8%,transparent 25.2%),linear-gradient(128deg,#321d7d 0%,#5b39c8 56%,#8a6bf0 100%);border-radius:28px;padding:30px 34px;color:#fff;box-shadow:0 24px 48px -28px rgba(48,26,128,.62);overflow:hidden}
+.hero30 small{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.14);font:800 10.5px "Anuphan",sans-serif;letter-spacing:.12em;color:#f3edff}
+.hero30 h1{margin:10px 0 6px;font-size:clamp(22px,4.2vw,32px);font-weight:800;line-height:1.25;letter-spacing:-.02em}
+.hero30 p{margin:0;font-size:14.5px;color:#ece5ff;max-width:520px}
+.hero30 img{height:92%;max-height:170px;width:auto;position:absolute;right:24px;bottom:0;object-fit:contain;z-index:-1;filter:drop-shadow(0 16px 24px rgba(24,12,72,.45))}
+
+.top30{margin:26px 0 16px}
+.top30 h2{margin:0;font-size:20px;font-weight:800;color:#1e1738;letter-spacing:-.015em}
+
+/* Boutique Editorial Course Cards (v30.53) */
+.library30 .tiles30{gap:20px}
+.library30 .tile30{border-radius:24px;border:1px solid #eae4fb;background:#fff;box-shadow:0 16px 38px -28px rgba(46,27,118,.34);overflow:hidden;transition:transform .22s ease,box-shadow .22s ease}
+.library30 .tile30:hover{transform:translateY(-4px);box-shadow:0 26px 48px -26px rgba(58,34,148,.42)}
+.library30 .tile30 .cover30{background:radial-gradient(circle at 80% 20%,rgba(255,255,255,.26),transparent 46%),linear-gradient(135deg,#e8e0ff 0%,#d7cbff 52%,#ede8ff 100%)!important;min-height:178px}
+.library30 .tile30 .cardBody30{padding:16px 20px 6px}
+.library30 .tile30 .title30{font-size:17px;line-height:1.38;color:#1d1636}
+.library30 .tile30 .desc30{font-size:13.5px;color:#6c638c;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:4px 0 0}
+
+.watch30{display:flex;flex-direction:column;gap:12px;padding:12px 20px 20px;flex:1}
+.info30{font-size:12.5px;color:#6f6690;font-weight:650}
+.info30 strong{color:#5532c2;font-weight:800;font-variant-numeric:tabular-nums}
+.watch30 progress{width:100%;height:6px;appearance:none;border:none;border-radius:999px;overflow:hidden}
+.watch30 progress::-webkit-progress-bar{background:#f0ebfd}
+.watch30 progress::-webkit-progress-value{background:linear-gradient(90deg,#8b67f4,#5532c2);border-radius:999px}
+
+.rem30{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 11px;border-radius:11px;background:#f0fdf7;border:1px solid #ccf4e1;color:#047857;font-size:12px;font-weight:700;line-height:1.3}
+.rem30>span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.rem30>small{font-size:11.5px;font-weight:600;color:#065f46;opacity:.82;white-space:nowrap}
+.rem30.is-warn{background:#fffbeb;border-color:#fde68a;color:#b45309}
+.rem30.is-warn>small{color:#92400e}
+.rem30.is-neutral{background:#f7f5ff;border-color:#eae4fb;color:#5b5080}
+.rem-dot30{display:inline-block;width:6.5px;height:6.5px;border-radius:50%;background:currentColor;flex:none}
+
+.lesson30{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:#f8f6ff;border:1px solid #eee9fc}
+.lesson30 .l-ico30{width:30px;height:30px;border-radius:9px;background:#fff;color:#5e3bc8;display:grid;place-items:center;flex:none;box-shadow:0 3px 8px -5px rgba(72,46,160,.35)}
+.lesson30 .l-ico30 .ic30{width:15px;height:15px;color:currentColor}
+.lesson30 .l-txt30{min-width:0;flex:1;display:grid;gap:1px}
+.lesson30 .l-txt30 b{font-size:13px;font-weight:700;color:#241b44;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lesson30 .l-txt30 time{font-size:11.5px;color:#786f96;font-weight:600;font-variant-numeric:tabular-nums}
+
+.watch30 button.cta30,.watch30>button{width:100%;margin-top:auto;min-height:46px;padding:11px 16px;border-radius:14px;background:linear-gradient(115deg,#7650e8 0%,#512ec0 100%);color:#fff;font:750 14.5px/1.3 "Anuphan",sans-serif;display:flex;align-items:center;justify-content:center;gap:7px;box-shadow:0 12px 24px -14px rgba(81,46,192,.78);transition:.18s}
+.watch30 button.cta30:hover,.watch30>button:hover{transform:translateY(-1px);box-shadow:0 16px 28px -12px rgba(81,46,192,.86);filter:brightness(1.04)}
+.watch30 button svg.vc-i{width:16px;height:16px;flex:none;fill:currentColor;stroke:currentColor;stroke-linejoin:round}
+
+/* Classroom: Edge-to-edge Floating Studio (NO nested white-box-in-white-box!) */
+.library30 #stepCourse27{background:transparent!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+.library30 #stepCourse27[hidden]{display:none}
+.library30 #stepCourse27 video{background:#090714;width:100%;max-height:68vh}
+.library30 button.vc-clip{background:transparent;text-align:left}
+.library30 main{padding-bottom:84px}
+.library30 #stepCourse27 .vc-trail button{background:#fff;border:1px solid #e5def9;box-shadow:0 4px 12px -8px rgba(64,38,152,.28)}
 .library30 #stepCourse27:has(.vc-player) #continue27{display:none}
-.library30 .vc-player .vc-tools:empty{display:none}.library30 .vc-player .vc-now{padding:16px}
-.library30 .vc-player .vc-now strong{font-size:18px}
-.library30 .vc-summary:has(.vc-resume){border-radius:21px}
-.library30 .vc-clip[aria-current=true]{background:#f2edff!important}
-.library30 .vc-clip .vc-i{width:18px;height:18px;flex:none}
-.library30 #watch27{scroll-margin-top:12px}
+.library30 .vc-player .vc-tools:empty{display:none}
+.library30 .vc-clip .vc-i{width:16px;height:16px;flex:none}
+.library30 #watch27{scroll-margin-top:14px}
 
-.watch30{grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center}
-.watch30 .info30,.watch30 progress{grid-column:1/-1}
-.watch30 .lesson30{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 7px;font-size:14px;line-height:1.4;margin:6px 0 0}
-.watch30 .lesson30 .ic30{align-self:start;width:17px;height:17px;margin-top:2px}
-.watch30 .lesson30 time{grid-column:2;margin-left:0;font-size:12px}
-.watch30 button{width:fit-content;justify-self:end;grid-column:2;flex:none;align-self:center;margin-top:6px;font:700 15px/1.35 Anuphan,sans-serif;padding:0 16px;gap:5px;height:44px;min-height:44px;border-radius:14px}
-.watch30 button svg.vc-i{display:block;flex:0 0 16px;width:16px;height:16px}
-@media(max-width:365px){.library30 .watch30{padding:14px;column-gap:7px}.watch30 button{font-size:14px;padding:0 12px}.watch30 .lesson30{grid-template-columns:1fr}.watch30 .lesson30 .ic30{display:none}.watch30 .lesson30 time{grid-column:1}}
+@media(max-width:650px){
+  header,main{width:min(1060px,93%)}
+  header{padding:11px 0 12px}
+  .hero30{min-height:148px;padding:20px 18px;border-radius:22px}
+  .hero30>div{width:68%}
+  .hero30 img{height:82%;right:8px}
+  .hero30 p{font-size:13px}
+  .top30 h2{font-size:18px}
+  .tiles30{grid-template-columns:1fr}
+}
