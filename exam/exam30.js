@@ -1,0 +1,794 @@
+/* ==========================================================================
+   BioAre Exam Studio Client (v30.47) · True BioAre Ecosystem Visual Language
+   - Real Student Profile Avatar + Greeting + Gamified Stats
+   - BioAre 16:9 Illustrated Cover Exam Cards (.tile30 / .cover30 / .tutor30)
+   - Official BioAre Student Admit Card & Rules Lobby
+   - Distraction-Free Exam Room + Mobile Dock
+   - Collectible Score Certificate with Student Avatar
+   ========================================================================== */
+(() => {
+  'use strict';
+
+  const esc = (v) =>
+    String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const app = document.getElementById('ex30App');
+  const userBar = document.getElementById('ex30UserBar');
+  const zoomDlg = document.getElementById('ex30ZoomDlg');
+  const zoomImg = document.getElementById('ex30ZoomImg');
+  document.getElementById('ex30ZoomClose').onclick = () => zoomDlg.close();
+  zoomDlg.onclick = (e) => { if (e.target === zoomDlg) zoomDlg.close(); };
+
+  const GUEST_KEY = 'bioare_exam_guest_id30';
+  const apiBase = () => String(window.BIOARE_EXAM_API || '').replace(/\/+$/, '') || location.origin;
+
+  function resolveImg(raw, fallback) {
+    const s = String(raw || '').trim();
+    if (!s) return fallback;
+    if (/^https?:\/\//i.test(s)) {
+      const m = s.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i) || s.match(/drive\.google\.com\/open\?[^#]*id=([a-zA-Z0-9_-]+)/i);
+      if (m && m[1]) return `https://drive.google.com/thumbnail?id=${encodeURIComponent(m[1])}&sz=w400`;
+      return s;
+    }
+    if (s.startsWith('/website/')) return '..' + s;
+    return s;
+  }
+
+  function toneOf(exam) {
+    const t = String(exam.tutor_name || '') + ' ' + String(exam.subject || '');
+    if (/พี่ต่อ|ฟิสิกส์|คณิต/.test(t)) return 'tor';
+    if (/พี่เ[อเ]ม|พยาธิ/.test(t)) return 'emmy';
+    if (/พี่ต้อง|เคมี/.test(t)) return 'tong';
+    return 'ar';
+  }
+
+  function coverOf(exam) {
+    if (exam.cover_url) return resolveImg(exam.cover_url, '../website/assets/course.webp');
+    const tone = toneOf(exam);
+    if (tone === 'tor') return '../website/subjects/tor.webp';
+    if (tone === 'emmy') return '../website/subjects/emmy.webp';
+    if (tone === 'tong') return '../website/subjects/tong.webp';
+    if (/สอวน/.test(exam.exam_type || '')) return '../website/assets/books.webp';
+    return '../website/assets/course.webp';
+  }
+
+  function tutorAvatarOf(exam) {
+    if (exam.tutor_image) return resolveImg(exam.tutor_image, '../website/assets/mito.svg');
+    const tone = toneOf(exam);
+    if (tone === 'tor') return '../website/portraits/tor.webp';
+    if (tone === 'emmy') return '../website/portraits/emmy.webp';
+    if (tone === 'tong') return '../website/portraits/tong.webp';
+    if (/พี่อาร์/.test(exam.tutor_name || '')) return '../website/assets/ar-profile.webp';
+    return '../website/assets/mito.svg';
+  }
+
+  function getGuestId() {
+    try {
+      let id = localStorage.getItem(GUEST_KEY);
+      if (!id) {
+        id = 'gst-' + (crypto?.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
+        localStorage.setItem(GUEST_KEY, id);
+      }
+      return id;
+    } catch { return ''; }
+  }
+
+  let authUser = null;
+  let studentProfile = { name: '', nick: '', avatar: '../website/assets/welcome.webp', code: '' };
+  let accessToken = '';
+  let catalog = [];
+  let historyData = null;
+  let tab = 'catalog';
+  let filters = { q: '', subject: '', type: '', year: '' };
+  let activeSession = null;
+  let timerHandle = null;
+  let mobPaletteOpen = false;
+  let solFilter = 'all';
+
+  async function apiFetch(path, opts = {}) {
+    const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+    if (accessToken) headers.Authorization = 'Bearer ' + accessToken;
+    const res = await fetch(apiBase() + path, { ...opts, headers });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw Object.assign(new Error(data.error || `HTTP ${res.status}`), { data, status: res.status });
+    return data;
+  }
+
+  function fmtClock(sec) {
+    const n = Math.max(0, Math.floor(sec));
+    const h = Math.floor(n / 3600);
+    const m = Math.floor((n % 3600) / 60);
+    const s = n % 60;
+    return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  async function loadAuth() {
+    try {
+      const sb = window.AreWarinAPI?.sb;
+      if (!sb?.auth) return;
+      const { data } = await sb.auth.getSession();
+      authUser = data?.session?.user || null;
+      accessToken = data?.session?.access_token || '';
+      if (authUser) {
+        const meta = authUser.user_metadata || {};
+        let av = meta.avatar_url || meta.picture || '';
+        let nick = meta.nickname || '';
+        let full = meta.fullname || meta.full_name || '';
+        let code = '';
+        // Pull real student profile (avatar_url / nickname / student_code) from member profile
+        try {
+          const prof = await sb.rpc('student_v16_bootstrap');
+          const st = prof?.data?.student;
+          if (st) {
+            if (st.nickname) nick = st.nickname;
+            if (st.display_name) full = st.display_name;
+            if (st.avatar_url) av = st.avatar_url;
+            if (st.student_code) code = st.student_code;
+          }
+        } catch {}
+
+        studentProfile = {
+          name: full || nick || authUser.email || 'สมาชิก BioAre',
+          nick: nick || full || 'สมาชิก BioAre',
+          avatar: resolveImg(av, '../website/assets/welcome.webp'),
+          code
+        };
+
+        userBar.innerHTML =
+          `<a class="ex30-user-chip" href="../register/index.html#dashboard" title="โปรไฟล์ของฉัน">` +
+            `<img src="${esc(studentProfile.avatar)}" alt="${esc(studentProfile.nick)}" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='../website/assets/welcome.webp'" />` +
+            `<span>${esc(studentProfile.nick)}</span>` +
+          `</a>` +
+          `<a class="ex30-hdr-pill" href="../register/index.html#dashboard">ห้องเรียน ↗</a>`;
+
+        const gid = localStorage.getItem(GUEST_KEY);
+        if (gid) {
+          apiFetch('/api/exam/claim-guest', { method: 'POST', body: JSON.stringify({ guest_id: gid }) })
+            .then(() => localStorage.removeItem(GUEST_KEY))
+            .catch(() => {});
+        }
+        // Preload history silently so hero shows real stats!
+        apiFetch('/api/exam/history')
+          .then((h) => {
+            historyData = h;
+            if (tab === 'catalog' && !activeSession && catalog.length) renderCatalog();
+          })
+          .catch(() => {});
+      } else {
+        userBar.innerHTML =
+          `<a class="ex30-hdr-pill is-primary" href="../register/index.html?view=login&return=${encodeURIComponent(location.href)}">เข้าสู่ระบบ / LINE</a>`;
+      }
+    } catch {}
+  }
+
+  async function loadCatalog() {
+    const res = await apiFetch('/api/exam/catalog');
+    catalog = res.exams || [];
+  }
+
+  // ================= 1. CATALOG VIEW (BioAre Signature Cards!) =================
+  function renderCatalog() {
+    clearInterval(timerHandle);
+    mobPaletteOpen = false;
+    const subjects = [...new Set(catalog.map((x) => x.subject).filter(Boolean))];
+    const types = [...new Set(catalog.map((x) => x.exam_type).filter(Boolean))];
+    const years = [...new Set(catalog.map((x) => x.exam_year).filter(Boolean))].sort().reverse();
+
+    const filtered = catalog.filter((x) => {
+      if (filters.subject && x.subject !== filters.subject) return false;
+      if (filters.type && x.exam_type !== filters.type) return false;
+      if (filters.year && x.exam_year !== filters.year) return false;
+      if (filters.q) {
+        const hay = [x.title, x.subject, x.exam_type, x.exam_year, x.topic, x.tutor_name].join(' ').toLowerCase();
+        if (!hay.includes(filters.q.trim().toLowerCase())) return false;
+      }
+      return true;
+    });
+
+    const cardsHtml = filtered.length
+      ? filtered
+          .map((e) => {
+            const tone = toneOf(e);
+            const cov = coverOf(e);
+            const tutAv = tutorAvatarOf(e);
+            const isArt = !e.cover_url || /\/website\/(?:assets|subjects)\//.test(cov);
+            const rightPill =
+              e.access_mode === 'member_only'
+                ? '<span class="ex30-badge-right is-mem">🔒 เฉพาะสมาชิก</span>'
+                : e.access_mode === 'public_full'
+                ? '<span class="ex30-badge-right">🎁 ฟรีทุกข้อ</span>'
+                : authUser
+                ? '<span class="ex30-badge-right is-mem">🪙 +15 เหรียญ</span>'
+                : `<span class="ex30-badge-right">🎁 ฟรี ${e.preview_limit || 5} ข้อ</span>`;
+
+            return `
+              <article class="tile30">
+                <div class="cover30 ${tone}">
+                  <img class="coverImg30 ${isArt ? 'is-fallback' : ''}" src="${esc(cov)}" alt="${esc(e.title)}" onerror="this.onerror=null;this.src='../website/assets/course.webp';this.classList.add('is-fallback')" />
+                  <span class="badge30 is-video">📝 ${esc(e.exam_type)}${e.exam_year ? ' ' + esc(e.exam_year) : ''}</span>
+                  ${rightPill}
+                </div>
+                <div class="cardBody30">
+                  <div class="tutor30">
+                    <span class="avatar30"><img src="${esc(tutAv)}" alt="${esc(e.tutor_name)}" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='../website/assets/mito.svg'" /></span>
+                    <div class="tmeta30">
+                      <b>${esc(e.tutor_name || 'BioAre')}</b>
+                      <small>${esc(e.subject)} · ${esc(e.grade_level || 'ม.ปลาย')}</small>
+                    </div>
+                  </div>
+                  <div class="title30">${esc(e.title)}</div>
+                  ${e.topic ? `<p class="desc30">${esc(e.topic)}</p>` : ''}
+                </div>
+                <div class="ex30-card-foot">
+                  <div class="ex30-card-statrow">
+                    <span>📝 ${Number(e.question_count || 0)} ข้อ</span>
+                    <span>⏱ จับเวลา ${Number(e.duration_minutes || 60)} นาที</span>
+                  </div>
+                  <button type="button" class="ex30-go-btn" data-open-brief="${esc(e.id)}">เข้าดูรายละเอียด &amp; เริ่มสอบ →</button>
+                </div>
+              </article>
+            `;
+          })
+          .join('')
+      : `<div class="ex30-loading" style="grid-column:1/-1">ไม่พบชุดข้อสอบที่ตรงกับเงื่อนไขที่เลือก</div>`;
+
+    const attList = historyData?.attempts || [];
+    const avgPct = attList.length ? Math.round(attList.reduce((s, a) => s + Number(a.percent || 0), 0) / attList.length) : null;
+
+    const historySection = () => {
+      if (!authUser) {
+        return `<div class="ex30-loading">เข้าสู่ระบบสมาชิก BioAre เพื่อดูประวัติการสอบและจุดอ่อนรายบทครับ<br><br><a class="ex30-hdr-pill is-primary" href="../register/index.html?view=login&return=${encodeURIComponent(location.href)}">เข้าสู่ระบบ / LINE →</a></div>`;
+      }
+      const topics = historyData?.topic_stats || [];
+      const topicHtml = topics.length
+        ? `<div class="ex30-topic-bars"><h3 style="margin:0;font-size:15.5px">📊 จุดแข็ง–จุดอ่อนรายบทของน้อง${esc(studentProfile.nick)}</h3>${topics
+            .map((t) => {
+              const cls = t.accuracy_pct < 60 ? 'is-low' : t.accuracy_pct >= 80 ? 'is-hi' : '';
+              return `<div class="ex30-tbar-row"><div class="ex30-tbar-head"><span>${esc(t.topic)} (${esc(t.subject)})</span><span>${t.total_correct}/${t.total_attempted} ข้อ (${t.accuracy_pct}%)</span></div><div class="ex30-tbar-track"><div class="ex30-tbar-fill ${cls}" style="width:${t.accuracy_pct}%"></div></div></div>`;
+            })
+            .join('')}</div>`
+        : '';
+      const attHtml = attList.length
+        ? attList
+            .map(
+              (a) => `
+            <article class="ex30-sol-item ${a.passed ? 'is-ok' : 'is-no'}">
+              <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
+                <div><strong>${esc(a.title)}</strong><div style="font-size:12.5px;color:#6c628e">${esc(a.subject)}${a.chapter_name ? ' · ' + esc(a.chapter_name) : ''} · ${esc((a.submitted_at || '').slice(0, 16).replace('T', ' '))}</div></div>
+                <strong style="font-size:18px;color:#4a2da0">${a.score} / ${a.max_score} (${a.percent}%)</strong>
+              </div>
+            </article>`
+            )
+            .join('')
+        : '<div class="ex30-loading">ยังไม่มีประวัติการสอบ — ลองเลือกชุดข้อสอบในแท็บ “คลังข้อสอบ” แล้วเริ่มเก็บสถิติได้เลยครับ!</div>';
+      return `<div class="ex30-res-wrap">${topicHtml}${attHtml}</div>`;
+    };
+
+    const greetingName = authUser ? `สวัสดี น้อง${studentProfile.nick.replace(/^น้อง\s*/, '')} ✨` : 'ยินดีต้อนรับสู่สนามสอบ BioAre';
+    app.innerHTML = `
+      <section class="ex30-hero">
+        <div class="ex30-hero-in">
+          <div class="ex30-hero-who">
+            <img src="${esc(studentProfile.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='../website/assets/welcome.webp'" />
+            <span>${esc(greetingName)}</span>
+          </div>
+          <h1>คลังข้อสอบจับเวลา BioAre</h1>
+          <p>ฝึกทำข้อสอบจริง A-Level · NETSAT · สอวน. พร้อมจับเวลา เฉลยละเอียด และวิเคราะห์บทที่ควรทบทวน</p>
+          <div class="ex30-hero-stats">
+            <span>📝 ${catalog.length} ชุดพร้อมสอบ</span>
+            ${authUser ? `<span>🎯 สอบแล้ว ${attList.length} รอบ${avgPct !== null ? ` · เฉลี่ย ${avgPct}%` : ''}</span>` : '<span>🎁 ทดลองทำฟรีทันที</span>'}
+            <span>🪙 +15 เหรียญ/ชุด</span>
+          </div>
+        </div>
+        <img class="ex30-hero-art" src="../website/assets/books.webp" alt="คลังข้อสอบ BioAre" />
+      </section>
+
+      <div class="ex30-subswitch" role="tablist">
+        <button type="button" class="${tab === 'catalog' ? 'is-active' : ''}" data-ex-tab="catalog"><span>📝 คลังข้อสอบ</span><b>${catalog.length}</b></button>
+        <button type="button" class="${tab === 'history' ? 'is-active' : ''}" data-ex-tab="history"><span>📊 สถิติของฉัน</span><b>${attList.length}</b></button>
+      </div>
+
+      ${
+        tab === 'history'
+          ? historySection()
+          : `
+        <section class="ex30-filters">
+          <div class="ex30-filter-top">
+            <input type="search" class="ex30-filter-search" id="ex30Q" value="${esc(filters.q)}" placeholder="🔍 ค้นหาชื่อชุดข้อสอบ เรื่อง ปี หรือติวเตอร์..." />
+            <div class="ex30-filter-selects">
+              <select id="ex30Type"><option value="">ทุกประเภทข้อสอบ</option>${types.map((t) => `<option value="${esc(t)}" ${filters.type === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
+              <select id="ex30Year"><option value="">ทุกปี พ.ศ.</option>${years.map((y) => `<option value="${esc(y)}" ${filters.year === y ? 'selected' : ''}>ปี ${esc(y)}</option>`).join('')}</select>
+            </div>
+          </div>
+          <div class="ex30-chips">
+            <button type="button" class="ex30-chip-btn ${!filters.subject ? 'is-active' : ''}" data-ex-subj="">ทุกวิชา</button>
+            ${subjects.map((s) => `<button type="button" class="ex30-chip-btn ${filters.subject === s ? 'is-active' : ''}" data-ex-subj="${esc(s)}">${esc(s)}</button>`).join('')}
+          </div>
+        </section>
+        <section class="tiles30">${cardsHtml}</section>
+      `
+      }
+    `;
+
+    app.querySelectorAll('[data-ex-tab]').forEach((b) => {
+      b.onclick = async () => {
+        tab = b.dataset.exTab;
+        if (tab === 'history' && authUser && !historyData) {
+          app.innerHTML = '<div class="ex30-loading">กำลังโหลดสถิติการสอบ…</div>';
+          try { historyData = await apiFetch('/api/exam/history'); } catch {}
+        }
+        renderCatalog();
+      };
+    });
+    const qInp = document.getElementById('ex30Q');
+    if (qInp) qInp.oninput = (e) => { filters.q = e.target.value; renderCatalog(); const el = document.getElementById('ex30Q'); el?.focus(); el?.setSelectionRange(el.value.length, el.value.length); };
+    document.getElementById('ex30Type')?.addEventListener('change', (e) => { filters.type = e.target.value; renderCatalog(); });
+    document.getElementById('ex30Year')?.addEventListener('change', (e) => { filters.year = e.target.value; renderCatalog(); });
+    app.querySelectorAll('[data-ex-subj]').forEach((b) => { b.onclick = () => { filters.subject = b.dataset.exSubj; renderCatalog(); }; });
+    app.querySelectorAll('[data-open-brief]').forEach((b) => {
+      b.onclick = () => {
+        const exam = catalog.find((x) => x.id === b.dataset.openBrief);
+        if (exam) renderBriefing(exam);
+      };
+    });
+  }
+
+  // ================= 2. BIOARE STUDENT ADMIT CARD & RULES LOBBY =================
+  function renderBriefing(exam) {
+    clearInterval(timerHandle);
+    const tone = toneOf(exam);
+    const cov = coverOf(exam);
+    const tutAv = tutorAvatarOf(exam);
+    const isGuestPreview = !authUser && exam.access_mode === 'public_preview';
+    const isMemberLocked = !authUser && exam.access_mode === 'member_only';
+    const qCountShow = isGuestPreview ? `${exam.preview_limit || 5} / ${exam.question_count} ข้อ` : `${exam.question_count} ข้อ`;
+
+    app.innerHTML = `
+      <div class="ex30-admit-wrap">
+        <article class="ex30-admit">
+          <div class="ex30-admit-cover ${tone}">
+            <img class="ex30-ac-img" src="${esc(cov)}" alt="${esc(exam.title)}" onerror="this.onerror=null;this.src='../website/assets/course.webp'" />
+            <div class="ex30-admit-cover-top">
+              <span class="badge30 is-video" style="position:static">📝 ${esc(exam.exam_type)}${exam.exam_year ? ' ' + esc(exam.exam_year) : ''} · ${esc(exam.subject)}</span>
+              <button type="button" class="d30-close" id="ex30BriefClose" aria-label="กลับคลังข้อสอบ">×</button>
+            </div>
+          </div>
+
+          <div class="ex30-admit-body">
+            <div>
+              <h2 class="d30-title">${esc(exam.title)}</h2>
+              ${exam.topic ? `<p style="margin:4px 0 0;font-size:13.5px;color:#685f8c">📖 ${esc(exam.topic)}</p>` : ''}
+            </div>
+
+            <div class="ex30-examinee-strip">
+              <div class="ex30-examinee-l">
+                <img src="${esc(studentProfile.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='../website/assets/welcome.webp'" />
+                <div>
+                  <small>ผู้เข้าสอบ (บัตรเข้าห้องสอบ)</small>
+                  <b>${esc(authUser ? studentProfile.name : 'โหมดทดลองสอบ (บุคคลภายนอก)')}</b>
+                </div>
+              </div>
+              <div class="tutor30">
+                <span class="avatar30" style="width:36px;height:36px"><img src="${esc(tutAv)}" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='../website/assets/mito.svg'" /></span>
+                <div class="tmeta30"><b>${esc(exam.tutor_name || 'BioAre')}</b><small>ผู้ออกข้อสอบ</small></div>
+              </div>
+            </div>
+
+            <div class="ex30-brief-stats">
+              <div class="ex30-bstat"><span>จำนวนข้อสอบ</span><strong>${esc(qCountShow)}</strong></div>
+              <div class="ex30-bstat"><span>เวลาที่ใช้สอบ</span><strong>${Number(exam.duration_minutes || 60)} นาที</strong></div>
+              <div class="ex30-bstat"><span>โบนัสสมาชิก</span><strong>${authUser ? '🪙 +15 เหรียญ' : isGuestPreview ? '🎁 ฟรีบางส่วน' : '🔒 สมาชิก'}</strong></div>
+            </div>
+
+            <section class="ex30-rules-box">
+              <h3>📋 กติกาและคำชี้แจงก่อนเข้าห้องสอบ</h3>
+              <ul class="ex30-rule-list">
+                <li><span class="ex30-rule-num">1</span><span>ระบบจะเริ่ม <b>นับเวลาถอยหลังทันที</b> เมื่อกดปุ่มเริ่มสอบ และจะส่งคำตอบอัตโนมัติเมื่อครบเวลา</span></li>
+                <li><span class="ex30-rule-num">2</span><span>สามารถย้อนกลับแก้ไขคำตอบ หรือกด <b>🚩 ปักหมุดทบทวน</b> ข้อที่ยังไม่มั่นใจได้ตลอดเวลา</span></li>
+                <li><span class="ex30-rule-num">3</span><span>แตะที่รูปภาพในข้อสอบเพื่อ <b>ขยายเต็มจอ</b> ดูกราฟและรายละเอียดได้ชัดเจน</span></li>
+                <li><span class="ex30-rule-num">4</span><span>ส่งข้อสอบแล้วรับ <b>ใบประกาศคะแนน · กราฟวิเคราะห์จุดอ่อนรายบท · เฉลยละเอียดทุกข้อ</b> ทันที</span></li>
+                ${isGuestPreview ? `<li><span class="ex30-rule-num">5</span><span>บุคคลภายนอกทดลองทำได้ฟรี <b>${exam.preview_limit || 5} ข้อแรก</b> และล็อกอิน LINE เพื่อทำต่อให้ครบทุกข้อได้โดยคำตอบไม่หาย</span></li>` : ''}
+              </ul>
+            </section>
+
+            <div class="ex30-mito-cheer">
+              <img src="../website/assets/welcome.webp" alt="น้อง Mito" />
+              <span>“หายใจเข้าลึกๆ อ่านโจทย์ให้ครบทุกคำนะ น้องไมโทเป็นกำลังใจให้เต็มที่เลยครับ!”</span>
+            </div>
+
+            ${
+              isMemberLocked
+                ? `<div class="ex30-guest-cta">
+                    <div><strong>🔒 ชุดข้อสอบนี้เฉพาะสมาชิก BioAre</strong><div style="font-size:13px;opacity:.92;margin-top:2px">เข้าสู่ระบบด้วย LINE เพื่อทำฟรีครบทุกข้อ</div></div>
+                    <a href="../register/index.html?view=login&return=${encodeURIComponent(location.href)}">เข้าสู่ระบบเลย →</a>
+                  </div>`
+                : `
+                  <label class="ex30-ready-check">
+                    <input type="checkbox" id="ex30AgreeRules" checked />
+                    <span>ฉันอ่านกติกาครบถ้วน และพร้อมเริ่มจับเวลาทำข้อสอบแล้ว</span>
+                  </label>
+                  <div class="ex30-brief-acts">
+                    <button type="button" class="ex30-btn" id="ex30BriefBack">← เปลี่ยนชุดข้อสอบ</button>
+                    <button type="button" class="ex30-btn is-primary" id="ex30BriefStart">🚀 เริ่มจับเวลาทำข้อสอบเลย</button>
+                  </div>`
+            }
+          </div>
+        </article>
+      </div>
+    `;
+
+    document.getElementById('ex30BriefClose').onclick = renderCatalog;
+    document.getElementById('ex30BriefBack')?.addEventListener('click', renderCatalog);
+    const agreeCb = document.getElementById('ex30AgreeRules');
+    const startBtn = document.getElementById('ex30BriefStart');
+    if (agreeCb && startBtn) {
+      agreeCb.onchange = () => { startBtn.disabled = !agreeCb.checked; };
+      startBtn.onclick = () => startExam(exam.id);
+    }
+    window.scrollTo(0, 0);
+  }
+
+  async function startExam(examId) {
+    app.innerHTML = '<div class="ex30-loading">กำลังเปิดกระดาษข้อสอบและเริ่มจับเวลา…</div>';
+    try {
+      const data = await apiFetch('/api/exam/start', {
+        method: 'POST',
+        body: JSON.stringify({ exam_id: examId, guest_id: authUser ? '' : getGuestId() })
+      });
+      if (data.guest_id) try { localStorage.setItem(GUEST_KEY, data.guest_id); } catch {}
+      beginSession(data);
+    } catch (err) {
+      if (err.data?.requires_login) {
+        location.href = '../register/index.html?view=login&return=' + encodeURIComponent(location.href);
+        return;
+      }
+      app.innerHTML = `<div class="ex30-loading" style="color:#be123c">${esc(err.message)}<br><br><button type="button" class="ex30-btn" id="ex30BackCat">← กลับคลังข้อสอบ</button></div>`;
+      document.getElementById('ex30BackCat').onclick = renderCatalog;
+    }
+  }
+
+  async function startChapterQuiz(quizId) {
+    app.innerHTML = '<div class="ex30-loading">กำลังเปิดแบบทดสอบท้ายบท…</div>';
+    try {
+      const data = await apiFetch('/api/exam/chapter-quiz/start', {
+        method: 'POST',
+        body: JSON.stringify({ quiz_id: quizId })
+      });
+      beginSession(data);
+    } catch (err) {
+      if (err.data?.requires_login) {
+        location.href = '../register/index.html?view=login&return=' + encodeURIComponent(location.href);
+        return;
+      }
+      app.innerHTML = `<div class="ex30-loading" style="color:#be123c">${esc(err.message)}<br><br><a class="ex30-btn" href="../register/videos.html">← กลับหน้าวิดีโอคอร์ส</a></div>`;
+    }
+  }
+
+  function beginSession(data) {
+    mobPaletteOpen = false;
+    activeSession = {
+      attempt_id: data.attempt_id,
+      exam: data.exam,
+      mode: data.mode,
+      total_in_set: data.total_in_set || data.questions.length,
+      questions: data.questions || [],
+      answers: {},
+      flagged: new Set(),
+      curIdx: 0,
+      startedAtMs: Date.now(),
+      expiresAtMs: Date.parse(data.expires_at) || Date.now() + (data.duration_minutes || 60) * 60000
+    };
+    renderExamRoom();
+    window.scrollTo(0, 0);
+    clearInterval(timerHandle);
+    timerHandle = setInterval(() => {
+      if (!activeSession) return clearInterval(timerHandle);
+      const left = Math.max(0, Math.ceil((activeSession.expiresAtMs - Date.now()) / 1000));
+      const tEl = document.getElementById('ex30TimerVal');
+      const box = document.getElementById('ex30TimerBox');
+      if (tEl) tEl.textContent = fmtClock(left);
+      if (box) {
+        box.classList.toggle('is-warn', left <= 300 && left > 60);
+        box.classList.toggle('is-danger', left <= 60);
+      }
+      if (left <= 0) {
+        clearInterval(timerHandle);
+        submitExam(true);
+      }
+    }, 1000);
+  }
+
+  // ================= 3. DISTRACTION-FREE EXAM ROOM =================
+  function renderExamRoom() {
+    const s = activeSession;
+    if (!s) return;
+    const q = s.questions[s.curIdx];
+    const answeredCount = Object.keys(s.answers).filter((k) => String(s.answers[k] || '').trim() !== '').length;
+    const pctDone = Math.round((answeredCount / Math.max(1, s.questions.length)) * 100);
+    const leftSec = Math.max(0, Math.ceil((s.expiresAtMs - Date.now()) / 1000));
+    const curAns = String(s.answers[q.q_no] || '');
+    const isFlagged = s.flagged.has(q.q_no);
+    const isLast = s.curIdx >= s.questions.length - 1;
+
+    const choicesHtml =
+      q.q_type === 'short'
+        ? `<input type="text" class="ex30-short-inp" id="ex30ShortAns" value="${esc(curAns)}" placeholder="พิมพ์คำตอบของน้องที่นี่..." />`
+        : `<div class="ex30-choices">${(q.choices || [])
+            .map((ch) => {
+              const picked = q.q_type === 'multi' ? curAns.split(',').includes(ch.key) : curAns === ch.key;
+              return `
+                <button type="button" class="ex30-choice ${picked ? 'is-picked' : ''}" data-pick="${esc(ch.key)}">
+                  <span class="ex30-ch-key">${esc(ch.key)}</span>
+                  <span style="flex:1;min-width:0">
+                    ${ch.text ? `<span>${esc(ch.text)}</span>` : ''}
+                    ${ch.img ? `<img class="ex30-ch-img" src="${esc(ch.img)}" alt="ภาพตัวเลือก ${esc(ch.key)}" />` : ''}
+                  </span>
+                  <span class="ex30-ch-check">✓</span>
+                </button>`;
+            })
+            .join('')}</div>`;
+
+    app.innerHTML = `
+      <div class="ex30-room-wrap">
+        <div class="ex30-room-bar">
+          <div class="ex30-prog-strip"><div class="ex30-prog-strip-fill" style="width:${pctDone}%"></div></div>
+          <div class="ex30-room-bar-in">
+            <div class="ex30-room-title">
+              <strong>${esc(s.exam.title)}</strong>
+              <small>ตอบแล้ว ${answeredCount}/${s.questions.length} ข้อ (${pctDone}%)</small>
+            </div>
+            <div class="ex30-timer ${leftSec <= 60 ? 'is-danger' : leftSec <= 300 ? 'is-warn' : ''}" id="ex30TimerBox">⏱ <span id="ex30TimerVal">${fmtClock(leftSec)}</span></div>
+            <button type="button" class="ex30-btn is-primary" id="ex30SubmitBtn" style="padding:8px 14px;font-size:13px">ส่งข้อสอบ</button>
+          </div>
+        </div>
+
+        <div class="ex30-room-grid">
+          <section class="ex30-qcard">
+            <div class="ex30-qhead">
+              <div class="ex30-qhead-l">
+                <span class="ex30-qnum">ข้อ ${s.curIdx + 1}/${s.questions.length}</span>
+                <span class="ex30-qmeta">${esc(q.topic || s.exam.subject)} · ${q.points || 1} คะแนน</span>
+              </div>
+              <button type="button" class="ex30-flag-btn ${isFlagged ? 'is-flagged' : ''}" id="ex30FlagBtn">${isFlagged ? '🚩 ปักหมุด' : '🏳️ ปักหมุด'}</button>
+            </div>
+
+            <div class="ex30-qtext">${esc(q.question)}</div>
+            ${q.question_img ? `<img class="ex30-qimg" id="ex30QImg" src="${esc(q.question_img)}" alt="ภาพประกอบข้อ ${s.curIdx + 1}" title="แตะเพื่อขยายภาพ" />` : ''}
+            ${choicesHtml}
+
+            <div class="ex30-nav-row">
+              <button type="button" class="ex30-btn" id="ex30Prev" ${s.curIdx === 0 ? 'disabled' : ''}>← ข้อก่อนหน้า</button>
+              ${
+                !isLast
+                  ? '<button type="button" class="ex30-btn is-primary" id="ex30Next">ข้อถัดไป →</button>'
+                  : '<button type="button" class="ex30-btn is-primary" id="ex30FinishBtn">ส่งคำตอบและตรวจคะแนน ✓</button>'
+              }
+            </div>
+          </section>
+
+          <aside class="ex30-palette ${mobPaletteOpen ? 'is-open-mob' : ''}" id="ex30PalDrawer">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <strong style="font-size:14px;color:#271e49">สารบัญข้อสอบ (${answeredCount}/${s.questions.length})</strong>
+              ${mobPaletteOpen ? '<button type="button" class="ex30-btn" id="ex30ClosePal" style="padding:4px 10px;font-size:12px">ปิด</button>' : ''}
+            </div>
+            <div class="ex30-pal-grid">
+              ${s.questions
+                .map((item, idx) => {
+                  const done = String(s.answers[item.q_no] || '').trim() !== '';
+                  const fl = s.flagged.has(item.q_no);
+                  return `<button type="button" class="ex30-pal-btn ${idx === s.curIdx ? 'is-cur' : ''} ${fl ? 'is-flag' : done ? 'is-done' : ''}" data-go-q="${idx}">${idx + 1}</button>`;
+                })
+                .join('')}
+            </div>
+            <div style="font-size:11.5px;color:#6c628e;display:flex;gap:10px;flex-wrap:wrap">
+              <span>🟣 ตอบแล้ว (${answeredCount})</span>
+              <span>🟡 ปักหมุด (${s.flagged.size})</span>
+            </div>
+          </aside>
+        </div>
+
+        <div class="ex30-mobile-dock">
+          <button type="button" class="ex30-btn" id="ex30MobPrev" ${s.curIdx === 0 ? 'disabled' : ''}>← ก่อนหน้า</button>
+          <button type="button" class="ex30-btn" id="ex30MobPal">📋 ${s.curIdx + 1}/${s.questions.length}</button>
+          ${
+            !isLast
+              ? '<button type="button" class="ex30-btn is-primary" id="ex30MobNext">ถัดไป →</button>'
+              : '<button type="button" class="ex30-btn is-primary" id="ex30MobFinish">ส่งข้อสอบ ✓</button>'
+          }
+        </div>
+      </div>
+    `;
+
+    document.getElementById('ex30QImg')?.addEventListener('click', (e) => { zoomImg.src = e.target.src; zoomDlg.showModal(); });
+    document.getElementById('ex30FlagBtn').onclick = () => {
+      if (s.flagged.has(q.q_no)) s.flagged.delete(q.q_no); else s.flagged.add(q.q_no);
+      renderExamRoom();
+    };
+    app.querySelectorAll('[data-pick]').forEach((b) => {
+      b.onclick = () => {
+        const key = b.dataset.pick;
+        if (q.q_type === 'multi') {
+          const arr = String(s.answers[q.q_no] || '').split(',').filter(Boolean);
+          const pos = arr.indexOf(key);
+          if (pos >= 0) arr.splice(pos, 1); else arr.push(key);
+          s.answers[q.q_no] = arr.sort().join(',');
+        } else {
+          s.answers[q.q_no] = key;
+        }
+        renderExamRoom();
+      };
+    });
+    document.getElementById('ex30ShortAns')?.addEventListener('input', (e) => { s.answers[q.q_no] = e.target.value; });
+    const goPrev = () => { mobPaletteOpen = false; s.curIdx = Math.max(0, s.curIdx - 1); renderExamRoom(); window.scrollTo(0, 0); };
+    const goNext = () => { mobPaletteOpen = false; s.curIdx = Math.min(s.questions.length - 1, s.curIdx + 1); renderExamRoom(); window.scrollTo(0, 0); };
+    document.getElementById('ex30Prev')?.addEventListener('click', goPrev);
+    document.getElementById('ex30MobPrev')?.addEventListener('click', goPrev);
+    document.getElementById('ex30Next')?.addEventListener('click', goNext);
+    document.getElementById('ex30MobNext')?.addEventListener('click', goNext);
+    document.getElementById('ex30MobPal')?.addEventListener('click', () => { mobPaletteOpen = !mobPaletteOpen; renderExamRoom(); });
+    document.getElementById('ex30ClosePal')?.addEventListener('click', () => { mobPaletteOpen = false; renderExamRoom(); });
+    document.getElementById('ex30SubmitBtn').onclick = () => submitExam(false);
+    document.getElementById('ex30FinishBtn')?.addEventListener('click', () => submitExam(false));
+    document.getElementById('ex30MobFinish')?.addEventListener('click', () => submitExam(false));
+    app.querySelectorAll('[data-go-q]').forEach((b) => {
+      b.onclick = () => { mobPaletteOpen = false; s.curIdx = Number(b.dataset.goQ); renderExamRoom(); window.scrollTo(0, 0); };
+    });
+  }
+
+  async function submitExam(autoByTimeout) {
+    const s = activeSession;
+    if (!s) return;
+    const unanswered = s.questions.length - Object.keys(s.answers).filter((k) => String(s.answers[k] || '').trim() !== '').length;
+    if (!autoByTimeout && unanswered > 0) {
+      if (!confirm(`ยังมีข้อที่ยังไม่ได้ตอบอีก ${unanswered} ข้อ — ยืนยันส่งข้อสอบเลยไหมครับ?`)) return;
+    }
+    clearInterval(timerHandle);
+    const durSec = Math.max(1, Math.round((Date.now() - s.startedAtMs) / 1000));
+    app.innerHTML = '<div class="ex30-loading">กำลังตรวจคะแนนและออกใบประกาศผลสอบ…</div>';
+    try {
+      const res = await apiFetch('/api/exam/submit', {
+        method: 'POST',
+        body: JSON.stringify({ attempt_id: s.attempt_id, answers: s.answers, duration_sec: durSec })
+      });
+      const finished = { ...s, durSec };
+      activeSession = null;
+      historyData = null;
+      solFilter = 'all';
+      renderResult(finished, res);
+      window.scrollTo(0, 0);
+    } catch (err) {
+      app.innerHTML = `<div class="ex30-loading" style="color:#be123c">ส่งข้อสอบไม่สำเร็จ: ${esc(err.message)}</div>`;
+    }
+  }
+
+  // ================= 4. BIOARE COLLECTIBLE SCORE CERTIFICATE =================
+  function renderResult(s, r) {
+    const returnUrl = new URLSearchParams(location.search).get('return') || '';
+    const rightCnt = (r.detail || []).filter((d) => d.correct).length;
+    const wrongCnt = (r.detail || []).length - rightCnt;
+    const tier =
+      r.percent >= 80
+        ? { cls: 'is-hi', badge: '🏆 ยอดเยี่ยม · แม่นยำมาก!', msg: 'พื้นฐานแน่นมากครับ พร้อมลุยสนามสอบจริงแล้ว!' }
+        : r.percent >= (r.pass_percent || 60)
+        ? { cls: '', badge: '✨ ผ่านเกณฑ์การสอบ', msg: 'ทำได้ดีมากครับ ทบทวนจุดอ่อนด้านล่างเพิ่มอีกนิดจะยิ่งปัง!' }
+        : { cls: '', badge: '💪 เริ่มต้นได้ดี · มาเก็บจุดอ่อนกัน', msg: 'อ่านเฉลยละเอียดและเก็บจุดอ่อนด้านล่าง แล้วกลับมาแก้มือได้ตลอดเลยครับ' };
+
+    const guestBanner =
+      !authUser && r.mode === 'preview'
+        ? `<div class="ex30-guest-cta">
+            <div><strong style="font-size:15.5px">🎁 ทดลองทำครบ ${s.questions.length} ข้อแล้ว!</strong><div style="font-size:13px;opacity:.92;margin-top:3px">เข้าสู่ระบบด้วย LINE ฟรี 10 วินาที เพื่อทำต่อให้ครบทั้ง ${s.total_in_set} ข้อ + บันทึกสถิติจุดอ่อนอัตโนมัติ</div></div>
+            <a href="../register/index.html?view=login&return=${encodeURIComponent(location.href)}">เข้าสู่ระบบด้วย LINE ฟรี →</a>
+          </div>`
+        : '';
+
+    const topicHtml = (r.topic_breakdown || []).length
+      ? `<section class="ex30-topic-bars">
+          <h3 style="margin:0;font-size:16px;color:#221842">📊 วิเคราะห์จุดแข็ง–จุดอ่อนรายบท</h3>
+          ${r.topic_breakdown
+            .map((t) => {
+              const cls = t.accuracy < 60 ? 'is-low' : t.accuracy >= 80 ? 'is-hi' : '';
+              const tag = t.accuracy < 60 ? '🔥 ควรทบทวน' : t.accuracy >= 80 ? '✅ แม่นยำ' : '⚡ ปานกลาง';
+              return `<div class="ex30-tbar-row"><div class="ex30-tbar-head"><span>${esc(t.topic)}</span><span>${tag} · ${t.correct}/${t.total} (${t.accuracy}%)</span></div><div class="ex30-tbar-track"><div class="ex30-tbar-fill ${cls}" style="width:${t.accuracy}%"></div></div></div>`;
+            })
+            .join('')}
+        </section>`
+      : '';
+
+    const shownSol = (r.detail || [])
+      .map((d, idx) => ({ d, q: s.questions[idx] || {}, idx }))
+      .filter(({ d }) => (solFilter === 'wrong' ? !d.correct : solFilter === 'right' ? d.correct : true));
+
+    const solHtml = shownSol.length
+      ? shownSol
+          .map(
+            ({ d, q, idx }) => `
+          <article class="ex30-sol-item ${d.correct ? 'is-ok' : 'is-no'}">
+            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
+              <strong style="font-size:15px">ข้อที่ ${idx + 1} · ${d.correct ? '✅ ถูกต้อง' : '❌ ยังไม่ถูก'}</strong>
+              <span class="badge30" style="position:static;box-shadow:none;background:#f3efff">${esc(d.topic)}</span>
+            </div>
+            <div style="font-size:15px;color:#1f1838;line-height:1.6">${esc(q.question || '')}</div>
+            <div class="ex30-ans-compare">
+              <span class="ex30-ans-pill ${d.correct ? 'is-ok' : 'is-no'}">คำตอบของคุณ: ${esc(d.given || 'ไม่ได้ตอบ')}</span>
+              <span class="ex30-ans-pill is-ok">เฉลยที่ถูกต้อง: ${esc(d.answer || '-')}</span>
+            </div>
+            ${d.explanation ? `<div class="ex30-exp-box">💡 <b>เฉลยละเอียด:</b> ${esc(d.explanation)}${d.explanation_img ? `<br><img class="ex30-qimg" style="margin-top:8px;max-height:220px" src="${esc(d.explanation_img)}" alt="ภาพเฉลย" />` : ''}</div>` : ''}
+          </article>`
+          )
+          .join('')
+      : '<div class="ex30-loading">ไม่มีข้อสอบในตัวกรองนี้</div>';
+
+    app.innerHTML = `
+      <div class="ex30-res-wrap">
+        <article class="ex30-res-card">
+          <div class="ex30-res-banner ${tier.cls}">
+            <div class="ex30-score-ring" style="--pct:${r.percent}%"><b>${r.percent}%</b><small>${r.score}/${r.max_score} คะแนน</small></div>
+            <div class="ex30-res-copy">
+              <div class="ex30-hero-who" style="padding:4px 11px 4px 4px">
+                <img src="${esc(studentProfile.avatar)}" alt="" style="width:28px;height:28px" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='../website/assets/welcome.webp'" />
+                <span>${esc(authUser ? studentProfile.name : 'ผู้ทดลองสอบ BioAre')}</span>
+              </div>
+              <span class="ex30-res-tier">${tier.badge}${r.coin_reward ? ` · 🪙 +${r.coin_reward} Coin` : ''}</span>
+              <h2>${esc(s.exam.title)}</h2>
+              <p>${tier.msg}</p>
+            </div>
+          </div>
+
+          <div class="ex30-res-body">
+            <div class="ex30-res-kpis">
+              <div class="ex30-rkpi is-ok"><span>ตอบถูก</span><strong>${rightCnt} ข้อ</strong></div>
+              <div class="ex30-rkpi is-no"><span>ตอบผิด / เว้น</span><strong>${wrongCnt} ข้อ</strong></div>
+              <div class="ex30-rkpi"><span>เวลาที่ใช้</span><strong>${fmtClock(s.durSec || 0)}</strong></div>
+            </div>
+            <div class="ex30-res-acts">
+              ${returnUrl ? `<a class="ex30-btn is-primary" href="${esc(returnUrl)}">← กลับไปเรียนวิดีโอต่อ</a>` : `<button type="button" class="ex30-btn is-primary" id="ex30BackHome">← กลับคลังข้อสอบ</button>`}
+              <button type="button" class="ex30-btn" id="ex30RetryBtn">🔄 ทำชุดนี้อีกครั้ง</button>
+            </div>
+          </div>
+        </article>
+
+        ${guestBanner}
+        ${topicHtml}
+
+        <div class="ex30-sol-head">
+          <h3 style="margin:0;font-size:17px;color:#221842">📖 เฉลยละเอียดรายข้อ</h3>
+          <div class="ex30-sol-filters">
+            <button type="button" class="ex30-chip-btn ${solFilter === 'all' ? 'is-active' : ''}" data-sf="all">ทั้งหมด (${(r.detail || []).length})</button>
+            <button type="button" class="ex30-chip-btn ${solFilter === 'wrong' ? 'is-active' : ''}" data-sf="wrong">❌ ข้อที่ผิด (${wrongCnt})</button>
+            <button type="button" class="ex30-chip-btn ${solFilter === 'right' ? 'is-active' : ''}" data-sf="right">✅ ข้อที่ถูก (${rightCnt})</button>
+          </div>
+        </div>
+        ${solHtml}
+      </div>
+    `;
+
+    document.getElementById('ex30BackHome')?.addEventListener('click', renderCatalog);
+    document.getElementById('ex30RetryBtn').onclick = () => {
+      if (s.mode === 'chapter_quiz') startChapterQuiz(s.exam.id);
+      else startExam(s.exam.id);
+    };
+    app.querySelectorAll('[data-sf]').forEach((b) => {
+      b.onclick = () => { solFilter = b.dataset.sf; renderResult(s, r); };
+    });
+  }
+
+  async function boot() {
+    await loadAuth();
+    const qs = new URLSearchParams(location.search);
+    const quizId = qs.get('quiz');
+    const examId = qs.get('exam');
+    if (quizId) return startChapterQuiz(quizId);
+    try {
+      await loadCatalog();
+      if (examId) {
+        const found = catalog.find((x) => x.id === examId);
+        if (found) return renderBriefing(found);
+        return startExam(examId);
+      }
+      renderCatalog();
+    } catch (err) {
+      app.innerHTML = `<div class="ex30-loading" style="color:#be123c">ยังเชื่อมต่อระบบข้อสอบไม่สำเร็จ (${esc(err.message)})</div>`;
+    }
+  }
+
+  boot();
+})();

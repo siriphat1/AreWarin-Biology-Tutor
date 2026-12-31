@@ -283,21 +283,24 @@
 
     const isVideoReplays = activeTab === 'video' && videoSub === 'replays';
     const isVideoBundles = activeTab === 'video' && videoSub === 'bundles';
+    const isVideoExams = activeTab === 'video' && videoSub === 'exams';
     const newBdg = window.BioStudioPWA30?.badgeHtml?.('2026-12-31', 'NEW') || '';
     const videoSwitchHtml = activeTab === 'video'
       ? `<div class="s29-subswitch" role="tablist" aria-label="หมวดวิดีโอ">
-          <button type="button" class="s29-subswitch-btn ${!isVideoReplays && !isVideoBundles ? 'is-active' : ''}" data-s29-vsub="courses" role="tab" aria-selected="${!isVideoReplays && !isVideoBundles}">🎬 วิดีโอคอร์ส <span class="s29-sub-cnt">${(state.video || []).length}</span></button>
+          <button type="button" class="s29-subswitch-btn ${!isVideoReplays && !isVideoBundles && !isVideoExams ? 'is-active' : ''}" data-s29-vsub="courses" role="tab" aria-selected="${!isVideoReplays && !isVideoBundles && !isVideoExams}">🎬 วิดีโอคอร์ส <span class="s29-sub-cnt">${(state.video || []).length}</span></button>
           <button type="button" class="s29-subswitch-btn ${isVideoBundles ? 'is-active' : ''}" data-s29-vsub="bundles" role="tab" aria-selected="${isVideoBundles}">📦 แพครวม${newBdg}</button>
           <button type="button" class="s29-subswitch-btn ${isVideoReplays ? 'is-active' : ''}" data-s29-vsub="replays" role="tab" aria-selected="${isVideoReplays}">📼 เรียนย้อนหลัง${newBdg}</button>
+          <button type="button" class="s29-subswitch-btn ${isVideoExams ? 'is-active' : ''}" data-s29-vsub="exams" role="tab" aria-selected="${isVideoExams}">📝 ข้อสอบ${newBdg}</button>
         </div>`
       : '';
-    if (isVideoReplays || isVideoBundles) {
-      const mountId = isVideoBundles ? 's29BundlesMount' : 's29ReplaysMount';
+    if (isVideoReplays || isVideoBundles || isVideoExams) {
+      const mountId = isVideoBundles ? 's29BundlesMount' : isVideoExams ? 's29ExamsMount' : 's29ReplaysMount';
       managePane.innerHTML = `<div class="s29-panel view30-video ${isMgr ? 'all30' : ''}">${videoSwitchHtml}<div id="${mountId}"></div></div>`;
       managePane.querySelectorAll('[data-s29-vsub]').forEach((b) => {
         b.onclick = () => { videoSub = b.dataset.s29Vsub; renderManageList(); };
       });
       if (isVideoBundles) window.BioBundles30?.mount?.(managePane.querySelector('#' + mountId));
+      else if (isVideoExams) window.BioExamAdmin30?.mount?.(managePane.querySelector('#' + mountId));
       else window.BioReplays30?.mount?.(managePane.querySelector('#' + mountId));
       return;
     }

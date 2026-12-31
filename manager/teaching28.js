@@ -3,9 +3,9 @@
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const client=()=>window.AreWarinAPI?.sb,studio=$('#studio28'),app=$('#app');
 const hub=document.createElement('dialog');hub.className='ba28';document.body.append(hub);
-const paths=['M3 5h18v12H3zM8 21h8M12 17v4','M3 5h18v14H3zM10 9l5 3-5 3z','M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5','M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2','M15 20v-2a6 6 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17 4q6 3 0 6M17 14q4 1 4 6','M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4'];
+const paths=['M3 5h18v12H3zM8 21h8M12 17v4','M3 5h18v14H3zM10 9l5 3-5 3z','M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5','M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2','M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2M9 12h6M9 16h4','M15 20v-2a6 6 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17 4q6 3 0 6M17 14q4 1 4 6','M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4'];
 const icon=i=>'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[i]+'"/></svg>';
-const labels={live:'คอร์สสด',video:'วิดีโอคอร์ส',bundles:'แพครวม',replays:'เรียนย้อนหลัง',teachers:'ติวเตอร์',events:'ตารางเรียน'},keys=Object.keys(labels);
+const labels={live:'คอร์สสด',video:'วิดีโอคอร์ส',bundles:'แพครวม',replays:'เรียนย้อนหลัง',exams:'ข้อสอบ & DB',teachers:'ติวเตอร์',events:'ตารางเรียน'},keys=Object.keys(labels);
 let state,tab='live',busy=false,term='',filter='',editing=null;
 const find=id=>state.teachers.find(t=>t.id===id),name=id=>esc(find(id)?.name||'ไม่ระบุครู');
 const btn=(label,act,id='',cls='')=>'<button type="button" class="'+cls+'" data-do="'+act+'" data-id="'+esc(id)+'">'+label+'</button>';

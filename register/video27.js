@@ -4,8 +4,9 @@ window.BioCourse27=(()=>{
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const clock=d=>[Math.floor(d/3600)||null,Math.floor(d/60)%60,d%60].filter(n=>n!==null).map((n,i)=>i?String(n).padStart(2,'0'):String(n)).join(':');
  let requestedVideo=new URLSearchParams(location.search).get('vc');
- let shelfMode=new URLSearchParams(location.search).get('tab')==='replays'?'replays':'courses';
- let replayGroupBy='class',cachedReplays=[];
+ const requestedTab=new URLSearchParams(location.search).get('tab');
+ let shelfMode=requestedTab==='replays'?'replays':'courses';
+ let replayGroupBy='class',cachedReplays=[],replayErr='';
  let selected=null,version=0,courses=[],saveQueue=Promise.resolve();
 const library=$('library30');
  let viewerId=null,viewerTag='';
@@ -42,19 +43,26 @@ const library=$('library30');
    const mine=data.filter(c=>c.owned&&c.lessons?.length);
    const pending=data.filter(c=>!c.owned&&c.pending);
    const dir=await db().rpc('bioare_directory28');
+   replayErr='';
    try{
     const repRes=await db().rpc('bioare_my_replays30');
-    cachedReplays=Array.isArray(repRes?.data)?repRes.data:[];
-   }catch{cachedReplays=[]}
+    if(repRes?.error){
+     replayErr=repRes.error.message||'โหลดคลิปย้อนหลังไม่สำเร็จ';
+     cachedReplays=[];
+    }else{
+     cachedReplays=Array.isArray(repRes?.data)?repRes.data:[];
+    }
+   }catch(e){replayErr=e?.message||'โหลดคลิปย้อนหลังไม่สำเร็จ';cachedReplays=[]}
    const hasCourses=mine.length>0||pending.length>0;
    const hasReplays=cachedReplays.length>0;
-   if(!hasCourses&&hasReplays)shelfMode='replays';
-   else if(hasCourses&&!hasReplays)shelfMode='courses';
+   const showReplayTab=hasReplays||requestedTab==='replays'||shelfMode==='replays';
+   if(!hasCourses&&hasReplays&&requestedTab!=='courses')shelfMode='replays';
+   else if(hasCourses&&!hasReplays&&requestedTab!=='replays'&&shelfMode!=='replays')shelfMode='courses';
 
    const isNew30=(iso)=>{const ms=Date.parse(String(iso||'2026-12-31')+'T00:00:00+07:00');const age=Date.now()-ms;return Number.isFinite(ms)&&age>=-86400000&&age<=30*86400000};
    const newPill30=isNew30('2026-12-31')?'<em class="vc-new30">NEW</em>':'';
    let sw=$('rpShelfSwitch30');
-   if(hasCourses&&hasReplays){
+   if((hasCourses&&showReplayTab)||(hasReplays&&!hasCourses&&requestedTab==='courses')){
     if(!sw){
      sw=document.createElement('div');
      sw.id='rpShelfSwitch30';
@@ -86,7 +94,7 @@ const library=$('library30');
     }
     node.replaceChildren();
     if(!cachedReplays.length){
-     node.innerHTML='<p style="grid-column:1/-1;text-align:center;color:#6c638c;padding:26px;background:#fff;border-radius:20px;border:1px dashed #dcd2fa">ยังไม่มีคลิปเรียนย้อนหลังในกลุ่มหรือคลาสของคุณครับ</p>';
+     node.innerHTML=`<div style="grid-column:1/-1;text-align:center;color:#5a4d84;padding:28px 20px;background:#fff;border-radius:20px;border:1.5px dashed #d6cbf8;display:grid;gap:8px;justify-items:center"><strong style="font-size:15.5px;color:#2c2150">${replayErr?'ยังโหลดคลิปเรียนย้อนหลังไม่สำเร็จ':'ยังไม่มีคลิปเรียนย้อนหลังในกลุ่มหรือคลาสของคุณ'}</strong><p style="margin:0;font-size:13.5px;color:#6c638c;max-width:440px">${replayErr?esc(replayErr)+' (หากเพิ่งอัปเดตระบบ กรุณารันไฟล์ SQL PATCH-30.37 และ PATCH-30.48 ใน Supabase)':'เมื่อครูอัปโหลดคลิปย้อนหลังให้กลุ่ม คอร์สสด หรือรายบุคคลของคุณ คลิปจะปรากฏที่นี่ทันทีครับ'}</p></div>`;
      return;
     }
     const fmtD=iso=>{try{return iso?new Date(iso+'T12:00:00+07:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit',timeZone:'Asia/Bangkok'}):''}catch{return iso||''}};
@@ -372,6 +380,35 @@ const library=$('library30');
   draw(c.title,c.teacher+expTxt,`<div class="vc-body"><div class="vc-summary" id="summary27">${info}</div>
     <div id="watch27"></div><div class="vc-heading"><h3>${c.isReplay?'รายการคลิปย้อนหลัง':'เนื้อหาในคอร์ส'}</h3><span>${groups.size} หัวข้อ</span></div>${chapters}</div>`,catalog,'outline',c.isReplay?'เรียนย้อนหลัง':c.owned?'ห้องเรียนของฉัน':'รายละเอียดคอร์ส',art(c));
   if(c.isReplay&&$('back27'))$('back27').innerHTML=icon('back')+'เรียนย้อนหลัง';
+  // Load Video Course Chapter Quizzes from Cloudflare Exam API (non-blocking)
+  if(c.owned&&!c.isReplay){
+   (async()=>{
+    try{
+     const examApi=String(window.BIOARE_EXAM_API||'').replace(/\/+$/,'')||location.origin;
+     const {data:ses}=await db().auth.getSession();
+     const tk=ses?.session?.access_token||'';
+     const r=await fetch(`${examApi}/api/exam/chapter-quizzes?course_id=${encodeURIComponent(c.id)}`,{headers:tk?{Authorization:'Bearer '+tk}:{}});
+     if(!r.ok)return;
+     const qData=await r.json();
+     const qList=qData?.quizzes||[];
+     if(!qList.length)return;
+     panel.querySelectorAll('details').forEach(det=>{
+      const chTitle=det.querySelector('summary span:nth-child(2)')?.firstChild?.textContent?.trim()||'';
+      const matched=qList.filter(q=>q.chapter===chTitle||chTitle.includes(q.chapter));
+      matched.forEach(q=>{
+       if(det.querySelector('[data-ch-quiz="'+q.id+'"]'))return;
+       const ms=q.my_stats;
+       const scoreTxt=ms?`${ms.passed?'🏆 ผ่านแล้ว':'💪 ทำแล้ว'} ${ms.best_score}/${ms.max_score} (${ms.best_percent}%)`:`${q.question_count} ข้อ · จับเวลา ${q.duration_minutes} นาที`;
+       const bar=document.createElement('div');
+       bar.style.cssText='padding:10px 14px;border-top:1px dashed #e2daf9;background:#faf8ff;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap';
+       bar.setAttribute('data-ch-quiz',q.id);
+       bar.innerHTML=`<div><strong style="font-size:13.5px;color:#3d268c">📝 ${esc(q.title)}</strong><small style="display:block;font-size:12px;color:#6c628d">${esc(scoreTxt)}</small></div><a href="../exam/index.html?quiz=${encodeURIComponent(q.id)}&return=${encodeURIComponent(location.href)}" style="padding:7px 14px;border-radius:11px;background:linear-gradient(120deg,#7c5ae8,#5839c7);color:#fff;font:750 12.5px Anuphan,sans-serif;text-decoration:none;white-space:nowrap">${ms?'ทำซ้ำ / ดูคะแนน →':'เริ่มสอบท้ายบท →'}</a>`;
+       det.append(bar);
+      });
+     });
+    }catch{}
+   })();
+  }
   const progress=()=>{
    if(!c.owned||!$('ring27'))return;
    const n=percent(c),i=resume();
@@ -404,7 +441,7 @@ const library=$('library30');
     if(h.includes('youtu.be')||h.includes('youtube.com')||h.includes('youtube-nocookie.com')){
      let id=u.searchParams.get('v')||'';
      if(!id){const m=u.pathname.match(/^\/(?:embed|shorts|live)\/([a-zA-Z0-9_-]{6,})/)|| (h.includes('youtu.be')&&u.pathname.match(/^\/([a-zA-Z0-9_-]{6,})/));if(m)id=m[1]}
-     if(id)return {kind:'youtube',id,url:'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'?controls=0&rel=0&iv_load_policy=3&disablekb=1&fs=0&playsinline=1&modestbranding=1&enablejsapi=1&origin='+encodeURIComponent(location.origin)};
+     if(id)return {kind:'youtube',id,url:'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'?controls=0&rel=0&iv_load_policy=3&cc_load_policy=0&disablekb=1&fs=0&playsinline=1&modestbranding=1&enablejsapi=1&origin='+encodeURIComponent(location.origin)};
     }
     // Google Drive (file/d/ID/view or open?id=ID) -> preview with pop-out blocker
     if(h==='drive.google.com'){
@@ -840,9 +877,19 @@ const library=$('library30');
       });
      };
      renderYtQualityMenu();
+     let ytRevealTimer=null;
      const setPlaying=playing=>{
       isCurrentlyPlaying=playing;
-      if(coverEl)coverEl.classList.toggle('is-playing',playing);
+      clearTimeout(ytRevealTimer);
+      if(coverEl){
+       if(playing){
+        ytRevealTimer=setTimeout(()=>{if(isCurrentlyPlaying&&coverEl)coverEl.classList.add('is-playing')},380);
+       }else{
+        coverEl.classList.remove('is-playing');
+        const lbl=coverEl.querySelector('.vc-bigplay span');
+        if(lbl)lbl.textContent='กดเพื่อเรียนต่อ';
+       }
+      }
       if(playBtn)playBtn.innerHTML=playing?'<svg class="vc-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>':icon('play');
       if(playing)scheduleBarHide();else{clearTimeout(barHideTimer);wrapEl?.classList.remove('vc-bars-hidden')}
      };
@@ -903,7 +950,7 @@ const library=$('library30');
       ytPlayer=new YT.Player('ytMount27',{
        host:'https://www.youtube-nocookie.com',
        videoId:embed.id,
-       playerVars:{controls:0,rel:0,iv_load_policy:3,disablekb:1,fs:0,playsinline:1,modestbranding:1,origin:location.origin},
+       playerVars:{controls:0,rel:0,iv_load_policy:3,cc_load_policy:0,disablekb:1,fs:0,playsinline:1,modestbranding:1,origin:location.origin},
        events:{
         onReady:ev=>{
          if(request!==version)return;
@@ -923,7 +970,7 @@ const library=$('library30');
         onPlaybackQualityChange:()=>{renderYtQualityMenu()},
         onStateChange:ev=>{
          const st=ev.data;
-         setPlaying(st===1||st===3);
+         setPlaying(st===1);
          if(st===1)setTimeout(renderYtQualityMenu,350);
          if(st===2&&ytPlayer?.getCurrentTime)save(false,Math.floor(ytPlayer.getCurrentTime()||0));
          if(st===0){setPlaying(false);if(!lesson.done)save(true,Math.floor(ytPlayer?.getDuration?.()||lesson.duration||0))}
