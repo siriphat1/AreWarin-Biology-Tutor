@@ -79,6 +79,14 @@
   let historyData = null;
   let tab = 'catalog';
   let filters = { q: '', subject: '', type: '', year: '' };
+  let customCfg = {
+    modePick: 'random_all', // 'random_all' | 'by_sets'
+    subject: '',
+    selectedIds: new Set(),
+    count: 10,
+    durMode: 'auto', // 'auto' | 'custom'
+    durationMinutes: 15
+  };
   let activeSession = null;
   let timerHandle = null;
   let mobPaletteOpen = false;
@@ -282,14 +290,17 @@
         <img class="ex30-hero-art" src="../website/assets/books.webp" alt="คลังข้อสอบ BioAre" />
       </section>
 
-      <div class="ex30-subswitch" role="tablist">
+      <div class="ex30-subswitch is-3" role="tablist">
         <button type="button" class="${tab === 'catalog' ? 'is-active' : ''}" data-ex-tab="catalog"><span>📝 คลังข้อสอบ</span><b>${catalog.length}</b></button>
+        <button type="button" class="${tab === 'custom' ? 'is-active' : ''}" data-ex-tab="custom"><span>🎲 สุ่มฝึกทำเอง</span><em class="ex30-new-tag">NEW</em></button>
         <button type="button" class="${tab === 'history' ? 'is-active' : ''}" data-ex-tab="history"><span>📊 สถิติของฉัน</span><b>${attList.length}</b></button>
       </div>
 
       ${
         tab === 'history'
           ? historySection()
+          : tab === 'custom'
+          ? renderCustomBuilderHtml(subjects)
           : `
         <section class="ex30-filters">
           <div class="ex30-filter-top">
@@ -330,6 +341,193 @@
         if (exam) renderBriefing(exam);
       };
     });
+    if (tab === 'custom') bindCustomBuilderEvents();
+  }
+
+  // ================= 1.5 SMART PRACTICE BUILDER (RANDOM MIXED / CUSTOM SETS / CUSTOM COUNT) =================
+  function renderCustomBuilderHtml(subjects) {
+    const availSets = catalog.filter((x) => !customCfg.subject || x.subject === customCfg.subject);
+    const chosenSets = customCfg.modePick === 'by_sets'
+      ? availSets.filter((x) => customCfg.selectedIds.has(x.id))
+      : availSets;
+    const maxAvail = chosenSets.reduce((s, x) => s + Number(x.question_count || 0), 0);
+    const guestCap = authUser ? maxAvail : Math.min(5, maxAvail);
+    const effectiveCount = Math.max(1, Math.min(Number(customCfg.count || 10), Math.max(1, guestCap)));
+    const estMin = customCfg.durMode === 'auto' ? Math.max(5, Math.ceil(effectiveCount * 1.5)) : Math.max(1, Number(customCfg.durationMinutes || 15));
+
+    return `
+      <section class="ex30-custom-wrap">
+        <div class="ex30-custom-card">
+          <div class="ex30-custom-head">
+            <div>
+              <span class="ex30-custom-kicker">✦ SMART PRACTICE GENERATOR</span>
+              <h2>จัดชุดฝึกทำข้อสอบเอง · สุ่มคละเรื่องได้ตามใจ</h2>
+              <p>อยากสุ่มคละทุกบทเหมือนสอบสนามจริง หรือเจาะจงเฉพาะเรื่องแล้วเลือกจำนวนข้อที่อยากฝึก จัดชุดแล้วเริ่มจับเวลาได้ทันที</p>
+            </div>
+          </div>
+
+          <div class="ex30-cm-modes">
+            <button type="button" class="ex30-cm-mode ${customCfg.modePick === 'random_all' ? 'is-on' : ''}" data-cm-mode="random_all">
+              <span class="ex30-cm-ic">🎲</span>
+              <div>
+                <strong>สุ่มคละทุกเรื่อง</strong>
+                <small>สุ่มหยิบโจทย์คละข้ามบท/ข้ามชุด (${availSets.reduce((s, x) => s + Number(x.question_count || 0), 0)} ข้อในคลัง)</small>
+              </div>
+            </button>
+            <button type="button" class="ex30-cm-mode ${customCfg.modePick === 'by_sets' ? 'is-on' : ''}" data-cm-mode="by_sets">
+              <span class="ex30-cm-ic">🎯</span>
+              <div>
+                <strong>เลือกเรื่อง / ชุดข้อสอบเอง</strong>
+                <small>ติ๊กเลือก 1 เรื่อง หรือหลายเรื่องรวมกัน แล้วระบุจำนวนข้อที่อยากทำ</small>
+              </div>
+            </button>
+          </div>
+
+          ${subjects.length > 1 ? `
+          <div class="ex30-cm-sec">
+            <label class="ex30-cm-lbl">1. เลือกวิชา</label>
+            <div class="ex30-chips">
+              <button type="button" class="ex30-chip-btn ${!customCfg.subject ? 'is-active' : ''}" data-cm-subj="">ทุกวิชา</button>
+              ${subjects.map((s) => `<button type="button" class="ex30-chip-btn ${customCfg.subject === s ? 'is-active' : ''}" data-cm-subj="${esc(s)}">${esc(s)}</button>`).join('')}
+            </div>
+          </div>` : ''}
+
+          ${customCfg.modePick === 'by_sets' ? `
+          <div class="ex30-cm-sec">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+              <label class="ex30-cm-lbl">เลือกเรื่อง / ชุดข้อสอบที่ต้องการฝึก (เลือกแล้ว ${chosenSets.length} ชุด · ${maxAvail} ข้อ)</label>
+              <div style="display:flex;gap:6px">
+                <button type="button" class="ex30-chip-btn" id="ex30CmSelAll">เลือกทั้งหมด</button>
+                <button type="button" class="ex30-chip-btn" id="ex30CmClear">ล้างที่เลือก</button>
+              </div>
+            </div>
+            <div class="ex30-cm-setlist">
+              ${availSets.map((ex) => {
+                const picked = customCfg.selectedIds.has(ex.id);
+                return `
+                  <label class="ex30-cm-setrow ${picked ? 'is-on' : ''}">
+                    <input type="checkbox" data-cm-set="${esc(ex.id)}" ${picked ? 'checked' : ''} />
+                    <div style="min-width:0;flex:1">
+                      <strong>${esc(ex.title)}</strong>
+                      <small>${esc(ex.subject)}${ex.exam_type ? ' · ' + esc(ex.exam_type) : ''}${ex.topic ? ' · ' + esc(ex.topic) : ''}</small>
+                    </div>
+                    <span class="ex30-cm-qcnt">${Number(ex.question_count || 0)} ข้อ</span>
+                  </label>`;
+              }).join('')}
+            </div>
+          </div>` : ''}
+
+          <div class="ex30-cm-grid2">
+            <div class="ex30-cm-sec">
+              <label class="ex30-cm-lbl">จำนวนข้อที่อยากทำ ${maxAvail ? `(มีทั้งหมด ${maxAvail} ข้อ)` : ''}</label>
+              <div class="ex30-cm-pills">
+                ${[5, 10, 15, 20, 30].map((n) => `<button type="button" class="ex30-cm-pill ${Number(customCfg.count) === n ? 'is-on' : ''}" data-cm-cnt="${n}">${n} ข้อ</button>`).join('')}
+                ${maxAvail > 0 ? `<button type="button" class="ex30-cm-pill ${Number(customCfg.count) >= maxAvail ? 'is-on' : ''}" data-cm-cnt="${maxAvail}">ทั้งหมด (${maxAvail})</button>` : ''}
+              </div>
+              <div class="ex30-cm-custom-inp">
+                <span>หรือพิมพ์จำนวนข้อเอง:</span>
+                <input type="number" id="ex30CmCountInp" min="1" max="${Math.max(1, maxAvail || 200)}" value="${esc(customCfg.count)}" />
+                <span>ข้อ</span>
+              </div>
+            </div>
+
+            <div class="ex30-cm-sec">
+              <label class="ex30-cm-lbl">เวลาในการทำข้อสอบ</label>
+              <div class="ex30-cm-pills">
+                <button type="button" class="ex30-cm-pill ${customCfg.durMode === 'auto' ? 'is-on' : ''}" data-cm-dur="auto">อัตโนมัติ (~${Math.max(5, Math.ceil(effectiveCount * 1.5))} นาที)</button>
+                ${[10, 20, 30, 60].map((m) => `<button type="button" class="ex30-cm-pill ${customCfg.durMode === 'custom' && Number(customCfg.durationMinutes) === m ? 'is-on' : ''}" data-cm-dur="${m}">${m} นาที</button>`).join('')}
+              </div>
+              <div class="ex30-cm-custom-inp">
+                <span>หรือระบุเวลาเอง:</span>
+                <input type="number" id="ex30CmDurInp" min="1" max="300" value="${esc(estMin)}" />
+                <span>นาที</span>
+              </div>
+            </div>
+          </div>
+
+          ${!authUser ? `<div class="ex30-cm-guest-note">🎁 บุคคลภายนอกทดลองสุ่มทำฟรีได้สูงสุด <b>5 ข้อ/รอบ</b> · <a href="../register/index.html?view=login&return=${encodeURIComponent(location.href)}">เข้าสู่ระบบ LINE</a> เพื่อสุ่มทำได้ไม่จำกัดจำนวนข้อฟรี!</div>` : ''}
+
+          <div class="ex30-cm-foot">
+            <div class="ex30-cm-summary">
+              <strong>พร้อมสุ่ม ${maxAvail ? effectiveCount : 0} ข้อ · จับเวลา ${estMin} นาที</strong>
+              <small>${customCfg.modePick === 'random_all' ? 'คละโจทย์จากทุกชุดที่เปิดอยู่' : chosenSets.length ? 'จาก ' + chosenSets.length + ' เรื่องที่เลือก · วิเคราะห์จุดอ่อนแยกตามเรื่องให้หลังสอบ' : 'กรุณาติ๊กเลือกอย่างน้อย 1 เรื่องด้านบน'}</small>
+            </div>
+            <button type="button" class="ex30-btn is-primary ex30-cm-go" id="ex30CmStartBtn" ${!maxAvail ? 'disabled' : ''}>🚀 สุ่มข้อสอบ &amp; เริ่มทำเลย</button>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  function bindCustomBuilderEvents() {
+    app.querySelectorAll('[data-cm-mode]').forEach((b) => {
+      b.onclick = () => { customCfg.modePick = b.dataset.cmMode; renderCatalog(); };
+    });
+    app.querySelectorAll('[data-cm-subj]').forEach((b) => {
+      b.onclick = () => { customCfg.subject = b.dataset.cmSubj; renderCatalog(); };
+    });
+    app.querySelectorAll('[data-cm-set]').forEach((cb) => {
+      cb.onchange = () => {
+        if (cb.checked) customCfg.selectedIds.add(cb.dataset.cmSet);
+        else customCfg.selectedIds.delete(cb.dataset.cmSet);
+        renderCatalog();
+      };
+    });
+    document.getElementById('ex30CmSelAll')?.addEventListener('click', () => {
+      catalog.filter((x) => !customCfg.subject || x.subject === customCfg.subject).forEach((x) => customCfg.selectedIds.add(x.id));
+      renderCatalog();
+    });
+    document.getElementById('ex30CmClear')?.addEventListener('click', () => {
+      customCfg.selectedIds.clear();
+      renderCatalog();
+    });
+    app.querySelectorAll('[data-cm-cnt]').forEach((b) => {
+      b.onclick = () => { customCfg.count = Number(b.dataset.cmCnt) || 10; renderCatalog(); };
+    });
+    document.getElementById('ex30CmCountInp')?.addEventListener('change', (e) => {
+      customCfg.count = Math.max(1, Math.min(200, Math.floor(Number(e.target.value) || 10)));
+      renderCatalog();
+    });
+    app.querySelectorAll('[data-cm-dur]').forEach((b) => {
+      b.onclick = () => {
+        if (b.dataset.cmDur === 'auto') customCfg.durMode = 'auto';
+        else { customCfg.durMode = 'custom'; customCfg.durationMinutes = Number(b.dataset.cmDur) || 15; }
+        renderCatalog();
+      };
+    });
+    document.getElementById('ex30CmDurInp')?.addEventListener('change', (e) => {
+      customCfg.durMode = 'custom';
+      customCfg.durationMinutes = Math.max(1, Math.min(300, Math.floor(Number(e.target.value) || 15)));
+      renderCatalog();
+    });
+    document.getElementById('ex30CmStartBtn')?.addEventListener('click', () => {
+      startCustomExam({
+        mode_pick: customCfg.modePick,
+        subject: customCfg.subject,
+        exam_ids: [...customCfg.selectedIds],
+        count: customCfg.count,
+        duration_minutes: customCfg.durMode === 'auto' ? 0 : customCfg.durationMinutes
+      });
+    });
+  }
+
+  async function startCustomExam(payload) {
+    app.innerHTML = '<div class="ex30-loading">🎲 กำลังสุ่มจัดชุดข้อสอบเฉพาะสำหรับน้อง…</div>';
+    try {
+      const data = await apiFetch('/api/exam/custom/start', {
+        method: 'POST',
+        body: JSON.stringify({ ...payload, guest_id: authUser ? '' : getGuestId() })
+      });
+      if (data.guest_id) try { localStorage.setItem(GUEST_KEY, data.guest_id); } catch {}
+      beginSession(data);
+    } catch (err) {
+      if (err.data?.requires_login) {
+        location.href = '../register/index.html?view=login&return=' + encodeURIComponent(location.href);
+        return;
+      }
+      app.innerHTML = `<div class="ex30-loading" style="color:#be123c">${esc(err.message)}<br><br><button type="button" class="ex30-btn" id="ex30BackCat">← กลับไปตั้งค่าใหม่</button></div>`;
+      document.getElementById('ex30BackCat').onclick = renderCatalog;
+    }
   }
 
   // ================= 2. BIOARE STUDENT ADMIT CARD & RULES LOBBY =================
@@ -396,6 +594,19 @@
             </div>
 
             ${
+              !isMemberLocked && authUser && Number(exam.question_count || 0) > 5
+                ? `<div class="ex30-brief-pick">
+                    <small>🎯 เลือกรูปแบบจำนวนข้อสำหรับเรื่องนี้</small>
+                    <div class="ex30-cm-pills">
+                      <button type="button" class="ex30-cm-pill is-on" data-bp-cnt="all">ทำครบทั้งชุด (${exam.question_count} ข้อ)</button>
+                      ${[5, 10, 15, 20].filter((n) => n < Number(exam.question_count)).map((n) => `<button type="button" class="ex30-cm-pill" data-bp-cnt="${n}">🎲 สุ่มฝึก ${n} ข้อ</button>`).join('')}
+                      <span class="ex30-bp-custom"><input type="number" id="ex30BpCustomCnt" min="1" max="${exam.question_count}" placeholder="ระบุข้อ" /> ข้อ</span>
+                    </div>
+                  </div>`
+                : ''
+            }
+
+            ${
               isMemberLocked
                 ? `<div class="ex30-guest-cta">
                     <div><strong>🔒 ชุดข้อสอบนี้เฉพาะสมาชิก BioAre</strong><div style="font-size:13px;opacity:.92;margin-top:2px">เข้าสู่ระบบด้วย LINE เพื่อทำฟรีครบทุกข้อ</div></div>
@@ -416,13 +627,42 @@
       </div>
     `;
 
+    let briefPickCount = 'all';
+    app.querySelectorAll('[data-bp-cnt]').forEach((b) => {
+      b.onclick = () => {
+        briefPickCount = b.dataset.bpCnt;
+        app.querySelectorAll('[data-bp-cnt]').forEach((x) => x.classList.toggle('is-on', x === b));
+        const ci = document.getElementById('ex30BpCustomCnt');
+        if (ci) ci.value = '';
+        const sb = document.getElementById('ex30BriefStart');
+        if (sb) sb.textContent = briefPickCount === 'all' ? '🚀 เริ่มจับเวลาทำข้อสอบเลย' : `🎲 สุ่ม ${briefPickCount} ข้อ & เริ่มทำเลย`;
+      };
+    });
+    document.getElementById('ex30BpCustomCnt')?.addEventListener('input', (e) => {
+      const n = Math.floor(Number(e.target.value) || 0);
+      if (n >= 1 && n < Number(exam.question_count || 0)) {
+        briefPickCount = String(n);
+        app.querySelectorAll('[data-bp-cnt]').forEach((x) => x.classList.remove('is-on'));
+        const sb = document.getElementById('ex30BriefStart');
+        if (sb) sb.textContent = `🎲 สุ่ม ${n} ข้อ & เริ่มทำเลย`;
+      } else {
+        briefPickCount = 'all';
+      }
+    });
+
     document.getElementById('ex30BriefClose').onclick = renderCatalog;
     document.getElementById('ex30BriefBack')?.addEventListener('click', renderCatalog);
     const agreeCb = document.getElementById('ex30AgreeRules');
     const startBtn = document.getElementById('ex30BriefStart');
     if (agreeCb && startBtn) {
       agreeCb.onchange = () => { startBtn.disabled = !agreeCb.checked; };
-      startBtn.onclick = () => startExam(exam.id);
+      startBtn.onclick = () => {
+        if (briefPickCount !== 'all' && Number(briefPickCount) > 0) {
+          startCustomExam({ mode_pick: 'by_sets', exam_ids: [exam.id], count: Number(briefPickCount), duration_minutes: 0 });
+        } else {
+          startExam(exam.id);
+        }
+      };
     }
     window.scrollTo(0, 0);
   }
