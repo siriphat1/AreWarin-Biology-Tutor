@@ -379,30 +379,21 @@ async function dashboard(data,pending=false){
 
 }
 let lastDashboard='',checking=false;
-const fingerprint=(mine,requests,sync30)=>JSON.stringify([
-  mine?.student?.id,
-  mine?.enrollments,
-  requests,
-  sync30?.attendance?.length||0,
-  sync30?.attendance?.[0]?.id||sync30?.attendance?.[0]?.created_at||'',
-  sync30?.notifications?.length||0,
-  sync30?.notifications?.[0]?.id||''
-]);
+const fingerprint=(mine,requests)=>JSON.stringify([mine?.student?.id,mine?.enrollments,requests]);
 async function readMember(){
-  const [sync,mine,requests,sync30]=await Promise.all([
+  const [sync,mine,requests]=await Promise.all([
     db.rpc('bioare_sync_membership').then(x=>x,error=>({error})),
     db.rpc('bioare_member_courses').then(x=>x,error=>({error})),
-    db.rpc('bioare_my_applications').then(x=>x,error=>({error})),
-    db.rpc('bioare_student_sync30').then(x=>x,error=>({error}))
+    db.rpc('bioare_my_applications').then(x=>x,error=>({error}))
   ]);
-  return {sync,mine,requests,sync30};
+  return {sync,mine,requests};
 }
 async function checkChanges(){
   if(checking||document.hidden||!lastDashboard||!user||document.querySelector('dialog[open]')||document.querySelector('#nameForm:focus-within'))return;
   checking=true;
   try{
-    const {mine,requests,sync30}=await readMember();
-    if(!mine.error&&!requests.error&&lastDashboard!==fingerprint(mine.data,requests.data,sync30?.data))await boot(true);
+    const {mine,requests}=await readMember();
+    if(!mine.error&&!requests.error&&lastDashboard!==fingerprint(mine.data,requests.data))await boot(true);
   }catch{}finally{checking=false}
 }
 document.addEventListener('visibilitychange',checkChanges);
@@ -466,41 +457,20 @@ async function boot(quiet=false){
     if(params.get('return')==='videos'){location.replace('videos.html');return}
     if(params.get('return')==='library'){location.replace('../library/index.html?section='+encodeURIComponent(params.get('section')||''));return}
     byId('logout').hidden=false;
-    const [{sync:pending,mine,requests,sync30},profile]=await Promise.all([
+    const [{sync:pending,mine,requests},profile]=await Promise.all([
       readMember(),
       db.rpc('student_v11_bootstrap').then(x=>x,error=>({error}))
     ]);
-    if(profile.error&&!mine.data&&!sync30?.data&&!/not linked/i.test(profile.error.message))throw profile.error;
+    if(profile.error&&!mine.data&&!/not linked/i.test(profile.error.message))throw profile.error;
     const waiting=Array.isArray(requests.data)&&requests.data.length?requests.data:!!pending.data?.pending;
     const data=profile.data||{};
-    const fresh=sync30?.data&&!sync30.error?sync30.data:null;
-    const srcMine=fresh||mine.data;
-    if(srcMine?.student){
-      data.student={...data.student,...srcMine.student};
-      const rows=srcMine.enrollments||[];
+    if(mine.data?.student){
+      data.student={...data.student,...mine.data.student};
+      const rows=mine.data.enrollments||[];
       const more=(data.enrollments||[]).filter(e=>!rows.some(r=>r.id===e.id)&&!['cancelled','rejected','inactive'].includes(e.status)&&!e.source_enrollment_id);
       data.enrollments=[...rows,...more];
       data.courses=[...(data.courses||[])];
-      for(const c of (fresh?.courses||[]))if(c.id&&!data.courses.some(x=>x.id===c.id))data.courses.push(c);
       for(const e of rows)if(e.course_id&&!data.courses.some(c=>c.id===e.course_id))data.courses.push({id:e.course_id,title:e.course_label,cover_url:e.cover_url});
-    }
-    if(fresh){
-      if(Array.isArray(fresh.attendance)&&fresh.attendance.length>=((data.attendance||[]).length)){
-        data.attendance=fresh.attendance;
-      }else if(Array.isArray(fresh.attendance)&&fresh.attendance.length){
-        const seenA=new Set((data.attendance||[]).map(x=>x.id||x.session_id));
-        data.attendance=[...fresh.attendance.filter(x=>!seenA.has(x.id||x.session_id)),...(data.attendance||[])];
-      }
-      if(Array.isArray(fresh.sessions)&&fresh.sessions.length){
-        const mapS=new Map((data.sessions||[]).map(x=>[x.id,x]));
-        for(const s of fresh.sessions)mapS.set(s.id,s);
-        data.sessions=[...mapS.values()];
-      }
-      if(Array.isArray(fresh.notifications)&&fresh.notifications.length){
-        const mapN=new Map((data.notifications||[]).map(x=>[x.id,x]));
-        for(const n of fresh.notifications)mapN.set(n.id,n);
-        data.notifications=[...mapN.values()].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
-      }
     }
     const [account]=await Promise.all([
       Campus.prepare(db,data),
@@ -508,7 +478,7 @@ async function boot(quiet=false){
     ]);
     Object.assign(account,{plan16:data.plan16,home16:data.home16,paymentCenter20:data.paymentCenter20,installments20:data.installments20,v26Tuition:data.v26Tuition,v26RegRequests:data.v26RegRequests,rawDue20:data.rawDue20,unavailable16:data.unavailable16});
     for(const e of account.enrollments||[]){const src=data.enrollments?.find(x=>x.id===e.id);if(src?.info16){e.info16=src.info16;if(src.hourly)Object.assign(e,{hourly:true,lifetime:src.lifetime,hours_used:src.hours_used,hours_unlimited:true});}}
-    lastDashboard=fingerprint(mine.data,requests.data,fresh);
+    lastDashboard=fingerprint(mine.data,requests.data);
     await dashboard(account,waiting);
     if(!quiet&&chosen)byId('account').scrollIntoView({block:'center'});
     if(!quiet&&location.hash==='#pass'&&!byId('intro').classList.contains('expanded'))byId('showCard').click();
