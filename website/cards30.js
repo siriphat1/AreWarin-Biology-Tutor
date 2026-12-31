@@ -49,7 +49,8 @@
   const fmtMap={individual:'เรียนเดี่ยว',group:'เรียนกลุ่ม',both:'เดี่ยว & กลุ่ม'};
   const fmtKey=c.study_format||c.studyFormat;
   const fmtTag=c.kind==='live'&&fmtKey&&fmtMap[fmtKey]?' · '+fmtMap[fmtKey]:'';
-  const kindLabel=c.kind==='video'?'วิดีโอคอร์ส':'เรียนสด'+fmtTag;
+  const isBundle=Boolean(c.is_bundle||c.bundle_count>0||(Array.isArray(c.bundle_items)&&c.bundle_items.length>0));
+  const kindLabel=isBundle?'📦 แพครวม '+Number(c.bundle_count||c.bundle_items?.length||0)+' คอร์ส':c.kind==='video'?'วิดีโอคอร์ส':'เรียนสด'+fmtTag;
   const avImg='<img alt="'+esc(c.teacher||'')+'" src="'+esc(photo.src)+'" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=\''+esc(photo.fallback)+'\'">';
   const tutorHtml=href
    ?'<a class="tutor30" href="'+esc(href)+'"><span class="avatar30">'+avImg+'</span><span class="tmeta30"><b>'+esc(c.teacher||'BioAre')+'</b><small>'+esc(c.subject||'BioAre')+'</small></span></a>'
@@ -97,7 +98,9 @@
   const fmtMap={individual:'เรียนเดี่ยว',group:'เรียนกลุ่ม',both:'เรียนเดี่ยวและกลุ่ม'};
   const fmtKey=c.study_format||c.studyFormat||'both';
   const isVideo=c.kind==='video';
-  const fmtLabel=isVideo?'วิดีโอคอร์สออนไลน์':'คอร์สเรียนสด · '+(fmtMap[fmtKey]||'เรียนเดี่ยวและกลุ่ม');
+  const bundleItems=Array.isArray(c.bundle_items)?c.bundle_items:[];
+  const isBundle=Boolean(c.is_bundle||bundleItems.length>0);
+  const fmtLabel=isBundle?'📦 คอร์สแพครวม ('+(c.bundle_count||bundleItems.length)+' คอร์ส)':isVideo?'วิดีโอคอร์สออนไลน์':'คอร์สเรียนสด · '+(fmtMap[fmtKey]||'เรียนเดี่ยวและกลุ่ม');
   const fullDesc=c.full_desc||c.fullDesc||'';
   const shortDesc=c.about||'';
   const sylLines=String(c.syllabus||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
@@ -115,7 +118,7 @@
    return s>0?'รวม '+s+' วินาที':'';
   };
   if(c.subject)chips.push('<span class="d30-chip is-subj">'+icon('book')+esc(c.subject)+'</span>');
-  chips.push('<span class="d30-chip '+(isVideo?'is-vid':'is-live')+'">'+icon(isVideo?'video':'live')+esc(isVideo?'วิดีโอคอร์ส':(fmtMap[fmtKey]||'เรียนสด'))+'</span>');
+  chips.push('<span class="d30-chip '+(isVideo?'is-vid':'is-live')+'">'+icon(isVideo?'video':'live')+esc(isBundle?'📦 แพครวม '+(c.bundle_count||bundleItems.length)+' คอร์ส':isVideo?'วิดีโอคอร์ส':(fmtMap[fmtKey]||'เรียนสด'))+'</span>');
   if(isVideo&&daysNum>0)chips.push('<span class="d30-chip">'+icon('time')+'อายุคอร์ส '+esc(daysNum)+' วัน</span>');
   if(clipsCnt>0)chips.push('<span class="d30-chip">'+icon('video')+esc(clipsCnt)+' บทเรียน</span>');
   if(totalSec>0)chips.push('<span class="d30-chip is-vid">'+icon('time')+esc(fmtTotalDur(totalSec))+'</span>');
@@ -140,6 +143,15 @@
   const descBlock=fullDesc||shortDesc
    ?'<section class="d30-sec"><h4><span class="d30-sec-ic">'+icon('info')+'</span>รายละเอียดคอร์ส</h4><p>'+esc(fullDesc||shortDesc)+'</p>'+(fullDesc&&shortDesc&&fullDesc!==shortDesc?'<p class="d30-sec-note">'+esc(shortDesc)+'</p>':'')+'</section>'
    :'<section class="d30-sec"><h4><span class="d30-sec-ic">'+icon('info')+'</span>รายละเอียดคอร์ส</h4><p>ปูพื้นฐานและต่อยอดเนื้อหาอย่างเป็นระบบ ปรับความเร็วตามพื้นฐานของผู้เรียน พร้อมสรุปประเด็นสำคัญและแนวข้อสอบร่วมกับผู้สอนโดยตรง</p></section>';
+
+  const bundleBlock=bundleItems.length
+   ?'<section class="d30-sec"><h4><span class="d30-sec-ic">'+icon('spark')+'</span>คอร์สที่รวมอยู่ในแพคนี้ (เรียงตามลำดับ) <span class="d30-count">'+bundleItems.length+' คอร์ส</span></h4><ol class="d30-syl">'+bundleItems.map((it,i)=>{
+     const subParts=[];
+     if(it.clips_count)subParts.push(it.clips_count+' บทเรียน');
+     if(it.total_seconds)subParts.push(fmtTotalDur(it.total_seconds));
+     return '<li><b>'+String(it.sort_order||i+1).padStart(2,'0')+'</b><span>'+esc(it.title)+(subParts.length?' <small style="color:#6c638c">('+esc(subParts.join(' · '))+')</small>':'')+'</span></li>';
+   }).join('')+'</ol></section>'
+   :'';
 
   const sylBlock=sylLines.length
    ?'<section class="d30-sec"><h4><span class="d30-sec-ic">'+icon('book')+'</span>โครงสร้างเนื้อหา / หัวข้อที่เรียน <span class="d30-count">'+sylLines.length+' หัวข้อ</span></h4><ol class="d30-syl">'+sylLines.map((x,i)=>'<li><b>'+String(i+1).padStart(2,'0')+'</b><span>'+esc(x)+'</span></li>').join('')+'</ol></section>'
@@ -166,6 +178,7 @@
     tutorCardHtml+
     (c.target?'<section class="d30-sec is-target"><h4><span class="d30-sec-ic">'+icon('people')+'</span>เหมาะสำหรับ / ระดับชั้น</h4><p>'+esc(c.target)+'</p></section>':'')+
     descBlock+
+    bundleBlock+
     sylBlock+
    '</div>'+
    '<div class="d30-foot">'+

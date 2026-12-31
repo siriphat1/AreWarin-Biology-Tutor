@@ -56,12 +56,13 @@ function home(message=''){
  const add=state.manager||tab!=='teachers';
  const isNew30=iso=>{const ms=Date.parse(String(iso||'2026-12-31')+'T00:00:00+07:00');const age=Date.now()-ms;return Number.isFinite(ms)&&age>=-86400000&&age<=30*86400000};
  const newPill=isNew30('2026-12-31')?' <em style="display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;background:linear-gradient(135deg,#f43f5e,#e11d48);color:#fff;font:800 9.5px/1.2 Anuphan,sans-serif;font-style:normal;margin-left:4px;vertical-align:middle">NEW</em>':'';
- const menus=keys.map((k,i)=>btn(icon(i)+(k==='teachers'&&!state.manager?'โปรไฟล์':labels[k])+(['replays','bundles'].includes(k)?newPill:' <span>'+(state[k]?.length||0)+'</span>'),'tab',k,k===tab?'chosen':'')).join('');
- if(tab==='replays'||tab==='bundles'){
-  const mountId=tab==='bundles'?'t28BundlesMount':'t28ReplaysMount';
+ const menus=keys.map((k,i)=>btn(icon(i)+(k==='teachers'&&!state.manager?'โปรไฟล์':labels[k])+(['replays','bundles','exams'].includes(k)?newPill:' <span>'+(state[k]?.length||0)+'</span>'),'tab',k,k===tab?'chosen':'')).join('');
+ if(tab==='replays'||tab==='bundles'||tab==='exams'){
+  const mountId=tab==='bundles'?'t28BundlesMount':tab==='exams'?'t28ExamsMount':'t28ReplaysMount';
   shell('<div class="hero"><div><em>TEACHING SPACE</em><h2>'+(state.manager?'จัดการการสอน':'สวัสดี '+name(state.self))+'</h2></div><img src="../website/assets/welcome.webp" alt=""></div><nav>'+menus+'</nav><div id="'+mountId+'"></div>'+
    (state.manager&&!studio?'<footer><a href="../tutor-studio/" target="_blank" rel="noopener">ทางเข้าสำหรับติวเตอร์ ↗</a>'+btn('คัดลอกลิงก์ครู','copy')+btn('รีเฟรช','refresh')+'</footer>':'<footer>'+btn('รีเฟรช','refresh')+'</footer>'));
   if(tab==='bundles')window.BioBundles30?.mount?.(hub.querySelector('#'+mountId));
+  else if(tab==='exams')window.BioExamAdmin30?.mount?.(hub.querySelector('#'+mountId));
   else window.BioReplays30?.mount?.(hub.querySelector('#'+mountId));
   status(message);
   return;

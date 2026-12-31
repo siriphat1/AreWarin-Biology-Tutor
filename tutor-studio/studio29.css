@@ -208,38 +208,40 @@ body.studio29-body {
 .s29-sub-body small { display: block; font-size: 12px; color: #64748b; margin-top: 2px; }
 .s29-sub-empty { padding: 14px 16px; font-size: 13px; color: #64748b; text-align: center; }
 
-/* ---------------- Unified Workspace Shell ---------------- */
+/* ---------------- Unified Workspace Shell (v30.39 Refined Lavender Glass) ---------------- */
 .s29-topbar {
   position: sticky;
   top: 0;
   z-index: 150;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid #ece7fa;
+  box-shadow: 0 8px 24px -20px rgba(76, 47, 160, 0.22);
 }
 
 .s29-topbar-inner {
   width: min(1320px, calc(100% - 24px));
   margin-inline: auto;
-  min-height: 58px;
-  padding: 8px 0;
+  min-height: 62px;
+  padding: 9px 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 12px;
+  gap: 10px 14px;
   flex-wrap: nowrap;
 }
 .s29-top-left {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
   flex: 1 1 auto;
 }
 .s29-topbar-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   flex: none;
   position: relative;
 }
@@ -249,18 +251,18 @@ body.studio29-body {
   justify-content: center;
   gap: 5px;
   height: 36px;
-  padding: 0 11px;
+  padding: 0 13px;
   border-radius: 999px;
-  border: 1px solid #e2e8f0;
-  background: #ffffff;
-  color: #1e293b;
+  border: 1px solid #e6dff8;
+  background: #faf8ff;
+  color: #3d3168;
   font: 650 12.5px/1 'Anuphan', 'IBM Plex Sans Thai', sans-serif;
   cursor: pointer;
   white-space: nowrap;
-  transition: background .14s, border-color .14s, color .14s;
+  transition: background .15s, border-color .15s, color .15s, box-shadow .15s, transform .15s;
 }
-.s29-top-chip:hover { background: #f8fafc; border-color: #cbd5e1; color: #0f172a; }
-.s29-top-chip.is-menu { background: #f1f5f9; border-color: #cbd5e1; color: #0f172a; }
+.s29-top-chip:hover { background: #f2edff; border-color: #cfc1f7; color: #2b1d66; transform: translateY(-1px); }
+.s29-top-chip.is-menu { background: linear-gradient(180deg, #ffffff, #f5f1ff); border-color: #d9cdf8; color: #362575; box-shadow: 0 4px 12px -8px rgba(76, 47, 160, 0.3); }
 .s29-top-chip.has-update { background: #ecfdf5; border-color: #6ee7b7; color: #047857; }
 .s29-upd-dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; display: inline-block; }
 .s29-menu-wrap { position: relative; }
@@ -382,13 +384,13 @@ dialog.s29-util-dlg::backdrop { background: rgba(15, 23, 42, 0.45); backdrop-fil
 
 .s29-nav {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
-  padding: 8px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  padding: 6px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid #e8e1fa;
+  border-radius: 18px;
+  box-shadow: 0 10px 26px -20px rgba(76, 47, 160, 0.25);
   margin-bottom: 18px;
 }
 
@@ -397,22 +399,23 @@ dialog.s29-util-dlg::backdrop { background: rgba(15, 23, 42, 0.45); backdrop-fil
   align-items: center;
   gap: 8px;
   padding: 10px 16px;
-  border-radius: 11px;
+  border-radius: 13px;
   border: 0;
   background: transparent;
-  color: var(--ink-2);
+  color: #53487a;
   font: inherit;
-  font-size: 0.88rem;
-  font-weight: 600;
+  font-size: 0.89rem;
+  font-weight: 650;
   cursor: pointer;
-  transition: background-color 0.16s ease, color 0.16s ease;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
 
-.s29-nav-btn:hover { background: var(--bg); color: var(--ink); }
+.s29-nav-btn:hover { background: #f4f0ff; color: #362575; }
 
 .s29-nav-btn.is-active {
-  background: var(--teal-deep);
+  background: linear-gradient(135deg, #6d4de6, #5336c8);
   color: #FFFFFF;
+  box-shadow: 0 8px 18px -10px rgba(83, 54, 200, 0.65);
 }
 
 .s29-nav-count {
@@ -686,12 +689,14 @@ html,body.studio29-body,#s29AppWrap{max-width:100vw;overflow-x:clip}
 .s29-form-grid,.s29-field,.s29-field>*{min-width:0;max-width:100%}
 @media(max-width:740px){
   #s29AppWrap .s29-topbar{position:sticky!important;top:0!important;z-index:150!important;margin:0!important;width:100%!important;max-width:100vw!important;padding:0!important;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border-bottom:1px solid #e2e8f0}
-  #s29AppWrap .s29-topbar-inner{display:flex!important;flex-wrap:nowrap!important;align-items:center;justify-content:space-between;gap:6px!important;width:100%!important;max-width:100%!important;padding:8px 12px!important}
-  #s29AppWrap .s29-top-left{min-width:0;flex:1 1 auto;gap:6px!important}
-  #s29AppWrap .s29-brand span{font-size:14.5px!important}
+  #s29AppWrap .s29-topbar-inner{display:flex!important;flex-wrap:nowrap!important;align-items:center;justify-content:space-between;gap:5px!important;width:100%!important;max-width:100%!important;padding:8px 10px!important}
+  #s29AppWrap .s29-top-left{min-width:0;flex:1 1 auto;gap:5px!important;overflow:hidden}
+  #s29AppWrap .s29-brand{gap:5px!important;min-width:0}
+  #s29AppWrap .s29-brand .icon30{width:26px!important;height:26px!important;flex:none}
+  #s29AppWrap .s29-brand span{font-size:13.5px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #s29AppWrap #s29RolePill{display:none!important}
-  #s29AppWrap .s29-topbar-actions{flex:none!important;width:auto!important;display:flex;align-items:center;gap:5px;flex-wrap:nowrap!important}
-  #s29AppWrap .s29-top-chip{height:33px;padding:0 9px;font-size:11.5px}
+  #s29AppWrap .s29-topbar-actions{flex:none!important;width:auto!important;display:flex;align-items:center;gap:4px;flex-wrap:nowrap!important}
+  #s29AppWrap .s29-top-chip{height:31px;padding:0 8px;font-size:11px;gap:3px}
   #s29AppWrap .s29-top-chip .ba-new10-pill{display:none}
   #s29AppWrap .s29-nav{left:0!important;right:0!important;width:100%!important;max-width:100vw!important;grid-template-columns:repeat(5,minmax(0,1fr))!important}
   #s29AppWrap .s29-nav-btn{padding:7px 2px!important;font-size:11px!important;min-height:52px;min-width:0!important;width:100%!important;overflow:hidden}
@@ -767,7 +772,67 @@ html,body.studio29-body,#s29AppWrap{max-width:100vw;overflow-x:clip}
   .s29-ev-row .ev-r-day{grid-column:1/-1}
   .s29-ev-row .ev-r-del{grid-column:1/-1;width:100%}
 }
+/* Video Sub-Switcher Segmented Control (v30.39) */
+.s29-subswitch {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px;
+  border-radius: 18px;
+  background: #f3effe;
+  border: 1px solid #e4dbf9;
+  margin-bottom: 16px;
+  max-width: 100%;
+  flex-wrap: wrap;
+  box-shadow: inset 0 1px 2px rgba(76, 47, 160, 0.05);
+}
+.s29-subswitch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border-radius: 13px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #5b5084;
+  font: 650 13.5px/1.25 'Anuphan', 'IBM Plex Sans Thai', sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .15s, color .15s, box-shadow .15s, border-color .15s;
+}
+.s29-subswitch-btn:hover {
+  background: rgba(255, 255, 255, 0.65);
+  color: #362575;
+}
+.s29-subswitch-btn.is-active {
+  background: #ffffff;
+  color: #4c2fa0;
+  border-color: #dcd1fb;
+  font-weight: 750;
+  box-shadow: 0 6px 16px -8px rgba(76, 47, 160, 0.34);
+}
+.s29-sub-cnt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #e6defc;
+  color: #4c2fa0;
+  font-size: 11.5px;
+  font-weight: 750;
+}
+.s29-subswitch-btn.is-active .s29-sub-cnt {
+  background: #ede9fe;
+  color: #4c2fa0;
+}
 @media(max-width:740px){
+  .s29-subswitch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;padding:4px;border-radius:15px;gap:4px}
+  .s29-subswitch-btn{padding:9px 6px;font-size:12px;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .s29-sub-cnt{display:none}
   .s29-subtabs{display:grid;grid-template-columns:1fr 1fr;width:100%}
   .s29-subtab{padding:9px 8px;font-size:13px}
   .s29-avail-days{grid-template-columns:1fr}

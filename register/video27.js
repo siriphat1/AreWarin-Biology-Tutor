@@ -359,13 +359,19 @@ const library=$('library30');
     <span>${esc(title)}<small>${[items.length+' บทเรียนย่อย',totalTime(items.map(x=>x[1])),cs&&c.owned?'มีชีทประจำบท':''].filter(Boolean).join(' · ')}</small></span>${icon('chev')}</summary>
     ${sheetBar}${items.map(([i,l],sIdx)=>row(i,l,idx,sIdx)).join('')}</details>`
   }).join('');
-  const info=c.owned?`<div class="vc-resume"><div class="vc-ring" id="ring27"></div><div class="vc-resume-text"><b id="done27"></b><span id="target27"></span></div></div>${control('เรียนต่อ','continue27','play')}`:
-   `<div class="vc-offer">${stats(c)}<p>${esc(c.about)}</p>${c.pending?'<strong>ส่งใบสมัครแล้ว · รอตรวจสอบการชำระเงิน</strong>':control('สมัครคอร์สนี้ · '+money(c),'join27')}</div>`;
-  const expTxt=c.owned&&c.days_left!=null
+  const info=c.isReplay
+   ? `<div class="vc-resume"><div class="vc-resume-text"><b>📼 คลิปเรียนย้อนหลังประจำคลาส</b><span>${c.lessons.length} คลิป · เลือกวันที่ด้านล่างเพื่อเริ่มดูได้เลย</span></div></div>`
+   : c.owned
+   ? `<div class="vc-resume"><div class="vc-ring" id="ring27"></div><div class="vc-resume-text"><b id="done27"></b><span id="target27"></span></div></div>${control('เรียนต่อ','continue27','play')}`
+   : `<div class="vc-offer">${stats(c)}<p>${esc(c.about)}</p>${c.pending?'<strong>ส่งใบสมัครแล้ว · รอตรวจสอบการชำระเงิน</strong>':control('สมัครคอร์สนี้ · '+money(c),'join27')}</div>`;
+  const expTxt=c.isReplay
+   ? ' · ห้องเรียนย้อนหลัง'
+   : c.owned&&c.days_left!=null
    ? ` · เหลือ ${c.days_left} วัน`+(c.expires_at?' (หมดอายุ '+new Date(c.expires_at).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit',timeZone:'Asia/Bangkok'})+')':'')
    : ` · อายุคอร์ส ${c.days} วันนับจากวันสมัคร`;
   draw(c.title,c.teacher+expTxt,`<div class="vc-body"><div class="vc-summary" id="summary27">${info}</div>
-    <div id="watch27"></div><div class="vc-heading"><h3>เนื้อหาในคอร์ส</h3><span>${groups.size} หัวข้อ</span></div>${chapters}</div>`,catalog,'outline',c.owned?'ห้องเรียนของฉัน':'รายละเอียดคอร์ส',art(c));
+    <div id="watch27"></div><div class="vc-heading"><h3>${c.isReplay?'รายการคลิปย้อนหลัง':'เนื้อหาในคอร์ส'}</h3><span>${groups.size} หัวข้อ</span></div>${chapters}</div>`,catalog,'outline',c.isReplay?'เรียนย้อนหลัง':c.owned?'ห้องเรียนของฉัน':'รายละเอียดคอร์ส',art(c));
+  if(c.isReplay&&$('back27'))$('back27').innerHTML=icon('back')+'เรียนย้อนหลัง';
   const progress=()=>{
    if(!c.owned||!$('ring27'))return;
    const n=percent(c),i=resume();
@@ -789,7 +795,7 @@ const library=$('library30');
       const curShort=YT_QLABELS[curQ]?.short||'';
       qualBtn.textContent=selectedQuality==='auto'?(curShort?'⚙ '+curShort:'⚙'):'⚙ '+(YT_QLABELS[selectedQuality]?.short||'HD');
       qualMenu.innerHTML=
-       `<div class="vc-qhead30"><span>ความละเอียด</span><span>${curShort||'Auto'}</span></div>`+
+       `<div class="vc-qhead30"><span>ความละเอียด · ${curShort||'Auto'}</span><button type="button" data-qclose="1" style="width:auto;padding:2px 8px;border-radius:8px;background:#ffffff1c;color:#fff;font-size:12px">✕</button></div>`+
        `<button type="button" data-q="auto" class="${selectedQuality==='auto'?'is-active':''}"><span>อัตโนมัติ (Auto${curShort?' · '+curShort:''})</span>${selectedQuality==='auto'?'<span>✓</span>':''}</button>`+
        levels.map(q=>{
         const m=YT_QLABELS[q];
@@ -798,6 +804,7 @@ const library=$('library30');
        `<hr><div class="vc-qhead30"><span>ความเร็ว</span><span>${curRate}x</span></div>`+
        `<div class="vc-qrates30">${rates.map(r=>`<button type="button" data-r="${r}" class="${curRate===r?'is-active':''}">${r}x</button>`).join('')}</div>`+
        `<hr><button type="button" data-sharp="1" class="${sharpEnabled?'is-active':''}"><span>✨ คมชัดพิเศษ</span><span>${sharpEnabled?'เปิด':'ปิด'}</span></button>`;
+      qualMenu.querySelector('[data-qclose]')?.addEventListener('click',e=>{e.stopPropagation();qualMenu.hidden=true;wakeBars()});
       qualMenu.querySelectorAll('[data-q]').forEach(qb=>{
        qb.onclick=e=>{
         e.stopPropagation();
@@ -947,12 +954,13 @@ const library=$('library30');
       const curLabel=selectedNvQ==='auto'?top.label:selectedNvQ+'p';
       qualBtn.textContent=srcHeight?'⚙ '+curLabel:'⚙';
       qualMenu.innerHTML=
-       `<div class="vc-qhead30"><span>ความละเอียด</span><span>${srcHeight?srcHeight+'p':'Auto'}</span></div>`+
+       `<div class="vc-qhead30"><span>ความละเอียด · ${srcHeight?srcHeight+'p':'Auto'}</span><button type="button" data-qclose="1" style="width:auto;padding:2px 8px;border-radius:8px;background:#ffffff1c;color:#fff;font-size:12px">✕</button></div>`+
        `<button type="button" data-nq="auto" class="${selectedNvQ==='auto'?'is-active':''}"><span>อัตโนมัติ (ต้นฉบับ ${top.label})</span>${selectedNvQ==='auto'?'<span>✓</span>':''}</button>`+
        tiers.map((t,idx)=>`<button type="button" data-nq="${t.h}" class="${String(selectedNvQ)===String(t.h)?'is-active':''}"><span>${t.label}${idx===0?' <em class="vc-qtag30">ต้นฉบับ</em>':t.tag?` <em class="vc-qtag30">${t.tag}</em>`:''}</span>${String(selectedNvQ)===String(t.h)?'<span>✓</span>':''}</button>`).join('')+
        `<hr><div class="vc-qhead30"><span>ความเร็ว</span><span>${curRate}x</span></div>`+
        `<div class="vc-qrates30">${rates.map(r=>`<button type="button" data-nr="${r}" class="${curRate===r?'is-active':''}">${r}x</button>`).join('')}</div>`+
        `<hr><button type="button" data-sharp="1" class="${sharpEnabled?'is-active':''}"><span>✨ คมชัดพิเศษ</span><span>${sharpEnabled?'เปิด':'ปิด'}</span></button>`;
+      qualMenu.querySelector('[data-qclose]')?.addEventListener('click',e=>{e.stopPropagation();qualMenu.hidden=true;wakeBars()});
       qualMenu.querySelectorAll('[data-nq]').forEach(qb=>{
        qb.onclick=e=>{
         e.stopPropagation();

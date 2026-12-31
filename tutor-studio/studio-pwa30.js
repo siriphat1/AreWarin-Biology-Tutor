@@ -4,9 +4,9 @@
 (() => {
   'use strict';
 
-  const CURRENT_VERSION = '30.16';
-  const CURRENT_RELEASE_DATE = '2026-12-30';
-  const NEW_WINDOW_DAYS = 10;
+  const CURRENT_VERSION = '30.42';
+  const CURRENT_RELEASE_DATE = '2026-12-31';
+  const NEW_WINDOW_DAYS = 30;
   const VER_KEY = 'bioare_studio_seen_ver';
 
   const esc = (v) =>
@@ -20,7 +20,7 @@
     return ageMs >= -86400000 && ageMs <= days * 86400000;
   }
 
-  function badgeHtml(isoDate = CURRENT_RELEASE_DATE, label = 'ใหม่') {
+  function badgeHtml(isoDate = CURRENT_RELEASE_DATE, label = 'NEW') {
     return isNew(isoDate) ? `<span class="ba-new10-pill">${esc(label)}</span>` : '';
   }
 
@@ -32,7 +32,7 @@
         if (!existing) {
           const sp = document.createElement('span');
           sp.className = 'ba-new10-pill';
-          sp.textContent = el.getAttribute('data-new-label') || 'ใหม่';
+          sp.textContent = el.getAttribute('data-new-label') || 'NEW';
           el.appendChild(sp);
         }
       } else if (existing) {

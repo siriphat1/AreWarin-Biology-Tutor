@@ -24,7 +24,8 @@
   let state = null;
   const route30=new URLSearchParams(location.search).get('tab');
   let time30=['group','meet','history','manual'].includes(route30)?route30:'';
-  let activeTab=['teachers','events','live','video'].includes(route30)?route30:'classtime'; // 'classtime' | 'video' | 'events' | 'live' | 'teachers'
+  let videoSub = route30 === 'replays' ? 'replays' : route30 === 'bundles' ? 'bundles' : route30 === 'exams' ? 'exams' : 'courses'; // 'courses' | 'bundles' | 'replays' | 'exams'
+  let activeTab=['teachers','events','live','video'].includes(route30)?route30:['replays','bundles','exams'].includes(route30)?'video':'classtime'; // 'classtime' | 'video' | 'events' | 'live' | 'teachers'
   let scheduleSub = 'availability'; // 'availability' | 'events'
   let availTutor = '';
   let searchTerm = '';
@@ -280,9 +281,30 @@
       finalBodyHtml = `${tutorPickerHtml}<div class="s29-avail-days">${dayCards}</div>`;
     }
 
+    const isVideoReplays = activeTab === 'video' && videoSub === 'replays';
+    const isVideoBundles = activeTab === 'video' && videoSub === 'bundles';
+    const newBdg = window.BioStudioPWA30?.badgeHtml?.('2026-12-31', 'NEW') || '';
+    const videoSwitchHtml = activeTab === 'video'
+      ? `<div class="s29-subswitch" role="tablist" aria-label="หมวดวิดีโอ">
+          <button type="button" class="s29-subswitch-btn ${!isVideoReplays && !isVideoBundles ? 'is-active' : ''}" data-s29-vsub="courses" role="tab" aria-selected="${!isVideoReplays && !isVideoBundles}">🎬 วิดีโอคอร์ส <span class="s29-sub-cnt">${(state.video || []).length}</span></button>
+          <button type="button" class="s29-subswitch-btn ${isVideoBundles ? 'is-active' : ''}" data-s29-vsub="bundles" role="tab" aria-selected="${isVideoBundles}">📦 แพครวม${newBdg}</button>
+          <button type="button" class="s29-subswitch-btn ${isVideoReplays ? 'is-active' : ''}" data-s29-vsub="replays" role="tab" aria-selected="${isVideoReplays}">📼 เรียนย้อนหลัง${newBdg}</button>
+        </div>`
+      : '';
+    if (isVideoReplays || isVideoBundles) {
+      const mountId = isVideoBundles ? 's29BundlesMount' : 's29ReplaysMount';
+      managePane.innerHTML = `<div class="s29-panel view30-video ${isMgr ? 'all30' : ''}">${videoSwitchHtml}<div id="${mountId}"></div></div>`;
+      managePane.querySelectorAll('[data-s29-vsub]').forEach((b) => {
+        b.onclick = () => { videoSub = b.dataset.s29Vsub; renderManageList(); };
+      });
+      if (isVideoBundles) window.BioBundles30?.mount?.(managePane.querySelector('#' + mountId));
+      else window.BioReplays30?.mount?.(managePane.querySelector('#' + mountId));
+      return;
+    }
+
     const header30='<div class="prohero30"><div><small><i></i> '+esc(isMgr?'BioAre':teacher||'BioAre')+' &nbsp; / &nbsp; Studio</small><h1>'+(activeTab==='events'?(isAvailView?'ตารางว่างของฉัน':'ตารางเรียน'):heading)+'</h1><p>'+summary30[activeTab]+'</p>'+(canAdd?'<button class="create30" type="button" data-s29-act="'+(isAvailView?'slot_new':'new')+'">'+(activeTab==='video'?'＋ สร้างคอร์ส':addLabel)+'</button>':'')+'</div><img src="'+img30+'" alt=""></div>';
     managePane.innerHTML = `
-      <div class="s29-panel view30-${activeTab} ${isMgr?"all30":""}">${header30}
+      <div class="s29-panel view30-${activeTab} ${isMgr?"all30":""}">${videoSwitchHtml}${header30}
         ${scheduleSwitchHtml}
         <div class="s29-panel-head">
           <div>
@@ -304,6 +326,9 @@
     `;
 
     if(searchTerm||tutorFilter||isMgr)managePane.querySelector('.s29-panel')?.classList.add('searching30');
+    managePane.querySelectorAll('[data-s29-vsub]').forEach((b) => {
+      b.onclick = () => { videoSub = b.dataset.s29Vsub; renderManageList(); };
+    });
     $('#s29Search')?.addEventListener('input', (e) => {
       searchTerm = e.target.value;
       renderManageList();
