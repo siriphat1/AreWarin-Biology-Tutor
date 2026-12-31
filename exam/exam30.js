@@ -791,6 +791,74 @@
     matching: { label: 'จับคู่', part: 'ตอนที่ 4 · จับคู่', icon: '🔗' }
   };
   const KEY_TO_TH = { A: 'ก', B: 'ข', C: 'ค', D: 'ง', E: 'จ' };
+
+  function parseStructuredQuestion(rawText) {
+    let text = String(rawText || '').trim();
+    let sourceTag = '';
+    const m = text.match(/^\(\s*([^()]{3,36})\s*\)\s*/);
+    if (m) {
+      sourceTag = m[1].trim();
+      text = text.slice(m[0].length).trim();
+    }
+
+    // Expand inline " - Item A ... - Item B ..." patterns when used for compact tabular data
+    const rawLines = [];
+    for (const ln of text.split(/\r?\n/)) {
+      const t = ln.trim();
+      if (!t) continue;
+      const dashMatches = t.match(/\s+-\s+/g);
+      if (dashMatches && dashMatches.length >= 2) {
+        const parts = t.split(/\s+-\s+/).map((x) => x.trim()).filter(Boolean);
+        rawLines.push(parts[0]);
+        for (let k = 1; k < parts.length; k++) rawLines.push('- ' + parts[k]);
+      } else {
+        rawLines.push(t);
+      }
+    }
+
+    const blocks = [];
+    const stmtRe = /^([ก-ฮ]\.|[1-9]\.|\([1-9]\)|\([ก-ฮ]\)|[A-Ea-e]\.|-|•)\s*(.+)$/;
+
+    for (let i = 0; i < rawLines.length; i++) {
+      const ln = rawLines[i];
+      const sm = ln.match(stmtRe);
+      if (sm) {
+        const rawKey = sm[1];
+        const key = rawKey === '-' || rawKey === '•' ? '•' : rawKey.replace(/[().]/g, '');
+        if (!blocks.length || blocks[blocks.length - 1].type !== 'list') {
+          blocks.push({ type: 'list', items: [] });
+        }
+        blocks[blocks.length - 1].items.push({ key, text: sm[2].trim() });
+      } else {
+        const isClosingPrompt =
+          i === rawLines.length - 1 &&
+          blocks.length > 0 &&
+          ln.length <= 100 &&
+          /ข้อใด|ถูกต้อง|กล่าวถูก|กล่าวผิด|เป็นจริง|ตรงกับ|มีค่า|เท่าใด|อย่างไร|\?$/.test(ln);
+        blocks.push({ type: isClosingPrompt ? 'prompt' : 'lead', text: ln });
+      }
+    }
+
+    const html = blocks
+      .map((b) => {
+        if (b.type === 'list') {
+          return `<div class="ex30-stmts">${b.items
+            .map(
+              (it) =>
+                `<div class="ex30-stmt"><span class="ex30-stmt-k">${esc(it.key)}</span><span class="ex30-stmt-t">${esc(it.text)}</span></div>`
+            )
+            .join('')}</div>`;
+        }
+        if (b.type === 'prompt') return `<div class="ex30-qprompt">${esc(b.text)}</div>`;
+        return `<div class="ex30-qlead">${esc(b.text)}</div>`;
+      })
+      .join('');
+
+    return { sourceTag, html: html || `<div class="ex30-qlead">${esc(text)}</div>` };
+  }
+
+  const isCompactChoices = (choices) =>
+    Array.isArray(choices) && choices.length >= 2 && !choices.some((c) => String(c.text || '').length > 44 || c.img);
   const isAnsweredVal = (q, val) => {
     if (q?.q_type === 'matching') {
       if (!val || typeof val !== 'object') return false;
@@ -814,6 +882,7 @@
     const isLast = s.curIdx >= s.questions.length - 1;
     const qm = QTYPE_META[q.q_type] || QTYPE_META.mcq;
 
+    const parsedQ = parseStructuredQuestion(q.question);
     let answerUiHtml = '';
     if (q.q_type === 'essay') {
       answerUiHtml = `
@@ -850,7 +919,8 @@
             .join('')}
         </div>`;
     } else {
-      answerUiHtml = `<div class="ex30-choices">${(q.choices || [])
+      const twoCol = isCompactChoices(q.choices);
+      answerUiHtml = `<div class="ex30-choices ${twoCol ? 'is-2col' : ''}">${(q.choices || [])
         .map((ch) => {
           const picked = q.q_type === 'multi' ? curAns.split(',').includes(ch.key) : curAns === ch.key;
           const thKey = ch.label || KEY_TO_TH[ch.key] || ch.key;
@@ -896,13 +966,16 @@
             <div class="ex30-qhead">
               <div class="ex30-qhead-l">
                 <span class="ex30-qnum">ข้อ ${s.curIdx + 1}/${s.questions.length}</span>
+                ${parsedQ.sourceTag ? `<span class="ex30-srctag">${esc(parsedQ.sourceTag)}</span>` : ''}
                 <span class="ex30-qmeta">${esc(q.topic || qm.label)} · ${q.points || 1} คะแนน</span>
               </div>
               <button type="button" class="ex30-flag-btn ${isFlagged ? 'is-flagged' : ''}" id="ex30FlagBtn">${isFlagged ? '🚩 ปักหมุด' : '🏳️ ปักหมุด'}</button>
             </div>
 
-            <div class="ex30-qtext">${esc(q.question)}</div>
-            ${q.question_img ? `<img class="ex30-qimg" id="ex30QImg" src="${esc(q.question_img)}" referrerpolicy="no-referrer" onerror="if(!this.dataset.fb){this.dataset.fb='1';var m=this.src.match(/\\/d\\/([a-zA-Z0-9_-]+)/);if(m){this.src='https://drive.google.com/thumbnail?id='+m[1]+'&sz=w1600';return;}}this.outerHTML='<div style=\\'padding:12px 14px;border-radius:14px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:13px;font-weight:600\\'>⚠️ โหลดภาพประกอบไม่สำเร็จ (กรุณาตรวจสอบว่าไฟล์รูปใน Google Drive เปิดแชร์เป็น “ทุกคนที่มีลิงก์” แล้ว)</div>'" alt="ภาพประกอบข้อ ${s.curIdx + 1}" title="แตะเพื่อขยายภาพ" />` : ''}
+            <div class="ex30-qbox">
+              <div class="ex30-qtext">${parsedQ.html}</div>
+              ${q.question_img ? `<img class="ex30-qimg" id="ex30QImg" src="${esc(q.question_img)}" referrerpolicy="no-referrer" onerror="if(!this.dataset.fb){this.dataset.fb='1';var m=this.src.match(/\\/d\\/([a-zA-Z0-9_-]+)/);if(m){this.src='https://drive.google.com/thumbnail?id='+m[1]+'&sz=w1600';return;}}this.outerHTML='<div style=\\'padding:12px 14px;border-radius:14px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:13px;font-weight:600\\'>⚠️ โหลดภาพประกอบไม่สำเร็จ (กรุณาตรวจสอบว่าไฟล์รูปใน Google Drive เปิดแชร์เป็น “ทุกคนที่มีลิงก์” แล้ว)</div>'" alt="ภาพประกอบข้อ ${s.curIdx + 1}" title="แตะเพื่อขยายภาพ" />` : ''}
+            </div>
             ${answerUiHtml}
 
             <div class="ex30-nav-row">
@@ -1251,6 +1324,7 @@
             const stateIcon = isPend ? '⏳' : d.correct ? '✓' : '✕';
             const stateLabel = isPend ? 'รอครูตรวจ' : d.correct ? 'ถูกต้อง' : d.given ? 'ยังไม่ถูก' : 'ไม่ได้ตอบ';
             const scoreLabel = isPend ? `เต็ม ${d.points || 1} คะแนน` : `${d.earned || 0}/${d.points || 1} คะแนน`;
+            const parsedSol = parseStructuredQuestion(q.question || d.question || '');
             const typeLbl = QTYPE_META[d.q_type]?.label || 'ปรนัย';
             const topicLbl = d.topic && d.topic !== typeLbl ? `${typeLbl} · ${d.topic}` : typeLbl;
             const qImgHtml = q.question_img
@@ -1283,7 +1357,8 @@
               const givenKeys = new Set(String(d.given || '').split(',').map((k) => k.trim()).filter(Boolean));
               const ansKeys = new Set(String(d.answer || '').split(',').map((k) => k.trim()).filter(Boolean));
               const skippedTag = !givenKeys.size ? '<div class="ex30-sol-skip-tag">⚪ ข้อนี้คุณยังไม่ได้เลือกคำตอบ</div>' : '';
-              compareHtml = `${skippedTag}<div class="ex30-sol-choices">${q.choices
+              const twoColSol = isCompactChoices(q.choices);
+              compareHtml = `${skippedTag}<div class="ex30-sol-choices ${twoColSol ? 'is-2col' : ''}">${q.choices
                 .map((ch) => {
                   const isAns = ansKeys.has(ch.key);
                   const isPicked = givenKeys.has(ch.key);
@@ -1337,14 +1412,17 @@
                   <div class="ex30-sol-id">
                     <span class="ex30-sol-badge ${stateCls}">${stateIcon}</span>
                     <strong class="ex30-sol-num">ข้อที่ ${idx + 1}</strong>
+                    ${parsedSol.sourceTag ? `<span class="ex30-srctag">${esc(parsedSol.sourceTag)}</span>` : ''}
                     <span class="ex30-sol-state ${stateCls}">${stateLabel}</span>
                     <span class="ex30-sol-pts">${scoreLabel}</span>
                   </div>
                   <span class="ex30-sol-topic">${esc(topicLbl)}</span>
                 </div>
                 <div class="ex30-sol-body">
-                  <div class="ex30-sol-q">${esc(q.question || d.question || '')}</div>
-                  ${qImgHtml}
+                  <div class="ex30-qbox is-sol">
+                    <div class="ex30-sol-q">${parsedSol.html}</div>
+                    ${qImgHtml}
+                  </div>
                   ${compareHtml}
                   ${expHtml}
                 </div>
