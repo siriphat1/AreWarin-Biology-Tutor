@@ -291,24 +291,39 @@
             })
             .join('')}</div>`
         : '';
+      const totalAtt = attList.length;
+      const avgPct = totalAtt ? Math.round(attList.reduce((s, a) => s + Number(a.percent || 0), 0) / totalAtt) : 0;
+      const bestPct = totalAtt ? Math.round(Math.max(...attList.map((a) => Number(a.percent || 0)))) : 0;
+      const totalQDone = topics.reduce((s, t) => s + Number(t.total_attempted || 0), 0) || attList.reduce((s, a) => s + Number(a.max_score || 0), 0);
+      const summaryHtml = totalAtt
+        ? `<div class="ex30-stat-strip">
+            <div class="ex30-skpi"><span>ทำไปแล้ว</span><strong>${totalAtt} ครั้ง</strong></div>
+            <div class="ex30-skpi is-accent"><span>คะแนนเฉลี่ย</span><strong>${avgPct}%</strong></div>
+            <div class="ex30-skpi is-ok"><span>คะแนนสูงสุด</span><strong>${bestPct}%</strong></div>
+            <div class="ex30-skpi"><span>ฝึกสะสม</span><strong>${totalQDone} ข้อ</strong></div>
+          </div>`
+        : '';
       const attHtml = attList.length
-        ? attList
-            .map(
-              (a) => `
-            <article class="ex30-hist-card ${a.passed ? 'is-ok' : 'is-no'}">
-              <div class="ex30-hist-l">
-                <span class="ex30-hist-dot ${a.passed ? 'is-ok' : 'is-no'}">${a.passed ? '✓' : '✕'}</span>
-                <div class="ex30-hist-info">
-                  <strong>${esc(a.title)}</strong>
-                  <small>${esc(a.subject)}${a.chapter_name && a.chapter_name !== a.title ? ' · ' + esc(a.chapter_name) : ''} · ${esc((a.submitted_at || '').slice(0, 16).replace('T', ' '))}</small>
+        ? `<div class="ex30-hist-wrap">
+            <h3 style="margin:0;font-size:15.5px;color:#221842">🕒 ประวัติการสอบล่าสุด (${totalAtt} รายการ)</h3>
+            ${attList
+              .map(
+                (a) => `
+              <article class="ex30-hist-card ${a.passed ? 'is-ok' : 'is-no'}">
+                <div class="ex30-hist-l">
+                  <span class="ex30-hist-dot ${a.passed ? 'is-ok' : 'is-no'}">${a.passed ? '✓' : '✕'}</span>
+                  <div class="ex30-hist-info">
+                    <strong>${esc(a.title)}</strong>
+                    <small>${esc(a.subject)}${a.chapter_name && a.chapter_name !== a.title ? ' · ' + esc(a.chapter_name) : ''} · ${esc((a.submitted_at || '').slice(0, 16).replace('T', ' '))}</small>
+                  </div>
                 </div>
-              </div>
-              <span class="ex30-hist-score ${a.passed ? 'is-ok' : 'is-no'}">${a.score} / ${a.max_score} (${a.percent}%)</span>
-            </article>`
-            )
-            .join('')
+                <span class="ex30-hist-score ${a.passed ? 'is-ok' : 'is-no'}">${a.score} / ${a.max_score} (${a.percent}%)</span>
+              </article>`
+              )
+              .join('')}
+          </div>`
         : '<div class="ex30-loading">ยังไม่มีประวัติการสอบ — ลองเลือกชุดข้อสอบในแท็บ “คลังข้อสอบ” แล้วเริ่มเก็บสถิติได้เลยครับ!</div>';
-      return `<div class="ex30-res-wrap">${topicHtml}${attHtml}</div>`;
+      return `<div class="ex30-res-wrap">${summaryHtml}${topicHtml}${attHtml}</div>`;
     };
 
     const greetingName = authUser ? `สวัสดี น้อง${studentProfile.nick.replace(/^น้อง\s*/, '')} ✨` : 'ยินดีต้อนรับสู่สนามสอบ BioAre';
