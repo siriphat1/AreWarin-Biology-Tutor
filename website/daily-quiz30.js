@@ -10,6 +10,44 @@
   const esc = (v) =>
     String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+  function tryBuildQuizTable(items) {
+    if (!items || items.length < 2) return null;
+    if (!items.every((it) => it.text.includes('|'))) return null;
+    const parsed = items.map((it) => {
+      let rowLabel = '';
+      let rest = it.text;
+      const colonIdx = rest.indexOf(':');
+      const firstPipe = rest.indexOf('|');
+      if (colonIdx > 0 && colonIdx < firstPipe) {
+        rowLabel = rest.slice(0, colonIdx).trim();
+        rest = rest.slice(colonIdx + 1).trim();
+      }
+      const cells = rest.split('|').map((c) => c.trim()).filter(Boolean);
+      return { rowLabel, cells };
+    });
+    const colCount = parsed[0].cells.length;
+    if (colCount < 2 || !parsed.every((r) => r.cells.length === colCount)) return null;
+    const matchers = [/^(.+?)\s*(?:->|→|=)\s*(.+)$/, /^([^\d?]+?)\s+([\d?].*)$/, /^([^:]+?)\s*:\s*(.+)$/];
+    for (const re of matchers) {
+      if (parsed.every((r) => r.cells.every((c) => re.test(c)))) {
+        const firstHeaders = parsed[0].cells.map((c) => c.match(re)[1].trim());
+        if (parsed.every((r) => r.cells.every((c, ci) => c.match(re)[1].trim() === firstHeaders[ci]))) {
+          const hasRowLabel = parsed.some((r) => r.rowLabel);
+          return {
+            headers: hasRowLabel ? ['รายการ', ...firstHeaders] : firstHeaders,
+            rows: parsed.map((r) => {
+              const vals = r.cells.map((c) => c.match(re)[2].trim());
+              return hasRowLabel ? [r.rowLabel, ...vals] : vals;
+            })
+          };
+        }
+      }
+    }
+    return null;
+  }
+
+  const fmtArr = (s) => esc(String(s || '').replace(/\s*->\s*/g, ' → '));
+
   function parseQuestionParts(rawText) {
     let text = String(rawText || '').trim();
     let sourceTag = '';
@@ -19,15 +57,29 @@
       text = text.slice(m[0].length).trim();
     }
 
-    const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const lines = [];
+    for (const ln of text.split(/\r?\n/)) {
+      const t = ln.trim();
+      if (!t) continue;
+      const dm = t.match(/\s+-\s+/g);
+      if (dm && dm.length >= 2) {
+        const parts = t.split(/\s+-\s+/).map((x) => x.trim()).filter(Boolean);
+        lines.push(parts[0]);
+        for (let k = 1; k < parts.length; k++) lines.push('- ' + parts[k]);
+      } else {
+        lines.push(t);
+      }
+    }
+
     const blocks = [];
-    const stmtRe = /^([ก-ฮ]\.|[1-9]\.|\([1-9]\)|\([ก-ฮ]\)|[A-Ea-e]\.)\s*(.+)$/;
+    const stmtRe = /^([ก-ฮ]\.|[1-9]\.|\([1-9]\)|\([ก-ฮ]\)|[A-Ea-e]\.|-|•)\s*(.+)$/;
 
     for (let i = 0; i < lines.length; i++) {
       const ln = lines[i];
       const sm = ln.match(stmtRe);
       if (sm) {
-        const key = sm[1].replace(/[().]/g, '');
+        const rk = sm[1];
+        const key = rk === '-' || rk === '•' ? '•' : rk.replace(/[().]/g, '');
         if (!blocks.length || blocks[blocks.length - 1].type !== 'list') {
           blocks.push({ type: 'list', items: [] });
         }
@@ -36,7 +88,7 @@
         const isClosingPrompt =
           i === lines.length - 1 &&
           blocks.length > 0 &&
-          ln.length <= 90 &&
+          ln.length <= 120 &&
           /ข้อใด|ถูกต้อง|กล่าวถูก|กล่าวผิด|เป็นจริง|ตรงกับ|มีค่า|เท่าใด|อย่างไร|\?$/.test(ln);
         blocks.push({ type: isClosingPrompt ? 'prompt' : 'lead', text: ln });
       }
@@ -45,21 +97,24 @@
     const html = blocks
       .map((b) => {
         if (b.type === 'list') {
+          const tbl = tryBuildQuizTable(b.items);
+          if (tbl) {
+            return `<div class="dq30-tbl-wrap"><table class="dq30-tbl"><thead><tr>${tbl.headers
+              .map((h) => `<th>${fmtArr(h)}</th>`)
+              .join('')}</tr></thead><tbody>${tbl.rows
+              .map((row) => `<tr>${row.map((c, ci) => `<td${ci === 0 ? ' class="is-lbl"' : ''}>${fmtArr(c)}</td>`).join('')}</tr>`)
+              .join('')}</tbody></table></div>`;
+          }
           return `<div class="dq30-stmts">${b.items
-            .map(
-              (it) =>
-                `<div class="dq30-stmt"><span class="dq30-stmt-k">${esc(it.key)}</span><span class="dq30-stmt-t">${esc(it.text)}</span></div>`
-            )
+            .map((it) => `<div class="dq30-stmt"><span class="dq30-stmt-k">${esc(it.key)}</span><span class="dq30-stmt-t">${fmtArr(it.text)}</span></div>`)
             .join('')}</div>`;
         }
-        if (b.type === 'prompt') {
-          return `<div class="dq30-prompt">${esc(b.text)}</div>`;
-        }
-        return `<div class="dq30-lead">${esc(b.text)}</div>`;
+        if (b.type === 'prompt') return `<div class="dq30-prompt">${fmtArr(b.text)}</div>`;
+        return `<div class="dq30-lead">${fmtArr(b.text)}</div>`;
       })
       .join('');
 
-    return { sourceTag, html: html || `<div class="dq30-lead">${esc(text)}</div>` };
+    return { sourceTag, html: html || `<div class="dq30-lead">${fmtArr(text)}</div>` };
   }
 
   function injectStyle() {
@@ -190,6 +245,13 @@
         color:#4b2cb8;
         padding-top:2px;
       }
+      #quiz .quiz.dq30-ready .dq30-tbl-wrap{width:100%;overflow-x:auto;border-radius:15px;border:1px solid #e2d9fa;background:#fff}
+      #quiz .quiz.dq30-ready .dq30-tbl{width:100%;border-collapse:collapse;font-size:13.5px;line-height:1.48;color:#271b54}
+      #quiz .quiz.dq30-ready .dq30-tbl thead th{background:#f1ecff;color:#4225a3;font:800 12.8px/1.35 'Anuphan',sans-serif;padding:9px 11px;text-align:center;border-bottom:1.5px solid #dcd0fb;white-space:nowrap}
+      #quiz .quiz.dq30-ready .dq30-tbl thead th:first-child{text-align:left}
+      #quiz .quiz.dq30-ready .dq30-tbl tbody td{padding:8px 11px;text-align:center;border-bottom:1px solid #f2edfc;color:#352964}
+      #quiz .quiz.dq30-ready .dq30-tbl tbody tr:last-child td{border-bottom:0}
+      #quiz .quiz.dq30-ready .dq30-tbl tbody td.is-lbl{text-align:left;font-weight:700;color:#241752;background:#faf8ff}
       #quiz .quiz.dq30-ready .dq30-qimg{
         position:static!important;
         top:auto!important;right:auto!important;
