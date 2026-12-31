@@ -441,9 +441,9 @@
           <div class="exa30-grid2">
             <label class="exa30-f">รูปแบบแหล่งข้อสอบ
               <select name="source_type" id="exaSrcTypeSel">
-                <option value="inline_json" ${(r.source_type || 'inline_json') === 'inline_json' ? 'selected' : ''}>📂 อัปโหลดไฟล์ Excel (.xlsx) / CSV ตามเทมเพลต (รองรับ ปรนัย·เติมคำ·อัตนัย·จับคู่)</option>
-                <option value="sheet_csv" ${r.source_type === 'sheet_csv' ? 'selected' : ''}>📊 Google Sheet (วางลิงก์ Sheet โดยตรง)</option>
-                <option value="gas_webapp" ${r.source_type === 'gas_webapp' ? 'selected' : ''}>⚡ Google Apps Script (.gs Web App URL · ซ่อนเฉลย 100%)</option>
+                <option value="inline_json" ${(!r.source_type || r.source_type === 'inline_json' || (r.source_type === 'gas_webapp' && /[?&]tab=/.test(String(r.source_url || '')))) ? 'selected' : ''}>📂 อัปโหลดไฟล์ Excel (.xlsx) / CSV (รองรับหลายไฟล์ + บันทึกลง Google Sheet อัตโนมัติ)</option>
+                <option value="sheet_csv" ${r.source_type === 'sheet_csv' ? 'selected' : ''}>📊 Google Sheet (วางลิงก์ Sheet เอง)</option>
+                <option value="gas_webapp" ${(r.source_type === 'gas_webapp' && !/[?&]tab=/.test(String(r.source_url || ''))) ? 'selected' : ''}>⚡ Google Apps Script (.gs Web App URL กำหนดเอง)</option>
               </select>
             </label>
             <label class="exa30-f">สถานะเผยแพร่
@@ -457,15 +457,16 @@
           <div id="exaUploadBox" style="padding:16px;border-radius:18px;border:2px dashed #b9a4f5;background:linear-gradient(135deg,#faf8ff,#f3eeff);display:grid;gap:10px;transition:.16s">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
               <div>
-                <strong style="font-size:14.5px;color:#2f1d74">📊 อัปโหลดไฟล์ข้อสอบ Excel (.xlsx) ตามเทมเพลต BioAre</strong>
-                <div style="font-size:12px;color:#665c8e;margin-top:2px">ลากไฟล์ .xlsx / .csv มาวางตรงนี้ หรือกดเลือกไฟล์ · ระบบแยก ปรนัย / อัตนัย / เติมคำ / จับคู่ ให้อัตโนมัติ</div>
+                <strong style="font-size:14.5px;color:#2f1d74">📊 อัปโหลดไฟล์ข้อสอบ Excel (.xlsx) — รองรับหลายไฟล์พร้อมกัน &amp; บันทึกลง Google Sheet อัตโนมัติ!</strong>
+                <div style="font-size:12px;color:#665c8e;margin-top:2px">เลือกหรือลากหลายไฟล์พร้อมกันได้ · กดเพิ่มไฟล์ต่อท้ายชุดเดิมได้ · รันเลขข้อ 1–N ให้อัตโนมัติ · เก็บลง Google Sheet ไม่กินพื้นที่ Cloudflare</div>
               </div>
               <button type="button" class="exa30-btn" id="exaDlCsvTpl2" style="background:#fff;border-color:#c9baf6;color:#4a2da0">⬇ โหลดไฟล์เทมเพลต (.xlsx)</button>
             </div>
             <label for="exaFileInp" style="display:flex;align-items:center;justify-content:center;gap:10px;padding:16px 14px;border-radius:14px;background:#fff;border:1px solid #dfd6f8;cursor:pointer;font-weight:750;font-size:13.5px;color:#4c2fa0;text-align:center">
-              <span>📁 คลิกเพื่อเลือกไฟล์ Excel (.xlsx / .xls / .csv) หรือลากไฟล์มาวางที่นี่</span>
+              <span>📁 คลิกเพื่อเลือกไฟล์ Excel (.xlsx / .xls / .csv) 1 หรือหลายไฟล์พร้อมกัน (หรือลากมาวางเพื่อต่อท้าย)</span>
             </label>
-            <input type="file" id="exaFileInp" accept=".xlsx,.xls,.csv" style="display:none" />
+            <input type="file" id="exaFileInp" accept=".xlsx,.xls,.csv" multiple style="display:none" />
+            <div id="exaFileQueueBox"></div>
           </div>
 
           <label class="exa30-f" id="exaUrlWrap">ลิงก์ Google Sheet หรือ Web App URL (.gs) (หากใช้ Google Sheet / .gs)
@@ -492,12 +493,100 @@
     const step2Wrap = hostEl.querySelector('#exa30Step2Wrap');
     const msg = hostEl.querySelector('#exa30FormMsg');
     const prevBox = hostEl.querySelector('#exa30PreviewBox');
+    const queueBox = hostEl.querySelector('#exaFileQueueBox');
 
+    // Multi-file queue: [{ name, questions, warnings }] -> merged & renumbered 1..N automatically!
+    let fileBatches = [];
     let importedQuestions = null;
     try {
       const existingQ = JSON.parse(r.inline_questions_json || '[]');
-      if (Array.isArray(existingQ) && existingQ.length) importedQuestions = existingQ;
+      if (Array.isArray(existingQ) && existingQ.length) {
+        fileBatches.push({ name: 'ข้อสอบเดิมในชุดนี้', questions: existingQ, warnings: [] });
+      }
     } catch {}
+
+    const stripLeadingNum = (txt) => String(txt || '').replace(/^\s*\d+\s*[\.\)]\s*/, '').trim();
+    let stripOldNums = false;
+    const rebuildMergedQuestions = () => {
+      const combined = [];
+      const allWarnings = [];
+      fileBatches.forEach((b) => {
+        (b.warnings || []).forEach((w) => allWarnings.push(`[${b.name}] ${w}`));
+        (b.questions || []).forEach((q) => {
+          combined.push({
+            ...q,
+            question: stripOldNums ? stripLeadingNum(q.question) : q.question,
+            orig_no: combined.length + 1
+          });
+        });
+      });
+      const ord = { mcq: 1, multi: 1, essay: 2, fill: 3, matching: 4 };
+      const sorted = combined
+        .sort((a, b) => (ord[a.q_type] || 9) - (ord[b.q_type] || 9) || a.orig_no - b.orig_no)
+        .map((q, i) => ({ ...q, q_no: i + 1, orig_no: i + 1 }));
+      importedQuestions = sorted;
+      renderFileQueue();
+      if (sorted.length) renderImportPreview(sorted, allWarnings);
+      else prevBox.innerHTML = allWarnings.length ? `<div class="exa30-toast is-err">${esc(allWarnings.slice(0, 6).join(' · '))}</div>` : '';
+    };
+
+    const renderFileQueue = () => {
+      if (!queueBox) return;
+      if (!fileBatches.length) { queueBox.innerHTML = ''; return; }
+      const totalQ = fileBatches.reduce((s, b) => s + (b.questions?.length || 0), 0);
+      queueBox.innerHTML = `
+        <div style="display:grid;gap:7px;padding:10px 12px;border-radius:14px;background:#fff;border:1px solid #e4dcf9">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <strong style="font-size:12.5px;color:#352278">📚 ไฟล์ที่รวมอยู่ในชุดนี้ (${fileBatches.length} ไฟล์ · รวม ${totalQ} ข้อ · เรียงเลขข้อ 1–${totalQ} อัตโนมัติ)</strong>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#5a4d84;cursor:pointer">
+                <input type="checkbox" id="exaStripNumCb" ${stripOldNums ? 'checked' : ''} style="accent-color:#6946dc" />
+                ตัดเลขข้อเดิมหน้าโจทย์ (เช่น "5. ...") ออก
+              </label>
+              <button type="button" class="exa30-btn is-danger" id="exaClearFiles" style="padding:4px 9px;font-size:11.5px">ล้างทั้งหมด</button>
+            </div>
+          </div>
+          ${fileBatches.map((b, bi) => `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:10px;background:#faf8ff;border:1px solid #ede7fc;font-size:12.5px">
+              <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${bi + 1}.</b> ${esc(b.name)} <span class="exa30-pill" style="margin-left:4px">${b.questions.length} ข้อ</span></span>
+              <span style="display:inline-flex;gap:4px;flex:none">
+                <button type="button" class="exa30-btn" data-fup="${bi}" ${bi === 0 ? 'disabled style="opacity:.4;padding:3px 7px"' : 'style="padding:3px 7px"'}>↑</button>
+                <button type="button" class="exa30-btn" data-fdn="${bi}" ${bi === fileBatches.length - 1 ? 'disabled style="opacity:.4;padding:3px 7px"' : 'style="padding:3px 7px"'}>↓</button>
+                <button type="button" class="exa30-btn is-danger" data-fdel="${bi}" style="padding:3px 7px">✕</button>
+              </span>
+            </div>`).join('')}
+        </div>`;
+      const stripCb = queueBox.querySelector('#exaStripNumCb');
+      if (stripCb) stripCb.onchange = () => { stripOldNums = stripCb.checked; rebuildMergedQuestions(); };
+      queueBox.querySelector('#exaClearFiles')?.addEventListener('click', () => { fileBatches = []; rebuildMergedQuestions(); });
+      queueBox.querySelectorAll('[data-fup]').forEach((btn) => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.fup);
+          if (i > 0) { [fileBatches[i - 1], fileBatches[i]] = [fileBatches[i], fileBatches[i - 1]]; rebuildMergedQuestions(); }
+        };
+      });
+      queueBox.querySelectorAll('[data-fdn]').forEach((btn) => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.fdn);
+          if (i < fileBatches.length - 1) { [fileBatches[i + 1], fileBatches[i]] = [fileBatches[i], fileBatches[i + 1]]; rebuildMergedQuestions(); }
+        };
+      });
+      queueBox.querySelectorAll('[data-fdel]').forEach((btn) => {
+        btn.onclick = () => { fileBatches.splice(Number(btn.dataset.fdel), 1); rebuildMergedQuestions(); };
+      });
+    };
+
+    // If editing an existing exam stored in Google Sheet / Apps Script, allow 1-click loading existing questions to append more Excel files!
+    if (r.id && r.source_type === 'gas_webapp' && !fileBatches.length) {
+      examFetch(`/api/exam/admin/bank-questions?exam_id=${encodeURIComponent(r.id)}`)
+        .then((res) => {
+          if (Array.isArray(res?.questions) && res.questions.length && !fileBatches.length) {
+            fileBatches.push({ name: 'ข้อสอบเดิมใน Google Sheet', questions: res.questions, warnings: [] });
+            rebuildMergedQuestions();
+          }
+        })
+        .catch(() => {});
+    }
 
     const imgUrlFix = (raw) => {
       const s = String(raw || '').trim();
@@ -800,7 +889,7 @@
           </div>
         </div>`;
     };
-    if (importedQuestions?.length) renderImportPreview(importedQuestions);
+    if (fileBatches.length) rebuildMergedQuestions();
 
     const syncSrcUi = () => {
       const mode = form.elements.source_type?.value || 'inline_json';
@@ -812,35 +901,41 @@
     form.elements.source_type?.addEventListener('change', syncSrcUi);
     syncSrcUi();
 
-    const handleImportedFile = async (f) => {
-      if (!f) return;
-      prevBox.innerHTML = `<div class="exa30-toast">กำลังอ่านไฟล์ “${esc(f.name)}” และตรวจความถูกต้องข้อสอบ…</div>`;
+    const handleImportedFiles = async (fileList) => {
+      const files = Array.from(fileList || []).filter(Boolean);
+      if (!files.length) return;
+      prevBox.innerHTML = `<div class="exa30-toast">กำลังอ่าน ${files.length} ไฟล์ข้อสอบ และจัดเรียงเลขข้ออัตโนมัติ…</div>`;
       try {
-        let matrix = [];
-        if (/\.csv$/i.test(f.name)) {
-          matrix = parseCsvTextClient(await f.text());
-        } else {
-          const XLSX = await loadSheetJs();
-          const buf = await f.arrayBuffer();
-          const wb = XLSX.read(buf, { type: 'array' });
-          const sheetName = wb.SheetNames.find((n) => /ข้อสอบ|questions/i.test(n)) || wb.SheetNames[0];
-          matrix = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '' });
+        for (const f of files) {
+          let matrix = [];
+          if (/\.csv$/i.test(f.name)) {
+            matrix = parseCsvTextClient(await f.text());
+          } else {
+            const XLSX = await loadSheetJs();
+            const buf = await f.arrayBuffer();
+            const wb = XLSX.read(buf, { type: 'array' });
+            const sheetName = wb.SheetNames.find((n) => /ข้อสอบ|questions/i.test(n)) || wb.SheetNames[0];
+            matrix = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '' });
+          }
+          const parsed = parseThaiExamMatrix(matrix);
+          if (parsed.questions.length) {
+            fileBatches.push({ name: f.name, questions: parsed.questions, warnings: parsed.warnings });
+            if (form.elements.title && !String(form.elements.title.value || '').trim()) {
+              form.elements.title.value = f.name.replace(/\.(xlsx|xls|csv)$/i, '').replace(/[_-]+/g, ' ').trim();
+            }
+          } else {
+            fileBatches.push({ name: f.name + ' (ไม่พบข้อสอบ)', questions: [], warnings: parsed.warnings });
+          }
         }
-        const parsed = parseThaiExamMatrix(matrix);
-        if (!parsed.questions.length) {
-          prevBox.innerHTML = `<div class="exa30-toast is-err">${esc(parsed.warnings.join(' · ') || 'ไม่พบข้อสอบที่นำเข้าได้ในไฟล์นี้')}</div>`;
-          return;
-        }
-        importedQuestions = parsed.questions;
-        if (form.elements.title && !String(form.elements.title.value || '').trim()) {
-          form.elements.title.value = f.name.replace(/\.(xlsx|xls|csv)$/i, '').replace(/[_-]+/g, ' ').trim();
-        }
-        renderImportPreview(parsed.questions, parsed.warnings);
+        rebuildMergedQuestions();
       } catch (err) {
         prevBox.innerHTML = `<div class="exa30-toast is-err">${esc(err.message)}</div>`;
       }
     };
-    hostEl.querySelector('#exaFileInp')?.addEventListener('change', (ev) => handleImportedFile(ev.target.files?.[0]));
+    hostEl.querySelector('#exaFileInp')?.addEventListener('change', (ev) => {
+      handleImportedFiles(ev.target.files);
+      ev.target.value = '';
+    });
     const dropBox = hostEl.querySelector('#exaUploadBox');
     if (dropBox) {
       dropBox.ondragover = (e) => { e.preventDefault(); dropBox.style.borderColor = '#6b46dc'; dropBox.style.background = '#efe9ff'; };
@@ -849,8 +944,7 @@
         e.preventDefault();
         dropBox.style.borderColor = '#b9a4f5';
         dropBox.style.background = 'linear-gradient(135deg,#faf8ff,#f3eeff)';
-        const f = e.dataTransfer?.files?.[0];
-        if (f) handleImportedFile(f);
+        if (e.dataTransfer?.files?.length) handleImportedFiles(e.dataTransfer.files);
       };
     }
 
@@ -899,11 +993,11 @@
         return;
       }
       m.className = 'exa30-toast';
-      m.textContent = 'กำลังบันทึกชุดข้อสอบไปยัง Cloudflare D1…';
+      m.textContent = sType === 'inline_json' ? 'กำลังส่งข้อสอบลง Google Sheet และบันทึกข้อมูลชุดข้อสอบ…' : 'กำลังบันทึกชุดข้อสอบ…';
       try {
         const chosenTid = isManager ? String(fd.get('tutor_id') || curTutorId || '') : staffProfile.tutor_id;
         const chosenTutor = tutorsOpts.find((t) => t.id === chosenTid);
-        await examFetch('/api/exam/admin/sets', {
+        const saved = await examFetch('/api/exam/admin/sets', {
           method: 'POST',
           body: JSON.stringify({
             id: r.id || '',
@@ -927,7 +1021,9 @@
           })
         });
         editingSet = null;
-        toast = '✓ บันทึกและเผยแพร่ชุดข้อสอบลง Cloudflare D1 เรียบร้อยแล้ว';
+        toast = saved?.stored_in === 'google_sheet'
+          ? `✓ บันทึกข้อสอบ ${saved.question_count} ข้อลง Google Sheet แท็บ “${saved.tab_name || 'ข้อสอบ'}” เรียบร้อยแล้ว (ไม่กินพื้นที่ Cloudflare!)`
+          : `✓ บันทึกและเผยแพร่ชุดข้อสอบ (${saved?.question_count || 0} ข้อ) เรียบร้อยแล้ว`;
         toastErr = false;
         await loadAll();
         render();
