@@ -1,7 +1,7 @@
 /* ==========================================================================
-   BioAre Daily Bio Quiz (v30.56)
-   Pulls 1 unique daily MCQ directly from the live BioAre Exam Bank (Google Sheet
-   via Cloudflare Exam API) — zero repeats across all questions in the bank!
+   BioAre Daily Bio Quiz (v30.57)
+   Clean, dreamy BioAre-native Daily Quiz powered by the live Exam Bank
+   (1 unique non-repeating question per Thai day, zero cluttered metadata!)
    ========================================================================== */
 (() => {
   'use strict';
@@ -9,37 +9,170 @@
   const esc = (v) =>
     String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  function fmtThaiDate(iso) {
-    try {
-      return new Date(iso + 'T12:00:00+07:00').toLocaleDateString('th-TH', {
-        day: 'numeric',
-        month: 'short',
-        year: '2-digit',
-        timeZone: 'Asia/Bangkok'
-      });
-    } catch {
-      return iso || '';
-    }
-  }
-
   function injectStyle() {
     if (document.getElementById('dq30Style')) return;
     const s = document.createElement('style');
     s.id = 'dq30Style';
     s.textContent = `
-      #quiz .dq30-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0 6px}
-      #quiz .dq30-pill{display:inline-flex;align-items:center;gap:5px;padding:3.5px 10px;border-radius:999px;font:700 12px/1.25 'Anuphan','IBM Plex Sans Thai',sans-serif;background:#f2edff;color:#5231bc;border:1px solid #e2daf9}
-      #quiz .dq30-pill.is-soft{background:#fff;color:#62578a;border-color:#e9e3fa}
-      #quiz #question{white-space:pre-line;font-size:clamp(17px,2.1vw,21px);line-height:1.58;margin:8px 0 12px}
-      #quiz .dq30-qimg{display:block;max-width:100%;max-height:290px;object-fit:contain;margin:0 0 14px;border-radius:16px;border:1px solid #e7e0fa;background:#fff;padding:6px;box-shadow:0 8px 20px -16px rgba(56,34,132,.3)}
-      #quiz #answers{display:grid;gap:8px}
-      #quiz #answers button{display:flex;align-items:flex-start;gap:10px;text-align:left;line-height:1.5;white-space:normal}
-      #quiz .dq30-ch-k{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#efeafd;color:#4f2eb8;font:800 12.5px/1 'Anuphan',sans-serif;flex:none;margin-top:1px}
-      #quiz #answers button.correct .dq30-ch-k{background:#059669;color:#fff}
-      #quiz .dq30-ch-img{display:block;max-width:100%;max-height:150px;margin-top:6px;border-radius:10px;border:1px solid #e8e1fa}
-      #quiz .dq30-cta-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
-      #quiz .dq30-exam-link{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:12px;background:linear-gradient(120deg,#7c5ae8,#5635c4);color:#fff;font:750 13px/1.2 'Anuphan',sans-serif;text-decoration:none;box-shadow:0 8px 18px -12px rgba(86,53,196,.7)}
-      #quiz .dq30-exam-link:hover{filter:brightness(1.06)}
+      #quiz .quiz.dq30-ready{
+        background:radial-gradient(circle at 86% 18%,rgba(255,255,255,.68),transparent 42%),linear-gradient(128deg,#eef0ff 0%,#f7eeff 58%,#fff0f6 100%);
+        border:1px solid rgba(154,132,235,.22);
+        box-shadow:0 24px 54px -32px rgba(72,46,160,.28),inset 0 1px 0 rgba(255,255,255,.85);
+        border-radius:30px;
+      }
+      #quiz .quiz.dq30-ready #question{
+        white-space:pre-line;
+        font-size:clamp(1.08rem,1.85vw,1.38rem);
+        font-weight:750;
+        line-height:1.62;
+        letter-spacing:-.01em;
+        color:#24194d;
+        margin:14px 0 18px;
+      }
+      #quiz .quiz.dq30-ready .dq30-qimg{
+        position:static!important;
+        top:auto!important;right:auto!important;
+        display:block;
+        width:auto!important;
+        max-width:100%!important;
+        max-height:280px;
+        object-fit:contain;
+        margin:0 0 16px;
+        border-radius:18px;
+        border:1px solid rgba(145,123,230,.22);
+        background:#fff;
+        padding:8px;
+        box-shadow:0 12px 26px -18px rgba(56,34,132,.32);
+        animation:none!important;
+      }
+      #quiz .quiz.dq30-ready #answers{
+        display:grid;
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:10px;
+      }
+      #quiz .quiz.dq30-ready #answers.is-stack{
+        grid-template-columns:1fr;
+      }
+      #quiz .quiz.dq30-ready #answers button{
+        display:flex;
+        align-items:center;
+        gap:11px;
+        padding:12px 15px;
+        border-radius:16px;
+        background:rgba(255,255,255,.92);
+        border:1.5px solid rgba(162,142,238,.2);
+        box-shadow:0 6px 16px -12px rgba(64,40,152,.28);
+        color:#271e4c;
+        font-size:15px;
+        font-weight:600;
+        line-height:1.48;
+        text-align:left;
+        white-space:normal;
+        transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease,background .16s ease;
+      }
+      #quiz .quiz.dq30-ready #answers button:not(:disabled):hover{
+        transform:translateY(-2px);
+        background:#fff;
+        border-color:#8d6ef0;
+        box-shadow:0 12px 24px -14px rgba(92,60,204,.38);
+      }
+      #quiz .quiz.dq30-ready .dq30-ch-k{
+        display:inline-grid;
+        place-items:center;
+        width:28px;
+        height:28px;
+        border-radius:50%;
+        background:#f1ecff;
+        color:#5332c2;
+        font:800 13px/1 'Anuphan',sans-serif;
+        flex:none;
+        transition:background .16s ease,color .16s ease;
+      }
+      #quiz .quiz.dq30-ready #answers button:not(:disabled):hover .dq30-ch-k{
+        background:#6542d8;
+        color:#fff;
+      }
+      #quiz .quiz.dq30-ready #answers button.correct{
+        background:linear-gradient(120deg,#6c48e0,#5130bc)!important;
+        border-color:transparent!important;
+        color:#fff!important;
+        box-shadow:0 14px 28px -14px rgba(81,48,188,.62);
+      }
+      #quiz .quiz.dq30-ready #answers button.correct .dq30-ch-k{
+        background:rgba(255,255,255,.22);
+        color:#fff;
+      }
+      #quiz .quiz.dq30-ready #answers button.retry{
+        background:#fff2f7!important;
+        border-color:#f9b4cf!important;
+        color:#9d2457!important;
+        animation:dq30Shake .28s ease;
+      }
+      #quiz .quiz.dq30-ready #answers button.retry .dq30-ch-k{
+        background:#f9d2e2;
+        color:#9d2457;
+      }
+      #quiz .quiz.dq30-ready .dq30-ch-img{
+        position:static!important;
+        top:auto!important;right:auto!important;
+        display:block;
+        width:auto!important;
+        max-width:100%!important;
+        max-height:140px;
+        margin-top:6px;
+        border-radius:10px;
+        border:1px solid #e8e1fa;
+        animation:none!important;
+      }
+      #quiz .quiz.dq30-ready #feedback:not(:empty){
+        margin-top:16px;
+        padding:13px 16px;
+        border-radius:16px;
+        background:rgba(255,255,255,.86);
+        backdrop-filter:blur(8px);
+        border:1px solid rgba(132,108,228,.22);
+        font-size:14.5px;
+        line-height:1.58;
+        color:#352964;
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:12px;
+        flex-wrap:wrap;
+      }
+      #quiz .quiz.dq30-ready #feedback.is-retry{
+        background:rgba(255,244,248,.92);
+        border-color:#f7c5d8;
+        color:#8c2450;
+      }
+      #quiz .quiz.dq30-ready .dq30-more{
+        display:inline-flex;
+        align-items:center;
+        gap:6px;
+        padding:8px 14px;
+        border-radius:999px;
+        background:linear-gradient(120deg,#7a56e8,#5432c4);
+        color:#fff!important;
+        font:750 13px/1.2 'Anuphan',sans-serif;
+        text-decoration:none;
+        white-space:nowrap;
+        box-shadow:0 8px 18px -10px rgba(84,50,196,.68);
+        transition:transform .16s ease,filter .16s ease;
+      }
+      #quiz .quiz.dq30-ready .dq30-more:hover{
+        transform:translateY(-1px);
+        filter:brightness(1.06);
+      }
+      @keyframes dq30Shake{
+        0%,100%{transform:translateX(0)}
+        25%{transform:translateX(-4px)}
+        75%{transform:translateX(4px)}
+      }
+      @media(max-width:720px){
+        #quiz .quiz.dq30-ready #answers{grid-template-columns:1fr}
+        #quiz .quiz.dq30-ready #question{font-size:1.05rem;margin:12px 0 14px}
+        #quiz .quiz.dq30-ready #answers button{padding:11px 13px;font-size:14px}
+      }
     `;
     document.head.append(s);
   }
@@ -55,33 +188,21 @@
     let data = null;
     try {
       const res = await fetch(`${apiBase}/api/exam/daily-quiz`, { cache: 'no-store' });
-      if (!res.ok) return; // keep dream.js fallback seamlessly
+      if (!res.ok) return;
       data = await res.json();
       if (!data?.ok || !data?.question || !Array.isArray(data.choices) || data.choices.length < 2) return;
     } catch {
-      return; // offline fallback
+      return;
     }
 
     injectStyle();
+    qWrap.classList.add('dq30-ready');
     qWrap.classList.remove('won');
-
-    // Insert clean date + source exam pill row right above #question
-    let metaEl = document.getElementById('dq30Meta');
-    if (!metaEl) {
-      metaEl = document.createElement('div');
-      metaEl.id = 'dq30Meta';
-      metaEl.className = 'dq30-meta';
-      qEl.before(metaEl);
-    }
-    const tagParts = [data.exam_type, data.exam_year].filter(Boolean).join(' ');
-    metaEl.innerHTML =
-      `<span class="dq30-pill">📅 ${esc(fmtThaiDate(data.date))} · ข้อที่ ${data.day_no}/${data.pool_size}</span>` +
-      `<span class="dq30-pill is-soft">📘 ${esc(data.exam_title)}${tagParts ? ' · ' + esc(tagParts) : ''}</span>`;
+    document.getElementById('dq30Meta')?.remove();
+    document.getElementById('dq30QImg')?.remove();
 
     qEl.textContent = data.question;
 
-    // Optional question image (with Google Drive no-referrer + thumbnail fallback)
-    document.getElementById('dq30QImg')?.remove();
     if (data.question_img) {
       const img = document.createElement('img');
       img.id = 'dq30QImg';
@@ -103,7 +224,10 @@
       qEl.after(img);
     }
 
+    const useStack = data.choices.some((c) => String(c.text || '').length > 34 || c.img) || data.choices.length === 5;
+    ansEl.classList.toggle('is-stack', useStack);
     ansEl.replaceChildren();
+    fbEl.className = '';
     fbEl.textContent = '';
 
     const keyThMap = { A: 'ก', B: 'ข', C: 'ค', D: 'ง', E: 'จ' };
@@ -118,9 +242,10 @@
         if (b.dataset.key === ansKey) b.classList.add('correct');
       });
       qWrap.classList.add('won');
+      fbEl.className = '';
       fbEl.innerHTML =
-        `<div><strong>✦ เก่งมาก ตอบถูกแล้ว!</strong> ${explanation ? esc(explanation) : 'พรุ่งนี้กลับมาเจอกับโจทย์ข้อใหม่ไม่ซ้ำเดิมได้เลยนะ'}</div>` +
-        `<div class="dq30-cta-row"><a class="dq30-exam-link" href="./exam/index.html?exam=${encodeURIComponent(data.exam_id)}">📝 ทำข้อสอบชุดเต็มเรื่องนี้ (${esc(data.exam_title)}) →</a></div>`;
+        `<span><strong>✦ เก่งมาก ตอบถูกแล้ว!</strong> ${explanation ? esc(explanation) : 'พรุ่งนี้กลับมาท้าประลองโจทย์ข้อใหม่กันต่อนะ'}</span>` +
+        `<a class="dq30-more" href="./exam/index.html?exam=${encodeURIComponent(data.exam_id)}">ฝึกทำข้อสอบเพิ่ม →</a>`;
     };
 
     data.choices.forEach((ch, idx) => {
@@ -134,6 +259,7 @@
       btn.onclick = async () => {
         if (solved || btn.disabled) return;
         btn.disabled = true;
+        fbEl.className = '';
         fbEl.textContent = 'กำลังตรวจคำตอบ…';
         try {
           const r = await fetch(`${apiBase}/api/exam/daily-quiz/check`, {
@@ -149,18 +275,21 @@
             showWin(res.answer_key || ch.key, res.explanation || '');
           } else {
             btn.disabled = false;
+            btn.classList.remove('retry');
+            void btn.offsetWidth;
             btn.classList.add('retry');
+            fbEl.className = 'is-retry';
             fbEl.textContent = 'ยังไม่ใช่นะ ลองวิเคราะห์โจทย์แล้วเลือกใหม่อีกครั้ง น้องไมโทเอาใจช่วย!';
           }
         } catch {
           btn.disabled = false;
+          fbEl.className = 'is-retry';
           fbEl.textContent = 'ตรวจคำตอบไม่สำเร็จ กรุณาลองอีกครั้ง';
         }
       };
       ansEl.append(btn);
     });
 
-    // Restore solved state if user already answered today's question
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
       if (saved && saved.key) showWin(saved.key, saved.exp || '');
