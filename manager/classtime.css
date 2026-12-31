@@ -431,3 +431,22 @@ dialog.ct-dialog select,dialog.ct-dialog input{width:100%;padding:9px 12px;borde
 }
 
 @media(max-width:850px){#section-classtime .rollHistory30 tr{padding:15px 12px 11px;border:1px solid #e7e0fa;border-radius:18px;margin:10px 0;background:white}#section-classtime .rollHistory30 tr td.ct35actions{padding-top:9px;border-top:1px solid #f0eafa}#section-classtime .rollHistory30 .ct35result{row-gap:10px}#section-classtime .rollHistory30{border:none}}
+
+#section-classtime .ct36launch {flex:1 0 100%;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-top:1px solid #dad5ef;padding-top:14px;min-width:0}
+#section-classtime .ct36launch b{font-size:15px}
+#section-classtime #ct36open,.ct36modal button{font:inherit;font-size:14px;font-weight:700;border:1px solid #ded9f3;border-radius:14px;min-height:44px;padding:10px 17px;cursor:pointer;background:white;color:#514079}
+#section-classtime #ct36open,.ct36modal #ct36confirm{background:#6041bd;color:white;border:0;box-shadow:0 4px 10px #5e44bf20}
+.ct36modal button[hidden]{display:none}
+#section-classtime #ct36open:disabled,.ct36modal button:disabled{opacity:.6;cursor:wait}
+.ct36modal{box-sizing:border-box;width:min(490px,93vw);max-height:90dvh;overflow:auto;border:0;border-radius:24px;padding:clamp(16px,5vw,26px);color:#34275a;background:white;box-shadow:0 20px 80px #20163b36;font:inherit;font-size:15px;line-height:1.55;overflow-wrap:anywhere}
+.ct36modal::backdrop{background:#20163b80}
+.ct36modal small{color:#694abd;font-weight:bold}
+.ct36modal h2{margin:4px 0 14px;font-size:21px}
+#ct36status{padding:13px 15px;background:#f1edff;border-radius:15px;color:#503599;font-weight:bold;margin-bottom:12px}
+.ct36modal p,#ct36items{color:#625c77;font-size:14px}
+.ct36modal ol{max-height:32dvh;overflow:auto;margin:10px 0;padding:0 0 0 28px}
+.ct36modal li{padding:9px 0;border-bottom:1px solid #edeaf7}
+.ct36modal li::marker{color:#7656c7}
+.ct36modal progress{width:100%;accent-color:#6242bf}
+.ct36buttons{display:flex;margin-top:18px;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:520px){#section-classtime #ct36open{width:100%}.ct36modal button{flex:auto;padding-inline:10px}}

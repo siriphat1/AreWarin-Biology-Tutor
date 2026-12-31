@@ -381,13 +381,106 @@
     return '<div class="ct35result"><span class="ct35tag '+(r.line_state==='sent'?'ok':allow?'wait':'')+'">'+esc(state35[r.line_state]||'ตรวจสอบสถานะ')+'</span>'+
       (allow?'<button type="button" class="ct35send" data-send35="'+esc(r.notification_id||r.session_id+':'+r.student_id)+'" '+(line35.busy?'disabled':'')+'>'+(missing?'ตรวจคาบและส่ง LINE':quiet?'ยืนยันส่งย้อนหลัง':'ส่ง LINE ย้อนหลัง')+'</button>':'')+'</div>';
   }
+  let activeBatch36=null;
+  function bulkButton36(){
+    if(!S.isManager||window.BIOARE_TUTOR_STUDIO_MODE)return '';
+    const label=line35.day?fmtThaiDate(line35.day):'ทุกวัน · รวมคาบเก่ากว่า 80 รายการ';
+    return '<div class="ct36launch"><div><b>ส่งเฉพาะคาบที่ค้าง</b><small>'+esc(label)+' · ไม่ใช้ตัวกรองรายชื่อ</small></div>'+
+      '<button type="button" id="ct36open" '+(line35.busy||line35.loading?'disabled':'')+'>ส่ง LINE ย้อนหลังทั้งหมด</button></div>';
+  }
+  async function openBatch36(){
+    if(!S.isManager||window.BIOARE_TUTOR_STUDIO_MODE||activeBatch36||line35.busy)return;
+    const day=line35.day||null;
+    const dialog=document.createElement('dialog');
+    const task=activeBatch36={dialog,stop:false,running:false};
+    dialog.className='ct36modal';
+    dialog.setAttribute('aria-labelledby','ct36title');
+    document.body.appendChild(dialog);
+    const title=day?fmtThaiDate(day):'ทุกวันในประวัติ';
+    dialog.innerHTML='<small>BioAre · '+esc(title)+'</small><h2 id="ct36title">ส่ง LINE ย้อนหลังทั้งหมด</h2>'+
+      '<div id="ct36status" role="status">กำลังตรวจคาบและสถานะผู้รับ…</div>'+
+      '<div id="ct36items"></div><div class="ct36buttons"><button type="button" id="ct36cancel">ปิด</button>'+
+      '<button type="button" hidden id="ct36confirm"></button></div>';
+    const find=id=>dialog.querySelector('#ct36'+id);
+    const status=find('status'),items=find('items'),cancel=find('cancel'),confirm=find('confirm');
+    cancel.onclick=()=>{
+      if(!task.running){dialog.close();return}
+      task.stop=true;cancel.disabled=true;cancel.textContent='รอรายการปัจจุบัน…';
+    };
+    dialog.oncancel=e=>{if(task.running){e.preventDefault();cancel.click()}};
+    dialog.onclose=()=>{task.stop=true;if(activeBatch36===task)activeBatch36=null;dialog.remove()};
+    dialog.showModal();
+    let rows;
+    try{
+      const {data,error}=await db.rpc('bioare_bulk_preview36',{p_day:day});
+      if(!dialog.open||task.stop)return;
+      if(error||!Array.isArray(data))throw error;
+      rows=data;
+    }catch{
+      status.textContent='ตรวจรายการไม่ได้ กรุณาตรวจสิทธิ์ Manager และ SQL 30.36';return;
+    }
+    const total=rows.length,people=new Set(rows.map(r=>r.student_id)).size;
+    const label=r=>[r.student_name,r.course_name,fmtThaiDate(r.session_date),r.start_label+' น.'].join(' · ');
+    const detail='ข้ามคาบที่ LINE รับแล้ว ปิดส่งไว้ ยังไม่เชื่อมบัญชี หรือยืนยันผลเดิมไม่ได้ ตรวจคาบที่ข้ามได้ในประวัติ';
+    if(!total){status.textContent='ไม่มีคาบที่พร้อมส่งย้อนหลังในช่วงนี้';items.textContent=detail;return}
+    status.textContent=people+' คน · '+total+' ข้อความ';
+    items.innerHTML='<p>ส่ง 1 ข้อความต่อคนต่อคาบ รวมทุกชื่อในช่วงที่เลือก หากค้างหลายคาบจะได้รับหลายข้อความ ไม่มีการหักชั่วโมงเพิ่ม</p>'+
+      '<ol>'+rows.map(r=>'<li>'+esc(label(r))+'</li>').join('')+'</ol><p>'+detail+'</p>';
+    confirm.hidden=false;confirm.textContent='ยืนยันส่ง '+total+' ข้อความ';
+    cancel.textContent='ยกเลิก';
+    confirm.onclick=async()=>{
+      if(task.running||task.stop||!dialog.open||activeBatch36!==task||!S.isManager)return;
+      task.running=true;confirm.disabled=true;confirm.hidden=true;cancel.textContent='หยุดส่ง';
+      let sent=0,skipped=0,done=0;
+      const issues=[];
+      const warn=e=>{e.preventDefault();e.returnValue=true};
+      window.addEventListener('beforeunload',warn);
+      items.innerHTML='<progress max="'+total+'" value="0"></progress><p>กรุณาเปิดหน้านี้ไว้จนกว่าจะส่งครบ</p>';
+      try{
+        for(const r of rows){
+          if(task.stop||!dialog.open||!S.isManager||activeBatch36!==task)break;
+          status.textContent='กำลังตรวจและส่ง '+(done+1)+' / '+total+' · '+r.student_name;
+          let outcome;
+          try{
+            const {data,error}=await db.functions.invoke('bioare-notify',{body:{
+              action:'push-attendance-bulk',studentId:r.student_id,notificationId:r.notification_id,
+              sessionId:r.session_id,lessonDate:r.session_date
+            }});
+            if(error||!data?.status)throw error;
+            outcome=data;
+          }catch{outcome={status:'uncertain',message:'ตรวจผลไม่ได้ โปรดเช็กประวัติและ Edge Function 30.36'}}
+          if(activeBatch36!==task||!dialog.open)return;
+          done++;items.querySelector('progress').value=done;
+          if(outcome.status==='sent'&&outcome.delivered===true)sent++;
+          else if(['already','skipped','busy','muted','not_linked','ambiguous'].includes(outcome.status))skipped++;
+          else{
+            issues.push(label(r)+' — '+(outcome.message||'ตรวจสอบการส่งอีกครั้ง'));
+            if(outcome.status!=='rejected'||outcome.httpStatus!==400)break;
+          }
+        }
+      }finally{
+        window.removeEventListener('beforeunload',warn);
+        task.running=false;
+        if(activeBatch36===task&&dialog.open){
+          const summary='LINE รับแล้ว '+sent+' · ข้าม '+skipped+' · ต้องตรวจ '+issues.length+' · ยังไม่ได้ดำเนินการ '+(total-done);
+          status.textContent=summary;
+          items.innerHTML=(issues.length?'<ol>'+issues.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>':'')+
+             '<p>ตรวจประวัติได้อีกครั้ง ระบบจะข้ามคาบที่ LINE รับแล้ว</p>';
+          cancel.disabled=false;cancel.textContent='ปิด';
+          line35.note=summary;
+          if(S.mode==='history')void refreshLine35(true);
+        }
+      }
+    };
+  }
   function lineBar35(){
     return '<div class="ct35bar"><div><b>ประวัติการส่ง LINE</b><small>'+(line35.day?'คาบวันที่ '+esc(fmtThaiDate(line35.day)):'80 รายการล่าสุด · เลือกวันเพื่อดูคาบก่อนหน้า')+'</small></div>'+
       '<div class="ct35date"><input aria-label="วันที่ต้องการตรวจการส่ง LINE" id="ct35day" type="date" max="'+todayBkk()+'" value="'+esc(line35.day)+'"><button type="button" id="ct35refresh">ตรวจสถานะ</button>'+
       (line35.day?'<button type="button" id="ct35latest">ล่าสุด</button>':'')+'</div>'+
-      '<div role="status" class="ct35note">'+esc(line35.loading?'กำลังตรวจสถานะ…':line35.error||line35.note)+'</div></div>';
+      bulkButton36()+'<div role="status" class="ct35note">'+esc(line35.loading?'กำลังตรวจสถานะ…':line35.error||line35.note)+'</div></div>';
   }
   function bindLine35(){
+    root.querySelector('#ct36open')?.addEventListener('click',openBatch36);
     root.querySelector('#ct35day')?.addEventListener('change',e=>{line35.day=e.target.value;S.histFilter='all';refreshLine35()});
     root.querySelector('#ct35refresh')?.addEventListener('click',()=>refreshLine35());
     root.querySelector('#ct35latest')?.addEventListener('click',()=>{line35.day='';S.histFilter='all';refreshLine35()});
@@ -2794,6 +2887,7 @@
 
   db.auth.onAuthStateChange((evt) => {
     if (evt === 'SIGNED_OUT') {
+      if(activeBatch36){activeBatch36.stop=true;activeBatch36.dialog.close();activeBatch36=null}
       ++loadEpoch;
       ++line35.seq;Object.assign(line35,{day:'',rows:null,note:'',error:'',loading:false,busy:false});
       S.students = [];
