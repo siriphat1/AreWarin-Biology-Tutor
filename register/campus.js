@@ -83,7 +83,7 @@ function openRoom(id){
  const sheets=context.sheets?.filter(s=>s.course_id===k)||[];
  if(!sheets.length)content.append(el('p',context.sheetError?'โหลดรายการไม่ได้ กรุณารีเฟรช':'ครูยังไม่ได้เพิ่มชีทสำหรับคอร์สนี้','no-data'));
  sheets.forEach(s=>content.append(sheetButton(s)));
- content.append(el('h3','ทบทวนบทเรียน'),act(demo?'ลองทำโจทย์':'เนื้อหาและวิดีโอย้อนหลัง',()=>advanced('learning',k)));
+ content.append(el('h3','ทบทวนบทเรียน'),act(demo?'ลองทำโจทย์':'📼 คลิปเรียนย้อนหลังของฉัน',()=>location.assign('videos.html?tab=replays')));
  if(!demo)content.append(act('การบ้าน',()=>advanced('assignments')));
 }
 function sheetButton(s){

@@ -28,21 +28,9 @@ const resolveAvatar30=raw=>{
   }catch{}
   return s;
 };
-let authTypeTimer30=null;
-function typeSignupPrompt30(el,text,onDone,speed=28){
-  if(!el){onDone?.();return}
-  clearInterval(authTypeTimer30);
-  el.innerHTML='<span class="m30-t"></span><span class="mito-signup-caret30" aria-hidden="true"></span>';
-  const span=el.querySelector('.m30-t');
-  let i=0;
-  authTypeTimer30=setInterval(()=>{
-    i++;
-    span.textContent=text.slice(0,i);
-    if(i>=text.length){
-      clearInterval(authTypeTimer30);
-      setTimeout(()=>{el.querySelector('.mito-signup-caret30')?.remove();onDone?.()},160);
-    }
-  },speed);
+function typeSignupPrompt30(el,text,onDone){
+  if(el)el.textContent=String(text||'');
+  onDone?.();
 }
 const isLocalPreview = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
 function buildLineTargets30(){
@@ -134,10 +122,10 @@ function showAuth(view){
         '<div class="auth30-mito-hero">'+
           '<div class="auth30-mito-av"><img src="../website/assets/welcome.webp" alt="น้อง Mito BioAre"></div>'+
           '<span class="auth30-kicker">BioAre Student Club · ยินดีต้อนรับ</span>'+
-          '<h2 class="auth30-type-title" id="auth30TypeHead"></h2>'+
-          '<p class="auth30-sub is-waiting" id="auth30Sub">น้องไมโทดีใจที่ได้เจอน้องครับ เลือกด้านล่างเพื่อเริ่มต้นได้เลยนะ</p>'+
+          '<h2 class="auth30-type-title" id="auth30TypeHead">ยินดีต้อนรับสู่ BioAre Academy</h2>'+
+          '<p class="auth30-sub" id="auth30Sub">เลือกด้านล่างเพื่อเข้าสู่ระบบหรือสมัครสมาชิกใหม่ได้เลยครับ</p>'+
         '</div>'+
-        '<div class="auth30-choices is-waiting" id="auth30Choices">'+
+        '<div class="auth30-choices" id="auth30Choices">'+
           '<button type="button" class="auth30-choice-card is-primary" id="auth30GoNew">'+
             '<span class="auth30-ch-ic"><i class="fa-solid fa-seedling"></i></span>'+
             '<div><strong>ยังไม่มีบัญชี · สมัครสมาชิกใหม่</strong><small>เริ่มต้นใช้งานครั้งแรก ออกบัตรนักเรียนและเลือกคอร์สเรียนได้เลย</small></div>'+
@@ -152,10 +140,6 @@ function showAuth(view){
       '</div>';
     byId('auth30GoNew').onclick=()=>showAuth('signup-choose');
     byId('auth30GoHave').onclick=()=>showAuth('login-choose');
-    typeSignupPrompt30(byId('auth30TypeHead'),'ยินดีต้อนรับสู่ BioAre Academy นะครับ ✨ วันนี้น้องมีบัญชีสมาชิกแล้วหรือยัง?',()=>{
-      byId('auth30Sub')?.classList.remove('is-waiting');
-      setTimeout(()=>byId('auth30Choices')?.classList.remove('is-waiting'),100);
-    },26);
     return;
   }
 
@@ -169,9 +153,9 @@ function showAuth(view){
         '<div class="auth30-mito-hero compact">'+
           '<div class="auth30-mito-av sm"><img src="../website/assets/welcome.webp" alt="น้อง Mito"></div>'+
           '<span class="auth30-kicker">เข้าสู่ระบบ BioAre</span>'+
-          '<h2 class="auth30-type-title" id="auth30TypeHead"></h2>'+
+          '<h2 class="auth30-type-title" id="auth30TypeHead">เลือกวิธีเข้าสู่ระบบ</h2>'+
         '</div>'+
-        '<div class="auth30-choices is-waiting" id="auth30Choices">'+
+        '<div class="auth30-choices" id="auth30Choices">'+
           '<a class="auth30-choice-card is-line" id="auth30LineBtn" href="'+target.href+'">'+
             '<span class="auth30-ch-ic line"><i class="fa-brands fa-line"></i></span>'+
             '<div><span class="auth30-rec-badge">★ แนะนำ · รวดเร็ว</span><strong>เข้าสู่ระบบด้วย LINE</strong><small>แตะครั้งเดียวเข้าห้องเรียนได้เลย พร้อมรับแจ้งเตือนคาบเรียน</small></div>'+
@@ -187,9 +171,6 @@ function showAuth(view){
     byId('auth30BackWelcome').onclick=()=>showAuth('welcome');
     byId('auth30EmailLogin').onclick=()=>showAuth('login');
     mountPwaPanel30(byId('auth30Choices'),byId('auth30LineBtn'));
-    typeSignupPrompt30(byId('auth30TypeHead'),'ยินดีต้อนรับกลับมานะครับ ✨ น้องสะดวกเข้าสู่ระบบทางไหนดีครับ?',()=>{
-      byId('auth30Choices')?.classList.remove('is-waiting');
-    },26);
     return;
   }
 
@@ -203,9 +184,9 @@ function showAuth(view){
         '<div class="auth30-mito-hero compact">'+
           '<div class="auth30-mito-av sm"><img src="../website/assets/welcome.webp" alt="น้อง Mito"></div>'+
           '<span class="auth30-kicker">สมัครสมาชิกใหม่ · เริ่มต้นง่ายๆ</span>'+
-          '<h2 class="auth30-type-title" id="auth30TypeHead"></h2>'+
+          '<h2 class="auth30-type-title" id="auth30TypeHead">เลือกวิธีสมัครสมาชิก</h2>'+
         '</div>'+
-        '<div class="auth30-choices is-waiting" id="auth30Choices">'+
+        '<div class="auth30-choices" id="auth30Choices">'+
           '<a class="auth30-choice-card is-line" id="auth30LineBtn" href="'+target.href+'">'+
             '<span class="auth30-ch-ic line"><i class="fa-brands fa-line"></i></span>'+
             '<div><span class="auth30-rec-badge">★ น้องไมโทแนะนำ · สะดวกที่สุด</span><strong>สมัครสมาชิกด้วย LINE</strong><small>ไม่ต้องจำรหัสผ่าน · เชื่อมแจ้งเตือนเวลาเรียนและรับชีทผ่าน LINE ทันที</small></div>'+
@@ -222,9 +203,6 @@ function showAuth(view){
     byId('auth30BackWelcome').onclick=()=>showAuth('welcome');
     byId('auth30EmailSignup').onclick=()=>showAuth('signup');
     mountPwaPanel30(byId('auth30Choices'),byId('auth30LineBtn'));
-    typeSignupPrompt30(byId('auth30TypeHead'),'ดีใจที่ได้เจอน้องครับ ✨ อยากสมัครสมาชิกด้วยวิธีไหนดีครับ? น้องไมโทแนะนำ LINE นะครับ สะดวกมาก!',()=>{
-      byId('auth30Choices')?.classList.remove('is-waiting');
-    },25);
     return;
   }
 

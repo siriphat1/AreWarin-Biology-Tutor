@@ -129,6 +129,7 @@
     groupEnd: '20:00',
     groupTopic: '',
     groupNotifyLine: true,
+    groupNotifyChat: true,
     groupEntries: {},
     groupLoading: false,
     groupSaving: false,
@@ -1783,7 +1784,7 @@
       .filter(Boolean)
       .join(' · ');
 
-    if (!confirm(`บันทึกเวลาเรียนยกคลาส "${g.name}"\nวันที่ ${fmtThaiDate(S.groupDay)} · ${S.groupStart}–${S.groupEnd} น.\nรวม ${entries.length} คน (${countSummary})${S.groupNotifyLine ? '\n📲 ส่งการ์ด LINE ให้นักเรียนที่เชื่อมแล้วทุกคนทันที' : ''}`)) return;
+    if (!confirm(`บันทึกเวลาเรียนยกคลาส "${g.name}"\nวันที่ ${fmtThaiDate(S.groupDay)} · ${S.groupStart}–${S.groupEnd} น.\nรวม ${entries.length} คน (${countSummary})${S.groupNotifyLine ? '\n📲 ส่งการ์ด LINE ให้นักเรียนที่เชื่อมแล้วทุกคนทันที' : ''}${S.groupNotifyChat && g.line_group_linked ? `\n👥 ส่งการ์ดสรุปเข้ากลุ่ม LINE "${g.line_group_name || 'กลุ่มเรียน'}" ทันที` : ''}`)) return;
 
     S.groupSaving = true;
     S.groupMessage = `กำลังบันทึกเวลาเรียนทั้งกลุ่ม (${entries.length} คน)…`;
@@ -1805,7 +1806,7 @@
       const okRows = results.filter((r) => r.ok);
       const failRows = results.filter((r) => !r.ok);
 
-      let lineSent = 0, groupIssue35='';
+      let lineSent = 0, groupIssue35='', groupChatNote = '';
       if (S.groupNotifyLine && okRows.length) {
         const pushedList = await Promise.all(
           okRows.map((r) =>
@@ -1830,6 +1831,32 @@
         lineSent = pushedList.filter((x) => x?.delivered).length;
         groupIssue35=pushedList.find(x=>!x?.delivered)?.note||'';
       }
+      if (S.groupNotifyChat && okRows.length && db.functions?.invoke) {
+        try {
+          const [sh, sm] = S.groupStart.split(':').map(Number);
+          const [eh, em] = S.groupEnd.split(':').map(Number);
+          const sessHrs = Math.max(0, Math.round((((eh * 60 + em) - (sh * 60 + sm)) / 60) * 100) / 100);
+          const grpPush = await db.functions.invoke('bioare-notify', {
+            body: {
+              action: 'push-group-attendance',
+              groupId: g.id,
+              groupName: data?.group_name || g.name,
+              tutorName: data?.tutor_name || g.tutor_name || 'พี่อาร์',
+              topic: S.groupTopic.trim() || g.name,
+              lessonDate: S.groupDay,
+              startTime: S.groupStart,
+              endTime: S.groupEnd,
+              hours: sessHrs,
+              attendanceSummary: countSummary,
+              groupHoursTotal: data?.group_hours_total ?? g.included_hours ?? 0,
+              groupHoursUsed: data?.group_hours_used ?? g.group_hours_used ?? 0,
+              groupHoursRemaining: data?.group_hours_remaining ?? g.group_hours_remaining ?? null
+            }
+          });
+          if (grpPush?.data?.delivered) groupChatNote = ` · กลุ่ม LINE รับแล้ว ✓`;
+          else if (grpPush?.data?.status && grpPush.data.status !== 'no_group_link') groupChatNote = ` · ${grpPush.data.message || 'ส่งกลุ่ม LINE ไม่สำเร็จ'}`;
+        } catch {}
+      }
       if (okRows.length) {
         if(S.isManager) db.functions?.invoke('bioare-notify', { body: { action: 'dispatch-now' } }).catch(() => {});
       }
@@ -1838,7 +1865,7 @@
       S.groupTopic = '';
       S.groupMessage =
         okRows.length > 0
-          ? `✓ บันทึกยกคลาส "${g.name}" สำเร็จ ${okRows.length} คน${S.groupNotifyLine ? ` · LINE รับแล้ว ${lineSent} คน${groupIssue35?' · '+groupIssue35:''}` : ''}${failRows.length ? ` · ⚠️ ข้าม ${failRows.length} คน (${failRows[0].name}: ${failRows[0].error})` : ''}`
+          ? `✓ บันทึกยกคลาส "${g.name}" สำเร็จ ${okRows.length} คน${S.groupNotifyLine ? ` · LINE รายคน ${lineSent} คน${groupIssue35?' · '+groupIssue35:''}` : ''}${groupChatNote}${failRows.length ? ` · ⚠️ ข้าม ${failRows.length} คน (${failRows[0].name}: ${failRows[0].error})` : ''}`
           : `บันทึกไม่สำเร็จ (${failRows[0]?.name || ''}: ${failRows[0]?.error || 'ตรวจสอบข้อมูล'})`;
       S.groupMessageTone = okRows.length > 0 ? 'ok' : 'err';
       await Promise.all([loadGroups(true), loadData(true)]);
@@ -1910,6 +1937,17 @@
             const vis = groupVisual(item);
             const mList = item.members || [];
             const mCount = Number(item.member_count ?? mList.length ?? 0);
+            const incHrs = Number(item.included_hours || 0);
+            const usedHrs = Number(item.group_hours_used || 0);
+            const remHrs = item.group_hours_remaining !== null && item.group_hours_remaining !== undefined
+              ? Number(item.group_hours_remaining)
+              : incHrs > 0 ? Math.max(0, Math.round((incHrs - usedHrs) * 100) / 100) : null;
+            const grpPct = incHrs > 0 ? Math.min(100, Math.round((usedHrs / incHrs) * 100)) : 0;
+            const hrsBadge = incHrs > 0 && remHrs !== null
+              ? `<span class="ct-pill ${remHrs <= 3 ? 'warn' : 'ok'}">⏱ เหลือ ${fmt(remHrs)} / ${fmt(incHrs)} ชม.</span>`
+              : usedHrs > 0
+              ? `<span class="ct-pill info">⏱ สอนแล้ว ${fmt(usedHrs)} ชม.</span>`
+              : '';
             return `
               <button type="button" class="ct-group-card ${active ? 'active' : ''}" data-pick-group="${esc(item.id)}">
                 <div class="ct-grp-top">
@@ -1927,8 +1965,11 @@
                   <span class="ct-grp-count">${mCount} คน</span>
                 </div>
                 ${avatarStackHtml(mList, 5)}
+                ${incHrs > 0 ? `<div class="ct-grp-hbar30"><i style="width:${grpPct}%" class="${remHrs !== null && remHrs <= 3 ? 'is-warn' : ''}"></i></div>` : ''}
                 <div class="ct-grp-foot">
                   <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
+                    ${hrsBadge}
+                    ${item.line_group_linked ? `<span class="ct-pill ok" title="เชื่อมกลุ่ม LINE แล้ว: ${esc(item.line_group_name || 'กลุ่มเรียน')}">📲 กลุ่ม LINE ✓</span>` : ''}
                     ${item.has_class_today ? '<span class="ct-pill ok">📅 มีคาบวันนี้</span>' : ''}
                     <span class="ct-pill grey">${esc(modeLabel)}</span>
                   </div>
@@ -1990,19 +2031,48 @@
         : '<div class="ct-empty">ยังไม่มีนักเรียนในคลาสกลุ่มนี้ — เพิ่มนักเรียนในเมนู คลาสกลุ่ม ก่อนนะครับ</div>';
 
       const gVis = groupVisual(g);
+      const gTotalHrs = Number(g.included_hours || 0);
+      const gUsedHrs = Number(g.group_hours_used || 0);
+      const gRemHrs = g.group_hours_remaining !== null && g.group_hours_remaining !== undefined
+        ? Number(g.group_hours_remaining)
+        : gTotalHrs > 0 ? Math.max(0, Math.round((gTotalHrs - gUsedHrs) * 100) / 100) : null;
+      const gSessUsed = Number(g.group_sessions_used || 0);
+      const gSessTotal = Number(g.included_sessions || 0);
+      const gPct = gTotalHrs > 0 ? Math.min(100, Math.round((gUsedHrs / gTotalHrs) * 100)) : 0;
       rightHtml = `
-        <div class="ct-selected-student">
-          <div style="display:flex;align-items:center;gap:12px;min-width:0;flex:1">
+        <div class="ct-selected-student" style="flex-wrap:wrap;gap:10px 12px;align-items:center">
+          <div style="display:flex;align-items:center;gap:12px;min-width:0;flex:1 1 220px">
             <div class="ct-grp-thumb30">
               <img class="ct-grp-cover30 ${gVis.isArt ? 'is-art' : ''}" src="${esc(gVis.cover)}" alt="${esc(g.name)}" onerror="this.onerror=null;this.src='../website/assets/course.webp';this.classList.add('is-art')" />
               <img class="ct-grp-tutav30" src="${esc(gVis.tutorImg)}" alt="${esc(g.tutor_name || 'ผู้สอน')}" onerror="this.onerror=null;this.src='../website/assets/mito.svg'" />
             </div>
-            <div style="min-width:0">
-              <div style="font-size:17px;font-weight:800;color:#2c1f50;line-height:1.3">${esc(g.name)}</div>
-              <div style="font-size:12.5px;color:#5f5287;margin-top:3px">${esc([g.tutor_name, schText || 'ยังไม่ตั้งเวลาประจำ'].filter(Boolean).join(' · '))}</div>
+            <div style="min-width:0;flex:1">
+              <div style="font-size:16.5px;font-weight:800;color:#2c1f50;line-height:1.35;overflow-wrap:anywhere">${esc(g.name)}</div>
+              <div style="font-size:12.5px;color:#5f5287;margin-top:3px;line-height:1.4">${esc([g.tutor_name, schText || 'ยังไม่ตั้งเวลาประจำ'].filter(Boolean).join(' · '))}</div>
             </div>
           </div>
-          <span class="ct-pill info" style="padding:5px 11px;font-size:12.5px">สมาชิก ${members.length} คน</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;flex:0 1 auto">
+            <span class="ct-pill info" style="padding:5px 11px;font-size:12.5px">สมาชิก ${members.length} คน</span>
+            ${g.line_group_linked ? `<span class="ct-pill ok" style="padding:5px 11px;font-size:12px">📲 กลุ่ม LINE: ${esc(g.line_group_name || 'เชื่อมแล้ว')}</span>` : `<span class="ct-pill grey" style="padding:5px 11px;font-size:12px">ยังไม่เชื่อมกลุ่ม LINE</span>`}
+          </div>
+        </div>
+
+        <div class="ct-grp-hours-box30">
+          <div class="ct-grp-hours-grid30">
+            <div class="ct-grp-hkpi30">
+              <span>ชั่วโมงรวมของกลุ่ม</span>
+              <strong>${gTotalHrs > 0 ? `${fmt(gTotalHrs)} ชม.` : 'ไม่จำกัด / ตามรายคน'}</strong>
+            </div>
+            <div class="ct-grp-hkpi30">
+              <span>สอนไปแล้ว</span>
+              <strong>${fmt(gUsedHrs)} ชม.${gSessUsed > 0 ? ` <small>(${gSessUsed}${gSessTotal > 0 ? `/${gSessTotal}` : ''} คาบ)</small>` : ''}</strong>
+            </div>
+            <div class="ct-grp-hkpi30 ${gRemHrs !== null && gRemHrs <= 3 ? 'is-warn' : 'is-rem'}">
+              <span>ชั่วโมงคงเหลือของกลุ่ม</span>
+              <strong>${gRemHrs !== null ? `เหลือ ${fmt(gRemHrs)} ชม.` : 'นับตามรายคน'}</strong>
+            </div>
+          </div>
+          ${gTotalHrs > 0 ? `<div class="ct-grp-hbar30" style="margin-top:8px"><i style="width:${gPct}%" class="${gRemHrs !== null && gRemHrs <= 3 ? 'is-warn' : ''}"></i></div>` : ''}
         </div>
 
         <div class="ct-date-row" style="margin-top:10px">
@@ -2033,7 +2103,11 @@
 
         <label class="ct-check-line" style="margin-top:12px">
           <input type="checkbox" id="ctGroupNotifyChk" ${S.groupNotifyLine ? 'checked' : ''}>
-          <span><b>ส่งการ์ดสรุปเวลาเรียนเข้า LINE OA ทุกคนที่เชื่อมบัญชีแล้วทันที</b></span>
+          <span><b>ส่งการ์ดสรุปเวลาเรียนเข้า LINE ส่วนตัวนักเรียนทุกคนที่เชื่อมแล้ว</b></span>
+        </label>
+        <label class="ct-check-line" style="margin-top:6px;background:#f5f2ff;border-color:#ddd6fe;color:#4c2fa0!important">
+          <input type="checkbox" id="ctGroupNotifyChatChk" ${S.groupNotifyChat ? 'checked' : ''}>
+          <span><b>📲 ส่งการ์ดสรุปเวลา + ชั่วโมงคงเหลือเข้ากลุ่ม LINE${g.line_group_linked ? ` (${esc(g.line_group_name || 'กลุ่มเรียน')})` : ' (เมื่อเชื่อมบอทกลุ่ม LINE แล้ว)'}</b></span>
         </label>
 
         <div class="ct-msg ${S.groupMessageTone}" role="status" style="margin:8px 0">${esc(S.groupMessage)}</div>
@@ -2406,6 +2480,7 @@
       root.querySelector('#ctGroupEnd')?.addEventListener('change', (e) => { S.groupEnd = e.target.value; });
       root.querySelector('#ctGroupTopic')?.addEventListener('input', (e) => { S.groupTopic = e.target.value; });
       root.querySelector('#ctGroupNotifyChk')?.addEventListener('change', (e) => { S.groupNotifyLine = e.target.checked; });
+      root.querySelector('#ctGroupNotifyChatChk')?.addEventListener('change', (e) => { S.groupNotifyChat = e.target.checked; });
       const g = currentGroup();
       if (g) {
         const entryMap = (S.groupEntries[g.id] = S.groupEntries[g.id] || {});

@@ -3,9 +3,9 @@
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const client=()=>window.AreWarinAPI?.sb,studio=$('#studio28'),app=$('#app');
 const hub=document.createElement('dialog');hub.className='ba28';document.body.append(hub);
-const paths=['M3 5h18v12H3zM8 21h8M12 17v4','M3 5h18v14H3zM10 9l5 3-5 3z','M15 20v-2a6 6 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17 4q6 3 0 6M17 14q4 1 4 6','M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4'];
+const paths=['M3 5h18v12H3zM8 21h8M12 17v4','M3 5h18v14H3zM10 9l5 3-5 3z','M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5','M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2','M15 20v-2a6 6 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17 4q6 3 0 6M17 14q4 1 4 6','M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4'];
 const icon=i=>'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[i]+'"/></svg>';
-const labels={live:'คอร์สสด',video:'วิดีโอคอร์ส',teachers:'ติวเตอร์',events:'ตารางเรียน'},keys=Object.keys(labels);
+const labels={live:'คอร์สสด',video:'วิดีโอคอร์ส',bundles:'แพครวม',replays:'เรียนย้อนหลัง',teachers:'ติวเตอร์',events:'ตารางเรียน'},keys=Object.keys(labels);
 let state,tab='live',busy=false,term='',filter='',editing=null;
 const find=id=>state.teachers.find(t=>t.id===id),name=id=>esc(find(id)?.name||'ไม่ระบุครู');
 const btn=(label,act,id='',cls='')=>'<button type="button" class="'+cls+'" data-do="'+act+'" data-id="'+esc(id)+'">'+label+'</button>';
@@ -54,7 +54,18 @@ function status(msg){hub.querySelector('[role=status]').textContent=msg}
 function home(message=''){
  editing=null;
  const add=state.manager||tab!=='teachers';
- const menus=keys.map((k,i)=>btn(icon(i)+(k==='teachers'&&!state.manager?'โปรไฟล์':labels[k])+' <span>'+state[k].length+'</span>','tab',k,k===tab?'chosen':'')).join('');
+ const isNew30=iso=>{const ms=Date.parse(String(iso||'2026-12-31')+'T00:00:00+07:00');const age=Date.now()-ms;return Number.isFinite(ms)&&age>=-86400000&&age<=30*86400000};
+ const newPill=isNew30('2026-12-31')?' <em style="display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;background:linear-gradient(135deg,#f43f5e,#e11d48);color:#fff;font:800 9.5px/1.2 Anuphan,sans-serif;font-style:normal;margin-left:4px;vertical-align:middle">NEW</em>':'';
+ const menus=keys.map((k,i)=>btn(icon(i)+(k==='teachers'&&!state.manager?'โปรไฟล์':labels[k])+(['replays','bundles'].includes(k)?newPill:' <span>'+(state[k]?.length||0)+'</span>'),'tab',k,k===tab?'chosen':'')).join('');
+ if(tab==='replays'||tab==='bundles'){
+  const mountId=tab==='bundles'?'t28BundlesMount':'t28ReplaysMount';
+  shell('<div class="hero"><div><em>TEACHING SPACE</em><h2>'+(state.manager?'จัดการการสอน':'สวัสดี '+name(state.self))+'</h2></div><img src="../website/assets/welcome.webp" alt=""></div><nav>'+menus+'</nav><div id="'+mountId+'"></div>'+
+   (state.manager&&!studio?'<footer><a href="../tutor-studio/" target="_blank" rel="noopener">ทางเข้าสำหรับติวเตอร์ ↗</a>'+btn('คัดลอกลิงก์ครู','copy')+btn('รีเฟรช','refresh')+'</footer>':'<footer>'+btn('รีเฟรช','refresh')+'</footer>'));
+  if(tab==='bundles')window.BioBundles30?.mount?.(hub.querySelector('#'+mountId));
+  else window.BioReplays30?.mount?.(hub.querySelector('#'+mountId));
+  status(message);
+  return;
+ }
  shell('<div class="hero"><div><em>TEACHING SPACE</em><h2>'+(state.manager?'จัดการการสอน':'สวัสดี '+name(state.self))+'</h2></div><img src="../website/assets/welcome.webp" alt=""></div><nav>'+menus+'</nav>'+
  '<div class="bar"><h3>'+(tab==='teachers'&&!state.manager?'โปรไฟล์ของฉัน':labels[tab])+'</h3>'+(add?btn('＋ '+({live:'เพิ่มคอร์สสด',video:'เพิ่มวิดีโอคอร์ส',teachers:'เพิ่มติวเตอร์',events:'นัดคาบเรียน'})[tab],'new','','primary'):'')+'</div>'+
  '<div class="tools"><input aria-label="ค้นหา" type="search" placeholder="ค้นหาชื่อครู คอร์ส หรือผู้เรียน" value="'+esc(term)+'">'+(state.manager&&tab!=='teachers'?teacherSelect(filter,true):'')+'</div><div class="items"></div>'+
