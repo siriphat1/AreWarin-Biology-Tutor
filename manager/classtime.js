@@ -90,7 +90,7 @@
   }
 
   const S = {
-    mode: 'manual', // 'manual' | 'meet' | 'history'
+    mode: !window.BIOARE_TUTOR_STUDIO_MODE && new URLSearchParams(location.search).get('tab')==='history'?'history':'manual', // 'manual' | 'meet' | 'history'
     day: todayBkk(),
     search: '',
     filter: 'all', // 'all' | 'today' | 'low' | 'hourly'
@@ -182,7 +182,11 @@
     S.loading = true;
     render();
     try {
-      const { data, error } = await db.rpc('bioare_time_students19', { p_day: S.day });
+      let { data, error } = await db.rpc('bioare_line_roster35', { p_day: S.day });
+      if(error?.code==='PGRST202'||error?.code==='42883'){
+        ({data,error}=await db.rpc('bioare_time_students19',{p_day:S.day}));
+        line35.error='ยังไม่ได้ติดตั้ง SQL แจ้งเตือน LINE 30.35';
+      }
       if (rev !== loadEpoch) return;
       if (error && error.code !== 'PGRST202' && error.code !== '42883') throw error;
       if (error || !data || !Array.isArray(data.students)) {
@@ -249,6 +253,7 @@
         }
       }
       loadedDay=S.day;
+      line35.rows=null; if(S.mode==='history')void refreshLine35();
       S.loading = false;
       render();
       if (S.selectedStudentId && S.selectedCourseId) enrichSelectedCourse();
@@ -278,7 +283,7 @@
     }
     S.status = 'present';
     const st = currentStudent();
-    S.notifyLine = !!st?.line_linked && st.notify_enabled !== false;
+    S.notifyLine = st?.line35==='ready'||st?.line35==='not_linked'||(!st?.line35&&!!st?.line_linked&&st.notify_enabled!==false);
   }
 
   async function enrichSelectedCourse() {
@@ -349,20 +354,83 @@
     return { ok: true, hours, mins: Math.round(mins), coins, afterRem, text: detail };
   }
 
-  async function pushAttendanceToLine(payload) {
-    try {
-      let { data, error } = await db.functions.invoke('bioare-notify', {
-        body: { action: 'push-attendance', ...payload }
-      });
-      if (error && !S.isManager && payload.notificationId && error.context?.status!==403) {
-       ({data,error}=await db.functions.invoke('bioare-notify',{body:{action:'dispatch-now',notificationId:payload.notificationId,studentId:payload.studentId}}));
-      }
-      if(error)return {delivered:false,note:'บันทึกเวลาแล้ว แต่ยังยืนยันการส่ง LINE ไม่ได้'};
-      if (data?.delivered) return { delivered: true, note: 'ส่งการ์ดสรุปเข้า LINE แล้ว ✓' };
-      return { delivered: false, note: data?.message || '' };
-    } catch {
-      return { delivered: false, note: 'บันทึกเวลาแล้ว (เชื่อมต่อแจ้ง LINE อัตโนมัติไม่ได้)' };
+  const line35={day:'',busy:false,seq:0,rows:null,error:'',note:'',loading:false};
+  const state35={ready:'เชื่อม LINE แล้ว',sent:'LINE รับแล้ว',busy:'เพิ่งส่งคำขอ · ตรวจอีกครั้งใน 1 นาที',pending:'ยังไม่มีประวัติส่ง',retry:'ยังไม่ยืนยันการส่ง',quiet:'ปิดส่งไว้ตอนลงเวลา',not_linked:'ยังไม่เชื่อม LINE',ambiguous:'ตรวจบัญชี LINE ที่ซ้ำ',muted:'นักเรียนปิดรับ LINE',missing:'ไม่พบรายการแจ้งเตือนเดิม',duplicate:'มีรายการแจ้งซ้ำ · ตรวจสอบก่อน'};
+  async function refreshLine35(keepNote=false){
+    const seq=++line35.seq;
+    line35.loading=true;line35.error='';line35.rows=null;
+    if(!keepNote)line35.note='';
+    render();
+    try{
+      const {data,error}=await db.rpc('bioare_line_history35',{p_day:line35.day||null});
+      if(seq!==line35.seq)return;
+      if(error||!Array.isArray(data))throw error||new Error('history');
+      line35.rows=data;
+    }catch(e){
+      if(seq!==line35.seq)return;
+      line35.error=e?.code==='42501'?'ไม่มีสิทธิ์เปิดประวัติ':'ตรวจสถานะ LINE ไม่ได้ · ตรวจ SQL 30.35 และการเชื่อมต่อ';
+    }finally{
+      if(seq===line35.seq){line35.loading=false;if(S.mode==='history')render()}
     }
+  }
+  function linePanel35(r){
+    if(!r.line_state)return '';
+    const quiet=r.line_state==='quiet';
+    const missing=r.line_state==='missing'&&S.isManager&&r.session_id;
+    const allow=missing||(r.notification_id&&(['pending','retry'].includes(r.line_state)||(S.isManager&&quiet)));
+    return '<div class="ct35result"><span class="ct35tag '+(r.line_state==='sent'?'ok':allow?'wait':'')+'">'+esc(state35[r.line_state]||'ตรวจสอบสถานะ')+'</span>'+
+      (allow?'<button type="button" class="ct35send" data-send35="'+esc(r.notification_id||r.session_id+':'+r.student_id)+'" '+(line35.busy?'disabled':'')+'>'+(missing?'ตรวจคาบและส่ง LINE':quiet?'ยืนยันส่งย้อนหลัง':'ส่ง LINE ย้อนหลัง')+'</button>':'')+'</div>';
+  }
+  function lineBar35(){
+    return '<div class="ct35bar"><div><b>ประวัติการส่ง LINE</b><small>'+(line35.day?'คาบวันที่ '+esc(fmtThaiDate(line35.day)):'80 รายการล่าสุด · เลือกวันเพื่อดูคาบก่อนหน้า')+'</small></div>'+
+      '<div class="ct35date"><input aria-label="วันที่ต้องการตรวจการส่ง LINE" id="ct35day" type="date" max="'+todayBkk()+'" value="'+esc(line35.day)+'"><button type="button" id="ct35refresh">ตรวจสถานะ</button>'+
+      (line35.day?'<button type="button" id="ct35latest">ล่าสุด</button>':'')+'</div>'+
+      '<div role="status" class="ct35note">'+esc(line35.loading?'กำลังตรวจสถานะ…':line35.error||line35.note)+'</div></div>';
+  }
+  function bindLine35(){
+    root.querySelector('#ct35day')?.addEventListener('change',e=>{line35.day=e.target.value;S.histFilter='all';refreshLine35()});
+    root.querySelector('#ct35refresh')?.addEventListener('click',()=>refreshLine35());
+    root.querySelector('#ct35latest')?.addEventListener('click',()=>{line35.day='';S.histFilter='all';refreshLine35()});
+    root.querySelectorAll('[data-send35]').forEach(button=>button.onclick=async()=>{
+      const r=line35.rows?.find(x=>(x.notification_id||x.session_id+':'+x.student_id)===button.dataset.send35);
+      if(!r||line35.busy)return;
+      const quiet=r.line_state==='quiet';
+      const missing=r.line_state==='missing';
+      if((quiet||missing)&&!S.isManager)return;
+      const summary=[r.student_name,r.course_name,fmtThaiDate(r.session_date)+' '+r.start_time+'–'+r.end_time+' น.'].join(' · ');
+      if(!window.confirm((missing?'ไม่มีรหัสแจ้งเตือนเดิม จึงตรวจการส่งในอดีตไม่ได้ ยืนยันสร้างรายการในกล่องข่าวนักเรียนและส่ง LINE สำหรับคาบนี้หรือไม่?':quiet?'คาบนี้เคยปิดการส่ง LINE ไว้ ต้องการส่งย้อนหลังเป็นกรณีพิเศษหรือไม่?':'ยืนยันส่งสรุปคาบนี้ทาง LINE หรือไม่?')+'\n'+summary+'\nส่งข้อความเท่านั้น ไม่หักชั่วโมงเพิ่ม'))return;
+      const epoch=line35.seq;
+      line35.busy=true;line35.note='กำลังส่งสรุปคาบเรียน…';render();
+      let result;
+      try{
+        let id=r.notification_id;
+        if(missing){
+          const {data,error}=await db.rpc('bioare_prepare_line35',{p_session:r.session_id,p_student:r.student_id,p_confirm:true});
+          if(error||!data)throw Error(error?.message||'สร้างรายการแจ้งเตือนไม่สำเร็จ');
+          id=data;
+        }
+        result=await pushAttendanceToLine({studentId:r.student_id,notificationId:id,confirmQuiet:quiet||missing});
+      }catch(e){result={note:e.message||'ไม่สามารถส่ง LINE ได้'}}
+
+      line35.busy=false;
+      if(epoch!==line35.seq)return;
+      line35.note=summary+' · '+result.note;
+      await refreshLine35(true);
+    });
+  }
+
+  async function pushAttendanceToLine(payload) {
+    if(!payload.notificationId)return {delivered:false,note:'ไม่พบรหัสแจ้งเตือนคาบนี้ กรุณาตรวจฐานข้อมูล'};
+    try{
+      const {data,error}=await db.functions.invoke('bioare-notify',{body:{action:'push-attendance',...payload}});
+      if(error){
+        let details;
+        try{details=await error.context.clone().json()}catch{}
+        const status=error.context?.status;
+        return {delivered:false,note:status===403?'ไม่มีสิทธิ์ส่ง LINE สำหรับคาบนี้':status===401?'กรุณาเข้าสู่ระบบอีกครั้ง':details?.message||'ตรวจสอบการส่งไม่ได้ กรุณาตรวจประวัติและ Edge Function bioare-notify'};
+      }
+      return {delivered:data?.delivered===true,note:data?.message||(data?.delivered?'LINE รับรายการแล้ว':'ยังไม่ยืนยันการส่ง LINE · ดูประวัติลงเวลา')};
+    }catch{return {delivered:false,note:'ยังยืนยันการส่งไม่ได้ กรุณาตรวจประวัติก่อนส่งซ้ำ'}}
   }
 
   async function saveManualAttendance(e) {
@@ -434,7 +502,7 @@
         resData = data;
       }
 
-      let lineNote = '';
+      let lineNote = !S.notifyLine?' · ปิดส่ง LINE สำหรับคาบนี้':c.remote?' · คาบนี้ใช้ระบบ Notify แยก':S.legacyMode?' · ระบบลงเวลารุ่นเก่า ไม่พบรายการ LINE':'';
       if (S.notifyLine && resData?.student_id && !c.remote) {
         const pushed = await pushAttendanceToLine({
           studentId: resData.student_id,
@@ -552,7 +620,7 @@
 
     try {
       let okCount = 0;
-      let lineSent = 0;
+      let lineSent = 0, lineIssue35='';
       const errors = [];
 
       for (const p of checked) {
@@ -614,7 +682,7 @@
               hourly: resData.hourly,
               coins: resData.coins ?? 0
             });
-            if (pushed.delivered) lineSent += 1;
+            if (pushed.delivered) lineSent += 1;else lineIssue35 ||= pushed.note;
           }
         } catch (rowErr) {
           errors.push(`${st.name}: ${rowErr?.message || 'บันทึกไม่สำเร็จ'}`);
@@ -633,7 +701,7 @@
         S.meetMessage =
           errors.length && !okCount
             ? `บันทึกไม่สำเร็จ: ${errors.join(' | ')}`
-            : `✓ บันทึกจาก Google Meet สำเร็จ ${okCount} คน${draft.notifyLine ? ` · ส่งการ์ด LINE ${lineSent} คน` : ''}${errors.length ? ` · ⚠️ ข้าม ${errors.length} รายการ (${errors[0]})` : ''}`;
+            : `✓ บันทึกจาก Google Meet สำเร็จ ${okCount} คน${draft.notifyLine ? ` · LINE รับแล้ว ${lineSent} คน${lineIssue35?' · '+lineIssue35:''}` : ''}${errors.length ? ` · ⚠️ ข้าม ${errors.length} รายการ (${errors[0]})` : ''}`;
         render();
       }
       return draft.saved===true;
@@ -1115,7 +1183,7 @@
 
                 <label class="ct-check-line">
                   <input type="checkbox" id="ctNotifyChk" ${S.notifyLine ? 'checked' : ''}>
-                  <span><b>ส่งแจ้งเตือนเข้า LINE นักเรียนทันทีหลังบันทึก</b> ${st.line_linked ? '(เชื่อม LINE แล้ว ✓)' : '(น้องยังไม่เชื่อม LINE · บันทึกชั่วโมงปกติ)'}</span>
+                  <span><b>ส่งแจ้งเตือนเข้า LINE นักเรียนทันทีหลังบันทึก</b> ${st.line35 ? ' · '+esc(state35[st.line35]) : st.line_linked ? '(เชื่อม LINE แล้ว ✓)' : '(ยังไม่เชื่อม LINE)'}</span>
                 </label>
 
                 <div class="ct-summary-box ${check.ok ? '' : 'error'}" id="ctSummaryLive">${esc(check.text)}</div>
@@ -1483,7 +1551,9 @@
   function renderHistoryTab() {
     const today = todayBkk();
     const q = S.histSearch.trim().toLowerCase();
-    const rows = S.recentLogs.filter((r) => {
+    const source35=line35.rows??(line35.day||line35.loading?[]:S.recentLogs);
+    const rows = source35.filter((r) => {
+      if(S.histFilter==='line'&&!['pending','retry','quiet','missing'].includes(r.line_state))return false;
       if (S.histFilter === 'today' && r.session_date !== today) return false;
       if (S.histFilter === 'meet' && r.duration_source !== 'meet') return false;
       if (!q) return true;
@@ -1491,20 +1561,22 @@
     });
     return `
       <div class="ct-panel">
+        ${lineBar35()}
         <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px">
           <div class="ct-search-wrap" style="flex:1;min-width:220px">
             <i class="fas fa-magnifying-glass"></i>
             <input type="search" id="ctHistSearch" value="${esc(S.histSearch)}" placeholder="ค้นหานักเรียน คอร์ส หรือวันที่…">
           </div>
           <div class="ct-filter-chips" style="margin:0">
-            <button type="button" class="ct-chip ${S.histFilter === 'all' ? 'active' : ''}" data-hist-filter="all">ทั้งหมด (${S.recentLogs.length})</button>
+            <button type="button" class="ct-chip ${S.histFilter === 'all' ? 'active' : ''}" data-hist-filter="all">ทั้งหมด (${source35.length})</button>
+            <button type="button" class="ct-chip ${S.histFilter==='line'?'active':''}" data-hist-filter="line">รอตรวจส่ง LINE</button>
             <button type="button" class="ct-chip ${S.histFilter === 'today' ? 'active' : ''}" data-hist-filter="today">วันนี้</button>
             <button type="button" class="ct-chip ${S.histFilter === 'meet' ? 'active' : ''}" data-hist-filter="meet">📥 จาก Google Meet</button>
           </div>
         </div>
         <div class="meet-table-wrap rollHistory30">
           <table class="meet-table">
-            <thead><tr><th>วันที่เรียน</th><th>นักเรียน</th><th>คอร์ส / หัวข้อ</th><th>เวลาเข้า–ออก</th><th>ชั่วโมง</th><th>สถานะ</th><th>ช่องทาง</th><th>จัดการ</th></tr></thead>
+            <thead><tr><th>วันที่เรียน</th><th>นักเรียน</th><th>คอร์ส / หัวข้อ</th><th>เวลาเข้า–ออก</th><th>ชั่วโมง</th><th>สถานะ</th><th>ช่องทาง</th><th>LINE / จัดการ</th></tr></thead>
             <tbody>
               ${
                 rows.length
@@ -1519,7 +1591,8 @@
                           <td style="font-weight:800;color:#5a37b3">${fmt(r.hours)} ชม.</td>
                           <td><span class="ct-pill ${r.status === 'present' ? 'ok' : r.status === 'late' ? 'warn' : 'grey'}">${esc(STATUS_TH[r.status] || r.status)}</span></td>
                           <td><span class="ct-pill ${r.duration_source === 'meet' ? 'info' : 'grey'}">${r.duration_source === 'meet' ? '📥 Meet' : '⚡ กรอกเอง'}</span></td>
-                          <td style="white-space:nowrap">
+                          <td class="ct35actions">
+                            ${linePanel35(r)}
                             ${S.isManager && r.session_id && r.student_id ? `<button type="button" class="ct-btn small" data-hist-edit="${esc(r.session_id)}|${esc(r.student_id)}|${esc(r.hours)}" title="แก้ชั่วโมง">✏️</button> <button type="button" class="ct-btn small" style="color:#be123c;border-color:#fecdd3;background:#fff1f2" data-hist-del="${esc(r.session_id)}|${esc(r.student_id)}|${esc(r.hours)}|${esc(r.student_name)}" title="ลบคาบและคืนชั่วโมง">🗑</button>` : '<span style="color:#94a3b8;font-size:12px">บันทึกแล้ว</span>'}
                           </td>
                         </tr>`
@@ -1639,7 +1712,7 @@
       const okRows = results.filter((r) => r.ok);
       const failRows = results.filter((r) => !r.ok);
 
-      let lineSent = 0;
+      let lineSent = 0, groupIssue35='';
       if (S.groupNotifyLine && okRows.length) {
         const pushedList = await Promise.all(
           okRows.map((r) =>
@@ -1662,6 +1735,7 @@
           )
         );
         lineSent = pushedList.filter((x) => x?.delivered).length;
+        groupIssue35=pushedList.find(x=>!x?.delivered)?.note||'';
       }
       if (okRows.length) {
         if(S.isManager) db.functions?.invoke('bioare-notify', { body: { action: 'dispatch-now' } }).catch(() => {});
@@ -1671,7 +1745,7 @@
       S.groupTopic = '';
       S.groupMessage =
         okRows.length > 0
-          ? `✓ บันทึกยกคลาส "${g.name}" สำเร็จ ${okRows.length} คน${S.groupNotifyLine ? ` · ส่งการ์ด LINE ${lineSent} คน` : ''}${failRows.length ? ` · ⚠️ ข้าม ${failRows.length} คน (${failRows[0].name}: ${failRows[0].error})` : ''}`
+          ? `✓ บันทึกยกคลาส "${g.name}" สำเร็จ ${okRows.length} คน${S.groupNotifyLine ? ` · LINE รับแล้ว ${lineSent} คน${groupIssue35?' · '+groupIssue35:''}` : ''}${failRows.length ? ` · ⚠️ ข้าม ${failRows.length} คน (${failRows[0].name}: ${failRows[0].error})` : ''}`
           : `บันทึกไม่สำเร็จ (${failRows[0]?.name || ''}: ${failRows[0]?.error || 'ตรวจสอบข้อมูล'})`;
       S.groupMessageTone = okRows.length > 0 ? 'ok' : 'err';
       await Promise.all([loadGroups(true), loadData(true)]);
@@ -2004,8 +2078,8 @@
       cSel.innerHTML = courses
         .map((c) => `<option value="${esc(c.id)}">${esc(c.course)} (${c.hourly ? 'รายชม.' : c.unlimited ? 'ไม่จำกัด' : 'เหลือ ' + fmt(c.remaining) + ' ชม.'})</option>`)
         .join('');
-      notifyChk.checked = Boolean(st?.line_linked && st.notify_enabled !== false);
-      notifyLbl.textContent = st?.line_linked
+      notifyChk.checked = st?.line35==='ready'||st?.line35==='not_linked'||(!st?.line35&&Boolean(st?.line_linked&&st.notify_enabled!==false));
+      notifyLbl.textContent = st?.line35?'ส่ง LINE หลังบันทึก · '+state35[st.line35]:st?.line_linked
         ? 'ส่งการ์ดสรุปเข้า LINE นักเรียนทันที (เชื่อม LINE แล้ว ✓)'
         : 'บันทึกเวลาเรียนปกติ (น้องยังไม่เชื่อม LINE)';
     };
@@ -2061,8 +2135,9 @@
           p_source: 'manual'
         });
         if (error) throw error;
-        if (wantLine && st.line_linked && data?.notification_id) {
-          await pushAttendanceToLine({
+        let quickNote='';
+        if (wantLine) {
+          const pushed=await pushAttendanceToLine({
             studentId: st.id,
             notificationId: data.notification_id,
             studentName: st.name,
@@ -2077,11 +2152,11 @@
             unlimited: c.unlimited,
             hourly: c.hourly,
             coins: data.coins ?? 0
-          }).catch(() => {});
+          });quickNote=' · '+pushed.note;
         }
         S.selectedStudentId = st.id;
         S.selectedCourseId = c.id;
-        S.message = `✓ ลงเวลาด่วนให้ ${st.nickname || st.name} (${c.course}) เรียบร้อยแล้ว`;
+        S.message = `✓ ลงเวลาด่วนให้ ${st.nickname || st.name} (${c.course}) เรียบร้อยแล้ว`+quickNote;
         S.messageTone = 'ok';
         qdlg.close();
         qdlg.remove();
@@ -2187,7 +2262,7 @@
         else {S.day=e.target.value;loadData(true)}
       });
     }
-    root.inert = Boolean(S.saving || S.meetSaving || S.groupSaving);
+    root.inert = Boolean(S.saving || S.meetSaving || S.groupSaving || line35.busy);
     if(S.mode==='meet'){
       const draft=S.meetQueue[S.meetIndex];
       root.querySelectorAll('[data-meet-inc]').forEach(input=>{
@@ -2207,6 +2282,7 @@
     root.querySelectorAll('[data-ct-mode]').forEach((b) => {
       b.onclick = () => {
         S.mode = b.dataset.ctMode;
+        if(S.mode==='history'){void refreshLine35();return}
         if (S.mode === 'group' && !S.groups.length && !S.groupLoading) loadGroups(true);
         else render();
       };
@@ -2613,6 +2689,7 @@
     }
 
     if (S.mode === 'history') {
+      bindLine35();
       const hs = root.querySelector('#ctHistSearch');
       if (hs) {
         hs.oninput = (e) => {
@@ -2624,7 +2701,7 @@
         };
       }
       root.querySelectorAll('[data-hist-filter]').forEach((b) => {
-        b.onclick = () => { S.histFilter = b.dataset.histFilter; render(); };
+        b.onclick = () => { S.histFilter = b.dataset.histFilter;if(S.histFilter==='today'){line35.day=todayBkk();void refreshLine35()}else render(); };
       });
       root.querySelectorAll('[data-hist-edit]').forEach((b) => {
         b.onclick = async () => {
@@ -2718,6 +2795,7 @@
   db.auth.onAuthStateChange((evt) => {
     if (evt === 'SIGNED_OUT') {
       ++loadEpoch;
+      ++line35.seq;Object.assign(line35,{day:'',rows:null,note:'',error:'',loading:false,busy:false});
       S.students = [];
       S.recentLogs = [];
       S.selectedStudentId = '';
