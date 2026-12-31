@@ -92,12 +92,40 @@
   let mobPaletteOpen = false;
   let solFilter = 'all';
 
-  async function apiFetch(path, opts = {}) {
+  async function getFreshAccessToken(forceRefresh = false) {
+    try {
+      const sb = window.AreWarinAPI?.sb;
+      if (!sb?.auth) return accessToken;
+      if (forceRefresh && typeof sb.auth.refreshSession === 'function') {
+        const { data } = await sb.auth.refreshSession();
+        if (data?.session?.access_token) {
+          accessToken = data.session.access_token;
+          authUser = data.session.user || authUser;
+          return accessToken;
+        }
+      }
+      const { data } = await sb.auth.getSession();
+      if (data?.session?.access_token) {
+        accessToken = data.session.access_token;
+        authUser = data.session.user || authUser;
+      }
+    } catch {}
+    return accessToken;
+  }
+
+  async function apiFetch(path, opts = {}, _retried = false) {
+    const tok = await getFreshAccessToken(false);
     const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
-    if (accessToken) headers.Authorization = 'Bearer ' + accessToken;
+    if (tok) headers.Authorization = 'Bearer ' + tok;
     const res = await fetch(apiBase() + path, { ...opts, headers });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw Object.assign(new Error(data.error || `HTTP ${res.status}`), { data, status: res.status });
+    if (!res.ok) {
+      if (!_retried && (res.status === 401 || data.code === 'SESSION_EXPIRED') && window.AreWarinAPI?.sb?.auth) {
+        const refreshed = await getFreshAccessToken(true);
+        if (refreshed) return apiFetch(path, opts, true);
+      }
+      throw Object.assign(new Error(data.error || `HTTP ${res.status}`), { data, status: res.status });
+    }
     return data;
   }
 
@@ -113,6 +141,14 @@
     try {
       const sb = window.AreWarinAPI?.sb;
       if (!sb?.auth) return;
+      if (typeof sb.auth.onAuthStateChange === 'function') {
+        sb.auth.onAuthStateChange((_ev, session) => {
+          if (session?.access_token) {
+            accessToken = session.access_token;
+            authUser = session.user || authUser;
+          }
+        });
+      }
       const { data } = await sb.auth.getSession();
       authUser = data?.session?.user || null;
       accessToken = data?.session?.access_token || '';
@@ -707,6 +743,7 @@
     mobPaletteOpen = false;
     activeSession = {
       attempt_id: data.attempt_id,
+      submit_token: data.submit_token || '',
       exam: data.exam,
       mode: data.mode,
       total_in_set: data.total_in_set || data.questions.length,
@@ -723,15 +760,19 @@
     timerHandle = setInterval(() => {
       if (!activeSession) return clearInterval(timerHandle);
       const left = Math.max(0, Math.ceil((activeSession.expiresAtMs - Date.now()) / 1000));
+      const clockStr = fmtClock(left);
       const tEl = document.getElementById('ex30TimerVal');
+      const rEl = document.getElementById('ex30RevTimer');
       const box = document.getElementById('ex30TimerBox');
-      if (tEl) tEl.textContent = fmtClock(left);
+      if (tEl) tEl.textContent = clockStr;
+      if (rEl) rEl.textContent = clockStr;
       if (box) {
         box.classList.toggle('is-warn', left <= 300 && left > 60);
         box.classList.toggle('is-danger', left <= 60);
       }
       if (left <= 0) {
         clearInterval(timerHandle);
+        closeSubmitReviewModal();
         submitExam(true);
       }
     }, 1000);
@@ -952,29 +993,209 @@
     document.getElementById('ex30MobNext')?.addEventListener('click', goNext);
     document.getElementById('ex30MobPal')?.addEventListener('click', () => { mobPaletteOpen = !mobPaletteOpen; renderExamRoom(); });
     document.getElementById('ex30ClosePal')?.addEventListener('click', () => { mobPaletteOpen = false; renderExamRoom(); });
-    document.getElementById('ex30SubmitBtn').onclick = () => submitExam(false);
-    document.getElementById('ex30FinishBtn')?.addEventListener('click', () => submitExam(false));
-    document.getElementById('ex30MobFinish')?.addEventListener('click', () => submitExam(false));
+    document.getElementById('ex30SubmitBtn').onclick = () => openSubmitReviewModal();
+    document.getElementById('ex30FinishBtn')?.addEventListener('click', () => openSubmitReviewModal());
+    document.getElementById('ex30MobFinish')?.addEventListener('click', () => openSubmitReviewModal());
     app.querySelectorAll('[data-go-q]').forEach((b) => {
       b.onclick = () => { mobPaletteOpen = false; s.curIdx = Number(b.dataset.goQ); renderExamRoom(); window.scrollTo(0, 0); };
     });
   }
 
+  function closeSubmitReviewModal() {
+    document.getElementById('ex30RevBackdrop')?.remove();
+  }
+
+  function formatAnswerPreview(q, val) {
+    if (!isAnsweredVal(q, val)) {
+      if (q.q_type === 'matching' && val && typeof val === 'object') {
+        const lefts = q.left_items || [];
+        const filled = lefts.filter((l) => String(val[l] || '').trim() !== '').length;
+        if (filled > 0) return { answered: false, partial: true, label: `จับคู่ไม่ครบ (${filled}/${lefts.length} คู่)` };
+      }
+      return { answered: false, partial: false, label: 'ยังไม่ได้ตอบ' };
+    }
+    if (q.q_type === 'essay') {
+      const txt = String(val || '').trim();
+      const snip = txt.length > 36 ? txt.slice(0, 36) + '…' : txt;
+      return { answered: true, label: `อัตนัย (${txt.length} ตัวอักษร) · ${snip}` };
+    }
+    if (q.q_type === 'fill' || q.q_type === 'short') {
+      const txt = String(val || '').trim();
+      return { answered: true, label: `ตอบ: ${txt.length > 40 ? txt.slice(0, 40) + '…' : txt}` };
+    }
+    if (q.q_type === 'matching') {
+      const lefts = q.left_items || [];
+      return { answered: true, label: `จับคู่ครบ ${lefts.length}/${lefts.length} คู่` };
+    }
+    // MCQ / multi
+    const keys = String(val || '').split(',').filter(Boolean);
+    const parts = keys.map((k) => {
+      const ch = (q.choices || []).find((c) => c.key === k);
+      const th = ch?.label || KEY_TO_TH[k] || k;
+      const t = ch?.text ? ` · ${ch.text.length > 28 ? ch.text.slice(0, 28) + '…' : ch.text}` : '';
+      return `${th}${t}`;
+    });
+    return { answered: true, label: `ตอบ ${parts.join(', ')}` };
+  }
+
+  function openSubmitReviewModal(prevErrorMsg = '') {
+    const s = activeSession;
+    if (!s) return;
+    closeSubmitReviewModal();
+
+    let revFilter = 'all';
+    const backdrop = document.createElement('div');
+    backdrop.id = 'ex30RevBackdrop';
+    backdrop.className = 'ex30-rev-backdrop';
+    document.body.appendChild(backdrop);
+
+    const drawModal = (errMsg = '') => {
+      const total = s.questions.length;
+      const answeredCnt = s.questions.filter((q) => isAnsweredVal(q, s.answers[q.q_no])).length;
+      const unansweredCnt = total - answeredCnt;
+      const flaggedCnt = s.flagged.size;
+      const leftSec = Math.max(0, Math.ceil((s.expiresAtMs - Date.now()) / 1000));
+
+      const rows = s.questions
+        .map((q, idx) => ({
+          q,
+          idx,
+          done: isAnsweredVal(q, s.answers[q.q_no]),
+          flagged: s.flagged.has(q.q_no),
+          prev: formatAnswerPreview(q, s.answers[q.q_no])
+        }))
+        .filter((r) => {
+          if (revFilter === 'unanswered') return !r.done;
+          if (revFilter === 'flagged') return r.flagged;
+          if (revFilter === 'answered') return r.done;
+          return true;
+        });
+
+      const alertHtml =
+        unansweredCnt > 0 || flaggedCnt > 0
+          ? `<div class="ex30-rev-alert is-warn">
+              <strong>⚠️ ตรวจสอบก่อนส่ง:</strong>
+              ${unansweredCnt > 0 ? `ยังมีข้อที่ยังไม่ได้ตอบ <b>${unansweredCnt} ข้อ</b>` : 'ตอบครบทุกข้อแล้ว'}
+              ${flaggedCnt > 0 ? ` · ปักหมุดทบทวนไว้ <b>${flaggedCnt} ข้อ</b>` : ''}
+              <span> — แตะที่ข้อด้านล่างเพื่อกลับไปแก้ไขได้ทันที</span>
+            </div>`
+          : `<div class="ex30-rev-alert is-ok">
+              <strong>✨ เยี่ยมมาก! ตอบครบทั้ง ${total} ข้อแล้ว</strong> — ตรวจสอบคำตอบที่เลือกด้านล่าง แล้วกดยืนยันส่งเพื่อดูคะแนนและเฉลยละเอียดได้เลยครับ
+            </div>`;
+
+      backdrop.innerHTML = `
+        <div class="ex30-rev-modal" role="dialog" aria-modal="true" aria-label="สรุปคำตอบก่อนส่งข้อสอบ">
+          <div class="ex30-rev-head">
+            <div>
+              <h2>📋 สรุปคำตอบก่อนส่งข้อสอบ</h2>
+              <p>${esc(s.exam.title)} · เหลือเวลา <b id="ex30RevTimer">${fmtClock(leftSec)}</b></p>
+            </div>
+            <button type="button" class="ex30-rev-x" id="ex30RevClose" aria-label="ปิดหน้าต่าง">×</button>
+          </div>
+
+          <div class="ex30-rev-kpis">
+            <div class="ex30-rev-kpi is-done"><span>ตอบแล้ว</span><strong>${answeredCnt}</strong><small>จาก ${total} ข้อ</small></div>
+            <div class="ex30-rev-kpi ${unansweredCnt > 0 ? 'is-miss' : ''}"><span>ยังไม่ตอบ</span><strong>${unansweredCnt}</strong><small>${unansweredCnt > 0 ? 'แตะดูเพื่อทำต่อ' : 'ครบทุกข้อ'}</small></div>
+            <div class="ex30-rev-kpi ${flaggedCnt > 0 ? 'is-flag' : ''}"><span>ปักหมุด</span><strong>${flaggedCnt}</strong><small>ข้อที่ทำเครื่องหมาย</small></div>
+          </div>
+
+          ${alertHtml}
+
+          <div class="ex30-rev-tabs">
+            <button type="button" class="ex30-rev-tab ${revFilter === 'all' ? 'is-on' : ''}" data-rf="all">ทั้งหมด (${total})</button>
+            <button type="button" class="ex30-rev-tab ${revFilter === 'unanswered' ? 'is-on' : ''}" data-rf="unanswered">ยังไม่ตอบ (${unansweredCnt})</button>
+            <button type="button" class="ex30-rev-tab ${revFilter === 'flagged' ? 'is-on' : ''}" data-rf="flagged">🚩 ปักหมุด (${flaggedCnt})</button>
+            <button type="button" class="ex30-rev-tab ${revFilter === 'answered' ? 'is-on' : ''}" data-rf="answered">ตอบแล้ว (${answeredCnt})</button>
+          </div>
+
+          <div class="ex30-rev-list">
+            ${
+              rows.length
+                ? rows
+                    .map(({ q, idx, done, flagged, prev }) => {
+                      const qm = QTYPE_META[q.q_type] || QTYPE_META.mcq;
+                      const qSnip = String(q.question || (q.question_img ? '[โจทย์รูปภาพ]' : '')).replace(/\s+/g, ' ').trim();
+                      return `
+                        <button type="button" class="ex30-rev-item ${done ? 'is-done' : 'is-miss'} ${flagged ? 'is-flag' : ''}" data-rev-jump="${idx}">
+                          <span class="ex30-rev-no">${idx + 1}</span>
+                          <span class="ex30-rev-mid">
+                            <span class="ex30-rev-q">${esc(qSnip.length > 74 ? qSnip.slice(0, 74) + '…' : qSnip)}</span>
+                            <span class="ex30-rev-meta">
+                              <span class="ex30-rev-type">${esc(qm.label)}</span>
+                              ${flagged ? '<span class="ex30-rev-fltag">🚩 ปักหมุด</span>' : ''}
+                            </span>
+                          </span>
+                          <span class="ex30-rev-ans ${done ? 'is-done' : prev.partial ? 'is-partial' : 'is-miss'}">${esc(prev.label)}</span>
+                        </button>`;
+                    })
+                    .join('')
+                : `<div class="ex30-rev-empty">ไม่มีข้อสอบในตัวกรองนี้ครับ</div>`
+            }
+          </div>
+
+          ${
+            errMsg
+              ? `<div class="ex30-rev-err" id="ex30RevErr">
+                  <span>⚠️ ส่งข้อสอบไม่สำเร็จ: ${esc(errMsg)}</span>
+                  <small>คำตอบทั้งหมดของน้องยังอยู่ครบถ้วน กดปุ่ม "ยืนยันส่งข้อสอบ" เพื่อลองส่งอีกครั้งได้เลยครับ</small>
+                </div>`
+              : ''
+          }
+
+          <div class="ex30-rev-foot">
+            <button type="button" class="ex30-btn" id="ex30RevBack">← กลับไปแก้ไข</button>
+            <button type="button" class="ex30-btn is-primary" id="ex30RevConfirm">✓ ยืนยันส่งข้อสอบและดูคะแนน</button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('ex30RevClose').onclick = closeSubmitReviewModal;
+      document.getElementById('ex30RevBack').onclick = closeSubmitReviewModal;
+      backdrop.onclick = (e) => { if (e.target === backdrop) closeSubmitReviewModal(); };
+      backdrop.querySelectorAll('[data-rf]').forEach((b) => {
+        b.onclick = () => { revFilter = b.dataset.rf; drawModal(errMsg); };
+      });
+      backdrop.querySelectorAll('[data-rev-jump]').forEach((b) => {
+        b.onclick = () => {
+          closeSubmitReviewModal();
+          mobPaletteOpen = false;
+          s.curIdx = Number(b.dataset.revJump);
+          renderExamRoom();
+          window.scrollTo(0, 0);
+        };
+      });
+      document.getElementById('ex30RevConfirm').onclick = async () => {
+        const btn = document.getElementById('ex30RevConfirm');
+        const backBtn = document.getElementById('ex30RevBack');
+        if (btn) { btn.disabled = true; btn.textContent = 'กำลังตรวจคะแนนและออกใบผลสอบ…'; }
+        if (backBtn) backBtn.disabled = true;
+        await submitExam(false);
+      };
+    };
+
+    drawModal(prevErrorMsg);
+  }
+
   async function submitExam(autoByTimeout) {
     const s = activeSession;
     if (!s) return;
-    const unanswered = s.questions.length - s.questions.filter((item) => isAnsweredVal(item, s.answers[item.q_no])).length;
-    if (!autoByTimeout && unanswered > 0) {
-      if (!confirm(`ยังมีข้อที่ยังไม่ได้ตอบอีก ${unanswered} ข้อ — ยืนยันส่งข้อสอบเลยไหมครับ?`)) return;
-    }
-    clearInterval(timerHandle);
     const durSec = Math.max(1, Math.round((Date.now() - s.startedAtMs) / 1000));
-    app.innerHTML = '<div class="ex30-loading">กำลังตรวจคะแนนและออกใบประกาศผลสอบ…</div>';
+    if (autoByTimeout) {
+      clearInterval(timerHandle);
+      app.innerHTML = '<div class="ex30-loading">หมดเวลาสอบแล้ว กำลังตรวจคะแนนและออกใบประกาศผลสอบ…</div>';
+    }
     try {
       const res = await apiFetch('/api/exam/submit', {
         method: 'POST',
-        body: JSON.stringify({ attempt_id: s.attempt_id, answers: s.answers, duration_sec: durSec })
+        body: JSON.stringify({
+          attempt_id: s.attempt_id,
+          submit_token: s.submit_token || '',
+          answers: s.answers,
+          duration_sec: durSec
+        })
       });
+      clearInterval(timerHandle);
+      closeSubmitReviewModal();
       const finished = { ...s, durSec };
       activeSession = null;
       historyData = null;
@@ -982,7 +1203,13 @@
       renderResult(finished, res);
       window.scrollTo(0, 0);
     } catch (err) {
-      app.innerHTML = `<div class="ex30-loading" style="color:#be123c">ส่งข้อสอบไม่สำเร็จ: ${esc(err.message)}</div>`;
+      if (autoByTimeout) {
+        // Keep activeSession intact so student can retry without losing answers!
+        renderExamRoom();
+        openSubmitReviewModal(err.message);
+      } else {
+        openSubmitReviewModal(err.message);
+      }
     }
   }
 
