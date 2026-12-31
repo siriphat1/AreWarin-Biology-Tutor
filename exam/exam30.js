@@ -295,35 +295,63 @@
       const avgPct = totalAtt ? Math.round(attList.reduce((s, a) => s + Number(a.percent || 0), 0) / totalAtt) : 0;
       const bestPct = totalAtt ? Math.round(Math.max(...attList.map((a) => Number(a.percent || 0)))) : 0;
       const totalQDone = topics.reduce((s, t) => s + Number(t.total_attempted || 0), 0) || attList.reduce((s, a) => s + Number(a.max_score || 0), 0);
+
+      // 7-slot trend chart (matching Aurora Score Studio — zero empty void!)
+      const recent7 = attList.slice(0, 7).reverse();
+      const trendSlots = [];
+      for (let i = 0; i < 7; i++) {
+        const a = recent7[i];
+        if (a) {
+          const p = Math.max(0, Math.min(100, Math.round(Number(a.percent || 0))));
+          const cls = p >= 80 ? 'is-hi' : p < 55 ? 'is-low' : '';
+          trendSlots.push(`<div class="ex30-tcol" title="${esc(a.title)} · ${p}%"><div class="ex30-tslot"><div class="ex30-tbar ${cls}" style="height:${Math.max(12, p)}%"></div></div><span class="ex30-tlbl">${p}%</span></div>`);
+        } else {
+          trendSlots.push(`<div class="ex30-tcol is-ghost"><div class="ex30-tslot"></div><span class="ex30-tlbl">–</span></div>`);
+        }
+      }
+
       const summaryHtml = totalAtt
         ? `<div class="ex30-stat-strip">
-            <div class="ex30-skpi"><span>ทำไปแล้ว</span><strong>${totalAtt} ครั้ง</strong></div>
+            <div class="ex30-skpi"><span>สอบไปแล้ว</span><strong>${totalAtt} ครั้ง</strong></div>
             <div class="ex30-skpi is-accent"><span>คะแนนเฉลี่ย</span><strong>${avgPct}%</strong></div>
             <div class="ex30-skpi is-ok"><span>คะแนนสูงสุด</span><strong>${bestPct}%</strong></div>
             <div class="ex30-skpi"><span>ฝึกสะสม</span><strong>${totalQDone} ข้อ</strong></div>
           </div>`
         : '';
+
+      const analyticsGrid = totalAtt
+        ? `<div class="ex30-stat-grid2">
+            <div class="ex30-topic-bars">
+              <h3 style="margin:0;font-size:15px;color:#221842">📈 แนวโน้มคะแนน (7 รอบล่าสุด)</h3>
+              <div class="ex30-tchart">${trendSlots.join('')}</div>
+            </div>
+            ${topicHtml || '<div class="ex30-topic-bars"><h3 style="margin:0;font-size:15px;color:#221842">🎯 จุดแข็ง–จุดอ่อนรายบท</h3><div style="font-size:13px;color:#74699c">ทำข้อสอบเพิ่มเพื่อวิเคราะห์รายบทครับ</div></div>'}
+          </div>`
+        : '';
+
       const attHtml = attList.length
         ? `<div class="ex30-hist-wrap">
-            <h3 style="margin:0;font-size:15.5px;color:#221842">🕒 ประวัติการสอบล่าสุด (${totalAtt} รายการ)</h3>
+            <h3 style="margin:0;font-size:15px;color:#221842">🕒 ประวัติการสอบล่าสุด (${totalAtt} รายการ)</h3>
             ${attList
-              .map(
-                (a) => `
-              <article class="ex30-hist-card ${a.passed ? 'is-ok' : 'is-no'}">
+              .map((a) => {
+                const p = Math.round(Number(a.percent || 0));
+                const mc = p >= 80 ? '#10b981' : p >= 55 ? '#6b49dc' : '#f43f5e';
+                return `
+              <article class="ex30-hist-card">
                 <div class="ex30-hist-l">
-                  <span class="ex30-hist-dot ${a.passed ? 'is-ok' : 'is-no'}">${a.passed ? '✓' : '✕'}</span>
+                  <span class="ex30-hist-ring" style="--mp:${p}%;--mc:${mc}">${p}%</span>
                   <div class="ex30-hist-info">
                     <strong>${esc(a.title)}</strong>
                     <small>${esc(a.subject)}${a.chapter_name && a.chapter_name !== a.title ? ' · ' + esc(a.chapter_name) : ''} · ${esc((a.submitted_at || '').slice(0, 16).replace('T', ' '))}</small>
                   </div>
                 </div>
-                <span class="ex30-hist-score ${a.passed ? 'is-ok' : 'is-no'}">${a.score} / ${a.max_score} (${a.percent}%)</span>
-              </article>`
-              )
+                <span class="ex30-hist-score ${p >= 80 ? 'is-ok' : p < 55 ? 'is-no' : ''}">${a.score} / ${a.max_score} คะแนน</span>
+              </article>`;
+              })
               .join('')}
           </div>`
         : '<div class="ex30-loading">ยังไม่มีประวัติการสอบ — ลองเลือกชุดข้อสอบในแท็บ “คลังข้อสอบ” แล้วเริ่มเก็บสถิติได้เลยครับ!</div>';
-      return `<div class="ex30-res-wrap">${summaryHtml}${topicHtml}${attHtml}</div>`;
+      return `<div class="ex30-res-wrap">${summaryHtml}${analyticsGrid}${attHtml}</div>`;
     };
 
     const greetingName = authUser ? `สวัสดี น้อง${studentProfile.nick.replace(/^น้อง\s*/, '')} ✨` : 'ยินดีต้อนรับสู่สนามสอบ BioAre';
