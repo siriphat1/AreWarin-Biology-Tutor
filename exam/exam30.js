@@ -574,7 +574,7 @@
               <span class="ex30-ch-key">${esc(thKey)}</span>
               <span style="flex:1;min-width:0">
                 ${ch.text ? `<span>${esc(ch.text)}</span>` : ''}
-                ${ch.img ? `<img class="ex30-ch-img" src="${esc(ch.img)}" alt="ภาพตัวเลือก ${esc(thKey)}" />` : ''}
+                ${ch.img ? `<img class="ex30-ch-img" src="${esc(ch.img)}" referrerpolicy="no-referrer" onerror="if(!this.dataset.fb){this.dataset.fb='1';var m=this.src.match(/\\/d\\/([a-zA-Z0-9_-]+)/);if(m){this.src='https://drive.google.com/thumbnail?id='+m[1]+'&sz=w1200';return;}}this.style.display='none'" alt="ภาพตัวเลือก ${esc(thKey)}" />` : ''}
               </span>
               <span class="ex30-ch-check">✓</span>
             </button>`;
@@ -617,7 +617,7 @@
             </div>
 
             <div class="ex30-qtext">${esc(q.question)}</div>
-            ${q.question_img ? `<img class="ex30-qimg" id="ex30QImg" src="${esc(q.question_img)}" alt="ภาพประกอบข้อ ${s.curIdx + 1}" title="แตะเพื่อขยายภาพ" />` : ''}
+            ${q.question_img ? `<img class="ex30-qimg" id="ex30QImg" src="${esc(q.question_img)}" referrerpolicy="no-referrer" onerror="if(!this.dataset.fb){this.dataset.fb='1';var m=this.src.match(/\\/d\\/([a-zA-Z0-9_-]+)/);if(m){this.src='https://drive.google.com/thumbnail?id='+m[1]+'&sz=w1600';return;}}this.outerHTML='<div style=\\'padding:12px 14px;border-radius:14px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:13px;font-weight:600\\'>⚠️ โหลดภาพประกอบไม่สำเร็จ (กรุณาตรวจสอบว่าไฟล์รูปใน Google Drive เปิดแชร์เป็น “ทุกคนที่มีลิงก์” แล้ว)</div>'" alt="ภาพประกอบข้อ ${s.curIdx + 1}" title="แตะเพื่อขยายภาพ" />` : ''}
             ${answerUiHtml}
 
             <div class="ex30-nav-row">
