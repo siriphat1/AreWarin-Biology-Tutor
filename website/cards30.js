@@ -101,16 +101,24 @@
   const fullDesc=c.full_desc||c.fullDesc||'';
   const shortDesc=c.about||'';
   const sylLines=String(c.syllabus||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
-  const daysNum=Number(c.days||0);
+  const daysNum=isVideo?Number(c.days||0):0;
   const priceHtml=isVideo&&c.price
    ?'<strong>฿'+Number(c.price).toLocaleString('th-TH')+'</strong>'+(daysNum>0?'<small>อายุคอร์ส '+esc(daysNum)+' วันนับจากวันสมัคร</small>':'')
-   :'<strong>'+esc(fmtMap[fmtKey]||'เรียนเดี่ยวและกลุ่ม')+'</strong><small>'+(daysNum>0?'อายุคอร์ส '+esc(daysNum)+' วันนับจากวันสมัคร':'คอร์สเรียนสดกับผู้สอนโดยตรง')+'</small>';
+   :'<strong>'+esc(fmtMap[fmtKey]||'เรียนเดี่ยวและกลุ่ม')+'</strong><small>คอร์สเรียนสดกับผู้สอนโดยตรง</small>';
 
   const chips=[];
+  const totalSec=Number(c.total_seconds||c.totalSeconds||0);
+  const clipsCnt=Number(c.clips_count||c.clipsCount||0);
+  const fmtTotalDur=s=>{
+   if(s>=3600){const h=Math.floor(s/3600),m=Math.floor((s%3600)/60);return 'รวม '+h+' ชม.'+(m?' '+m+' นาที':'');}
+   if(s>=60)return 'รวม '+Math.floor(s/60)+' นาที';
+   return s>0?'รวม '+s+' วินาที':'';
+  };
   if(c.subject)chips.push('<span class="d30-chip is-subj">'+icon('book')+esc(c.subject)+'</span>');
   chips.push('<span class="d30-chip '+(isVideo?'is-vid':'is-live')+'">'+icon(isVideo?'video':'live')+esc(isVideo?'วิดีโอคอร์ส':(fmtMap[fmtKey]||'เรียนสด'))+'</span>');
-  if(daysNum>0)chips.push('<span class="d30-chip">'+icon('time')+'อายุคอร์ส '+esc(daysNum)+' วัน</span>');
-  if(c.clipsCount)chips.push('<span class="d30-chip">'+icon('video')+esc(c.clipsCount)+' บทเรียน</span>');
+  if(isVideo&&daysNum>0)chips.push('<span class="d30-chip">'+icon('time')+'อายุคอร์ส '+esc(daysNum)+' วัน</span>');
+  if(clipsCnt>0)chips.push('<span class="d30-chip">'+icon('video')+esc(clipsCnt)+' บทเรียน</span>');
+  if(totalSec>0)chips.push('<span class="d30-chip is-vid">'+icon('time')+esc(fmtTotalDur(totalSec))+'</span>');
 
   const coverImgHtml=coverSrc
    ?'<img class="d30-hero-img" src="'+esc(coverSrc)+'" alt="'+esc(c.title)+'" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=\''+esc(fallbackCover)+'\';this.classList.add(\'is-art\')">'

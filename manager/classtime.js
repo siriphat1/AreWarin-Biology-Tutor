@@ -1691,6 +1691,46 @@
     const members = g?.members || [];
     const checkedCount = members.filter((m) => entryMap[m.student_id]?.include && m.enrollment_id).length;
 
+    const totalGroupCount = S.groups.length;
+    const totalMemberSlots = S.groups.reduce((sum, x) => sum + Number(x.member_count ?? (x.members || []).length ?? 0), 0);
+    const uniqueStudentIds = new Set();
+    S.groups.forEach((x) => (x.members || []).forEach((m) => { if (m.student_id) uniqueStudentIds.add(String(m.student_id)); }));
+    const totalUniqueMembers = uniqueStudentIds.size || totalMemberSlots;
+    const todayGroupCount = S.groups.filter((x) => x.has_class_today).length;
+
+    const groupVisual = (item) => {
+      const hint = `${item.tutor_name || ''} ${item.name || ''} ${item.course_name || ''}`;
+      let sl = '';
+      if (/พี่ต่อ|กิตติศักดิ์|ฟิสิกส์|คณิต|ดาราศาสตร์/.test(hint)) sl = 'tor';
+      else if (/พี่เอมมี่|พี่เอ็มมี่|กีรติยาพร|เคมี/.test(hint)) sl = 'emmy';
+      else if (/พี่ต้อง|ปราการ/.test(hint)) sl = 'tong';
+      else if (/พี่อาร์|อาวริน|สุธาวริน|ชีว/.test(hint)) sl = 'ar';
+      const cover = item.cover_url || item.image_url || (sl && sl !== 'ar' ? `../website/subjects/${sl}.webp` : '../website/assets/course.webp');
+      const tutorImg = item.tutor_image || (sl === 'ar' ? '../website/assets/ar-profile.webp' : sl ? `../website/portraits/${sl}.webp` : '../website/assets/mito.svg');
+      const isArt = !item.cover_url && !item.image_url;
+      return { cover, tutorImg, isArt };
+    };
+
+    const avatarStackHtml = (list = [], maxShow = 5) => {
+      if (!list.length) return '<span class="ct-grp-stack-empty">ยังไม่มีสมาชิกในกลุ่ม</span>';
+      const tones = ['#ede9fe|#5b3fd4', '#e0f2fe|#0369a1', '#dcfce7|#15803d', '#fef3c7|#b45309', '#fce7f3|#be185d'];
+      const shown = list.slice(0, maxShow);
+      const extra = list.length - shown.length;
+      const names = shown.map((m) => m.nickname || (m.name || '').split(/\s+/)[0]).filter(Boolean);
+      return `
+        <div class="ct-grp-stack30">
+          <div class="ct-grp-avs30">
+            ${shown.map((m, idx) => {
+              const [bg, fg] = tones[idx % tones.length].split('|');
+              const ch = Array.from(m.nickname || m.name || 'น')[0];
+              return `<span class="ct-grp-av30" style="background:${bg};color:${fg}" title="${esc(m.name || '')}">${esc(ch)}</span>`;
+            }).join('')}
+            ${extra > 0 ? `<span class="ct-grp-av30 is-more">+${extra}</span>` : ''}
+          </div>
+          <span class="ct-grp-av-names30">${esc(names.join(', '))}${extra > 0 ? ` และอีก ${extra} คน` : ''}</span>
+        </div>`;
+    };
+
     const leftHtml = S.groupLoading && !S.groups.length
       ? '<div class="ct-empty">กำลังโหลดรายชื่อคลาสกลุ่ม…</div>'
       : S.groups.length
@@ -1700,18 +1740,26 @@
             const sch = (item.schedules || []).map((x) => `${DAY_TH_MAP[x.weekday] || ''} ${x.start}–${x.end}`).join(' · ');
             const modeLabel = item.mode === 'onsite' ? (item.location ? `📍 ${item.location}` : '📍 Onsite') : '💻 Online';
             const cleanCode = String(item.group_code || '').replace(/-COPY-[A-Z0-9]+$/i, '');
+            const vis = groupVisual(item);
+            const mList = item.members || [];
+            const mCount = Number(item.member_count ?? mList.length ?? 0);
             return `
               <button type="button" class="ct-group-card ${active ? 'active' : ''}" data-pick-group="${esc(item.id)}">
                 <div class="ct-grp-top">
-                  <div class="ct-grp-ico" aria-hidden="true">👥</div>
+                  <div class="ct-grp-thumb30">
+                    <img class="ct-grp-cover30 ${vis.isArt ? 'is-art' : ''}" src="${esc(vis.cover)}" alt="${esc(item.name)}" onerror="this.onerror=null;this.src='../website/assets/course.webp';this.classList.add('is-art')" />
+                    <img class="ct-grp-tutav30" src="${esc(vis.tutorImg)}" alt="${esc(item.tutor_name || 'ผู้สอน')}" title="${esc(item.tutor_name || 'ผู้สอน')}" onerror="this.onerror=null;this.src='../website/assets/mito.svg'" />
+                  </div>
                   <div class="ct-grp-title-wrap">
                     <span class="ct-grp-title">${esc(item.name)}</span>
                     <div class="ct-grp-sub">
+                      ${item.tutor_name ? `<span>${esc(item.tutor_name)}</span><span>·</span>` : ''}
                       <span>🕒 ${esc(sch || 'ยังไม่กำหนดเวลาเรียน')}</span>
                     </div>
                   </div>
-                  <span class="ct-grp-count">${Number(item.member_count || 0)} คน</span>
+                  <span class="ct-grp-count">${mCount} คน</span>
                 </div>
+                ${avatarStackHtml(mList, 5)}
                 <div class="ct-grp-foot">
                   <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
                     ${item.has_class_today ? '<span class="ct-pill ok">📅 มีคาบวันนี้</span>' : ''}
@@ -1774,11 +1822,18 @@
             .join('')
         : '<div class="ct-empty">ยังไม่มีนักเรียนในคลาสกลุ่มนี้ — เพิ่มนักเรียนในเมนู คลาสกลุ่ม ก่อนนะครับ</div>';
 
+      const gVis = groupVisual(g);
       rightHtml = `
         <div class="ct-selected-student">
-          <div style="min-width:0">
-            <div style="font-size:18px;font-weight:800;color:#2c1f50;line-height:1.3">👥 ${esc(g.name)}</div>
-            <div style="font-size:12.5px;color:#5f5287;margin-top:3px">${esc([g.tutor_name, schText || 'ยังไม่ตั้งเวลาประจำ'].filter(Boolean).join(' · '))}</div>
+          <div style="display:flex;align-items:center;gap:12px;min-width:0;flex:1">
+            <div class="ct-grp-thumb30">
+              <img class="ct-grp-cover30 ${gVis.isArt ? 'is-art' : ''}" src="${esc(gVis.cover)}" alt="${esc(g.name)}" onerror="this.onerror=null;this.src='../website/assets/course.webp';this.classList.add('is-art')" />
+              <img class="ct-grp-tutav30" src="${esc(gVis.tutorImg)}" alt="${esc(g.tutor_name || 'ผู้สอน')}" onerror="this.onerror=null;this.src='../website/assets/mito.svg'" />
+            </div>
+            <div style="min-width:0">
+              <div style="font-size:17px;font-weight:800;color:#2c1f50;line-height:1.3">${esc(g.name)}</div>
+              <div style="font-size:12.5px;color:#5f5287;margin-top:3px">${esc([g.tutor_name, schText || 'ยังไม่ตั้งเวลาประจำ'].filter(Boolean).join(' · '))}</div>
+            </div>
           </div>
           <span class="ct-pill info" style="padding:5px 11px;font-size:12.5px">สมาชิก ${members.length} คน</span>
         </div>
@@ -1822,11 +1877,25 @@
     }
 
     return `
-      <div class="ct-grid ${st ? 'ct-has-picked' : ''}">
+      <div class="ct-grid">
         <div class="ct-panel">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px">
-            <span class="ct-step-kicker" style="margin:0">① เลือกคลาสกลุ่ม (${S.groups.length})</span>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
+            <span class="ct-step-kicker" style="margin:0">① เลือกคลาสกลุ่ม (${totalGroupCount})</span>
             <button type="button" class="ct-btn small" id="ctReloadGroups">↻ โหลดใหม่</button>
+          </div>
+          <div class="ct-grp-overview30">
+            <div class="ct-grp-kpi30">
+              <span>กลุ่มทั้งหมด</span>
+              <strong>${totalGroupCount} กลุ่ม</strong>
+            </div>
+            <div class="ct-grp-kpi30 is-accent">
+              <span>สมาชิกรวม</span>
+              <strong>${totalMemberSlots} คน${totalUniqueMembers !== totalMemberSlots ? ` <small>(${totalUniqueMembers} คนไม่ซ้ำ)</small>` : ''}</strong>
+            </div>
+            <div class="ct-grp-kpi30">
+              <span>คาบวันนี้</span>
+              <strong>${todayGroupCount} กลุ่ม</strong>
+            </div>
           </div>
           <div class="ct-group-list">${leftHtml}</div>
         </div>
@@ -2044,7 +2113,7 @@
       : S.mode==='history'
       ? `${S.recentLogs.length} รายการล่าสุด`
       : S.mode==='group'
-      ? `${S.groups.length} คลาสกลุ่ม`
+      ? `${S.groups.length} คลาสกลุ่ม · สมาชิกรวม ${S.groups.reduce((sum,x)=>sum+Number(x.member_count??(x.members||[]).length??0),0)} คน`
       : 'ลงเวลาจากไฟล์รายชื่อ Google Meet';
     return '<div class="roll30 roll30-portrait"><div class="roll30-main"><b><i></i> '+esc(tutorLabel)+' &nbsp;/&nbsp; Studio</b><h1>'+(S.mode==='manual'?'สวัสดี '+esc(tutorLabel):heading)+'</h1><p class="roll30-sub">'+esc(subline)+'</p><div class="roll30-acts">'+
      (['manual','group'].includes(S.mode)?'<label class="roll30-date">'+icon('events')+esc(fmtThaiDate(day))+'<input id="rollDay30" type="date" max="'+todayBkk()+'" value="'+esc(day)+'" aria-label="เลือกวันที่ลงเวลา"></label>':'')+

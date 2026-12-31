@@ -34,9 +34,8 @@ function card(row){
   if(tab==='live'){
    const appr=row.approval||'approved';
    const fmtTxt={individual:'เรียนเดี่ยว',group:'เรียนกลุ่ม',both:'เดี่ยว & กลุ่ม'}[row.studyFormat||'both']||'เดี่ยว & กลุ่ม';
-   const daysTxt=Number(row.days??180)>0?'อายุ '+Number(row.days??180)+' วัน':'ไม่จำกัดอายุ';
    mark=badge(appr==='approved'&&active,appr==='pending'?'รออนุมัติ':appr==='rejected'?'ไม่ผ่านอนุมัติ':'เปิดรับสมัคร',appr==='pending'?'รออนุมัติจาก Manager':appr==='rejected'?'ไม่ผ่านอนุมัติ':'ปิดรับสมัคร');
-   note=name(tutor)+' · '+esc(row.subject||'ทั่วไป')+' · '+fmtTxt+' · '+daysTxt+' · '+state.roster.filter(x=>x.courseId===id).length+' รายการเรียน';
+   note=name(tutor)+' · '+esc(row.subject||'ทั่วไป')+' · '+fmtTxt+' · '+state.roster.filter(x=>x.courseId===id).length+' รายการเรียน';
    actions=(state.manager&&appr==='pending'?btn('✓ อนุมัติเปิดรับ','approve_live',id,'primary')+btn('ไม่อนุมัติ','reject_live',id):'')+btn('ดูตัวอย่าง','preview',id)+edit+(state.manager||appr==='approved'?btn(active?'ปิดรับ':'เปิดรับ','toggle_course',id):'')+btn('🗑️ ลบ','delete_course',id);
   }
   else{note=name(tutor)+' · '+esc(row.subject||'ทั่วไป')+' · '+row.clips.length+' บทเรียน · '+Number(row.price).toLocaleString('th-TH')+' บาท / อายุ '+row.days+' วัน';actions=btn('ดูตัวอย่าง','preview',id)+edit+btn(active?'ปิดรับ':'เปิดรับ','toggle_course',id)+btn('🗑️ ลบ','delete_course',id)+btn('บทเรียน','lessons',id,'primary')}
@@ -72,7 +71,7 @@ function lessons(id){
  (v.chapterSheets||[]).forEach(cs=>{const ch=String(cs.chapter||'').trim();if(ch&&!groups.has(ch))groups.set(ch,[])});
  const grouped=[...groups.entries()].map(([chap,items],gIdx)=>{
   const cs=sheetMap.get(chap);
-  const subRows=items.map((l,sIdx)=>'<article style="margin-left:14px"><div class="symbol">'+(gIdx+1)+'.'+(sIdx+1)+'</div><div class="grow"><strong>'+esc(l.title)+'</strong><p>'+Math.floor(l.duration/60)+':'+String(l.duration%60).padStart(2,'0')+(l.free?' · ดูฟรี':'')+(l.sheet?' · 📎 ชีทตอน':'')+'</p></div>'+btn('แก้ไข','clip',id+'/'+l.id)+'</article>').join('');
+  const subRows=items.map((l,sIdx)=>'<article style="margin-left:14px"><div class="symbol">'+(gIdx+1)+'.'+(sIdx+1)+'</div><div class="grow"><strong>'+esc(l.title)+'</strong><p>'+(l.hasVideo===false?'⏳ รออัปโหลดคลิป':Math.floor(l.duration/60)+':'+String(l.duration%60).padStart(2,'0'))+(l.free?' · ดูฟรี':'')+(l.sheet?' · 📎 ชีทตอน':'')+'</p></div>'+btn('แก้ไข','clip',id+'/'+l.id)+'</article>').join('');
   return '<div style="margin:12px 0;padding:12px;border:1px solid #e2e8f0;border-radius:16px;background:#f8fafc"><div class="bar" style="margin:0 0 8px"><div><strong>บทที่ '+(gIdx+1)+' · '+esc(chap)+'</strong><small style="display:block;color:#64748b">'+items.length+' บทเรียนย่อย'+(cs?' · 📎 '+esc(cs.title||'มีชีทประจำบทแล้ว'):'')+'</small></div><div class="buttons"><button type="button" data-do="chapter_sheet" data-id="'+esc(id)+'" data-chapter="'+esc(chap)+'">'+(cs?'📎 แก้ไขชีทประจำบท ✓':'📎 ชีทประจำบท')+'</button><button type="button" class="primary" data-do="clip_in_chapter" data-id="'+esc(id)+'" data-chapter="'+esc(chap)+'">＋ บทเรียนย่อย</button></div></div>'+subRows+'</div>';
  }).join('');
  shell(btn('‹ วิดีโอคอร์ส','back')+'<div class="bar"><h3>'+esc(v.title)+'</h3>'+btn('＋ เพิ่มบท / บทเรียนย่อย','clip',id,'primary')+'</div><p>จัดกลุ่มเป็นบทหลัก → บทเรียนย่อย พร้อมแนบชีท PDF หรือ Google Drive ประจำบทได้เลย</p>'+grouped+btn('แก้ไขคอร์ส','edit',id));
@@ -117,12 +116,12 @@ function form(op,row={},lesson){
   if(op==='live'||op==='video')html+='<label>รายละเอียดคอร์สฉบับเต็ม<textarea name="fullDesc" placeholder="อธิบายแนวทางการสอน จุดเด่น สิ่งที่นักเรียนจะได้รับ...">'+esc(row.fullDesc)+'</textarea></label><label>หัวข้อ / โครงสร้างเนื้อหาที่เรียน (ขึ้นบรรทัดใหม่ต่อ 1 หัวข้อ)<textarea name="syllabus" placeholder="บทที่ 1 ...&#10;บทที่ 2 ...">'+esc(row.syllabus)+'</textarea></label>';
   if(op==='live'){
    const curFmt=item.studyFormat||'both';
-   html+='<div class="pair"><label>รูปแบบการเรียน<select name="studyFormat">'+option('both','เรียนเดี่ยวและกลุ่ม',curFmt)+option('individual','เรียนเดี่ยว',curFmt)+option('group','เรียนกลุ่ม',curFmt)+'</select></label><label>ประเภทเนื้อหา<select name="type">'+option('content','เนื้อหา',item.type)+option('exam','ตะลุยโจทย์',item.type)+'</select></label></div>'+field('days','อายุคอร์ส (วันนับจากวันสมัคร · ใส่ 0 = ไม่จำกัด)','number','min="0" max="3650" required',item.days??180)+check('university','ระดับมหาวิทยาลัย')+(state.manager?check('active','เปิดรับสมัคร'):'<p>คอร์สสดที่ครูสร้างจะส่งให้เจ้าของสถาบัน (Manager) อนุมัติก่อนเปิดรับสมัคร</p>');
+   html+='<div class="pair"><label>รูปแบบการเรียน<select name="studyFormat">'+option('both','เรียนเดี่ยวและกลุ่ม',curFmt)+option('individual','เรียนเดี่ยว',curFmt)+option('group','เรียนกลุ่ม',curFmt)+'</select></label><label>ประเภทเนื้อหา<select name="type">'+option('content','เนื้อหา',item.type)+option('exam','ตะลุยโจทย์',item.type)+'</select></label></div>'+check('university','ระดับมหาวิทยาลัย')+(state.manager?check('active','เปิดรับสมัคร'):'<p>คอร์สสดที่ครูสร้างจะส่งให้เจ้าของสถาบัน (Manager) อนุมัติก่อนเปิดรับสมัคร</p>');
   }
   if(op==='video')html+='<div class="pair">'+field('price','ราคา (บาท)','number','min="0.01" step="0.01" required')+field('days','สิทธิ์เรียน (วัน)','number','min="1" max="3650" required',item.days||180)+'</div>'+(row.id?check('active','เปิดรับสมัคร'):'<p>บันทึกร่างก่อน แล้วเพิ่มวิดีโอเพื่อเปิดรับสมัคร</p>');
   if(op==='clip'){
    const chapList=[...new Set([...(row.clips||[]).map(x=>x.chapter),...(row.chapterSheets||[]).map(x=>x.chapter)].filter(Boolean))];
-   html+=field('chapter','ชื่อบทหลัก (เลือกบทเดิมเพื่อเพิ่มบทเรียนย่อย หรือพิมพ์บทใหม่)','text','required list="ch28List" placeholder="เช่น บทที่ 1"',lesson?.chapter||'')+'<datalist id="ch28List">'+chapList.map(ch=>option(ch,ch)).join('')+'</datalist>'+field('videoUrl','ลิงก์วิดีโอ (YouTube / Google Drive / Cloudflare Stream / R2 · เว้นว่างถ้าอัปโหลดไฟล์)','url','placeholder="https://youtu.be/... หรือ https://drive.google.com/file/d/..."',item.videoUrl||'')+field('path',lesson?.id?'หรืออัปโหลดไฟล์วิดีโอแทนที่ (เว้นว่างเพื่อใช้เดิม/ลิงก์ด้านบน)':'หรืออัปโหลดไฟล์วิดีโอ (.mp4 / .webm)','file','accept=".mp4,.webm"','')+field('duration','ความยาวคลิป (วินาที · ตรวจจับอัตโนมัติเมื่อเลือกไฟล์หรือวางลิงก์)','number','required min="1" placeholder="ตรวจจับให้อัตโนมัติ"')+field('sheetUrl','ลิงก์ชีทเฉพาะบทเรียนย่อย (ไม่บังคับ · Google Drive / https://)','url','placeholder="https://drive.google.com/file/d/.../view"',item.sheetUrl||'')+field('sheet','หรืออัปโหลดชีทเฉพาะตอน (.pdf · ไม่บังคับ)','file','accept=".pdf"','')+check('free','เปิดให้สมาชิกดูเป็นตัวอย่าง');
+   html+=field('chapter','ชื่อบทหลัก (เลือกบทเดิมเพื่อเพิ่มบทเรียนย่อย หรือพิมพ์บทใหม่)','text','required list="ch28List" placeholder="เช่น บทที่ 1"',lesson?.chapter||'')+'<datalist id="ch28List">'+chapList.map(ch=>option(ch,ch)).join('')+'</datalist>'+field('videoUrl','ลิงก์วิดีโอ (ไม่บังคับ · เว้นว่างได้ถ้ายังไม่มีคลิป / YouTube, Drive, Cloudflare)','url','placeholder="https://youtu.be/... หรือเว้นว่างเพื่อสร้างบทย่อยไว้ก่อน"',item.videoUrl||'')+field('path',lesson?.id?'หรืออัปโหลดไฟล์วิดีโอแทนที่ (เว้นว่างเพื่อใช้เดิม/ลิงก์ด้านบน)':'หรืออัปโหลดไฟล์วิดีโอ (.mp4 / .webm · ไม่บังคับ)','file','accept=".mp4,.webm"','')+field('duration','ความยาวคลิป (วินาที · ตรวจจับอัตโนมัติ / ใส่ 0 ถ้ายังไม่มีคลิป)','number','min="0" placeholder="0 (ตรวจจับอัตโนมัติ)"',item.duration??0)+field('sheetUrl','ลิงก์ชีทเฉพาะบทเรียนย่อย (ไม่บังคับ · Google Drive / https://)','url','placeholder="https://drive.google.com/file/d/.../view"',item.sheetUrl||'')+field('sheet','หรืออัปโหลดชีทเฉพาะตอน (.pdf · ไม่บังคับ)','file','accept=".pdf"','')+check('free','เปิดให้สมาชิกดูเป็นตัวอย่าง');
   }
  }
  shell(btn('‹ ย้อนกลับ','cancel')+'<div class="editHead30"><em>BIOARE &nbsp; / &nbsp; MANAGER</em><img alt="" src="../website/assets/books.webp"><h3>'+({clip:'บทเรียนย่อย',chapter_sheet:'ชีทประจำบท',profile:'แก้ไขโปรไฟล์',teacher:'เพิ่มติวเตอร์',invite:'สร้างบัญชีครู',link:'เชื่อมบัญชีติวเตอร์',setpass:'ตั้งรหัสผ่านครู',event:'นัดคาบเรียนสด',live:'คอร์สสด',video:'วิดีโอคอร์ส'})[op]+'</h3></div><form>'+html+'<div class="buttons" style="margin-top:8px"><button class="primary" type="submit">บันทึก'+(op==='video'&&!row.id?'และเพิ่มบทเรียน':'')+'</button>'+((op==='live'||op==='video')?'<button type="button" id="previewDetail30">👁 ดูตัวอย่างหน้ารายละเอียด</button>':'')+'</div></form>');
@@ -292,8 +291,8 @@ async function save(f){
   if(lesson?.id)p.clip=lesson.id;
   const videoUrl=p.videoUrl||'',sheetUrl=p.sheetUrl||'';delete p.videoUrl;delete p.sheetUrl;
   const videoFile=fd.get('path'),sheetFile=fd.get('sheet');
-  if(!lesson?.id&&!videoUrl&&(!videoFile||!videoFile.size))throw Error('กรุณาวางลิงก์วิดีโอ (YouTube / Google Drive / Cloudflare) หรือเลือกไฟล์วิดีโอ');
   if(videoUrl&&(!videoFile||!videoFile.size))p.path=videoUrl;
+  if(!p.duration)p.duration='0';
   if(sheetUrl&&(!sheetFile||!sheetFile.size))p.sheet=sheetUrl;
   for(const key of ['path','sheet']){
    const file=fd.get(key);if(!file?.size)continue;
@@ -346,7 +345,7 @@ hub.onclick=e=>{
     kind:tab,
     title:row.title,subject:row.subject,teacher:tObj?.name||'BioAre',teacher_full:tObj?.full||'',teacher_image:tObj?.imageUrl||'',
     tutor_id:row.tutor,cover:row.cover,target:row.target,about:row.about,full_desc:row.fullDesc,syllabus:row.syllabus,
-    study_format:row.studyFormat,price:row.price,days:row.days,clipsCount:(row.clips||[]).length
+    study_format:row.studyFormat,price:row.price,days:row.days,clipsCount:(row.clips||[]).length,totalSeconds:(row.clips||[]).reduce((s,x)=>s+Number(x.duration||0),0)
    },{root:'../',preview:true});
   }
   if(act==='lessons')return lessons(id);

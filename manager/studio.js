@@ -574,6 +574,12 @@
   document.querySelectorAll('[data-pane]').forEach(b=>b.onclick=()=>{pane=b.dataset.pane;paint()});
   byId('webPreview').onclick=()=>preview();
   window.openSiteEditor=()=>draft?paint():load();
+  window.openHolidayStudio=()=>{
+    pane='holidays';
+    document.querySelector('.nav[data-section="bioare"]')?.click();
+    if(draft)paint();else load();
+    window.scrollTo(0,0);
+  };
   const decorate=()=>{
     const icons={intro:'web',banners:'image',atmosphere:'image',covers:'book',gifts:'star',mitoNews:'image',tutor:'user',why:'star',tour:'graduation-cap',faq:'file-invoice',contact:'phone',policy:'check'};
     icons.holidays='calendar';

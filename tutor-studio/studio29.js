@@ -158,8 +158,7 @@
               badgeOn = appr === 'approved' && !!row.active;
               badgeText = appr === 'pending' ? 'รออนุมัติจาก Manager' : appr === 'rejected' ? 'ไม่ผ่านอนุมัติ' : row.active ? 'เปิดรับสมัคร' : 'ปิดรับสมัคร';
               const rosterCount = (state.roster || []).filter((x) => x.courseId === id).length;
-              const liveDaysTxt = Number(row.days ?? 180) > 0 ? `อายุ ${Number(row.days ?? 180)} วัน` : 'ไม่จำกัดอายุ';
-              meta = `${teacherName(row.tutor)} · ${esc(row.subject || 'ทั่วไป')} · ${formatLabel(row.studyFormat)} · ${liveDaysTxt} · นักเรียน ${rosterCount} รายการ`;
+              meta = `${teacherName(row.tutor)} · ${esc(row.subject || 'ทั่วไป')} · ${formatLabel(row.studyFormat)} · นักเรียน ${rosterCount} รายการ`;
               const canToggle = isMgr || appr === 'approved';
               actions =
                 `<button type="button" class="s29-btn s29-btn--sm" data-s29-act="preview" data-id="${esc(id)}">ดูตัวอย่าง</button>` +
@@ -196,8 +195,7 @@
                  '<div class="tuition30"><strong>฿'+Number(row.price).toLocaleString('th-TH')+'</strong><span>เรียนได้ '+row.days+' วัน</span></div>'+
                  '<div class="controls30">'+actions.replace('แก้ไขคอร์ส','แก้ไข').replace(/จัดการบทเรียน \(\d+\)/,'จัดการบทเรียน ↗')+'</div></article>';
               }
-              const liveDaysTxt = Number(row.days ?? 180) > 0 ? `อายุ ${Number(row.days ?? 180)} วัน` : 'ไม่จำกัดอายุ';
-              const info = video ? Number(row.price).toLocaleString('th-TH') + ' บาท · อายุ ' + row.days + ' วัน' : (formatLabel(row.studyFormat) + ' · ' + liveDaysTxt);
+              const info = video ? Number(row.price).toLocaleString('th-TH') + ' บาท · อายุ ' + row.days + ' วัน' : formatLabel(row.studyFormat);
               return '<article class="tile30">'+BioCards30.cover(cardData)+'<div class="meta30"><span class="s29-badge '+(badgeOn?'is-on':'')+'">'+badgeText+'</span><span>'+info+'</span></div>'+(actions?'<div class="controls30">'+actions.replace('แก้ไขคอร์ส','แก้ไข').replace('จัดการบทเรียน','บทเรียน')+'</div>':'')+'</article>';
             }
             return `
@@ -349,8 +347,8 @@
                   <article class="s29-sub-item">
                     <div class="s29-sub-num">${gIdx + 1}.${subIdx + 1}</div>
                     <div class="s29-sub-body">
-                      <strong>${esc(l.title)} ${l.free ? '<span class="s29-badge is-on">ดูฟรี</span>' : ''}</strong>
-                      <small>⏱ ${fmtMin(l.duration)} นาที${l.sheet ? ' · 📎 มีชีทเฉพาะบทเรียนย่อย' : ''}</small>
+                      <strong>${esc(l.title)} ${l.free ? '<span class="s29-badge is-on">ดูฟรี</span>' : ''} ${l.hasVideo === false ? '<span class="s29-badge">⏳ รออัปโหลดคลิป</span>' : ''}</strong>
+                      <small>${l.hasVideo === false ? 'ยังไม่ได้แนบวิดีโอ (กดแก้ไขเพื่อเพิ่มคลิปภายหลัง)' : '⏱ ' + fmtMin(l.duration) + ' นาที'}${l.sheet ? ' · 📎 มีชีทเฉพาะบทเรียนย่อย' : ''}</small>
                     </div>
                     <button type="button" class="s29-btn s29-btn--sm" data-s29-act="clip" data-id="${esc(videoId)}/${esc(l.id)}">แก้ไข</button>
                   </article>`
@@ -379,13 +377,18 @@
           .join('')
       : '<div class="s29-empty">ยังไม่มีบทเรียน กด “＋ เพิ่มบท / บทเรียนย่อย” แล้วค่อยเปิดรับสมัครคอร์สครับ</div>';
 
+    const allSec = (v.clips || []).reduce((s, x) => s + Number(x.duration || 0), 0);
+    const totalDurTxt = allSec >= 3600 ? `${Math.floor(allSec / 3600)} ชม. ${Math.floor((allSec % 3600) / 60)} นาที` : allSec >= 60 ? `${Math.floor(allSec / 60)} นาที` : allSec > 0 ? `${allSec} วินาที` : 'ยังไม่มีคลิป';
     managePane.innerHTML = `
       <div class="s29-panel">
         <div class="s29-panel-head">
           <div>
             <button type="button" class="s29-btn s29-btn--sm" data-s29-act="back" style="margin-bottom:10px">← กลับไปวิดีโอคอร์ส</button>
             <h2>${esc(v.title)}</h2>
-            <p>จัดหมวดหมู่เป็นบทหลัก → บทเรียนย่อย (1.1, 1.2…) และแนบชีท PDF / ลิงก์ Google Drive ประจำบทได้เลยครับ</p>
+            <div style="margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:#5b5375">
+              <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;background:#f3f0ff;color:#4c2fa0;font-weight:700">⏱ ความยาวรวมอัตโนมัติ: ${esc(totalDurTxt)}</span>
+              <span>· ${(v.clips || []).length} บทเรียนย่อย · เพิ่มบทย่อยล่วงหน้าไว้ก่อนแล้วค่อยแนบคลิปทีหลังได้</span>
+            </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button type="button" class="s29-btn s29-btn--sm" data-s29-act="edit" data-id="${esc(videoId)}">แก้ไขคอร์ส / เปิดรับสมัคร</button>
@@ -546,7 +549,6 @@
           `<label class="s29-field">รูปแบบการเรียน<select name="studyFormat"><option value="both" ${curFmt === 'both' ? 'selected' : ''}>เรียนเดี่ยวและกลุ่ม</option><option value="individual" ${curFmt === 'individual' ? 'selected' : ''}>เรียนเดี่ยว</option><option value="group" ${curFmt === 'group' ? 'selected' : ''}>เรียนกลุ่ม</option></select></label>` +
           `<label class="s29-field">ประเภทเนื้อหา<select name="type"><option value="content" ${item.type !== 'exam' ? 'selected' : ''}>เนื้อหา</option><option value="exam" ${item.type === 'exam' ? 'selected' : ''}>ตะลุยโจทย์</option></select></label>` +
           `</div>` +
-          field('days', 'อายุคอร์สเรียน (วันนับจากวันสมัคร · ใส่ 0 = ไม่จำกัดอายุ)', 'number', 'min="0" max="3650" required', item.days ?? 180) +
           check('university', 'ระดับมหาวิทยาลัย') +
           (isMgr
             ? check('active', 'เปิดรับสมัครบนหน้าเว็บ')
@@ -573,9 +575,9 @@
         fieldsHtml +=
           field('chapter', 'ชื่อบทหลัก (เลือกบทเดิมเพื่อเพิ่มเป็นบทเรียนย่อย หรือพิมพ์ชื่อบทใหม่)', 'text', 'required list="s29Chapters30" placeholder="เช่น บทที่ 1 · กลศาสตร์"', defChap) +
           `<datalist id="s29Chapters30">${chapList.map((ch) => `<option value="${esc(ch)}"></option>`).join('')}</datalist>` +
-          field('videoUrl', 'ลิงก์วิดีโอ (YouTube / Google Drive / Cloudflare Stream / R2 · เว้นว่างถ้าอัปโหลดไฟล์)', 'url', 'placeholder="https://youtu.be/... หรือ https://drive.google.com/file/d/..."', item.videoUrl || '') +
-          field('path', lesson?.id ? 'หรืออัปโหลดไฟล์วิดีโอแทนที่ (เว้นว่างเพื่อใช้เดิม/ลิงก์ด้านบน)' : 'หรืออัปโหลดไฟล์วิดีโอ (.mp4 / .webm)', 'file', 'accept=".mp4,.webm"', '') +
-          field('duration', 'ความยาวคลิป (วินาที · ตรวจจับอัตโนมัติเมื่อเลือกไฟล์หรือวางลิงก์)', 'number', 'required min="1" placeholder="ตรวจจับให้อัตโนมัติ"') +
+          field('videoUrl', 'ลิงก์วิดีโอ (ไม่บังคับ · เว้นว่างได้ถ้ายังไม่มีคลิป / รองรับ YouTube, Drive, Cloudflare)', 'url', 'placeholder="https://youtu.be/... หรือเว้นว่างเพื่อสร้างบทย่อยไว้ก่อน"', item.videoUrl || '') +
+          field('path', lesson?.id ? 'หรืออัปโหลดไฟล์วิดีโอแทนที่ (เว้นว่างเพื่อใช้เดิม/ลิงก์ด้านบน)' : 'หรืออัปโหลดไฟล์วิดีโอ (.mp4 / .webm · ไม่บังคับ)', 'file', 'accept=".mp4,.webm"', '') +
+          field('duration', 'ความยาวคลิป (วินาที · ตรวจจับอัตโนมัติ / ใส่ 0 ถ้ายังไม่มีคลิป)', 'number', 'min="0" placeholder="0 (ตรวจจับอัตโนมัติเมื่อแนบคลิป)"', item.duration ?? 0) +
           field('sheetUrl', 'ลิงก์ชีทเฉพาะบทเรียนย่อยนี้ (ไม่บังคับ · Google Drive / PDF https://)', 'url', 'placeholder="https://drive.google.com/file/d/.../view"', item.sheetUrl || '') +
           field('sheet', 'หรืออัปโหลดไฟล์ชีทเฉพาะตอน (.pdf · ไม่บังคับ)', 'file', 'accept=".pdf"', '') +
           check('free', 'เปิดให้สมาชิกดูเป็นบทตัวอย่างฟรี');
@@ -897,10 +899,8 @@
       delete p.videoUrl;
       delete p.sheetUrl;
       const videoFile = fd.get('path');
-      if (!lesson?.id && !videoUrl && (!videoFile || !videoFile.size)) {
-        throw Error('กรุณาวางลิงก์วิดีโอ (YouTube / Google Drive / Cloudflare) หรือเลือกไฟล์วิดีโอ');
-      }
       if (videoUrl && (!videoFile || !videoFile.size)) p.path = videoUrl;
+      if (!p.duration) p.duration = '0';
       const sheetFile = fd.get('sheet');
       if (sheetUrl && (!sheetFile || !sheetFile.size)) p.sheet = sheetUrl;
       for (const key of ['path', 'sheet']) {
@@ -1049,7 +1049,8 @@
             study_format: row.studyFormat,
             price: row.price,
             days: row.days,
-            clipsCount: (row.clips || []).length
+            clipsCount: (row.clips || []).length,
+            totalSeconds: (row.clips || []).reduce((s, x) => s + Number(x.duration || 0), 0)
           },
           { root: '../', preview: true }
         );
