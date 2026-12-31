@@ -86,6 +86,7 @@
   let sbHealth = null;
   let editingSet = null;
   let editingQuiz = null; // { id?, course_id, course_title, chapter, title, duration_minutes, pass_percent, selected_items: [] }
+  let gradingData = null; // { exam, questions, attempts }
   let pickerExamId = '';
   let pickerQuestions = [];
   let toast = '';
@@ -130,27 +131,184 @@
     sbHealth = sbRes;
   }
 
-  const EXAM_TEMPLATES = [
-    { id: 'alevel_bio', icon: '🧬', name: 'A-Level ชีววิทยา', sub: '90 นาที · คนนอกลองฟรี 5 ข้อ', title: 'A-Level ชีววิทยา ปี 2568', subject: 'ชีววิทยา', exam_type: 'A-Level', exam_year: '2568', topic: 'รวมทุกบทตามแนว สสวท.', grade_level: 'ม.ปลาย', duration_minutes: 90, access_mode: 'public_preview', preview_limit: 5 },
-    { id: 'netsat', icon: '⚡', name: 'NETSAT วิทย์ / ฟิสิกส์', sub: '60 นาที · เปิดฟรีทุกข้อ', title: 'NETSAT วิทยาศาสตร์ ปี 2568', subject: 'ฟิสิกส์', exam_type: 'NETSAT', exam_year: '2568', topic: 'ความฉลาดรู้ด้านวิทยาศาสตร์', grade_level: 'ม.ปลาย', duration_minutes: 60, access_mode: 'public_full', preview_limit: 5 },
-    { id: 'posn', icon: '🏅', name: 'สอวน. ชีววิทยา ค่าย 1', sub: '120 นาที · เฉพาะสมาชิก', title: 'ข้อสอบคัดเลือก สอวน. ชีววิทยา ปี 2568', subject: 'ชีววิทยา', exam_type: 'สอวน.', exam_year: '2568', topic: 'โอลิมปิกวิชาการ ค่าย 1', grade_level: 'ม.ปลาย', duration_minutes: 120, access_mode: 'member_only', preview_limit: 5 },
-    { id: 'm4', icon: '🎓', name: 'สอบเข้า ม.4 วิทย์–คณิต', sub: '60 นาที · คนนอกลองฟรี 5 ข้อ', title: 'ตะลุยโจทย์สอบเข้า ม.4 วิทยาศาสตร์', subject: 'วิทยาศาสตร์', exam_type: 'เข้า ม.4', exam_year: '2568', topic: 'ชีวะ–ฟิสิกส์–เคมี ม.ต้น', grade_level: 'ม.ต้น', duration_minutes: 60, access_mode: 'public_preview', preview_limit: 5 },
-    { id: 'chapter', icon: '📝', name: 'สอบเก็บคะแนนท้ายบท', sub: '15 นาที · เฉพาะสมาชิก', title: 'แบบทดสอบเก็บคะแนนประจำบทที่ ', subject: 'ชีววิทยา', exam_type: 'กลางภาค / ปลายภาค', exam_year: '2568', topic: '', grade_level: 'ม.ปลาย', duration_minutes: 15, access_mode: 'member_only', preview_limit: 3 }
+  const TH_HEADERS = [
+    'ข้อที่', 'คำถาม', 'ตัวเลือก ก', 'ตัวเลือก ข', 'ตัวเลือก ค', 'ตัวเลือก ง', 'ตัวเลือก จ',
+    'เฉลย', 'คะแนน', 'ประเภท (เว้นว่างได้)', 'รูปคำถาม (URL)',
+    'รูปตัวเลือก ก', 'รูปตัวเลือก ข', 'รูปตัวเลือก ค', 'รูปตัวเลือก ง', 'รูปตัวเลือก จ'
   ];
+  const TH_SAMPLE_ROWS = [
+    [1, 'ข้อใดคือเมืองหลวงของประเทศไทย', 'เชียงใหม่', 'กรุงเทพมหานคร', 'ขอนแก่น', 'ภูเก็ต', '', 'ข', 1, 'ปรนัย', '', '', '', '', '', ''],
+    [2, '2 + 2 เท่ากับเท่าไร (เฉลยใส่เป็นเลข 2 หรือ B ก็ได้)', '3', '4', '5', '22', '', '2', 1, '', '', '', '', '', '', ''],
+    [3, 'เมืองหลวงของไทยชื่อว่าอะไร', '', '', '', '', '', 'กรุงเทพ|กรุงเทพมหานคร|กทม', 1, 'เติมคำ', '', '', '', '', '', ''],
+    [4, 'น้ำมีสูตรเคมีว่าอะไร (เฉลยเดียว ไม่ต้องใส่ | )', '', '', '', '', '', 'H2O', 1, '', '', '', '', '', '', ''],
+    [5, 'จงอธิบายความสำคัญของการออมเงิน', '', '', '', '', '', '', 5, 'อัตนัย', '', '', '', '', '', ''],
+    [6, 'ยกตัวอย่างพลังงานทดแทน 3 ชนิด พร้อมอธิบายข้อดี (ไม่ระบุประเภทก็ได้ ระบบเดาเป็นอัตนัยเพราะไม่มีตัวเลือกและไม่มีเฉลย)', '', '', '', '', '', '', 10, '', '', '', '', '', '', ''],
+    [7, 'จับคู่จังหวัดกับภาค', 'ขอนแก่น=อีสาน', 'เชียงใหม่=เหนือ', 'ภูเก็ต=ใต้', '', '', '', 3, 'จับคู่', '', '', '', '', '', ''],
+    [8, 'จับคู่คำศัพท์กับความหมาย', 'CPU=หน่วยประมวลผลกลาง', 'RAM=หน่วยความจำหลัก', 'SSD=หน่วยเก็บข้อมูล', 'GPU=หน่วยประมวลผลกราฟิก', '', '', 4, '', '', '', '', '', '', '']
+  ];
+  const QTYPE_TH = { mcq: 'ปรนัย', multi: 'ปรนัย', essay: 'อัตนัย', fill: 'เติมคำ', matching: 'จับคู่' };
+  const KEY_EN = ['A', 'B', 'C', 'D', 'E'];
+  const KEY_TH = ['ก', 'ข', 'ค', 'ง', 'จ'];
 
-  function downloadCsvTemplate() {
-    const csv = '\uFEFF' + [
-      'q_no,topic,difficulty,q_type,question,question_img,a,b,c,d,e,a_img,b_img,c_img,d_img,e_img,answer,points,explanation,explanation_img,free_preview',
-      '1,โครงสร้างเซลล์,easy,mcq,"ออร์แกเนลล์ใดมีเยื่อหุ้ม 2 ชั้นและมี DNA ของตัวเอง?",,ไรโบโซม,ไลโซโซม,ไมโทคอนเดรีย,กอลจิบอดี,SER,,,,,,C,1,"ไมโทคอนเดรียและคลอโรพลาสต์มีเยื่อหุ้ม 2 ชั้นและ DNA วงแหวน",,true',
-      '2,การลำเลียงสาร,medium,mcq,"Na+/K+ Pump ใช้การลำเลียงแบบใด?",,การแพร่,ออสโมซิส,ฟาซิลิเทต,แอกทีฟทรานสปอร์ต,เอกโซไซโทซิส,,,,,,D,1,"ลำเลียงต้านความเข้มข้นโดยใช้พลังงาน ATP",,true'
-    ].join('\r\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'BioAre-Exam-Template.csv';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  let xlsxPromise = null;
+  function loadSheetJs() {
+    if (window.XLSX) return Promise.resolve(window.XLSX);
+    if (xlsxPromise) return xlsxPromise;
+    xlsxPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+      s.onload = () => (window.XLSX ? resolve(window.XLSX) : reject(new Error('โหลดตัวอ่าน Excel ไม่สำเร็จ')));
+      s.onerror = () => reject(new Error('ไม่สามารถโหลดตัวอ่านไฟล์ .xlsx ได้ (กรุณาลองบันทึกเป็น .csv หรือวางลิงก์ Google Sheet)'));
+      document.head.append(s);
+    });
+    return xlsxPromise;
+  }
+
+  function parseCsvTextClient(text) {
+    const rows = []; let row = []; let cell = ''; let inQ = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (inQ) {
+        if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+        else if (ch === '"') inQ = false;
+        else cell += ch;
+      } else if (ch === '"') inQ = true;
+      else if (ch === ',') { row.push(cell); cell = ''; }
+      else if (ch === '\r') continue;
+      else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += ch;
+    }
+    if (cell.length || row.length) { row.push(cell); rows.push(row); }
+    return rows;
+  }
+
+  function parseThaiExamMatrix(rows) {
+    if (!Array.isArray(rows) || rows.length < 2) return { questions: [], warnings: ['ไม่พบแถวข้อมูลข้อสอบในไฟล์'] };
+    const headers = rows[0].map((h) => String(h ?? '').replace(/^\uFEFF/, '').trim().toLowerCase());
+    const findC = (pats) => { for (const p of pats) { const i = headers.findIndex((h) => p.test(h)); if (i >= 0) return i; } return -1; };
+    const cNo = findC([/^ข้อที่$/, /^q_no$/, /^no\.?$/]);
+    const cQ = findC([/^คำถาม/, /^โจทย์/, /^question$/]);
+    const cCh = [
+      findC([/^ตัวเลือก\s*ก$/, /^ก$/, /^a$/]),
+      findC([/^ตัวเลือก\s*ข$/, /^ข$/, /^b$/]),
+      findC([/^ตัวเลือก\s*ค$/, /^ค$/, /^c$/]),
+      findC([/^ตัวเลือก\s*ง$/, /^ง$/, /^d$/]),
+      findC([/^ตัวเลือก\s*จ$/, /^จ$/, /^e$/])
+    ];
+    const cChImg = [
+      findC([/^รูปตัวเลือก\s*ก/, /^a_img$/]),
+      findC([/^รูปตัวเลือก\s*ข/, /^b_img$/]),
+      findC([/^รูปตัวเลือก\s*ค/, /^c_img$/]),
+      findC([/^รูปตัวเลือก\s*ง/, /^d_img$/]),
+      findC([/^รูปตัวเลือก\s*จ/, /^e_img$/])
+    ];
+    const cAns = findC([/^เฉลย/, /^คำตอบ/, /^answer$/]);
+    const cPts = findC([/^คะแนน/, /^points?$/]);
+    const cType = findC([/^ประเภท/, /^q_type$/, /^type$/]);
+    const cQImg = findC([/^รูปคำถาม/, /^รูปโจทย์/, /^question_img$/]);
+    const cTopic = findC([/^เรื่อง/, /^บท/, /^topic$/]);
+    const cExp = findC([/^คำอธิบาย/, /^เฉลยละเอียด/, /^explanation$/]);
+    const cFree = findC([/^ทดลองฟรี/, /^free_preview$/]);
+
+    if (cQ < 0) return { questions: [], warnings: ['ไม่พบคอลัมน์ "คำถาม" (แถวที่ 1 ต้องเป็นหัวตารางตามเทมเพลต BioAre)'] };
+
+    const normAnsMap = { 'ก': 'A', 'ข': 'B', 'ค': 'C', 'ง': 'D', 'จ': 'E', '1': 'A', '2': 'B', '3': 'C', '4': 'D', '5': 'E', A: 'A', B: 'B', C: 'C', D: 'D', E: 'E' };
+    const questions = [];
+    const warnings = [];
+    for (let r = 1; r < rows.length; r++) {
+      const line = rows[r] || [];
+      const qText = String(line[cQ] ?? '').trim();
+      const qImg = cQImg >= 0 ? String(line[cQImg] ?? '').trim() : '';
+      if (!qText && !qImg) continue;
+      const rawCh = cCh.map((ci) => (ci >= 0 ? String(line[ci] ?? '').trim() : ''));
+      const rawChImg = cChImg.map((ci) => (ci >= 0 ? String(line[ci] ?? '').trim() : ''));
+      const rawAns = cAns >= 0 ? String(line[cAns] ?? '').trim() : '';
+      const rawType = cType >= 0 ? String(line[cType] ?? '').trim().toLowerCase() : '';
+      const filledCh = rawCh.filter(Boolean);
+
+      let qType = '';
+      if (/^(ปรนัย|mcq)$/.test(rawType)) qType = 'mcq';
+      else if (/^(เติมคำ|fill|short)$/.test(rawType)) qType = 'fill';
+      else if (/^(อัตนัย|essay)$/.test(rawType)) qType = 'essay';
+      else if (/^(จับคู่|matching|match)$/.test(rawType)) qType = 'matching';
+      else if (filledCh.length >= 2 && filledCh.every((x) => x.includes('='))) qType = 'matching';
+      else if (filledCh.length >= 1) qType = 'mcq';
+      else if (rawAns) qType = 'fill';
+      else qType = 'essay';
+
+      const pts = cPts >= 0 ? (Number(line[cPts]) || 1) : 1;
+      const no = (cNo >= 0 ? Number(line[cNo]) : 0) || (questions.length + 1);
+      const topic = cTopic >= 0 ? String(line[cTopic] ?? '').trim() : '';
+      const exp = cExp >= 0 ? String(line[cExp] ?? '').trim() : '';
+      const free = cFree >= 0 ? /^(1|true|yes|y|ฟรี)$/i.test(String(line[cFree] ?? '').trim()) : false;
+
+      if (qType === 'matching') {
+        const pairs = [];
+        let badPair = false;
+        for (const s of filledCh) {
+          const eq = s.indexOf('=');
+          if (eq <= 0 || eq >= s.length - 1) { badPair = true; break; }
+          pairs.push({ left: s.slice(0, eq).trim(), right: s.slice(eq + 1).trim() });
+        }
+        if (badPair || pairs.length < 2) { warnings.push(`แถวที่ ${r + 1}: ข้อจับคู่ต้องมีรูปแบบ ซ้าย=ขวา อย่างน้อย 2 คู่`); continue; }
+        questions.push({ q_no: no, orig_no: no, q_type: 'matching', question: qText, question_img: qImg, choices: [], pairs, answer: '', points: pts, topic, explanation: exp, free_preview: free });
+      } else if (qType === 'mcq') {
+        const choices = [];
+        for (let i = 0; i < 5; i++) {
+          if (rawCh[i] || rawChImg[i]) choices.push({ key: KEY_EN[i], label: KEY_TH[i], text: rawCh[i], img: rawChImg[i] });
+        }
+        if (choices.length < 2) { warnings.push(`แถวที่ ${r + 1}: ข้อปรนัยต้องมีตัวเลือกอย่างน้อย 2 ตัวเลือก`); continue; }
+        const ans = normAnsMap[rawAns.toUpperCase()] || '';
+        if (!ans || !choices.some((c) => c.key === ans)) { warnings.push(`แถวที่ ${r + 1}: เฉลยปรนัย "${rawAns || '(ว่าง)'}" ไม่ตรงกับตัวเลือก (ใส่ ก-จ / A-E / 1-5)`); continue; }
+        questions.push({ q_no: no, orig_no: no, q_type: 'mcq', question: qText, question_img: qImg, choices, pairs: [], answer: ans, points: pts, topic, explanation: exp, free_preview: free });
+      } else if (qType === 'fill') {
+        if (!rawAns) { warnings.push(`แถวที่ ${r + 1}: ข้อเติมคำต้องมีเฉลยอย่างน้อย 1 คำ`); continue; }
+        questions.push({ q_no: no, orig_no: no, q_type: 'fill', question: qText, question_img: qImg, choices: [], pairs: [], answer: rawAns, points: pts, topic, explanation: exp, free_preview: free });
+      } else {
+        questions.push({ q_no: no, orig_no: no, q_type: 'essay', question: qText, question_img: qImg, choices: [], pairs: [], answer: '', points: pts, topic, explanation: exp, free_preview: free });
+      }
+    }
+    const ord = { mcq: 1, multi: 1, essay: 2, fill: 3, matching: 4 };
+    const sorted = questions.sort((a, b) => (ord[a.q_type] || 9) - (ord[b.q_type] || 9) || a.orig_no - b.orig_no).map((q, i) => ({ ...q, q_no: i + 1 }));
+    return { questions: sorted, warnings };
+  }
+
+  async function downloadExcelTemplate() {
+    try {
+      const XLSX = await loadSheetJs();
+      const wb = XLSX.utils.book_new();
+      const wsQ = XLSX.utils.aoa_to_sheet([TH_HEADERS, ...TH_SAMPLE_ROWS]);
+      wsQ['!cols'] = [{ wch: 7 }, { wch: 44 }, { wch: 22 }, { wch: 22 }, { wch: 22 }, { wch: 22 }, { wch: 16 }, { wch: 26 }, { wch: 9 }, { wch: 18 }, { wch: 22 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }];
+      const wsHelp = XLSX.utils.aoa_to_sheet([
+        ['วิธีกรอกไฟล์นำเข้าข้อสอบ (ชีต "ข้อสอบ")'],
+        [],
+        ['คอลัมน์', 'ความหมาย'],
+        ['A ข้อที่', 'เลขลำดับ (ใส่หรือไม่ใส่ก็ได้ ระบบเรียงตามแถว)'],
+        ['B คำถาม', 'โจทย์ — ห้ามว่าง (แถวที่ช่องนี้ว่างจะถูกข้าม)'],
+        ['C–G ตัวเลือก ก–จ', 'ปรนัย: ข้อความตัวเลือก · จับคู่: ซ้าย=ขวา · เติมคำ/อัตนัย: เว้นว่างทั้งหมด'],
+        ['H เฉลย', 'ปรนัย: ก-จ / A-E / 1-5 · เติมคำ: คำตอบที่ยอมรับ คั่นหลายคำด้วย | · อัตนัย/จับคู่: เว้นว่าง'],
+        ['I คะแนน', 'ตัวเลข (ว่าง = 1 คะแนน)'],
+        ['J ประเภท', 'ปรนัย / เติมคำ / อัตนัย / จับคู่ — เว้นว่างได้ ระบบเดาจากรูปแบบอัตโนมัติ'],
+        ['K–P รูปภาพ', 'วางลิงก์รูป https:// หรือลิงก์แชร์ Google Drive ได้ทันที'],
+        [],
+        ['หน้าสอบของนักเรียนจะจัดกลุ่มข้อเป็น ปรนัย → อัตนัย → เติมคำ → จับคู่ เสมอ ไม่ว่าจะเรียงในไฟล์อย่างไร']
+      ]);
+      wsHelp['!cols'] = [{ wch: 20 }, { wch: 72 }];
+      XLSX.utils.book_append_sheet(wb, wsQ, 'ข้อสอบ');
+      XLSX.utils.book_append_sheet(wb, wsHelp, 'วิธีใช้');
+      XLSX.writeFile(wb, 'BioAre-Exam-Template.xlsx');
+      return;
+    } catch {
+      const escCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const csv = '\uFEFF' + [TH_HEADERS, ...TH_SAMPLE_ROWS].map((r) => r.map(escCsv).join(',')).join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'BioAre-Exam-Template.csv';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
   }
 
   function renderSetForm() {
@@ -171,7 +329,7 @@
         <form class="exa30-card" id="exa30SetForm">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
             <div>
-              <h3 style="margin:0;font-size:17px;color:#271e49">${r.id ? '✏️ แก้ไขชุดข้อสอบ' : '＋ เพิ่มชุดข้อสอบจาก Google Sheet / .gs'}</h3>
+              <h3 style="margin:0;font-size:17px;color:#271e49">${r.id ? '✏️ แก้ไขชุดข้อสอบ' : '＋ เพิ่มชุดข้อสอบ (อัปโหลด Excel .xlsx / Google Sheet)'}</h3>
               <small style="color:#695f8d">ผู้ออกข้อสอบ: <b>${esc(r.tutor_name || staffProfile.tutor_name || 'ติวเตอร์ BioAre')}</b> · วิชาหลัก <b>${esc(r.subject || mySubj)}</b></small>
             </div>
             <button type="button" class="exa30-btn" id="exa30BackList">← กลับรายการชุดข้อสอบ</button>
@@ -180,7 +338,7 @@
           <div style="padding:13px 14px;border-radius:16px;background:#f8f5ff;border:1px solid #e4dbf9;display:grid;gap:9px">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
               <strong style="font-size:13.5px;color:#352278">⚡ เลือกเทมเพลตตั้งค่าด่วน (ปรับตามวิชา ${esc(mySubj)} อัตโนมัติ)</strong>
-              <button type="button" class="exa30-btn" id="exaDlCsvTpl" style="padding:6px 11px;font-size:12px">⬇ โหลดไฟล์เทมเพลต Google Sheet (.csv)</button>
+              <button type="button" class="exa30-btn is-primary" id="exaDlCsvTpl" style="padding:7px 12px;font-size:12px">⬇ โหลดไฟล์เทมเพลตข้อสอบ (.xlsx)</button>
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:7px">
               ${templatesForTutor.map((t) => `<button type="button" data-tpl="${t.id}" style="text-align:left;padding:9px 11px;border-radius:12px;border:1px solid #dfd6f8;background:#fff;cursor:pointer;font-family:inherit;display:grid;gap:2px"><strong style="font-size:12.5px;color:#261a54">${t.icon} ${esc(t.name)}</strong><small style="font-size:11px;color:#6e6492">${esc(t.sub)}</small></button>`).join('')}
@@ -239,8 +397,9 @@
 
           <div class="exa30-grid2">
             <label class="exa30-f">รูปแบบแหล่งข้อสอบ
-              <select name="source_type">
-                <option value="sheet_csv" ${(r.source_type || 'sheet_csv') === 'sheet_csv' ? 'selected' : ''}>📊 Google Sheet (วางลิงก์ Sheet โดยตรง)</option>
+              <select name="source_type" id="exaSrcTypeSel">
+                <option value="inline_json" ${(r.source_type || 'inline_json') === 'inline_json' ? 'selected' : ''}>📂 อัปโหลดไฟล์ Excel (.xlsx) / CSV ตามเทมเพลต (รองรับ ปรนัย·เติมคำ·อัตนัย·จับคู่)</option>
+                <option value="sheet_csv" ${r.source_type === 'sheet_csv' ? 'selected' : ''}>📊 Google Sheet (วางลิงก์ Sheet โดยตรง)</option>
                 <option value="gas_webapp" ${r.source_type === 'gas_webapp' ? 'selected' : ''}>⚡ Google Apps Script (.gs Web App URL · ซ่อนเฉลย 100%)</option>
               </select>
             </label>
@@ -252,7 +411,21 @@
             </label>
           </div>
 
-          <label class="exa30-f">ลิงก์ Google Sheet หรือ Web App URL (.gs) *
+          <div id="exaUploadBox" style="padding:16px;border-radius:18px;border:2px dashed #b9a4f5;background:linear-gradient(135deg,#faf8ff,#f3eeff);display:grid;gap:10px;transition:.16s">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+              <div>
+                <strong style="font-size:14.5px;color:#2f1d74">📊 อัปโหลดไฟล์ข้อสอบ Excel (.xlsx) ตามเทมเพลต BioAre</strong>
+                <div style="font-size:12px;color:#665c8e;margin-top:2px">ลากไฟล์ .xlsx / .csv มาวางตรงนี้ หรือกดเลือกไฟล์ · ระบบแยก ปรนัย / อัตนัย / เติมคำ / จับคู่ ให้อัตโนมัติ</div>
+              </div>
+              <button type="button" class="exa30-btn" id="exaDlCsvTpl2" style="background:#fff;border-color:#c9baf6;color:#4a2da0">⬇ โหลดไฟล์เทมเพลต (.xlsx)</button>
+            </div>
+            <label for="exaFileInp" style="display:flex;align-items:center;justify-content:center;gap:10px;padding:16px 14px;border-radius:14px;background:#fff;border:1px solid #dfd6f8;cursor:pointer;font-weight:750;font-size:13.5px;color:#4c2fa0;text-align:center">
+              <span>📁 คลิกเพื่อเลือกไฟล์ Excel (.xlsx / .xls / .csv) หรือลากไฟล์มาวางที่นี่</span>
+            </label>
+            <input type="file" id="exaFileInp" accept=".xlsx,.xls,.csv" style="display:none" />
+          </div>
+
+          <label class="exa30-f" id="exaUrlWrap">ลิงก์ Google Sheet หรือ Web App URL (.gs) (หากใช้ Google Sheet / .gs)
             <div style="display:flex;gap:8px;flex-wrap:wrap">
               <input name="source_url" type="url" style="flex:1;min-width:220px" value="${esc(r.source_url || '')}" placeholder="https://docs.google.com/spreadsheets/d/... หรือ https://script.google.com/macros/s/.../exec" />
               <button type="button" class="exa30-btn" id="exa30PreviewBtn">🔍 ดึงพรีวิวข้อสอบ</button>
@@ -273,8 +446,92 @@
     const msg = hostEl.querySelector('#exa30FormMsg');
     const prevBox = hostEl.querySelector('#exa30PreviewBox');
 
+    let importedQuestions = null;
+    try {
+      const existingQ = JSON.parse(r.inline_questions_json || '[]');
+      if (Array.isArray(existingQ) && existingQ.length) importedQuestions = existingQ;
+    } catch {}
+
+    const renderImportPreview = (qs, warnings = []) => {
+      const cnt = {
+        mcq: qs.filter((q) => q.q_type === 'mcq' || q.q_type === 'multi').length,
+        essay: qs.filter((q) => q.q_type === 'essay').length,
+        fill: qs.filter((q) => q.q_type === 'fill').length,
+        matching: qs.filter((q) => q.q_type === 'matching').length
+      };
+      const totalPts = qs.reduce((s, q) => s + (Number(q.points) || 1), 0);
+      prevBox.innerHTML = `
+        <div class="exa30-card" style="background:#faf8ff">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+            <strong>✓ พร้อมนำเข้า ${qs.length} ข้อ (รวม ${totalPts} คะแนน)</strong>
+            ${cnt.mcq ? `<span class="exa30-pill">🔘 ปรนัย ${cnt.mcq}</span>` : ''}
+            ${cnt.essay ? `<span class="exa30-pill is-warn">✍️ อัตนัย ${cnt.essay}</span>` : ''}
+            ${cnt.fill ? `<span class="exa30-pill">✏️ เติมคำ ${cnt.fill}</span>` : ''}
+            ${cnt.matching ? `<span class="exa30-pill is-ok">🔗 จับคู่ ${cnt.matching}</span>` : ''}
+          </div>
+          ${warnings.length ? `<div class="exa30-toast is-err" style="font-size:12px">⚠️ ข้าม ${warnings.length} แถวที่ไม่สมบูรณ์:<br>${warnings.slice(0, 8).map(esc).join('<br>')}</div>` : ''}
+          <div style="display:grid;gap:5px;max-height:220px;overflow-y:auto">
+            ${qs.slice(0, 10).map((q) => `<div style="font-size:12.5px;color:#3d3168;padding:6px 9px;background:#fff;border-radius:10px;border:1px solid #ebe4fa"><b>ข้อ ${q.q_no}.</b> <span class="exa30-pill">${esc(QTYPE_TH[q.q_type] || q.q_type)}</span> ${esc(q.question.slice(0, 100))} <small style="color:#6d6392">(${q.points || 1} คะแนน${q.q_type === 'mcq' ? ' · เฉลย ' + esc(KEY_TH[KEY_EN.indexOf(q.answer)] || q.answer) : q.q_type === 'fill' ? ' · เฉลย ' + esc(q.answer) : q.q_type === 'matching' ? ' · ' + (q.pairs?.length || 0) + ' คู่' : ' · รอครูตรวจ'})</small></div>`).join('')}
+          </div>
+        </div>`;
+    };
+    if (importedQuestions?.length) renderImportPreview(importedQuestions);
+
+    const syncSrcUi = () => {
+      const mode = form.elements.source_type?.value || 'inline_json';
+      const up = hostEl.querySelector('#exaUploadBox');
+      const uw = hostEl.querySelector('#exaUrlWrap');
+      if (up) up.style.display = mode === 'inline_json' ? 'grid' : 'none';
+      if (uw) uw.style.display = mode === 'inline_json' ? 'none' : 'grid';
+    };
+    form.elements.source_type?.addEventListener('change', syncSrcUi);
+    syncSrcUi();
+
+    const handleImportedFile = async (f) => {
+      if (!f) return;
+      prevBox.innerHTML = `<div class="exa30-toast">กำลังอ่านไฟล์ “${esc(f.name)}” และตรวจความถูกต้องข้อสอบ…</div>`;
+      try {
+        let matrix = [];
+        if (/\.csv$/i.test(f.name)) {
+          matrix = parseCsvTextClient(await f.text());
+        } else {
+          const XLSX = await loadSheetJs();
+          const buf = await f.arrayBuffer();
+          const wb = XLSX.read(buf, { type: 'array' });
+          const sheetName = wb.SheetNames.find((n) => /ข้อสอบ|questions/i.test(n)) || wb.SheetNames[0];
+          matrix = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '' });
+        }
+        const parsed = parseThaiExamMatrix(matrix);
+        if (!parsed.questions.length) {
+          prevBox.innerHTML = `<div class="exa30-toast is-err">${esc(parsed.warnings.join(' · ') || 'ไม่พบข้อสอบที่นำเข้าได้ในไฟล์นี้')}</div>`;
+          return;
+        }
+        importedQuestions = parsed.questions;
+        if (form.elements.title && !String(form.elements.title.value || '').trim()) {
+          form.elements.title.value = f.name.replace(/\.(xlsx|xls|csv)$/i, '').replace(/[_-]+/g, ' ').trim();
+        }
+        renderImportPreview(parsed.questions, parsed.warnings);
+      } catch (err) {
+        prevBox.innerHTML = `<div class="exa30-toast is-err">${esc(err.message)}</div>`;
+      }
+    };
+    hostEl.querySelector('#exaFileInp')?.addEventListener('change', (ev) => handleImportedFile(ev.target.files?.[0]));
+    const dropBox = hostEl.querySelector('#exaUploadBox');
+    if (dropBox) {
+      dropBox.ondragover = (e) => { e.preventDefault(); dropBox.style.borderColor = '#6b46dc'; dropBox.style.background = '#efe9ff'; };
+      dropBox.ondragleave = () => { dropBox.style.borderColor = '#b9a4f5'; dropBox.style.background = 'linear-gradient(135deg,#faf8ff,#f3eeff)'; };
+      dropBox.ondrop = (e) => {
+        e.preventDefault();
+        dropBox.style.borderColor = '#b9a4f5';
+        dropBox.style.background = 'linear-gradient(135deg,#faf8ff,#f3eeff)';
+        const f = e.dataTransfer?.files?.[0];
+        if (f) handleImportedFile(f);
+      };
+    }
+
     hostEl.querySelector('#exa30BackList').onclick = () => { editingSet = null; render(); };
-    hostEl.querySelector('#exaDlCsvTpl')?.addEventListener('click', downloadCsvTemplate);
+    hostEl.querySelector('#exaDlCsvTpl')?.addEventListener('click', downloadExcelTemplate);
+    hostEl.querySelector('#exaDlCsvTpl2')?.addEventListener('click', downloadExcelTemplate);
     hostEl.querySelectorAll('[data-tpl]').forEach((btn) => {
       btn.onclick = () => {
         const t = templatesForTutor.find((x) => x.id === btn.dataset.tpl);
@@ -284,7 +541,7 @@
           if (el) el.value = String(t[k] ?? '');
         }
         msg.className = 'exa30-toast';
-        msg.textContent = `✓ ใช้เทมเพลต “${t.name}” เรียบร้อยแล้ว — วางลิงก์ Google Sheet ด้านล่างแล้วกดบันทึกได้เลยครับ`;
+        msg.textContent = `✓ ใช้เทมเพลต “${t.name}” เรียบร้อยแล้ว — อัปโหลดไฟล์ Excel (.xlsx) หรือวางลิงก์ Google Sheet ด้านล่างได้เลยครับ`;
       };
     });
     form.elements.tutor_id?.addEventListener('change', (ev) => {
@@ -301,11 +558,7 @@
           method: 'POST',
           body: JSON.stringify({ source_type: fd.get('source_type'), source_url: url })
         });
-        prevBox.innerHTML = `
-          <div class="exa30-card" style="background:#faf8ff">
-            <div><strong>✓ ดึงสำเร็จ ${res.question_count} ข้อ</strong> · เรื่องที่พบ: ${esc((res.topics || []).join(', ') || 'ทั่วไป')}</div>
-            ${(res.sample || []).slice(0, 3).map((q) => `<div style="font-size:12.5px;color:#3d3168"><b>ข้อ ${q.q_no}.</b> ${esc(q.question.slice(0, 120))} <span class="exa30-pill is-ok">เฉลย ${esc(q.answer || '-')}</span></div>`).join('')}
-          </div>`;
+        renderImportPreview(res.sample || []);
       } catch (err) {
         prevBox.innerHTML = `<div class="exa30-toast is-err">${esc(err.message)}</div>`;
       }
@@ -314,6 +567,12 @@
     form.onsubmit = async (e) => {
       e.preventDefault();
       const fd = new FormData(form);
+      const sType = String(fd.get('source_type') || 'inline_json');
+      if (sType === 'inline_json' && (!importedQuestions || !importedQuestions.length)) {
+        msg.className = 'exa30-toast is-err';
+        msg.textContent = 'กรุณาอัปโหลดไฟล์ Excel (.xlsx) หรือ .csv ตามเทมเพลตก่อนบันทึกครับ';
+        return;
+      }
       msg.className = 'exa30-toast';
       msg.textContent = 'กำลังบันทึกชุดข้อสอบไปยัง Cloudflare D1…';
       try {
@@ -335,9 +594,9 @@
             duration_minutes: Number(fd.get('duration_minutes') || 60),
             access_mode: fd.get('access_mode'),
             preview_limit: Number(fd.get('preview_limit') || 5),
-            source_type: fd.get('source_type'),
-            source_url: fd.get('source_url'),
-            inline_questions_json: r.inline_questions_json || '[]',
+            source_type: sType,
+            source_url: sType === 'inline_json' ? '' : fd.get('source_url'),
+            inline_questions_json: sType === 'inline_json' ? JSON.stringify(importedQuestions) : (r.inline_questions_json || '[]'),
             status: fd.get('status'),
             allow_empty: !String(fd.get('source_url') || '').trim() && !!r.id
           })
@@ -553,11 +812,90 @@
     `;
   }
 
+  function renderGradingView() {
+    const g = gradingData;
+    const qs = g.questions || [];
+    const atts = g.attempts || [];
+    hostEl.innerHTML = `
+      <div class="exa30-wrap">
+        <div class="exa30-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <div>
+              <h3 style="margin:0;font-size:17px;color:#271e49">📋 ตรวจผลสอบ &amp; ให้คะแนนอัตนัย · ${esc(g.exam?.title || '')}</h3>
+              <small style="color:#695f8d">ส่งข้อสอบแล้ว ${atts.length} รอบ · ดูคำตอบอัตนัย/เติมคำรายคนและปรับคะแนนรวมได้ทันที</small>
+            </div>
+            <button type="button" class="exa30-btn" id="exaBackFromGrade">← กลับรายการชุดข้อสอบ</button>
+          </div>
+          <div class="exa30-toast ${toastErr ? 'is-err' : ''}" id="exaGradeToast">${esc(toast)}</div>
+          ${
+            atts.length
+              ? atts
+                  .map((a) => {
+                    let ansObj = {};
+                    try { ansObj = JSON.parse(a.answers_json || '{}'); } catch {}
+                    const openQs = qs.filter((q) => q.q_type === 'essay' || q.q_type === 'fill');
+                    return `
+                      <article class="exa30-card" style="background:#faf8ff">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+                          <div>
+                            <strong style="font-size:15px;color:#221842">👤 ${esc(a.student_name || 'ผู้สอบ')}</strong>
+                            <small style="display:block;color:#695f8d">ส่งเมื่อ ${esc((a.submitted_at || '').slice(0, 16))} · คะแนนปัจจุบัน <b>${a.score} / ${a.max_score}</b> (${a.percent}%)</small>
+                          </div>
+                          <div style="display:flex;align-items:center;gap:6px">
+                            <input type="number" step="0.5" min="0" max="${a.max_score}" value="${a.score}" data-score-inp="${esc(a.id)}" style="width:86px;padding:7px 9px;border-radius:10px;border:1px solid #d7cdf6;font-weight:700" />
+                            <span style="font-size:12.5px;color:#695f8d">/ ${a.max_score}</span>
+                            <button type="button" class="exa30-btn is-primary" data-save-grade="${esc(a.id)}">💾 บันทึกคะแนน</button>
+                          </div>
+                        </div>
+                        ${
+                          openQs.length
+                            ? `<div style="display:grid;gap:6px">${openQs
+                                .map((q) => {
+                                  const given = ansObj[String(q.q_no)] ?? ansObj[q.q_no] ?? '';
+                                  return `<div style="padding:8px 10px;border-radius:10px;background:#fff;border:1px solid #ebe4fa;font-size:13px">
+                                    <div><span class="exa30-pill ${q.q_type === 'essay' ? 'is-warn' : ''}">${esc(QTYPE_TH[q.q_type] || q.q_type)}</span> <b>ข้อ ${q.q_no}.</b> ${esc(q.question)} <small>(เต็ม ${q.points} คะแนน)</small></div>
+                                    <div style="margin-top:4px;color:#1f1838"><b>คำตอบนักเรียน:</b> ${esc(String(given || '(ไม่ได้ตอบ)'))}</div>
+                                    ${q.answer ? `<div style="margin-top:2px;font-size:12px;color:#047857">เฉลยในระบบ: ${esc(q.answer)}</div>` : ''}
+                                  </div>`;
+                                })
+                                .join('')}</div>`
+                            : ''
+                        }
+                      </article>`;
+                  })
+                  .join('')
+              : '<div style="text-align:center;color:#706794;padding:24px">ยังไม่มีนักเรียนส่งคำตอบในชุดข้อสอบนี้ครับ</div>'
+          }
+        </div>
+      </div>
+    `;
+    hostEl.querySelector('#exaBackFromGrade').onclick = () => { gradingData = null; toast = ''; render(); };
+    hostEl.querySelectorAll('[data-save-grade]').forEach((btn) => {
+      btn.onclick = async () => {
+        const aid = btn.dataset.saveGrade;
+        const inp = hostEl.querySelector(`[data-score-inp="${aid}"]`);
+        const val = Number(inp?.value);
+        btn.disabled = true;
+        try {
+          const res = await examFetch('/api/exam/admin/grade', { method: 'POST', body: JSON.stringify({ attempt_id: aid, score: val }) });
+          const target = gradingData.attempts.find((x) => x.id === aid);
+          if (target) { target.score = res.score; target.percent = res.percent; target.passed = res.passed ? 1 : 0; }
+          toast = `✓ บันทึกคะแนนใหม่ (${res.score}/${res.max_score} · ${res.percent}%) เรียบร้อยแล้ว`;
+          toastErr = false;
+          renderGradingView();
+        } catch (err) {
+          toast = err.message; toastErr = true; renderGradingView();
+        }
+      };
+    });
+  }
+
   function render() {
     if (!hostEl) return;
     injectStyle();
     if (editingSet) return renderSetForm();
     if (editingQuiz) return renderChapterQuizForm();
+    if (gradingData) return renderGradingView();
 
     const setsHtml = sets.length
       ? sets
@@ -573,11 +911,12 @@
                 <span class="exa30-pill ${s.status === 'published' ? 'is-ok' : 'is-warn'}">${s.status === 'published' ? 'เปิดสอบ' : 'ร่าง'}</span>
               </div>
               <div style="font-size:12.5px;color:#665c8a;margin-top:4px">
-                ${s.question_count} ข้อ · ⏱ ${s.duration_minutes} นาที · ${s.access_mode === 'member_only' ? 'เฉพาะสมาชิก' : s.access_mode === 'public_full' ? 'ฟรีทุกข้อ' : `คนนอกฟรี ${s.preview_limit} ข้อ`} · แหล่ง: ${s.source_type === 'gas_webapp' ? 'Apps Script (.gs)' : s.source_type === 'inline_json' ? 'ตัวอย่างในเครื่อง' : 'Google Sheet'}
+                ${s.question_count} ข้อ · ⏱ ${s.duration_minutes} นาที · ${s.access_mode === 'member_only' ? 'เฉพาะสมาชิก' : s.access_mode === 'public_full' ? 'ฟรีทุกข้อ' : `คนนอกฟรี ${s.preview_limit} ข้อ`} · แหล่ง: ${s.source_type === 'gas_webapp' ? 'Apps Script (.gs)' : s.source_type === 'inline_json' ? 'ไฟล์ Excel/CSV' : 'Google Sheet'}
               </div>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
               <a class="exa30-btn" href="../exam/index.html?exam=${encodeURIComponent(s.id)}" target="_blank" rel="noopener">▶ ทดลองสอบ ↗</a>
+              <button type="button" class="exa30-btn" data-ex-grade="${esc(s.id)}">📋 ตรวจผลสอบ</button>
               <button type="button" class="exa30-btn" data-ex-edit="${esc(s.id)}">แก้ไข</button>
               <button type="button" class="exa30-btn is-danger" data-ex-del="${esc(s.id)}">🗑️ ลบ</button>
             </div>
@@ -667,6 +1006,16 @@
     hostEl.querySelector('#exaAddCqBtn')?.addEventListener('click', () => {
       editingQuiz = { course_id: videoCourses[0]?.id || '', course_title: videoCourses[0]?.title || '', chapter: '', title: '', duration_minutes: 15, pass_percent: 60, selected_items: [] };
       renderChapterQuizForm();
+    });
+    hostEl.querySelectorAll('[data-ex-grade]').forEach((b) => {
+      b.onclick = async () => {
+        b.disabled = true;
+        try {
+          gradingData = await examFetch(`/api/exam/admin/attempts?exam_id=${encodeURIComponent(b.dataset.exGrade)}`);
+          toast = '';
+          renderGradingView();
+        } catch (err) { toast = err.message; toastErr = true; render(); }
+      };
     });
     hostEl.querySelectorAll('[data-ex-edit]').forEach((b) => {
       b.onclick = () => { editingSet = sets.find((x) => x.id === b.dataset.exEdit) || {}; toast = ''; render(); };
