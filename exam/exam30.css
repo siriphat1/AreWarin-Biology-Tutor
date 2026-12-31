@@ -768,6 +768,44 @@ body.ex30-body {
 .ex30-tbar-fill.is-hi { background: linear-gradient(90deg, #10b981, #059669); }
 
 .ex30-sol-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ex30-hist-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 15px 18px;
+  border-radius: 20px;
+  background: #ffffff;
+  border: 1px solid #e6dff9;
+  box-shadow: 0 10px 24px -22px rgba(42, 24, 108, 0.28);
+}
+.ex30-hist-l { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1 1 220px; }
+.ex30-hist-dot {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 800 13px/1 'Anuphan', sans-serif;
+  color: #fff;
+  flex: none;
+}
+.ex30-hist-dot.is-ok { background: #10b981; }
+.ex30-hist-dot.is-no { background: #f43f5e; }
+.ex30-hist-info { min-width: 0; display: grid; gap: 3px; }
+.ex30-hist-info strong { font: 700 15px/1.35 'Anuphan', sans-serif; color: #22164c; }
+.ex30-hist-info small { font-size: 12.5px; color: #716796; }
+.ex30-hist-score {
+  padding: 6px 13px;
+  border-radius: 999px;
+  font: 800 14px/1.1 'Anuphan', sans-serif;
+  background: #f1ecff;
+  color: #4f31b8;
+  white-space: nowrap;
+}
+.ex30-hist-score.is-ok { background: #ecfdf5; color: #047857; }
+.ex30-hist-score.is-no { background: #fff1f2; color: #be123c; }
 .ex30-sol-filters { display: flex; gap: 6px; flex-wrap: wrap; }
 .ex30-sol-list { display: grid; gap: 14px; }
 .ex30-sol-item {

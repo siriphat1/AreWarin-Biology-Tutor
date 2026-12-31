@@ -295,11 +295,15 @@
         ? attList
             .map(
               (a) => `
-            <article class="ex30-sol-item ${a.passed ? 'is-ok' : 'is-no'}">
-              <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
-                <div><strong>${esc(a.title)}</strong><div style="font-size:12.5px;color:#6c628e">${esc(a.subject)}${a.chapter_name ? ' · ' + esc(a.chapter_name) : ''} · ${esc((a.submitted_at || '').slice(0, 16).replace('T', ' '))}</div></div>
-                <strong style="font-size:18px;color:#4a2da0">${a.score} / ${a.max_score} (${a.percent}%)</strong>
+            <article class="ex30-hist-card ${a.passed ? 'is-ok' : 'is-no'}">
+              <div class="ex30-hist-l">
+                <span class="ex30-hist-dot ${a.passed ? 'is-ok' : 'is-no'}">${a.passed ? '✓' : '✕'}</span>
+                <div class="ex30-hist-info">
+                  <strong>${esc(a.title)}</strong>
+                  <small>${esc(a.subject)}${a.chapter_name && a.chapter_name !== a.title ? ' · ' + esc(a.chapter_name) : ''} · ${esc((a.submitted_at || '').slice(0, 16).replace('T', ' '))}</small>
+                </div>
               </div>
+              <span class="ex30-hist-score ${a.passed ? 'is-ok' : 'is-no'}">${a.score} / ${a.max_score} (${a.percent}%)</span>
             </article>`
             )
             .join('')
