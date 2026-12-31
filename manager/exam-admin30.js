@@ -69,6 +69,44 @@
       .exa30-tbl{width:100%;border-collapse:collapse;font-size:13px}
       .exa30-tbl th,.exa30-tbl td{padding:8px 10px;border-bottom:1px solid #efeafb;text-align:left}
       .exa30-tbl th{font-size:12px;color:#665c8a;background:#faf8ff}
+      /* 2-Step Wizard + Student-View Exam Simulator (v30.54) */
+      .exa30-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:6px;border-radius:16px;background:#f4f0ff;border:1px solid #e4dbf9}
+      .exa30-step{display:flex;align-items:center;gap:9px;padding:9px 13px;border-radius:12px;font-size:13px;font-weight:750;color:#6a608e}
+      .exa30-step b{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#e4dbfc;color:#5131b8;font-size:12px;flex:none}
+      .exa30-step.is-active{background:#fff;color:#352082;box-shadow:0 6px 16px -10px rgba(68,42,160,.36)}
+      .exa30-step.is-active b{background:linear-gradient(120deg,#7c5ae8,#5432c4);color:#fff}
+      .exa30-step.is-done b{background:#10b981;color:#fff}
+      .exa30-sim-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:11px 14px;border-radius:16px;background:#f7f4ff;border:1px solid #e5dcfb}
+      .exa30-sim-seg{display:inline-flex;gap:4px;padding:3px;border-radius:11px;background:#ebe4fc}
+      .exa30-sim-seg button{padding:6px 11px;border:0;border-radius:8px;background:transparent;color:#534680;font:700 12px/1.2 'Anuphan',sans-serif;cursor:pointer}
+      .exa30-sim-seg button.is-on{background:#fff;color:#4527a8;box-shadow:0 3px 8px -5px rgba(56,34,132,.35)}
+      .exa30-sim-stage{display:flex;justify-content:center;padding:14px;border-radius:20px;background:radial-gradient(circle at 20% 0%,#ede7ff,#f7f5fd 55%,#f9f8fe);border:1px solid #e7e0fa}
+      .exa30-sim-frame{width:100%;max-width:920px;display:grid;gap:14px;transition:max-width .22s ease}
+      .exa30-sim-frame.is-mobile{max-width:392px;padding:14px;border-radius:30px;background:#f8f6fe;border:6px solid #261c47;box-shadow:0 24px 48px -22px rgba(24,14,60,.45)}
+      .exa30-sim-hdr{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:14px 18px;border-radius:18px;background:linear-gradient(125deg,#4329a6,#6d4ce0 68%,#8f72f5);color:#fff;box-shadow:0 12px 24px -16px rgba(58,34,148,.5)}
+      .exa30-sim-hdr h4{margin:0;font-size:16px;font-weight:800;color:#fff}
+      .exa30-sim-hdr small{display:block;font-size:12px;color:#eae3ff;margin-top:2px}
+      .exa30-sim-timer{padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.25);font:800 13px/1.2 'Anuphan',sans-serif;font-variant-numeric:tabular-nums;color:#fff;white-space:nowrap}
+      .exa30-sim-grid{display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:14px;align-items:start}
+      .exa30-sim-frame.is-mobile .exa30-sim-grid{grid-template-columns:1fr}
+      .exa30-sim-qcard{background:#fff;border:1px solid #e7e0fa;border-radius:20px;padding:18px 20px;display:grid;gap:13px;box-shadow:0 12px 26px -22px rgba(48,30,118,.3)}
+      .exa30-sim-qtext{font-size:16px;font-weight:700;color:#1e1738;line-height:1.65;white-space:pre-line}
+      .exa30-sim-qimg{max-width:100%;max-height:300px;object-fit:contain;border-radius:14px;border:1px solid #eae4fb;background:#faf9ff}
+      .exa30-sim-choices{display:grid;gap:9px}
+      .exa30-sim-opt{display:flex;align-items:flex-start;gap:11px;padding:12px 14px;border-radius:15px;border:1.5px solid #e7e1fa;background:#fff;text-align:left;cursor:pointer;font-family:inherit;transition:.15s}
+      .exa30-sim-opt:hover{border-color:#b7a3f5;background:#faf8ff}
+      .exa30-sim-opt.is-pick{border-color:#6842dc;background:#f3eeff}
+      .exa30-sim-opt.is-key{border-color:#10b981;background:#ecfdf5}
+      .exa30-sim-opt-k{width:30px;height:30px;border-radius:50%;background:#f1ecfe;color:#4f2eb8;font:800 13px/1 'Anuphan',sans-serif;display:grid;place-items:center;flex:none}
+      .exa30-sim-opt.is-pick .exa30-sim-opt-k{background:#643fd9;color:#fff}
+      .exa30-sim-opt.is-key .exa30-sim-opt-k{background:#059669;color:#fff}
+      .exa30-sim-opt-t{flex:1;min-width:0;font-size:14.5px;color:#241c44;line-height:1.5}
+      .exa30-sim-pal{background:#fff;border:1px solid #e7e0fa;border-radius:18px;padding:14px;display:grid;gap:10px}
+      .exa30-sim-nums{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+      .exa30-sim-num{height:34px;border-radius:10px;border:1px solid #e5def9;background:#faf8ff;color:#463875;font:750 12.5px 'Anuphan',sans-serif;cursor:pointer}
+      .exa30-sim-num.is-cur{background:#5d38cf;border-color:#5d38cf;color:#fff;box-shadow:0 6px 14px -8px rgba(93,56,207,.75)}
+      .exa30-sim-num.is-ans{background:#ecfdf5;border-color:#86efac;color:#047857}
+      @media(max-width:780px){.exa30-sim-grid{grid-template-columns:1fr}.exa30-steps{grid-template-columns:1fr}}
       @media(max-width:640px){.exa30-grid2,.exa30-grid3{grid-template-columns:1fr}}
     `;
     document.head.append(s);
@@ -326,6 +364,11 @@
     ];
     hostEl.innerHTML = `
       <div class="exa30-wrap">
+        <div class="exa30-steps" id="exaWizardSteps">
+          <div class="exa30-step is-active" data-ws="1"><b>1</b><span>ตั้งค่า &amp; นำเข้าไฟล์ข้อสอบ</span></div>
+          <div class="exa30-step" data-ws="2"><b>2</b><span>พรีวิวเสมือนหน้านักเรียน &amp; เผยแพร่</span></div>
+        </div>
+
         <form class="exa30-card" id="exa30SetForm">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
             <div>
@@ -436,13 +479,17 @@
           <div class="exa30-toast" id="exa30FormMsg"></div>
 
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button type="submit" class="exa30-btn is-primary" style="flex:1;padding:11px">💾 บันทึกและเผยแพร่ชุดข้อสอบ</button>
+            <button type="button" class="exa30-btn is-primary" id="exa30NextPreviewBtn" style="flex:1;padding:12px;font-size:14px">ถัดไป: พรีวิวข้อสอบเสมือนหน้านักเรียน →</button>
+            <button type="submit" class="exa30-btn" style="padding:12px 16px">💾 บันทึกเลย</button>
           </div>
         </form>
+
+        <div id="exa30Step2Wrap" hidden></div>
       </div>
     `;
 
     const form = hostEl.querySelector('#exa30SetForm');
+    const step2Wrap = hostEl.querySelector('#exa30Step2Wrap');
     const msg = hostEl.querySelector('#exa30FormMsg');
     const prevBox = hostEl.querySelector('#exa30PreviewBox');
 
@@ -451,6 +498,284 @@
       const existingQ = JSON.parse(r.inline_questions_json || '[]');
       if (Array.isArray(existingQ) && existingQ.length) importedQuestions = existingQ;
     } catch {}
+
+    const imgUrlFix = (raw) => {
+      const s = String(raw || '').trim();
+      if (!s || !/^https?:\/\//i.test(s)) return '';
+      const m = s.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i) || s.match(/drive\.google\.com\/(?:open|uc)\?[^#]*id=([a-zA-Z0-9_-]+)/i);
+      return m && m[1] ? `https://lh3.googleusercontent.com/d/${m[1]}=w1200` : s;
+    };
+
+    const setWizardStep = (stepNo) => {
+      form.hidden = stepNo !== 1;
+      step2Wrap.hidden = stepNo !== 2;
+      hostEl.querySelectorAll('[data-ws]').forEach((el) => {
+        const n = Number(el.dataset.ws);
+        el.classList.toggle('is-active', n === stepNo);
+        el.classList.toggle('is-done', n < stepNo);
+      });
+      hostEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    let simIdx = 0;
+    let simView = 'exam'; // 'exam' | 'rules'
+    let simDevice = 'desktop'; // 'desktop' | 'mobile'
+    let simShowKey = true;
+    const simAnswers = {};
+
+    const renderStudentSimulator = () => {
+      const fd = new FormData(form);
+      const qs = importedQuestions || [];
+      if (!qs.length) return;
+      if (simIdx >= qs.length) simIdx = 0;
+      const curQ = qs[simIdx];
+      const title = String(fd.get('title') || 'ชุดข้อสอบ BioAre').trim();
+      const subj = String(fd.get('subject') || mySubj).trim();
+      const eType = String(fd.get('exam_type') || '').trim();
+      const eYear = String(fd.get('exam_year') || '').trim();
+      const durMin = Math.max(1, Number(fd.get('duration_minutes') || 60));
+      const accessMode = String(fd.get('access_mode') || 'public_preview');
+      const prevLim = Math.max(1, Number(fd.get('preview_limit') || 5));
+      const totalPts = qs.reduce((s, q) => s + (Number(q.points) || 1), 0);
+      const partLabel = {
+        mcq: 'ตอนที่ 1 · ปรนัย',
+        multi: 'ตอนที่ 1 · ปรนัย',
+        essay: 'ตอนที่ 2 · อัตนัย (ครูตรวจ)',
+        fill: 'ตอนที่ 3 · เติมคำ',
+        matching: 'ตอนที่ 4 · จับคู่'
+      }[curQ.q_type] || 'ข้อสอบ';
+
+      const renderQuestionBody = (q) => {
+        const qImg = imgUrlFix(q.question_img);
+        const given = simAnswers[q.q_no];
+        let interactiveHtml = '';
+        if (q.q_type === 'essay') {
+          interactiveHtml = `
+            <div style="display:grid;gap:6px">
+              <textarea id="exaSimEssay" rows="5" placeholder="นักเรียนจะพิมพ์คำตอบอธิบายในช่องนี้…" style="width:100%;padding:12px;border-radius:14px;border:1.5px solid #dfd6f8;font:500 14.5px/1.6 'IBM Plex Sans Thai','Anuphan',sans-serif">${esc(given || '')}</textarea>
+              <small style="color:#b45309;font-weight:700">✍️ ข้ออัตนัย (${q.points || 1} คะแนน) — เมื่อส่งข้อสอบจะขึ้น “รอตรวจ” ให้ครูให้คะแนนในแท็บ 📋 ตรวจผลสอบ</small>
+            </div>`;
+        } else if (q.q_type === 'fill') {
+          interactiveHtml = `
+            <div style="display:grid;gap:8px">
+              <input id="exaSimFill" type="text" value="${esc(given || '')}" placeholder="พิมพ์คำตอบสั้นๆ ของนักเรียนที่นี่…" style="width:100%;padding:12px 14px;border-radius:14px;border:1.5px solid #dfd6f8;font:600 15px 'IBM Plex Sans Thai','Anuphan',sans-serif" />
+              ${simShowKey ? `<div style="padding:9px 12px;border-radius:12px;background:#ecfdf5;border:1px solid #a7f3d0;color:#047857;font-size:13px;font-weight:700">✓ เฉลยที่ระบบตรวจถูกอัตโนมัติ: ${esc(String(q.answer || '').split('|').join(' / '))}</div>` : ''}
+            </div>`;
+        } else if (q.q_type === 'matching') {
+          const pairs = q.pairs || [];
+          const rights = [...pairs.map((p) => p.right)].reverse();
+          const curMap = given && typeof given === 'object' ? given : {};
+          interactiveHtml = `
+            <div style="display:grid;gap:8px">
+              ${pairs.map((p, pi) => `
+                <div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.1fr);gap:8px;align-items:center;padding:10px 12px;border-radius:13px;background:#faf8ff;border:1px solid #e7e0fa">
+                  <strong style="font-size:14px;color:#241c44">${pi + 1}. ${esc(p.left)}</strong>
+                  <span style="color:#7c5ae8;font-weight:800">↔</span>
+                  <select data-sim-match="${esc(p.left)}" style="padding:8px 10px;border-radius:10px;border:1px solid #d7cdf6;background:#fff;font-family:inherit;font-size:13.5px">
+                    <option value="">— เลือกคำคู่ —</option>
+                    ${rights.map((rv) => `<option value="${esc(rv)}" ${curMap[p.left] === rv ? 'selected' : ''}>${esc(rv)}</option>`).join('')}
+                  </select>
+                </div>`).join('')}
+              ${simShowKey ? `<div style="padding:9px 12px;border-radius:12px;background:#ecfdf5;border:1px solid #a7f3d0;color:#047857;font-size:12.5px;font-weight:700">✓ เฉลยคู่ที่ถูกต้อง: ${pairs.map((p) => `${esc(p.left)} = ${esc(p.right)}`).join(' · ')}</div>` : ''}
+            </div>`;
+        } else {
+          interactiveHtml = `
+            <div class="exa30-sim-choices">
+              ${(q.choices || []).map((ch, ci) => {
+                const lbl = ch.label || KEY_TH[ci] || ch.key;
+                const isPick = given === ch.key;
+                const isKey = simShowKey && q.answer === ch.key;
+                const cImg = imgUrlFix(ch.img);
+                return `
+                  <button type="button" class="exa30-sim-opt ${isPick ? 'is-pick' : ''} ${isKey ? 'is-key' : ''}" data-sim-opt="${esc(ch.key)}">
+                    <span class="exa30-sim-opt-k">${esc(lbl)}</span>
+                    <span class="exa30-sim-opt-t">
+                      ${esc(ch.text)}
+                      ${isKey ? `<span class="exa30-pill is-ok" style="margin-left:6px">✓ เฉลย</span>` : ''}
+                      ${cImg ? `<img src="${esc(cImg)}" referrerpolicy="no-referrer" onerror="if(!this.dataset.fb){this.dataset.fb='1';var m=this.src.match(/\\/d\\/([a-zA-Z0-9_-]+)/);if(m){this.src='https://drive.google.com/thumbnail?id='+m[1]+'&sz=w1200';return;}}this.outerHTML='<div style=\\'margin-top:6px;padding:7px 10px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:12px\\'>⚠️ โหลดรูปตัวเลือกไม่ได้ — ตั้งค่าแชร์ไฟล์ใน Google Drive เป็น “ทุกคนที่มีลิงก์”</div>'" alt="รูปตัวเลือก ${esc(lbl)}" style="display:block;max-width:100%;max-height:180px;margin-top:8px;border-radius:10px;border:1px solid #e7e0fa" />` : ''}
+                    </span>
+                  </button>`;
+              }).join('')}
+            </div>`;
+        }
+
+        return `
+          <div class="exa30-sim-qcard">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                <span class="exa30-pill">ข้อที่ ${q.q_no} / ${qs.length}</span>
+                <span class="exa30-pill" style="background:#f4f0ff;color:#5535be">${esc(partLabel)}</span>
+                ${q.topic ? `<span class="exa30-pill" style="background:#f8fafc;color:#475569">📖 ${esc(q.topic)}</span>` : ''}
+              </div>
+              <span class="exa30-pill is-ok">${q.points || 1} คะแนน</span>
+            </div>
+            <div class="exa30-sim-qtext">${esc(q.question)}</div>
+            ${qImg ? `<img class="exa30-sim-qimg" src="${esc(qImg)}" referrerpolicy="no-referrer" onerror="if(!this.dataset.fb){this.dataset.fb='1';var m=this.src.match(/\\/d\\/([a-zA-Z0-9_-]+)/);if(m){this.src='https://drive.google.com/thumbnail?id='+m[1]+'&sz=w1600';return;}}this.outerHTML='<div style=\\'padding:11px 14px;border-radius:13px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:12.5px;font-weight:700\\'>⚠️ โหลดภาพประกอบไม่ได้ — หากเป็นลิงก์ Google Drive กรุณาเปิดแชร์ไฟล์/โฟลเดอร์เป็น “ทุกคนที่มีลิงก์ (ผู้มีสิทธิ์อ่าน)” ก่อนนะครับ</div>'" alt="รูปประกอบข้อ ${q.q_no}" />` : ''}
+            ${interactiveHtml}
+            ${simShowKey && q.explanation ? `<div style="padding:11px 13px;border-radius:13px;background:#faf8ff;border:1px solid #e4dcf9;font-size:13px;color:#3d3168"><b>💡 คำอธิบายเฉลย:</b> ${esc(q.explanation)}</div>` : ''}
+            <div style="display:flex;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid #f2eefc">
+              <button type="button" class="exa30-btn" id="exaSimPrev" ${simIdx === 0 ? 'disabled style="opacity:.45"' : ''}>← ข้อก่อนหน้า</button>
+              <button type="button" class="exa30-btn is-primary" id="exaSimNext" ${simIdx >= qs.length - 1 ? 'disabled style="opacity:.45"' : ''}>ข้อถัดไป →</button>
+            </div>
+          </div>`;
+      };
+
+      const rulesHtml = `
+        <div class="exa30-sim-qcard" style="gap:14px">
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <span class="exa30-pill">${esc(subj)}</span>
+            ${eType ? `<span class="exa30-pill">${esc(eType)} ${esc(eYear)}</span>` : ''}
+            <span class="exa30-pill is-ok">${accessMode === 'member_only' ? '🔒 เฉพาะสมาชิก BioAre' : accessMode === 'public_full' ? '🌍 เปิดฟรีทุกข้อ' : `🎁 สมาชิกฟรีทุกข้อ · คนนอกลองฟรี ${prevLim} ข้อ`}</span>
+          </div>
+          <h3 style="margin:0;font-size:21px;color:#1f173c">${esc(title)}</h3>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+            <div style="padding:11px;border-radius:14px;background:#faf8ff;border:1px solid #ebe4fa;text-align:center"><b style="font-size:18px;color:#5131b8">${qs.length} ข้อ</b><small style="display:block;font-size:12px;color:#6f6592">รวม ${totalPts} คะแนน</small></div>
+            <div style="padding:11px;border-radius:14px;background:#faf8ff;border:1px solid #ebe4fa;text-align:center"><b style="font-size:18px;color:#5131b8">${durMin} นาที</b><small style="display:block;font-size:12px;color:#6f6592">จับเวลาสอบจริง</small></div>
+            <div style="padding:11px;border-radius:14px;background:#faf8ff;border:1px solid #ebe4fa;text-align:center"><b style="font-size:18px;color:#059669">4 ตอน</b><small style="display:block;font-size:12px;color:#6f6592">เรียงประเภทอัตโนมัติ</small></div>
+          </div>
+          <div style="padding:13px 15px;border-radius:15px;background:#faf8ff;border:1px solid #e7e0fa;font-size:13.5px;color:#3d3168;line-height:1.7">
+            <strong>📋 กติกาและคำชี้แจงก่อนเข้าห้องสอบ</strong>
+            <div>1. ระบบจะเริ่มนับเวลาถอยหลังทันทีเมื่อนักเรียนกดเริ่มสอบ และส่งคำตอบอัตโนมัติเมื่อครบเวลา</div>
+            <div>2. สามารถย้อนกลับแก้ไขคำตอบ หรือปักหมุดทบทวนข้อที่ยังไม่มั่นใจได้ตลอดเวลา</div>
+            <div>3. ส่งข้อสอบแล้วรับผลคะแนนและเฉลยละเอียดทันที (ข้ออัตนัยจะส่งเข้าคิวให้ครูตรวจ)</div>
+          </div>
+          <button type="button" class="exa30-btn is-primary" id="exaSimEnterRoom" style="padding:12px;font-size:14.5px">🚀 ลองเข้าดูหน้ากระดาษข้อสอบ →</button>
+        </div>`;
+
+      const groups = [
+        { k: 'mcq', lbl: 'ตอนที่ 1 · ปรนัย', items: qs.filter((q) => q.q_type === 'mcq' || q.q_type === 'multi') },
+        { k: 'essay', lbl: 'ตอนที่ 2 · อัตนัย', items: qs.filter((q) => q.q_type === 'essay') },
+        { k: 'fill', lbl: 'ตอนที่ 3 · เติมคำ', items: qs.filter((q) => q.q_type === 'fill') },
+        { k: 'matching', lbl: 'ตอนที่ 4 · จับคู่', items: qs.filter((q) => q.q_type === 'matching') }
+      ].filter((g) => g.items.length);
+
+      step2Wrap.innerHTML = `
+        <div class="exa30-card">
+          <div class="exa30-sim-bar">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <strong style="font-size:14.5px;color:#2c1d6c">👁️ พรีวิวเสมือนหน้าตาที่นักเรียนเห็น</strong>
+              <div class="exa30-sim-seg">
+                <button type="button" data-sv="rules" class="${simView === 'rules' ? 'is-on' : ''}">📋 หน้ากติกา</button>
+                <button type="button" data-sv="exam" class="${simView === 'exam' ? 'is-on' : ''}">📝 หน้าห้องสอบ (${qs.length} ข้อ)</button>
+              </div>
+              <div class="exa30-sim-seg">
+                <button type="button" data-sd="desktop" class="${simDevice === 'desktop' ? 'is-on' : ''}">🖥️ คอมพิวเตอร์</button>
+                <button type="button" data-sd="mobile" class="${simDevice === 'mobile' ? 'is-on' : ''}">📱 มือถือ</button>
+              </div>
+            </div>
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#047857;cursor:pointer">
+              <input type="checkbox" id="exaSimKeyToggle" ${simShowKey ? 'checked' : ''} style="accent-color:#059669" />
+              แสดงเฉลยสำหรับครูตรวจทาน
+            </label>
+          </div>
+
+          <div class="exa30-sim-stage">
+            <div class="exa30-sim-frame ${simDevice === 'mobile' ? 'is-mobile' : ''}">
+              <div class="exa30-sim-hdr">
+                <div>
+                  <h4>${esc(title)}</h4>
+                  <small>${esc([subj, eType, eYear].filter(Boolean).join(' · '))} · ${qs.length} ข้อ (${totalPts} คะแนน)</small>
+                </div>
+                <span class="exa30-sim-timer">⏱ ${String(durMin).padStart(2, '0')}:00</span>
+              </div>
+              ${
+                simView === 'rules'
+                  ? rulesHtml
+                  : `<div class="exa30-sim-grid">
+                      ${renderQuestionBody(curQ)}
+                      <aside class="exa30-sim-pal">
+                        <strong style="font-size:13.5px;color:#2c1d6c">สารบัญข้อสอบ (${qs.length} ข้อ)</strong>
+                        ${groups.map((g) => `
+                          <div style="display:grid;gap:5px">
+                            <small style="font-size:11.5px;font-weight:750;color:#6c6192">${esc(g.lbl)} (${g.items.length})</small>
+                            <div class="exa30-sim-nums">
+                              ${g.items.map((item) => {
+                                const idx = qs.indexOf(item);
+                                const ansd = Boolean(simAnswers[item.q_no] && (typeof simAnswers[item.q_no] !== 'object' || Object.values(simAnswers[item.q_no]).some(Boolean)));
+                                return `<button type="button" class="exa30-sim-num ${idx === simIdx ? 'is-cur' : ansd ? 'is-ans' : ''}" data-sim-jump="${idx}">${item.q_no}</button>`;
+                              }).join('')}
+                            </div>
+                          </div>`).join('')}
+                      </aside>
+                    </div>`
+              }
+            </div>
+          </div>
+
+          <div class="exa30-toast" id="exa30Step2Msg"></div>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button type="button" class="exa30-btn" id="exa30BackStep1" style="padding:12px 18px">← ย้อนกลับแก้ไขข้อมูล / เปลี่ยนไฟล์</button>
+            <button type="button" class="exa30-btn is-primary" id="exa30ConfirmPublish" style="flex:1;padding:12px;font-size:14.5px">💾 ยืนยันถูกต้อง · บันทึกและเผยแพร่ชุดข้อสอบ (${qs.length} ข้อ)</button>
+          </div>
+        </div>
+      `;
+
+      step2Wrap.querySelectorAll('[data-sv]').forEach((b) => { b.onclick = () => { simView = b.dataset.sv; renderStudentSimulator(); }; });
+      step2Wrap.querySelectorAll('[data-sd]').forEach((b) => { b.onclick = () => { simDevice = b.dataset.sd; renderStudentSimulator(); }; });
+      const kt = step2Wrap.querySelector('#exaSimKeyToggle');
+      if (kt) kt.onchange = () => { simShowKey = kt.checked; renderStudentSimulator(); };
+      step2Wrap.querySelector('#exaSimEnterRoom')?.addEventListener('click', () => { simView = 'exam'; renderStudentSimulator(); });
+      step2Wrap.querySelector('#exaSimPrev')?.addEventListener('click', () => { if (simIdx > 0) { simIdx--; renderStudentSimulator(); } });
+      step2Wrap.querySelector('#exaSimNext')?.addEventListener('click', () => { if (simIdx < qs.length - 1) { simIdx++; renderStudentSimulator(); } });
+      step2Wrap.querySelectorAll('[data-sim-jump]').forEach((b) => { b.onclick = () => { simIdx = Number(b.dataset.simJump) || 0; renderStudentSimulator(); }; });
+      step2Wrap.querySelectorAll('[data-sim-opt]').forEach((b) => { b.onclick = () => { simAnswers[curQ.q_no] = b.dataset.simOpt; renderStudentSimulator(); }; });
+      step2Wrap.querySelector('#exaSimEssay')?.addEventListener('input', (ev) => { simAnswers[curQ.q_no] = ev.target.value; });
+      step2Wrap.querySelector('#exaSimFill')?.addEventListener('input', (ev) => { simAnswers[curQ.q_no] = ev.target.value; });
+      step2Wrap.querySelectorAll('[data-sim-match]').forEach((sel) => {
+        sel.onchange = () => {
+          if (!simAnswers[curQ.q_no] || typeof simAnswers[curQ.q_no] !== 'object') simAnswers[curQ.q_no] = {};
+          simAnswers[curQ.q_no][sel.dataset.simMatch] = sel.value;
+        };
+      });
+      step2Wrap.querySelector('#exa30BackStep1').onclick = () => setWizardStep(1);
+      step2Wrap.querySelector('#exa30ConfirmPublish').onclick = () => submitExamForm(step2Wrap.querySelector('#exa30Step2Msg'));
+    };
+
+    hostEl.querySelector('#exa30NextPreviewBtn').onclick = async () => {
+      const fd = new FormData(form);
+      const title = String(fd.get('title') || '').trim();
+      const sType = String(fd.get('source_type') || 'inline_json');
+      if (!title) {
+        msg.className = 'exa30-toast is-err';
+        msg.textContent = 'กรุณาระบุชื่อชุดข้อสอบก่อนกดถัดไปครับ';
+        form.elements.title?.focus();
+        return;
+      }
+      if (sType === 'inline_json') {
+        if (!importedQuestions || !importedQuestions.length) {
+          msg.className = 'exa30-toast is-err';
+          msg.textContent = 'กรุณาอัปโหลดไฟล์ Excel (.xlsx) หรือ .csv ตามเทมเพลตก่อนกดถัดไปครับ';
+          return;
+        }
+      } else {
+        const url = String(fd.get('source_url') || '').trim();
+        if (!url) {
+          msg.className = 'exa30-toast is-err';
+          msg.textContent = 'กรุณาวางลิงก์ Google Sheet หรือ .gs ก่อนกดถัดไปครับ';
+          return;
+        }
+        msg.className = 'exa30-toast';
+        msg.textContent = 'กำลังโหลดข้อสอบจาก Google Sheet เพื่อเปิดหน้าพรีวิว…';
+        try {
+          const res = await examFetch('/api/exam/admin/preview-source', {
+            method: 'POST',
+            body: JSON.stringify({ source_type: sType, source_url: url })
+          });
+          importedQuestions = res.questions || res.sample || [];
+          if (!importedQuestions.length) throw new Error('ไม่พบข้อสอบในลิงก์นี้');
+        } catch (err) {
+          msg.className = 'exa30-toast is-err';
+          msg.textContent = err.message;
+          return;
+        }
+      }
+      msg.textContent = '';
+      simIdx = 0;
+      simView = 'exam';
+      setWizardStep(2);
+      renderStudentSimulator();
+    };
 
     const renderImportPreview = (qs, warnings = []) => {
       const cnt = {
@@ -564,17 +889,17 @@
       }
     };
 
-    form.onsubmit = async (e) => {
-      e.preventDefault();
+    const submitExamForm = async (targetMsgEl) => {
+      const m = targetMsgEl || msg;
       const fd = new FormData(form);
       const sType = String(fd.get('source_type') || 'inline_json');
       if (sType === 'inline_json' && (!importedQuestions || !importedQuestions.length)) {
-        msg.className = 'exa30-toast is-err';
-        msg.textContent = 'กรุณาอัปโหลดไฟล์ Excel (.xlsx) หรือ .csv ตามเทมเพลตก่อนบันทึกครับ';
+        m.className = 'exa30-toast is-err';
+        m.textContent = 'กรุณาอัปโหลดไฟล์ Excel (.xlsx) หรือ .csv ตามเทมเพลตก่อนบันทึกครับ';
         return;
       }
-      msg.className = 'exa30-toast';
-      msg.textContent = 'กำลังบันทึกชุดข้อสอบไปยัง Cloudflare D1…';
+      m.className = 'exa30-toast';
+      m.textContent = 'กำลังบันทึกชุดข้อสอบไปยัง Cloudflare D1…';
       try {
         const chosenTid = isManager ? String(fd.get('tutor_id') || curTutorId || '') : staffProfile.tutor_id;
         const chosenTutor = tutorsOpts.find((t) => t.id === chosenTid);
@@ -602,14 +927,19 @@
           })
         });
         editingSet = null;
-        toast = '✓ บันทึกชุดข้อสอบลง Cloudflare D1 เรียบร้อยแล้ว';
+        toast = '✓ บันทึกและเผยแพร่ชุดข้อสอบลง Cloudflare D1 เรียบร้อยแล้ว';
         toastErr = false;
         await loadAll();
         render();
       } catch (err) {
-        msg.className = 'exa30-toast is-err';
-        msg.textContent = err.message;
+        m.className = 'exa30-toast is-err';
+        m.textContent = err.message;
       }
+    };
+
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      await submitExamForm(msg);
     };
   }
 
