@@ -1,4 +1,4 @@
-/* BioAre Member Portal — Exam & Score Hub v30.61 */
+/* BioAre Member Portal — Aurora Exam & Score Studio v30.66 */
 (() => {
   'use strict';
   const host = document.getElementById('examHub30');
@@ -10,6 +10,14 @@
 
   const apiBase = () =>
     (window.BIOARE_CONFIG?.EXAM_API_URL || 'https://bioare-exam-api.arewarin-biology.workers.dev').replace(/\/+$/, '');
+
+  const SVG = {
+    bolt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>',
+    shuffle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>',
+    target: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
+    trend: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>',
+    clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>'
+  };
 
   let loadedForUser = '';
   let loading = false;
@@ -25,11 +33,11 @@
   }
 
   function rankFor(avg, totalAttempts) {
-    if (!totalAttempts) return { cls: '', icon: '🌱', label: 'Bio Explorer · พร้อมเริ่มวัดระดับ' };
-    if (avg >= 85) return { cls: 'is-legend', icon: '👑', label: 'Bio Legend · แม่นยำระดับท็อป' };
-    if (avg >= 70) return { cls: 'is-ace', icon: '🔥', label: 'Bio Ace · พร้อมลงสนามสอบ' };
-    if (avg >= 50) return { cls: '', icon: '⚡', label: 'Bio Challenger · กำลังพัฒนาได้ดี' };
-    return { cls: '', icon: '🌱', label: 'Bio Explorer · เก็บฐานให้แน่นอีกนิด' };
+    if (!totalAttempts) return { cls: '', label: '🌱 Bio Explorer · พร้อมเริ่มวัดระดับ' };
+    if (avg >= 85) return { cls: 'is-legend', label: '👑 Bio Legend · ระดับท็อป' };
+    if (avg >= 70) return { cls: 'is-ace', label: '🔥 Bio Ace · พร้อมลงสนาม' };
+    if (avg >= 50) return { cls: '', label: '⚡ Bio Challenger · กำลังพัฒนา' };
+    return { cls: '', label: '🌱 Bio Explorer · เก็บฐานให้แน่น' };
   }
 
   function renderHub(attempts, topics) {
@@ -44,164 +52,158 @@
       attempts.reduce((s, a) => s + Number(a.max_score || 0), 0);
 
     const rank = rankFor(avgPct, totalAttempts);
-    const ringColor = avgPct >= 80 ? '#10b981' : avgPct >= 55 ? '#6b49dc' : '#f59e0b';
+    const ringColor = avgPct >= 80 ? '#34d399' : avgPct >= 55 ? '#ffd166' : '#fb923c';
     const weakest = topics.find((t) => Number(t.accuracy_pct || 0) < 70);
     const tipText = !totalAttempts
-      ? 'ลองทำข้อสอบชุดแรกเพื่อดูระดับความพร้อมและรับ 🪙 +15 Mito Coin ทุกครั้งที่ส่งข้อสอบ'
+      ? 'ทำข้อสอบชุดแรกฟรีครบทุกข้อ พร้อมวิเคราะห์จุดอ่อนรายบท และรับ 🪙 +15 Mito Coin ทุกครั้งที่ส่ง'
       : weakest
-      ? `แนะนำซ้อมบท "${weakest.topic}" (${weakest.accuracy_pct}%) เพิ่มอีก 10 ข้อ คะแนนเฉลี่ยจะพุ่งขึ้นทันที!`
-      : 'ยอดเยี่ยมมาก! ทำข้อสอบสม่ำเสมอทุกสัปดาห์เพื่อรักษาความแม่นยำก่อนสอบจริง';
+      ? `แนะนำซ้อมบท “${weakest.topic}” (${weakest.accuracy_pct}%) เพิ่มอีก 10 ข้อ คะแนนเฉลี่ยจะขยับขึ้นเร็วมาก!`
+      : 'ความแม่นยำยอดเยี่ยมมาก! ซ้อมต่อเนื่องสัปดาห์ละ 2–3 ชุดเพื่อรักษาฟอร์มก่อนสอบจริง';
 
     const drillsHtml = `
       <div class="ehub30-drills">
-        <a class="ehub30-drill" href="../exam/index.html?tab=custom&count=5">
-          <span class="ehub30-drill-ic">⚡</span>
-          <span><b>ซ้อมไว 5 ข้อ</b><small>สุ่มคละเรื่อง · ใช้เวลา ~5 นาที</small></span>
+        <a class="ehub30-drill is-fast" href="../exam/index.html?tab=custom&count=5">
+          <span class="ehub30-drill-ic">${SVG.bolt}</span>
+          <span class="ehub30-drill-txt"><b>ซ้อมไว 5 ข้อ</b><small>สุ่มคละเรื่อง · จบใน ~5 นาที</small></span>
+          <span class="ehub30-drill-arr">→</span>
         </a>
-        <a class="ehub30-drill" href="../exam/index.html?tab=custom&count=10">
-          <span class="ehub30-drill-ic">🎲</span>
-          <span><b>สุ่มคละเรื่อง 10 ข้อ</b><small>วัดความแม่นยำข้ามบท</small></span>
+        <a class="ehub30-drill is-mix" href="../exam/index.html?tab=custom&count=10">
+          <span class="ehub30-drill-ic">${SVG.shuffle}</span>
+          <span class="ehub30-drill-txt"><b>สุ่มคละเรื่อง 10 ข้อ</b><small>วัดความแม่นยำข้ามบทเรียน</small></span>
+          <span class="ehub30-drill-arr">→</span>
         </a>
-        <a class="ehub30-drill" href="../exam/index.html?tab=custom">
-          <span class="ehub30-drill-ic">🎯</span>
-          <span><b>เลือกบท &amp; จำนวนข้อเอง</b><small>เจาะเฉพาะเรื่องที่อยากเน้น</small></span>
+        <a class="ehub30-drill is-pick" href="../exam/index.html?tab=custom">
+          <span class="ehub30-drill-ic">${SVG.target}</span>
+          <span class="ehub30-drill-txt"><b>เลือกบท &amp; จำนวนข้อเอง</b><small>เจาะเฉพาะเรื่องที่อยากเน้น</small></span>
+          <span class="ehub30-drill-arr">→</span>
         </a>
       </div>`;
 
-    if (!totalAttempts) {
-      host.innerHTML = `
-        <div class="ehub30-card">
-          <div class="ehub30-head">
-            <div class="ehub30-head-left">
-              <span class="ehub30-kicker">✦ EXAM &amp; SCORE HUB <span class="bio-new-badge">NEW</span></span>
-              <h2>ห้องสอบและคะแนนของฉัน</h2>
-            </div>
-            <a class="ehub30-open-all" href="../exam/index.html">🚀 เข้าห้องสอบ →</a>
-          </div>
-          <div class="ehub30-empty">
-            <img src="../website/assets/exam.webp" alt="" loading="lazy" />
-            <div>
-              <h3>ยังไม่เคยส่งข้อสอบ — มาประเดิมชุดแรกกัน!</h3>
-              <p>สมาชิก BioAre ทำข้อสอบฟรีครบทุกข้อทุกชุด พร้อมเก็บสถิติคะแนน กราฟพัฒนาการ วิเคราะห์จุดอ่อนรายบท และรับ <b>🪙 +15 Mito Coin</b> ทุกครั้งที่ส่งข้อสอบ</p>
-            </div>
-          </div>
-          ${drillsHtml}
-        </div>`;
-      return;
-    }
-
-    // Recent 7 trend bars (chronological left -> right)
-    const trendSlice = attempts.slice(0, 7).reverse();
-    const trendHtml = trendSlice
-      .map((a) => {
+    // 7-slot chart (fills remaining future slots with clean ghost pillars — zero empty void & zero scrollbar!)
+    const recent7 = attempts.slice(0, 7).reverse();
+    const chartSlots = [];
+    for (let i = 0; i < 7; i++) {
+      const a = recent7[i];
+      if (a) {
         const p = Math.max(0, Math.min(100, Math.round(Number(a.percent || 0))));
         const cls = p >= 80 ? 'is-hi' : p < 55 ? 'is-low' : '';
-        return `
-          <div class="ehub30-tcol" title="${esc(a.title)} · ${p}% (${fmtDateShort(a.submitted_at)})">
-            <div class="ehub30-tbar-wrap"><div class="ehub30-tbar ${cls}" style="height:${Math.max(8, p)}%"></div></div>
-            <span class="ehub30-tval">${p}%</span>
-          </div>`;
-      })
-      .join('');
+        chartSlots.push(`
+          <div class="ehub30-col" title="${esc(a.title)} · ${p}% (${fmtDateShort(a.submitted_at)})">
+            <div class="ehub30-bar-slot"><div class="ehub30-bar ${cls}" style="height:${Math.max(12, p)}%"></div></div>
+            <span class="ehub30-blbl">${p}%</span>
+          </div>`);
+      } else {
+        chartSlots.push(`
+          <div class="ehub30-col is-ghost" title="รอบซ้อมถัดไป">
+            <div class="ehub30-bar-slot"></div>
+            <span class="ehub30-blbl">–</span>
+          </div>`);
+      }
+    }
 
-    // Top 4 topics (weakest first so student sees what to fix!)
     const topicHtml = topics.length
       ? topics
           .slice(0, 4)
           .map((t) => {
             const p = Math.round(Number(t.accuracy_pct || 0));
             const cls = p < 60 ? 'is-low' : p >= 80 ? 'is-hi' : '';
-            const tag = p < 60 ? '🔥' : p >= 80 ? '✅' : '⚡';
             return `
               <div class="ehub30-trow">
                 <div class="ehub30-trow-top">
-                  <span>${tag} ${esc(t.topic)}</span>
-                  <span>${t.total_correct}/${t.total_attempted} (${p}%)</span>
+                  <span class="ehub30-tname">${esc(t.topic)}</span>
+                  <span class="ehub30-tpill ${cls}">${t.total_correct}/${t.total_attempted} · ${p}%</span>
                 </div>
-                <div class="ehub30-ttrack"><div class="ehub30-tfill ${cls}" style="width:${p}%"></div></div>
+                <div class="ehub30-ttrack"><div class="ehub30-tfill ${cls}" style="width:${Math.max(4, p)}%"></div></div>
               </div>`;
           })
           .join('')
-      : '<div style="font-size:12.5px;color:#7a709c">ทำข้อสอบเพิ่มอีก 1 ชุด ระบบจะวิเคราะห์จุดแข็ง–จุดอ่อนรายบทให้อัตโนมัติครับ</div>';
+      : '<div style="font-size:13px;color:#74699c;padding:8px 0">ทำข้อสอบชุดแรกแล้ว ระบบจะวิเคราะห์จุดแข็ง–จุดอ่อนรายบทให้อัตโนมัติครับ</div>';
 
-    // Recent 4 score cards
     const recentHtml = attempts
       .slice(0, 4)
       .map((a) => {
         const p = Math.round(Number(a.percent || 0));
-        const cls = p >= 80 ? 'is-hi' : p < 55 ? 'is-low' : '';
+        const mc = p >= 80 ? '#10b981' : p >= 55 ? '#6b49dc' : '#f43f5e';
         const retryHref = a.mode === 'custom'
           ? '../exam/index.html?tab=custom'
           : `../exam/index.html?exam=${encodeURIComponent(a.exam_id)}`;
         return `
           <div class="ehub30-att">
-            <div class="ehub30-att-info">
-              <strong>${esc(a.title || 'ชุดข้อสอบ BioAre')}</strong>
-              <small>${esc(a.subject || 'ชีววิทยา')} · ${fmtDateShort(a.submitted_at)}</small>
+            <div class="ehub30-att-left">
+              <div class="ehub30-mring" style="--mp:${p}%;--mc:${mc}">${p}%</div>
+              <div class="ehub30-att-info">
+                <strong>${esc(a.title || 'ชุดข้อสอบ BioAre')}</strong>
+                <small>${esc(a.subject || 'ชีววิทยา')} · ${fmtDateShort(a.submitted_at)}</small>
+              </div>
             </div>
             <div class="ehub30-att-right">
-              <span class="ehub30-score-pill ${cls}">${a.score}/${a.max_score} (${p}%)</span>
-              <a class="ehub30-retry" href="${retryHref}">ฝึกอีก</a>
+              <span class="ehub30-att-pts">${a.score}/${a.max_score} คะแนน</span>
+              <a class="ehub30-retry" href="${retryHref}">ฝึกอีก →</a>
             </div>
           </div>`;
       })
       .join('');
 
-    host.innerHTML = `
-      <div class="ehub30-card">
-        <div class="ehub30-head">
-          <div class="ehub30-head-left">
-            <span class="ehub30-kicker">✦ EXAM &amp; SCORE HUB <span class="bio-new-badge">NEW</span></span>
-            <h2>คะแนนและสถิติการสอบของฉัน</h2>
-          </div>
-          <a class="ehub30-open-all" href="../exam/index.html">🚀 เข้าห้องสอบ →</a>
-        </div>
-
-        <div class="ehub30-hero">
-          <div class="ehub30-ring" style="--pct:${avgPct}%;--ring-col:${ringColor}">
-            <b>${avgPct}%</b>
-            <small>เฉลี่ยรวม</small>
-          </div>
-          <div class="ehub30-hero-info">
-            <div class="ehub30-rank-row">
-              <span class="ehub30-rank ${rank.cls}">${rank.icon} ${rank.label}</span>
-            </div>
-            <p class="ehub30-tip">${esc(tipText)}</p>
-            <div class="ehub30-kpis">
-              <div class="ehub30-kpi"><span>ทำไปแล้ว</span><strong>${totalAttempts} ครั้ง</strong></div>
-              <div class="ehub30-kpi"><span>คะแนนเฉลี่ย</span><strong>${avgPct}%</strong></div>
-              <div class="ehub30-kpi"><span>สูงสุด</span><strong>${bestPct}%</strong></div>
-              <div class="ehub30-kpi"><span>ซ้อมสะสม</span><strong>${totalQuestions} ข้อ</strong></div>
-            </div>
-          </div>
-        </div>
-
-        ${drillsHtml}
-
+    const analyticsSection = totalAttempts
+      ? `
         <div class="ehub30-grid2">
-          <div class="ehub30-box">
-            <div class="ehub30-box-title">
-              <span>📈 แนวโน้มคะแนน (${trendSlice.length} ครั้งล่าสุด)</span>
-              <a href="../exam/index.html?tab=history">ดูทั้งหมด ↗</a>
+          <div class="ehub30-panel">
+            <div class="ehub30-phead">
+              <span class="ehub30-ptitle"><span class="ehub30-ptitle-ic">${SVG.trend}</span>แนวโน้มคะแนน (7 รอบล่าสุด)</span>
+              <a class="ehub30-plink" href="../exam/index.html?tab=history">ดูทั้งหมด ↗</a>
             </div>
-            <div class="ehub30-trend">${trendHtml}</div>
+            <div class="ehub30-chart">${chartSlots.join('')}</div>
           </div>
-          <div class="ehub30-box">
-            <div class="ehub30-box-title">
-              <span>🎯 จุดแข็ง – จุดอ่อนรายบท</span>
-              <a href="../exam/index.html?tab=custom">ซ้อมแก้จุดอ่อน →</a>
+          <div class="ehub30-panel">
+            <div class="ehub30-phead">
+              <span class="ehub30-ptitle"><span class="ehub30-ptitle-ic">${SVG.target}</span>จุดแข็ง – จุดอ่อนรายบท</span>
+              <a class="ehub30-plink" href="../exam/index.html?tab=custom">ซ้อมแก้จุดอ่อน →</a>
             </div>
             <div class="ehub30-topics">${topicHtml}</div>
           </div>
         </div>
 
-        <div class="ehub30-box">
-          <div class="ehub30-box-title">
-            <span>🕒 ผลสอบล่าสุด</span>
-            <a href="../exam/index.html?tab=history">ประวัติทั้งหมด (${totalAttempts}) ↗</a>
+        <div class="ehub30-panel">
+          <div class="ehub30-phead">
+            <span class="ehub30-ptitle"><span class="ehub30-ptitle-ic">${SVG.clock}</span>ผลสอบล่าสุด</span>
+            <a class="ehub30-plink" href="../exam/index.html?tab=history">ประวัติทั้งหมด (${totalAttempts}) ↗</a>
           </div>
           <div class="ehub30-recent">${recentHtml}</div>
+        </div>`
+      : '';
+
+    host.innerHTML = `
+      <div class="ehub30-shell">
+        <div class="ehub30-aurora">
+          <div class="ehub30-atop">
+            <div class="ehub30-aleft">
+              <div class="ehub30-ring" style="--pct:${avgPct}%;--ring-col:${ringColor}">
+                <b>${avgPct}%</b>
+                <small>เฉลี่ยรวม</small>
+              </div>
+              <div class="ehub30-acopy">
+                <div class="ehub30-badges">
+                  <span class="ehub30-kicker">✦ EXAM &amp; SCORE STUDIO</span>
+                  <span class="ehub30-rank ${rank.cls}">${rank.label}</span>
+                </div>
+                <h2>คะแนนและสถิติการสอบของฉัน</h2>
+                <p class="ehub30-tip">${esc(tipText)}</p>
+              </div>
+            </div>
+            <div class="ehub30-aacts">
+              <a class="ehub30-cta-ghost" href="../exam/index.html?tab=custom&count=10">🎲 สุ่มฝึกด่วน</a>
+              <a class="ehub30-cta-main" href="../exam/index.html">เข้าห้องสอบ →</a>
+            </div>
+          </div>
+          <div class="ehub30-gkpis">
+            <div class="ehub30-gkpi"><span>สอบไปแล้ว</span><strong>${totalAttempts} ครั้ง</strong></div>
+            <div class="ehub30-gkpi"><span>คะแนนเฉลี่ย</span><strong>${avgPct}%</strong></div>
+            <div class="ehub30-gkpi"><span>คะแนนสูงสุด</span><strong>${bestPct}%</strong></div>
+            <div class="ehub30-gkpi"><span>ฝึกสะสม</span><strong>${totalQuestions} ข้อ</strong></div>
+          </div>
         </div>
+        ${drillsHtml}
+        ${analyticsSection}
       </div>
     `;
   }
@@ -225,7 +227,7 @@
     if (loading) return;
     loading = true;
     if (!host.innerHTML.trim()) {
-      host.innerHTML = '<div class="ehub30-card" style="text-align:center;color:#74699c;font-size:13.5px">กำลังโหลดคะแนนและสถิติการสอบของคุณ…</div>';
+      host.innerHTML = '<div class="ehub30-panel" style="text-align:center;color:#74699c;font-size:13.5px">กำลังโหลดคะแนนและสถิติการสอบของคุณ…</div>';
     }
     try {
       const res = await fetch(apiBase() + '/api/exam/history', {
