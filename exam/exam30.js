@@ -1005,37 +1005,30 @@
     document.getElementById('ex30RevBackdrop')?.remove();
   }
 
-  function formatAnswerPreview(q, val) {
+  function formatAnswerChip(q, val) {
     if (!isAnsweredVal(q, val)) {
       if (q.q_type === 'matching' && val && typeof val === 'object') {
         const lefts = q.left_items || [];
         const filled = lefts.filter((l) => String(val[l] || '').trim() !== '').length;
-        if (filled > 0) return { answered: false, partial: true, label: `จับคู่ไม่ครบ (${filled}/${lefts.length} คู่)` };
+        if (filled > 0) return { answered: false, partial: true, label: `${filled}/${lefts.length}` };
       }
-      return { answered: false, partial: false, label: 'ยังไม่ได้ตอบ' };
+      return { answered: false, partial: false, label: '–' };
     }
-    if (q.q_type === 'essay') {
-      const txt = String(val || '').trim();
-      const snip = txt.length > 36 ? txt.slice(0, 36) + '…' : txt;
-      return { answered: true, label: `อัตนัย (${txt.length} ตัวอักษร) · ${snip}` };
-    }
+    if (q.q_type === 'essay') return { answered: true, label: 'เขียนแล้ว' };
     if (q.q_type === 'fill' || q.q_type === 'short') {
       const txt = String(val || '').trim();
-      return { answered: true, label: `ตอบ: ${txt.length > 40 ? txt.slice(0, 40) + '…' : txt}` };
+      return { answered: true, label: txt.length > 8 ? txt.slice(0, 8) + '…' : txt };
     }
     if (q.q_type === 'matching') {
       const lefts = q.left_items || [];
-      return { answered: true, label: `จับคู่ครบ ${lefts.length}/${lefts.length} คู่` };
+      return { answered: true, label: `${lefts.length}/${lefts.length}` };
     }
-    // MCQ / multi
     const keys = String(val || '').split(',').filter(Boolean);
-    const parts = keys.map((k) => {
+    const shortKeys = keys.map((k) => {
       const ch = (q.choices || []).find((c) => c.key === k);
-      const th = ch?.label || KEY_TO_TH[k] || k;
-      const t = ch?.text ? ` · ${ch.text.length > 28 ? ch.text.slice(0, 28) + '…' : ch.text}` : '';
-      return `${th}${t}`;
+      return ch?.label || KEY_TO_TH[k] || k;
     });
-    return { answered: true, label: `ตอบ ${parts.join(', ')}` };
+    return { answered: true, label: shortKeys.join(',') };
   }
 
   function openSubmitReviewModal(prevErrorMsg = '') {
@@ -1062,7 +1055,7 @@
           idx,
           done: isAnsweredVal(q, s.answers[q.q_no]),
           flagged: s.flagged.has(q.q_no),
-          prev: formatAnswerPreview(q, s.answers[q.q_no])
+          chip: formatAnswerChip(q, s.answers[q.q_no])
         }))
         .filter((r) => {
           if (revFilter === 'unanswered') return !r.done;
@@ -1074,29 +1067,26 @@
       const alertHtml =
         unansweredCnt > 0 || flaggedCnt > 0
           ? `<div class="ex30-rev-alert is-warn">
-              <strong>⚠️ ตรวจสอบก่อนส่ง:</strong>
-              ${unansweredCnt > 0 ? `ยังมีข้อที่ยังไม่ได้ตอบ <b>${unansweredCnt} ข้อ</b>` : 'ตอบครบทุกข้อแล้ว'}
-              ${flaggedCnt > 0 ? ` · ปักหมุดทบทวนไว้ <b>${flaggedCnt} ข้อ</b>` : ''}
-              <span> — แตะที่ข้อด้านล่างเพื่อกลับไปแก้ไขได้ทันที</span>
+              ${unansweredCnt > 0 ? `⚠️ ยังไม่ได้ตอบ <b>${unansweredCnt} ข้อ</b>` : '✓ ตอบครบทุกข้อแล้ว'}
+              ${flaggedCnt > 0 ? ` · 🚩 ปักหมุด <b>${flaggedCnt} ข้อ</b>` : ''}
+              <span> — แตะที่ข้อเพื่อกลับไปแก้ไขได้ทันที</span>
             </div>`
-          : `<div class="ex30-rev-alert is-ok">
-              <strong>✨ เยี่ยมมาก! ตอบครบทั้ง ${total} ข้อแล้ว</strong> — ตรวจสอบคำตอบที่เลือกด้านล่าง แล้วกดยืนยันส่งเพื่อดูคะแนนและเฉลยละเอียดได้เลยครับ
-            </div>`;
+          : `<div class="ex30-rev-alert is-ok">✨ ตอบครบทั้ง <b>${total} ข้อ</b>แล้ว ตรวจสอบคำตอบแล้วกดส่งได้เลยครับ</div>`;
 
       backdrop.innerHTML = `
         <div class="ex30-rev-modal" role="dialog" aria-modal="true" aria-label="สรุปคำตอบก่อนส่งข้อสอบ">
           <div class="ex30-rev-head">
             <div>
-              <h2>📋 สรุปคำตอบก่อนส่งข้อสอบ</h2>
+              <h2>📋 สรุปคำตอบก่อนส่ง</h2>
               <p>${esc(s.exam.title)} · เหลือเวลา <b id="ex30RevTimer">${fmtClock(leftSec)}</b></p>
             </div>
             <button type="button" class="ex30-rev-x" id="ex30RevClose" aria-label="ปิดหน้าต่าง">×</button>
           </div>
 
           <div class="ex30-rev-kpis">
-            <div class="ex30-rev-kpi is-done"><span>ตอบแล้ว</span><strong>${answeredCnt}</strong><small>จาก ${total} ข้อ</small></div>
-            <div class="ex30-rev-kpi ${unansweredCnt > 0 ? 'is-miss' : ''}"><span>ยังไม่ตอบ</span><strong>${unansweredCnt}</strong><small>${unansweredCnt > 0 ? 'แตะดูเพื่อทำต่อ' : 'ครบทุกข้อ'}</small></div>
-            <div class="ex30-rev-kpi ${flaggedCnt > 0 ? 'is-flag' : ''}"><span>ปักหมุด</span><strong>${flaggedCnt}</strong><small>ข้อที่ทำเครื่องหมาย</small></div>
+            <div class="ex30-rev-kpi is-done"><span>ตอบแล้ว</span><strong>${answeredCnt}</strong></div>
+            <div class="ex30-rev-kpi ${unansweredCnt > 0 ? 'is-miss' : ''}"><span>ยังไม่ตอบ</span><strong>${unansweredCnt}</strong></div>
+            <div class="ex30-rev-kpi ${flaggedCnt > 0 ? 'is-flag' : ''}"><span>ปักหมุด</span><strong>${flaggedCnt}</strong></div>
           </div>
 
           ${alertHtml}
@@ -1108,26 +1098,18 @@
             <button type="button" class="ex30-rev-tab ${revFilter === 'answered' ? 'is-on' : ''}" data-rf="answered">ตอบแล้ว (${answeredCnt})</button>
           </div>
 
-          <div class="ex30-rev-list">
+          <div class="ex30-rev-grid">
             ${
               rows.length
                 ? rows
-                    .map(({ q, idx, done, flagged, prev }) => {
-                      const qm = QTYPE_META[q.q_type] || QTYPE_META.mcq;
-                      const qSnip = String(q.question || (q.question_img ? '[โจทย์รูปภาพ]' : '')).replace(/\s+/g, ' ').trim();
-                      return `
-                        <button type="button" class="ex30-rev-item ${done ? 'is-done' : 'is-miss'} ${flagged ? 'is-flag' : ''}" data-rev-jump="${idx}">
-                          <span class="ex30-rev-no">${idx + 1}</span>
-                          <span class="ex30-rev-mid">
-                            <span class="ex30-rev-q">${esc(qSnip.length > 74 ? qSnip.slice(0, 74) + '…' : qSnip)}</span>
-                            <span class="ex30-rev-meta">
-                              <span class="ex30-rev-type">${esc(qm.label)}</span>
-                              ${flagged ? '<span class="ex30-rev-fltag">🚩 ปักหมุด</span>' : ''}
-                            </span>
-                          </span>
-                          <span class="ex30-rev-ans ${done ? 'is-done' : prev.partial ? 'is-partial' : 'is-miss'}">${esc(prev.label)}</span>
-                        </button>`;
-                    })
+                    .map(
+                      ({ idx, done, flagged, chip }) => `
+                        <button type="button" class="ex30-rev-chip ${done ? 'is-done' : chip.partial ? 'is-partial' : 'is-miss'} ${flagged ? 'is-flag' : ''}" data-rev-jump="${idx}" title="แตะเพื่อไปข้อที่ ${idx + 1}">
+                          <span class="ex30-rev-cno">${idx + 1}</span>
+                          <strong class="ex30-rev-cans">${esc(chip.label)}</strong>
+                          ${flagged ? '<span class="ex30-rev-cflag" aria-label="ปักหมุด">🚩</span>' : ''}
+                        </button>`
+                    )
                     .join('')
                 : `<div class="ex30-rev-empty">ไม่มีข้อสอบในตัวกรองนี้ครับ</div>`
             }
@@ -1137,14 +1119,14 @@
             errMsg
               ? `<div class="ex30-rev-err" id="ex30RevErr">
                   <span>⚠️ ส่งข้อสอบไม่สำเร็จ: ${esc(errMsg)}</span>
-                  <small>คำตอบทั้งหมดของน้องยังอยู่ครบถ้วน กดปุ่ม "ยืนยันส่งข้อสอบ" เพื่อลองส่งอีกครั้งได้เลยครับ</small>
+                  <small>คำตอบทั้งหมดยังอยู่ครบ กด "ยืนยันส่งข้อสอบ" เพื่อลองอีกครั้งได้เลยครับ</small>
                 </div>`
               : ''
           }
 
           <div class="ex30-rev-foot">
             <button type="button" class="ex30-btn" id="ex30RevBack">← กลับไปแก้ไข</button>
-            <button type="button" class="ex30-btn is-primary" id="ex30RevConfirm">✓ ยืนยันส่งข้อสอบและดูคะแนน</button>
+            <button type="button" class="ex30-btn is-primary" id="ex30RevConfirm">✓ ยืนยันส่งข้อสอบ</button>
           </div>
         </div>
       `;
@@ -1261,31 +1243,107 @@
       ? shownSol
           .map(({ d, q, idx }) => {
             const isPend = !!d.pending_review;
-            const statusText = isPend ? '⏳ รอครูตรวจอัตนัย' : d.correct ? `✅ ถูกต้อง (+${d.earned} คะแนน)` : `❌ ยังไม่ถูก (${d.earned || 0}/${d.points || 1} คะแนน)`;
+            const stateCls = isPend ? 'is-wait' : d.correct ? 'is-ok' : 'is-no';
+            const stateIcon = isPend ? '⏳' : d.correct ? '✓' : '✕';
+            const stateLabel = isPend ? 'รอครูตรวจ' : d.correct ? 'ถูกต้อง' : d.given ? 'ยังไม่ถูก' : 'ไม่ได้ตอบ';
+            const scoreLabel = isPend ? `เต็ม ${d.points || 1} คะแนน` : `${d.earned || 0}/${d.points || 1} คะแนน`;
+            const typeLbl = QTYPE_META[d.q_type]?.label || 'ปรนัย';
+            const topicLbl = d.topic && d.topic !== typeLbl ? `${typeLbl} · ${d.topic}` : typeLbl;
+            const qImgHtml = q.question_img
+              ? `<div class="ex30-sol-img-wrap"><img class="ex30-qimg ex30-sol-img" src="${esc(q.question_img)}" referrerpolicy="no-referrer" onerror="if(!this.dataset.fb){this.dataset.fb='1';var m=this.src.match(/\\/d\\/([a-zA-Z0-9_-]+)/);if(m){this.src='https://drive.google.com/thumbnail?id='+m[1]+'&sz=w1600';return;}}this.style.display='none'" alt="ภาพประกอบข้อ ${idx + 1}" /></div>`
+              : '';
+
             let compareHtml = '';
             if (isPend) {
-              compareHtml = `<div class="ex30-exp-box"><b>คำตอบอัตนัยของน้อง:</b><br>${esc(d.given || '(ไม่ได้เขียนคำตอบ)')}<br><small style="color:#7c5ce6">⏳ ข้อนี้ครูจะอ่านและให้คะแนนเพิ่มเติมในระบบครับ (เต็ม ${d.points || 1} คะแนน)</small></div>`;
+              compareHtml = `
+                <div class="ex30-sol-compare-grid is-single">
+                  <div class="ex30-sol-cbox is-wait">
+                    <span class="ex30-sol-clbl">✍️ คำตอบอัตนัยของคุณ</span>
+                    <div class="ex30-sol-cval">${esc(d.given || '(ไม่ได้เขียนคำตอบ)')}</div>
+                    <small>⏳ ครูจะอ่านและตรวจให้คะแนนเพิ่มเติม (เต็ม ${d.points || 1} คะแนน)</small>
+                  </div>
+                </div>`;
             } else if (d.q_type === 'matching' && Array.isArray(d.given)) {
-              compareHtml = `<div style="display:grid;gap:6px">${d.given
+              compareHtml = `<div class="ex30-sol-match-list">${d.given
                 .map(
-                  (p) => `<div class="ex30-ans-compare"><span class="ex30-ans-pill ${p.correct ? 'is-ok' : 'is-no'}">${esc(p.left)} ↔ ${esc(p.given || 'ไม่ได้เลือก')} ${p.correct ? '✓' : '✕'}</span>${!p.correct ? `<span class="ex30-ans-pill is-ok">เฉลย: ${esc(p.answer)}</span>` : ''}</div>`
+                  (p) => `
+                    <div class="ex30-sol-mrow ${p.correct ? 'is-ok' : 'is-no'}">
+                      <span class="ex30-sol-mleft">${esc(p.left)}</span>
+                      <span class="ex30-sol-marr">↔</span>
+                      <span class="ex30-sol-mgiven">${esc(p.given || 'ไม่ได้เลือก')} ${p.correct ? '✓' : '✕'}</span>
+                      ${!p.correct ? `<span class="ex30-sol-mfix">เฉลย: ${esc(p.answer)}</span>` : ''}
+                    </div>`
                 )
                 .join('')}</div>`;
+            } else if ((d.q_type === 'mcq' || d.q_type === 'multi') && Array.isArray(q.choices) && q.choices.length) {
+              const givenKeys = new Set(String(d.given || '').split(',').map((k) => k.trim()).filter(Boolean));
+              const ansKeys = new Set(String(d.answer || '').split(',').map((k) => k.trim()).filter(Boolean));
+              const skippedTag = !givenKeys.size ? '<div class="ex30-sol-skip-tag">⚪ ข้อนี้คุณยังไม่ได้เลือกคำตอบ</div>' : '';
+              compareHtml = `${skippedTag}<div class="ex30-sol-choices">${q.choices
+                .map((ch) => {
+                  const isAns = ansKeys.has(ch.key);
+                  const isPicked = givenKeys.has(ch.key);
+                  const thKey = ch.label || KEY_TO_TH[ch.key] || ch.key;
+                  const chCls = isAns ? 'is-right' : isPicked ? 'is-wrong' : '';
+                  const tagHtml =
+                    isAns && isPicked
+                      ? '<span class="ex30-sol-ch-tag is-right">✓ ตอบถูก</span>'
+                      : isAns
+                      ? '<span class="ex30-sol-ch-tag is-right">✓ เฉลยที่ถูกต้อง</span>'
+                      : isPicked
+                      ? '<span class="ex30-sol-ch-tag is-wrong">✕ ที่คุณเลือก</span>'
+                      : '';
+                  return `
+                    <div class="ex30-sol-ch ${chCls}">
+                      <span class="ex30-sol-ch-key">${esc(thKey)}</span>
+                      <div class="ex30-sol-ch-body">
+                        ${ch.text ? `<span>${esc(ch.text)}</span>` : ''}
+                        ${ch.img ? `<img class="ex30-ch-img ex30-sol-img" src="${esc(ch.img)}" referrerpolicy="no-referrer" onerror="if(!this.dataset.fb){this.dataset.fb='1';var m=this.src.match(/\\/d\\/([a-zA-Z0-9_-]+)/);if(m){this.src='https://drive.google.com/thumbnail?id='+m[1]+'&sz=w1200';return;}}this.style.display='none'" alt="ภาพตัวเลือก ${esc(thKey)}" />` : ''}
+                      </div>
+                      ${tagHtml}
+                    </div>`;
+                })
+                .join('')}</div>`;
             } else {
-              compareHtml = `<div class="ex30-ans-compare">
-                <span class="ex30-ans-pill ${d.correct ? 'is-ok' : 'is-no'}">คำตอบของคุณ: ${esc(fmtAns(d.given, d.q_type))}</span>
-                <span class="ex30-ans-pill is-ok">เฉลยที่ถูกต้อง: ${esc(fmtAns(d.answer, d.q_type))}</span>
-              </div>`;
+              compareHtml = `
+                <div class="ex30-sol-compare-grid">
+                  <div class="ex30-sol-cbox ${d.correct ? 'is-ok' : 'is-no'}">
+                    <span class="ex30-sol-clbl">คำตอบของคุณ</span>
+                    <div class="ex30-sol-cval">${esc(fmtAns(d.given, d.q_type))}</div>
+                  </div>
+                  <div class="ex30-sol-cbox is-ok">
+                    <span class="ex30-sol-clbl">เฉลยที่ถูกต้อง</span>
+                    <div class="ex30-sol-cval">${esc(fmtAns(d.answer, d.q_type))}</div>
+                  </div>
+                </div>`;
             }
+
+            const expHtml =
+              d.explanation || d.explanation_img
+                ? `<div class="ex30-exp-box">
+                    <div class="ex30-exp-title">💡 คำอธิบายเฉลย</div>
+                    ${d.explanation ? `<div class="ex30-exp-txt">${esc(d.explanation)}</div>` : ''}
+                    ${d.explanation_img ? `<img class="ex30-qimg ex30-sol-img" style="margin-top:8px;max-height:240px" src="${esc(d.explanation_img)}" referrerpolicy="no-referrer" alt="ภาพเฉลย" />` : ''}
+                  </div>`
+                : '';
+
             return `
-              <article class="ex30-sol-item ${isPend ? 'is-wait' : d.correct ? 'is-ok' : 'is-no'}">
-                <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
-                  <strong style="font-size:15px">ข้อที่ ${idx + 1} · ${statusText}</strong>
-                  <span class="badge30" style="position:static;box-shadow:none;background:#f3efff">${esc((QTYPE_META[d.q_type]?.label || d.topic) + (d.topic && d.topic !== QTYPE_META[d.q_type]?.label ? ' · ' + d.topic : ''))}</span>
+              <article class="ex30-sol-item ${stateCls}">
+                <div class="ex30-sol-top">
+                  <div class="ex30-sol-id">
+                    <span class="ex30-sol-badge ${stateCls}">${stateIcon}</span>
+                    <strong class="ex30-sol-num">ข้อที่ ${idx + 1}</strong>
+                    <span class="ex30-sol-state ${stateCls}">${stateLabel}</span>
+                    <span class="ex30-sol-pts">${scoreLabel}</span>
+                  </div>
+                  <span class="ex30-sol-topic">${esc(topicLbl)}</span>
                 </div>
-                <div style="font-size:15px;color:#1f1838;line-height:1.6">${esc(q.question || d.question || '')}</div>
-                ${compareHtml}
-                ${d.explanation ? `<div class="ex30-exp-box">💡 <b>เฉลยละเอียด:</b> ${esc(d.explanation)}${d.explanation_img ? `<br><img class="ex30-qimg" style="margin-top:8px;max-height:220px" src="${esc(d.explanation_img)}" alt="ภาพเฉลย" />` : ''}</div>` : ''}
+                <div class="ex30-sol-body">
+                  <div class="ex30-sol-q">${esc(q.question || d.question || '')}</div>
+                  ${qImgHtml}
+                  ${compareHtml}
+                  ${expHtml}
+                </div>
               </article>`;
           })
           .join('')
@@ -1319,7 +1377,7 @@
             </div>
             <div class="ex30-res-acts">
               ${returnUrl ? `<a class="ex30-btn is-primary" href="${esc(returnUrl)}">← กลับไปเรียนวิดีโอต่อ</a>` : `<button type="button" class="ex30-btn is-primary" id="ex30BackHome">← กลับคลังข้อสอบ</button>`}
-              <button type="button" class="ex30-btn" id="ex30RetryBtn">🔄 ทำชุดนี้อีกครั้ง</button>
+              <button type="button" class="ex30-btn" id="ex30RetryBtn">${s.mode === 'custom' ? '🎲 สุ่มฝึกชุดใหม่อีกครั้ง' : '🔄 ทำชุดนี้อีกครั้ง'}</button>
             </div>
           </div>
         </article>
@@ -1332,21 +1390,26 @@
           <h3 style="margin:0;font-size:17px;color:#221842">📖 เฉลยละเอียดรายข้อ</h3>
           <div class="ex30-sol-filters">
             <button type="button" class="ex30-chip-btn ${solFilter === 'all' ? 'is-active' : ''}" data-sf="all">ทั้งหมด (${(r.detail || []).length})</button>
-            <button type="button" class="ex30-chip-btn ${solFilter === 'wrong' ? 'is-active' : ''}" data-sf="wrong">❌ ข้อที่ผิด (${wrongCnt})</button>
-            <button type="button" class="ex30-chip-btn ${solFilter === 'right' ? 'is-active' : ''}" data-sf="right">✅ ข้อที่ถูก (${rightCnt})</button>
+            <button type="button" class="ex30-chip-btn ${solFilter === 'wrong' ? 'is-active' : ''}" data-sf="wrong">✕ ข้อที่ผิด (${wrongCnt})</button>
+            <button type="button" class="ex30-chip-btn ${solFilter === 'right' ? 'is-active' : ''}" data-sf="right">✓ ข้อที่ถูก (${rightCnt})</button>
           </div>
         </div>
-        ${solHtml}
+        <div class="ex30-sol-list">${solHtml}</div>
       </div>
     `;
 
     document.getElementById('ex30BackHome')?.addEventListener('click', renderCatalog);
     document.getElementById('ex30RetryBtn').onclick = () => {
       if (s.mode === 'chapter_quiz') startChapterQuiz(s.exam.id);
+      else if (s.mode === 'custom') { tab = 'custom'; renderCatalog(); }
       else startExam(s.exam.id);
     };
     app.querySelectorAll('[data-sf]').forEach((b) => {
       b.onclick = () => { solFilter = b.dataset.sf; renderResult(s, r); };
+    });
+    app.querySelectorAll('.ex30-sol-img').forEach((img) => {
+      img.style.cursor = 'zoom-in';
+      img.addEventListener('click', () => { zoomImg.src = img.src; zoomDlg.showModal(); });
     });
   }
 
