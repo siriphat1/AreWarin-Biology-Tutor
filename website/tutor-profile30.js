@@ -10,6 +10,7 @@
   function resolveImg(raw){
     const s=String(raw||'').trim();
     if(!/^https:\/\//i.test(s)&&!/^\//.test(s))return '';
+    if(/pic\.in\.th/i.test(s))return '';
     try{
       if(/^https:\/\//i.test(s)){
         const u=new URL(s);
