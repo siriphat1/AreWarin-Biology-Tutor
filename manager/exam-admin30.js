@@ -166,10 +166,21 @@
 
   async function loadInsightsState() {
     try {
-      insightsData = await examFetch('/api/exam/admin/insights');
+      const [ins, qaRes] = await Promise.all([
+        examFetch('/api/exam/admin/insights'),
+        examFetch('/api/elearning/admin/qa').catch(() => ({ items: [] }))
+      ]);
+      insightsData = { ...ins, elearning_qa: qaRes?.items || [] };
     } catch (e) {
-      insightsData = { error: e.message, hardest_questions: [], issue_reports: [] };
+      insightsData = { error: e.message, hardest_questions: [], issue_reports: [], elearning_qa: [] };
     }
+  }
+
+  function fmtQaClock(sec) {
+    const s = Math.max(0, Math.floor(Number(sec) || 0));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${m}:${String(r).padStart(2, '0')}`;
   }
 
   function renderInsightsPane() {
@@ -177,7 +188,9 @@
     if (insightsData.error) return `<div class="exa30-card"><div class="exa30-toast is-err">${esc(insightsData.error)}</div></div>`;
     const hard = insightsData.hardest_questions || [];
     const reps = insightsData.issue_reports || [];
+    const qaItems = insightsData.elearning_qa || [];
     const openCnt = reps.filter((r) => r.status !== 'resolved').length;
+    const openQaCnt = qaItems.filter((q) => q.status !== 'answered').length;
 
     const hardHtml = hard.length
       ? `<table class="exa30-tbl"><thead><tr><th>ชุดข้อสอบ / ข้อที่</th><th>บทเรียน</th><th>ตอบแล้ว</th><th>ความแม่นยำ</th></tr></thead><tbody>${hard
@@ -214,7 +227,36 @@
           .join('')
       : '<div style="text-align:center;color:#706794;padding:16px">ยังไม่มีรายงานแจ้งข้อสอบผิดพลาดจากนักเรียนครับ ✨</div>';
 
+    const qaHtml = qaItems.length
+      ? qaItems
+          .map(
+            (q) => `
+          <div class="exa30-row" style="align-items:flex-start">
+            <div style="min-width:0;flex:1 1 280px;display:grid;gap:6px">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                <span class="exa30-pill ${q.status === 'answered' ? 'is-ok' : 'is-warn'}">${q.status === 'answered' ? '✓ ตอบแล้ว' : '💬 รอติวเตอร์ตอบ'}</span>
+                <span class="exa30-pill">🎬 ${esc(q.course_title || 'วิดีโอคอร์ส')}</span>
+                ${Number(q.timestamp_sec) >= 0 ? `<span class="exa30-pill">⏱ นาที ${fmtQaClock(q.timestamp_sec)}</span>` : ''}
+              </div>
+              <div style="font-size:13px;color:#5a4d82"><b>บทเรียน:</b> ${esc(q.lesson_title || '-')} · <b>ถามโดย:</b> ${esc(q.student_name || 'นักเรียน')} <small>(${esc((q.created_at || '').slice(0, 16))})</small></div>
+              <div style="font-size:13.8px;color:#221842;background:#faf8ff;padding:9px 12px;border-radius:11px;border:1px solid #eae2fc">“${esc(q.question)}”</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+                <textarea data-qa-ans="${esc(q.id)}" rows="2" placeholder="พิมพ์คำตอบอธิบายให้นักเรียนตรงนี้ (จะแสดงใต้คลิปทันที)..." style="flex:1;min-width:220px;padding:8px 10px;border-radius:10px;border:1px solid #d7cdf6;font:500 13px 'IBM Plex Sans Thai',sans-serif">${esc(q.answer || '')}</textarea>
+                <button type="button" class="exa30-btn is-primary" data-qa-reply="${esc(q.id)}">${q.status === 'answered' ? '💾 อัปเดตคำตอบ' : '📨 ส่งคำตอบใต้คลิป'}</button>
+              </div>
+            </div>
+          </div>`
+          )
+          .join('')
+      : '<div style="text-align:center;color:#706794;padding:16px">ยังไม่มีคำถามจากห้องเรียนวิดีโอครับ เมื่อนักเรียนถามคำถามใต้คลิป รายการจะเข้ามาที่นี่ทันที ✨</div>';
+
     return `
+      <div class="exa30-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+          <div><strong style="font-size:16px;color:#221842">💬 คำถามจากห้องเรียน E-Learning (${openQaCnt} รอตอบ)</strong><small style="display:block;color:#6c628d">ตอบคำถามผูกเวลาคลิปตรงนี้ครั้งเดียว นักเรียนทุกคนในคอร์สจะเห็นคำตอบใต้บทเรียนนั้นทันที</small></div>
+        </div>
+        ${qaHtml}
+      </div>
       <div class="exa30-card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
           <div><strong style="font-size:16px;color:#221842">🔥 ข้อสอบปราบเซียน (เรียงจากข้อที่นักเรียนตอบผิดมากสุด)</strong><small style="display:block;color:#6c628d">ใช้ดูจุดที่นักเรียนพลาดบ่อยเพื่อนำไปย้ำในคาบสอนสดได้ตรงจุด</small></div>
@@ -1475,7 +1517,7 @@
         <div class="exa30-subtabs" role="tablist">
           <button type="button" class="exa30-subtab ${subTab === 'sets' ? 'is-active' : ''}" data-ex-sub="sets">📚 คลังชุดข้อสอบ (${sets.length})</button>
           <button type="button" class="exa30-subtab ${subTab === 'chapter' ? 'is-active' : ''}" data-ex-sub="chapter">🎯 ข้อสอบท้ายบท &amp; คะแนน (${chapterQuizzes.length})</button>
-          <button type="button" class="exa30-subtab ${subTab === 'insights' ? 'is-active' : ''}" data-ex-sub="insights">📊 ข้อสอบยาก &amp; แจ้งแก้ไข</button>
+          <button type="button" class="exa30-subtab ${subTab === 'insights' ? 'is-active' : ''}" data-ex-sub="insights">📊 ข้อสอบยาก &amp; คำถามนักเรียน</button>
           ${isManager ? `<button type="button" class="exa30-subtab ${subTab === 'backup' ? 'is-active' : ''}" data-ex-sub="backup">☁️ สุขภาพ DB &amp; สำรองข้อมูล</button>` : ''}
         </div>
 
@@ -1512,6 +1554,25 @@
             method: 'PATCH',
             body: JSON.stringify({ id: b.dataset.toggleRep, status: b.dataset.repNext })
           });
+          await loadInsightsState();
+          render();
+        } catch (err) { toast = err.message; toastErr = true; render(); }
+      };
+    });
+    hostEl.querySelectorAll('[data-qa-reply]').forEach((b) => {
+      b.onclick = async () => {
+        const id = b.dataset.qaReply;
+        const ta = hostEl.querySelector(`[data-qa-ans="${id}"]`);
+        const ans = String(ta?.value || '').trim();
+        if (!ans) { ta?.focus(); return; }
+        b.disabled = true;
+        try {
+          await examFetch('/api/elearning/admin/qa', {
+            method: 'PATCH',
+            body: JSON.stringify({ id, answer: ans, answered_by: staffProfile?.tutor_name || 'ทีมติวเตอร์ BioAre' })
+          });
+          toast = '✓ ส่งคำตอบเข้าห้องเรียน E-Learning เรียบร้อยแล้ว';
+          toastErr = false;
           await loadInsightsState();
           render();
         } catch (err) { toast = err.message; toastErr = true; render(); }
