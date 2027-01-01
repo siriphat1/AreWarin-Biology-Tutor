@@ -76,18 +76,35 @@
   let studentProfile = { name: '', nick: '', avatar: '../website/assets/welcome.webp', code: '' };
   let accessToken = '';
   let catalog = [];
+  let catalogYears = [];
+  let catalogCategories = [];
   let historyData = null;
   let tab = 'catalog';
   let filters = { q: '', subject: '', type: '', year: '' };
   let customCfg = {
     modePick: 'random_all', // 'random_all' | 'by_sets'
     subject: '',
+    category: '',
+    years: new Set(),
     selectedIds: new Set(),
     count: 10,
     durMode: 'auto', // 'auto' | 'custom'
     durationMinutes: 15,
     instantMode: false // false = timed exam, true = instant feedback per question
   };
+
+  const CAT_ICONS = {
+    'A-Level': '📘',
+    'สอวน.': '🏅',
+    'NETSAT': '⚡',
+    'วิชาสามัญ': '📗',
+    'PAT2': '🧪',
+    'เข้า ม.4': '🎓',
+    'เข้า ม.1': '🎒',
+    'แยกบท / คละปี': '📚',
+    'กลางภาค / ปลายภาค': '🏫'
+  };
+  const catIconOf = (c) => CAT_ICONS[c] || '📝';
   let activeSession = null;
   let timerHandle = null;
   let mobPaletteOpen = false;
@@ -199,6 +216,16 @@
   async function loadCatalog() {
     const res = await apiFetch('/api/exam/catalog');
     catalog = res.exams || [];
+    const ySet = new Set(Array.isArray(res.available_years) ? res.available_years : []);
+    const cSet = new Set(Array.isArray(res.available_categories) ? res.available_categories : []);
+    catalog.forEach((x) => {
+      if (Array.isArray(x.years)) x.years.forEach((y) => y && ySet.add(String(y)));
+      else if (/^(25|26)\d{2}$/.test(String(x.exam_year || '').trim())) ySet.add(String(x.exam_year).trim());
+      if (Array.isArray(x.categories)) x.categories.forEach((c) => c && cSet.add(String(c)));
+      if (x.exam_type) cSet.add(String(x.exam_type));
+    });
+    catalogYears = [...ySet].sort((a, b) => Number(b) - Number(a));
+    catalogCategories = [...cSet];
   }
 
   // ================= 1. CATALOG VIEW (BioAre Signature Cards!) =================
@@ -206,19 +233,38 @@
     clearInterval(timerHandle);
     mobPaletteOpen = false;
     const subjects = [...new Set(catalog.map((x) => x.subject).filter(Boolean))];
-    const types = [...new Set(catalog.map((x) => x.exam_type).filter(Boolean))];
-    const years = [...new Set(catalog.map((x) => x.exam_year).filter(Boolean))].sort().reverse();
+    const types = catalogCategories.length ? catalogCategories : [...new Set(catalog.map((x) => x.exam_type).filter(Boolean))];
+    const years = catalogYears.length ? catalogYears : [...new Set(catalog.map((x) => x.exam_year).filter(Boolean))].sort().reverse();
+
+    const matchesCategory = (x, cat) => !cat || x.exam_type === cat || (Array.isArray(x.categories) && x.categories.includes(cat));
+    const matchesYear = (x, yr) => !yr || x.exam_year === yr || (Array.isArray(x.years) && x.years.includes(yr));
 
     const filtered = catalog.filter((x) => {
       if (filters.subject && x.subject !== filters.subject) return false;
-      if (filters.type && x.exam_type !== filters.type) return false;
-      if (filters.year && x.exam_year !== filters.year) return false;
+      if (!matchesCategory(x, filters.type)) return false;
+      if (!matchesYear(x, filters.year)) return false;
       if (filters.q) {
-        const hay = [x.title, x.subject, x.exam_type, x.exam_year, x.topic, x.tutor_name].join(' ').toLowerCase();
+        const hay = [x.title, x.subject, x.exam_type, x.exam_year, x.year_summary, ...(x.years || []), ...(x.categories || []), x.topic, x.tutor_name].join(' ').toLowerCase();
         if (!hay.includes(filters.q.trim().toLowerCase())) return false;
       }
       return true;
     });
+
+    const catStripHtml = types.length
+      ? `<div class="ex30-cat-strip" role="tablist" aria-label="หมวดหมู่ข้อสอบ">
+          <button type="button" class="ex30-cat-pill ${!filters.type ? 'is-active' : ''}" data-ex-cat="">
+            <span>✨ ทั้งหมด</span><b>${catalog.length}</b>
+          </button>
+          ${types
+            .map((t) => {
+              const cnt = catalog.filter((x) => matchesCategory(x, t)).length;
+              return `<button type="button" class="ex30-cat-pill ${filters.type === t ? 'is-active' : ''}" data-ex-cat="${esc(t)}">
+                <span>${catIconOf(t)} ${esc(t)}</span><b>${cnt}</b>
+              </button>`;
+            })
+            .join('')}
+        </div>`
+      : '';
 
     const cardsHtml = filtered.length
       ? filtered
@@ -236,11 +282,17 @@
                 ? '<span class="ex30-badge-right is-mem">🪙 +15 เหรียญ</span>'
                 : `<span class="ex30-badge-right">🎁 ฟรี ${e.preview_limit || 5} ข้อ</span>`;
 
+            const yearLabel = e.year_summary || e.exam_year || '';
+            const multiYearsRow =
+              Array.isArray(e.years) && e.years.length > 1
+                ? `<div class="ex30-card-years">${e.years.slice(0, 5).map((y) => `<span>ปี ${esc(y)}</span>`).join('')}${e.years.length > 5 ? `<span>+${e.years.length - 5} ปี</span>` : ''}</div>`
+                : '';
+
             return `
               <article class="tile30">
                 <div class="cover30 ${tone}">
                   <img class="coverImg30 ${isArt ? 'is-fallback' : ''}" src="${esc(cov)}" alt="${esc(e.title)}" referrerpolicy="no-referrer" onerror="this.onerror=null;const m=this.src.match(/\\/d\\/([a-zA-Z0-9_-]+)/);if(m&&!this.dataset.fb){this.dataset.fb='1';this.src='https://drive.google.com/thumbnail?id='+m[1]+'&sz=w1200';return}this.src='../website/assets/course.webp';this.classList.add('is-fallback')" />
-                  <span class="badge30 is-video">📝 ${esc(e.exam_type)}${e.exam_year ? ' ' + esc(e.exam_year) : ''}</span>
+                  <span class="badge30 is-video">${catIconOf(e.exam_type)} ${esc(e.exam_type)}${yearLabel ? ' · ' + esc(yearLabel) : ''}</span>
                   ${rightPill}
                 </div>
                 <div class="cardBody30">
@@ -253,6 +305,7 @@
                   </div>
                   <div class="title30">${esc(e.title)}</div>
                   ${e.topic ? `<p class="desc30">${esc(e.topic)}</p>` : ''}
+                  ${multiYearsRow}
                 </div>
                 <div class="ex30-card-foot">
                   <div class="ex30-card-statrow">
@@ -392,11 +445,12 @@
           : tab === 'custom'
           ? renderCustomBuilderHtml(subjects)
           : `
+        ${catStripHtml}
         <section class="ex30-filters">
           <div class="ex30-filter-top">
-            <input type="search" class="ex30-filter-search" id="ex30Q" value="${esc(filters.q)}" placeholder="🔍 ค้นหาชื่อชุดข้อสอบ เรื่อง ปี หรือติวเตอร์..." />
+            <input type="search" class="ex30-filter-search" id="ex30Q" value="${esc(filters.q)}" placeholder="🔍 ค้นหาชื่อชุดข้อสอบ เรื่อง ปี พ.ศ. หรือติวเตอร์..." />
             <div class="ex30-filter-selects">
-              <select id="ex30Type"><option value="">ทุกประเภทข้อสอบ</option>${types.map((t) => `<option value="${esc(t)}" ${filters.type === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
+              <select id="ex30Type"><option value="">ทุกหมวดหมู่ข้อสอบ</option>${types.map((t) => `<option value="${esc(t)}" ${filters.type === t ? 'selected' : ''}>${catIconOf(t)} ${esc(t)}</option>`).join('')}</select>
               <select id="ex30Year"><option value="">ทุกปี พ.ศ.</option>${years.map((y) => `<option value="${esc(y)}" ${filters.year === y ? 'selected' : ''}>ปี ${esc(y)}</option>`).join('')}</select>
             </div>
           </div>
@@ -424,6 +478,7 @@
     if (qInp) qInp.oninput = (e) => { filters.q = e.target.value; renderCatalog(); const el = document.getElementById('ex30Q'); el?.focus(); el?.setSelectionRange(el.value.length, el.value.length); };
     document.getElementById('ex30Type')?.addEventListener('change', (e) => { filters.type = e.target.value; renderCatalog(); });
     document.getElementById('ex30Year')?.addEventListener('change', (e) => { filters.year = e.target.value; renderCatalog(); });
+    app.querySelectorAll('[data-ex-cat]').forEach((b) => { b.onclick = () => { filters.type = b.dataset.exCat; renderCatalog(); }; });
     app.querySelectorAll('[data-ex-subj]').forEach((b) => { b.onclick = () => { filters.subject = b.dataset.exSubj; renderCatalog(); }; });
     app.querySelectorAll('[data-open-brief]').forEach((b) => {
       b.onclick = () => {
@@ -494,10 +549,28 @@
 
           ${subjects.length > 1 ? `
           <div class="ex30-cm-sec">
-            <label class="ex30-cm-lbl">1. เลือกวิชา</label>
+            <label class="ex30-cm-lbl">เลือกวิชา</label>
             <div class="ex30-chips">
               <button type="button" class="ex30-chip-btn ${!customCfg.subject ? 'is-active' : ''}" data-cm-subj="">ทุกวิชา</button>
               ${subjects.map((s) => `<button type="button" class="ex30-chip-btn ${customCfg.subject === s ? 'is-active' : ''}" data-cm-subj="${esc(s)}">${esc(s)}</button>`).join('')}
+            </div>
+          </div>` : ''}
+
+          ${catalogCategories.length > 1 ? `
+          <div class="ex30-cm-sec">
+            <label class="ex30-cm-lbl">หมวดหมู่ / สนามสอบ</label>
+            <div class="ex30-chips">
+              <button type="button" class="ex30-chip-btn ${!customCfg.category ? 'is-active' : ''}" data-cm-cat="">✨ ทุกหมวด</button>
+              ${catalogCategories.map((c) => `<button type="button" class="ex30-chip-btn ${customCfg.category === c ? 'is-active' : ''}" data-cm-cat="${esc(c)}">${catIconOf(c)} ${esc(c)}</button>`).join('')}
+            </div>
+          </div>` : ''}
+
+          ${catalogYears.length > 0 ? `
+          <div class="ex30-cm-sec">
+            <label class="ex30-cm-lbl">เลือกปี พ.ศ. เฉพาะที่อยากฝึก <small style="font-weight:500;color:#786e9c">(เลือกได้หลายปี · เว้นว่าง = คละทุกปี)</small></label>
+            <div class="ex30-chips">
+              <button type="button" class="ex30-chip-btn ${customCfg.years.size === 0 ? 'is-active' : ''}" data-cm-yr="">ทุกปี (${catalogYears.length} ปี)</button>
+              ${catalogYears.map((y) => `<button type="button" class="ex30-chip-btn ${customCfg.years.has(y) ? 'is-active' : ''}" data-cm-yr="${esc(y)}">ปี ${esc(y)}</button>`).join('')}
             </div>
           </div>` : ''}
 
@@ -595,6 +668,18 @@
     app.querySelectorAll('[data-cm-subj]').forEach((b) => {
       b.onclick = () => { customCfg.subject = b.dataset.cmSubj; renderCatalog(); };
     });
+    app.querySelectorAll('[data-cm-cat]').forEach((b) => {
+      b.onclick = () => { customCfg.category = b.dataset.cmCat; renderCatalog(); };
+    });
+    app.querySelectorAll('[data-cm-yr]').forEach((b) => {
+      b.onclick = () => {
+        const y = b.dataset.cmYr;
+        if (!y) customCfg.years.clear();
+        else if (customCfg.years.has(y)) customCfg.years.delete(y);
+        else customCfg.years.add(y);
+        renderCatalog();
+      };
+    });
     app.querySelectorAll('[data-cm-set]').forEach((cb) => {
       cb.onchange = () => {
         if (cb.checked) customCfg.selectedIds.add(cb.dataset.cmSet);
@@ -636,6 +721,8 @@
       startCustomExam({
         mode_pick: customCfg.modePick,
         subject: customCfg.subject,
+        category: customCfg.category,
+        years: [...customCfg.years],
         exam_ids: [...customCfg.selectedIds],
         count: customCfg.count,
         duration_minutes: customCfg.durMode === 'auto' ? 0 : customCfg.durationMinutes,
@@ -1152,7 +1239,7 @@
             ${curInst.explanation ? `<div class="ex30-inst-exp">💡 ${esc(curInst.explanation)}</div>` : ''}
             ${curInst.explanation_img ? `<img class="ex30-qimg" style="max-height:220px;margin-top:6px" src="${esc(curInst.explanation_img)}" referrerpolicy="no-referrer" alt="ภาพเฉลย" />` : ''}
             <div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap">
-              <button type="button" class="ex30-sol-tool is-mito" id="ex30InstMitoBtn">🤖 ถามน้อง Mito อธิบายข้อนี้</button>
+              <button type="button" class="ex30-sol-tool is-mito" id="ex30InstMitoBtn">${authUser ? '🤖 ถามน้อง Mito อธิบายข้อนี้' : '🔒 🤖 ถามน้อง Mito อธิบายข้อนี้ (เฉพาะสมาชิก)'}</button>
             </div>
             <div id="ex30InstMitoSlot"></div>
           </div>`
@@ -1667,7 +1754,7 @@
                   ${compareHtml}
                   ${expHtml}
                   <div class="ex30-sol-tools">
-                    <button type="button" class="ex30-sol-tool is-mito" data-ask-mito="${idx}">🤖 ถามน้อง Mito อธิบายเพิ่ม</button>
+                    <button type="button" class="ex30-sol-tool is-mito" data-ask-mito="${idx}">${authUser ? '🤖 ถามน้อง Mito อธิบายเพิ่ม' : '🔒 🤖 ถามน้อง Mito อธิบายเพิ่ม (สมาชิก)'}</button>
                     <button type="button" class="ex30-sol-tool" data-rep-q="${idx}">🚩 แจ้งโจทย์/เฉลยผิด</button>
                   </div>
                   <div class="ex30-mito-slot" data-mito-slot="${idx}"></div>
@@ -2100,7 +2187,44 @@
     });
   }
 
+  function renderMitoMemberGate(slotEl, cacheKey) {
+    const loginHref = `../register/index.html?view=login&return=${encodeURIComponent(location.href)}`;
+    const signupHref = `../register/index.html?view=signup&return=${encodeURIComponent(location.href)}`;
+    slotEl.innerHTML = `
+      <div class="ex30-mito-box is-locked">
+        <div class="ex30-mito-head">
+          <div class="ex30-mito-head-l">
+            <span class="ex30-mito-av"><img src="../website/assets/welcome.webp" alt="น้อง Mito" /></span>
+            <div>
+              <div class="ex30-mito-title-row"><strong>น้อง Mito AI</strong><span class="ex30-mito-badge is-lock">🔒 เฉพาะสมาชิก</span></div>
+              <small>สมัครสมาชิก BioAre ฟรี เพื่อให้น้อง Mito อธิบายโจทย์ละเอียดทีละข้อ</small>
+            </div>
+          </div>
+          <button type="button" class="ex30-mito-close" data-mito-close aria-label="ปิด">✕</button>
+        </div>
+        <div class="ex30-mito-body">
+          <div class="ex30-mito-gate">
+            <strong>✨ ปลดล็อกน้อง Mito AI ผู้ช่วยติวชีวะส่วนตัวฟรี!</strong>
+            <p>เพียงสมัครสมาชิกหรือเข้าสู่ระบบด้วย LINE (ใช้เวลา 10 วินาที · ฟรีไม่มีค่าใช้จ่าย) น้อง Mito จะช่วยอธิบายโจทย์ข้อนี้แบบเข้าใจง่าย บอกเทคนิคจำ จุดหลอกข้อสอบ และพิมพ์ถามต่อได้ทันทีครับ</p>
+            <div class="ex30-mito-gate-acts">
+              <a class="ex30-btn is-primary" href="${esc(signupHref)}">✨ สมัครสมาชิกฟรี →</a>
+              <a class="ex30-btn" href="${esc(loginHref)}">เข้าสู่ระบบ / LINE</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    slotEl.querySelector('[data-mito-close]')?.addEventListener('click', () => {
+      mitoThreadCache.delete(cacheKey);
+      slotEl.innerHTML = '';
+    });
+  }
+
   async function runMitoTurn(slotEl, cacheKey, promptText, topic, isRetry) {
+    if (!authUser) {
+      renderMitoMemberGate(slotEl, cacheKey);
+      return;
+    }
     const st = mitoThreadCache.get(cacheKey);
     if (!st || st.loading) return;
     const history = (st.msgs || []).map((m) => ({ role: m.role, text: m.text }));
@@ -2122,6 +2246,15 @@
   }
 
   function askInlineMito(slotEl, cacheKey, initPrompt, topic) {
+    if (!authUser) {
+      if (slotEl.querySelector('.ex30-mito-box.is-locked')) {
+        slotEl.innerHTML = '';
+        return;
+      }
+      renderMitoMemberGate(slotEl, cacheKey);
+      slotEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      return;
+    }
     let st = mitoThreadCache.get(cacheKey);
     if (st && st.msgs.some((m) => m.role === 'model')) {
       st.open = !st.open;
