@@ -239,7 +239,7 @@
             return `
               <article class="tile30">
                 <div class="cover30 ${tone}">
-                  <img class="coverImg30 ${isArt ? 'is-fallback' : ''}" src="${esc(cov)}" alt="${esc(e.title)}" onerror="this.onerror=null;this.src='../website/assets/course.webp';this.classList.add('is-fallback')" />
+                  <img class="coverImg30 ${isArt ? 'is-fallback' : ''}" src="${esc(cov)}" alt="${esc(e.title)}" referrerpolicy="no-referrer" onerror="this.onerror=null;const m=this.src.match(/\\/d\\/([a-zA-Z0-9_-]+)/);if(m&&!this.dataset.fb){this.dataset.fb='1';this.src='https://drive.google.com/thumbnail?id='+m[1]+'&sz=w1200';return}this.src='../website/assets/course.webp';this.classList.add('is-fallback')" />
                   <span class="badge30 is-video">📝 ${esc(e.exam_type)}${e.exam_year ? ' ' + esc(e.exam_year) : ''}</span>
                   ${rightPill}
                 </div>
@@ -713,11 +713,12 @@
     const isMemberLocked = !authUser && exam.access_mode === 'member_only';
     const qCountShow = isGuestPreview ? `${exam.preview_limit || 5} / ${exam.question_count} ข้อ` : `${exam.question_count} ข้อ`;
 
+    const hasPhotoCov = Boolean(exam.cover_url && !/\/website\/(?:assets|subjects)\//.test(cov));
     app.innerHTML = `
       <div class="ex30-admit-wrap">
         <article class="ex30-admit">
           <div class="ex30-admit-cover ${tone}">
-            <img class="ex30-ac-img" src="${esc(cov)}" alt="${esc(exam.title)}" onerror="this.onerror=null;this.src='../website/assets/course.webp'" />
+            <img class="ex30-ac-img ${hasPhotoCov ? 'is-photo' : ''}" src="${esc(cov)}" alt="${esc(exam.title)}" referrerpolicy="no-referrer" onerror="this.onerror=null;const m=this.src.match(/\\/d\\/([a-zA-Z0-9_-]+)/);if(m&&!this.dataset.fb){this.dataset.fb='1';this.src='https://drive.google.com/thumbnail?id='+m[1]+'&sz=w1200';return}this.src='../website/assets/course.webp';this.classList.remove('is-photo')" />
             <div class="ex30-admit-cover-top">
               <span class="badge30 is-video" style="position:static">📝 ${esc(exam.exam_type)}${exam.exam_year ? ' ' + esc(exam.exam_year) : ''} · ${esc(exam.subject)}</span>
               <button type="button" class="d30-close" id="ex30BriefClose" aria-label="กลับคลังข้อสอบ">×</button>

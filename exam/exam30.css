@@ -502,6 +502,11 @@ body.ex30-body {
   padding: 18px 24px;
   filter: drop-shadow(0 14px 20px rgba(40, 30, 90, 0.16));
 }
+.ex30-admit-cover img.ex30-ac-img.is-photo {
+  object-fit: cover;
+  padding: 0;
+  filter: none;
+}
 .ex30-admit-cover-top {
   position: absolute;
   top: 14px;
