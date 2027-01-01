@@ -1493,6 +1493,22 @@ dialog.ex30-zoom-dlg img { display: block; max-width: 100%; max-height: 84dvh; b
   background: rgba(246, 242, 255, 0.6);
 }
 .ex30-qtable tbody tr:hover td.is-label { background: #ede6ff; }
+/* Scientific subscripts, superscripts & binomial italics (v30.91) */
+.ex30-qbox sub, .ex30-qbox sup,
+.ex30-choice sub, .ex30-choice sup,
+.ex30-sol-ch sub, .ex30-sol-ch sup,
+.ex30-exp-txt sub, .ex30-exp-txt sup,
+.ex30-inst-exp sub, .ex30-inst-exp sup,
+.ex30-match-left sub, .ex30-match-left sup {
+  font-size: 0.74em;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+  font-weight: 700;
+}
+.ex30-qbox sup, .ex30-choice sup, .ex30-sol-ch sup, .ex30-exp-txt sup, .ex30-inst-exp sup, .ex30-match-left sup { top: -0.42em; }
+.ex30-qbox sub, .ex30-choice sub, .ex30-sol-ch sub, .ex30-exp-txt sub, .ex30-inst-exp sub, .ex30-match-left sub { bottom: -0.22em; }
+.ex30-qbox i, .ex30-choice i, .ex30-sol-ch i, .ex30-exp-txt i, .ex30-inst-exp i { font-style: italic; }
 @media (max-width: 640px) {
   .ex30-qtable { font-size: 12.6px; }
   .ex30-qtable thead th { font-size: 12px; padding: 8px 9px; min-width: 72px; }
