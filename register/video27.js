@@ -1027,7 +1027,7 @@ const library=$('library30');
       try{ytPlayer?.destroy?.()}catch{}
      };
      window.BioClassroomHook={
-      getTime:()=>Math.floor(ytPlayer?.getCurrentTime?.()||last||0),
+      getTime:()=>{if(typeof ytPlayer?.getCurrentTime==='function')return Math.max(0,Math.floor(ytPlayer.getCurrentTime()));return lesson.done?0:Math.floor(last||0)},
       getDuration:()=>Math.floor(ytPlayer?.getDuration?.()||lesson.duration||0),
       seekTo:sec=>{if(ytPlayer?.seekTo){ytPlayer.seekTo(Math.max(0,Number(sec)||0),true);wakeBars()}},
       togglePlay:()=>{if(!ytPlayer?.getPlayerState)return true;const playing=ytPlayer.getPlayerState()===1;if(playing)ytPlayer.pauseVideo();else ytPlayer.playVideo();wakeBars();return !playing},
@@ -1193,7 +1193,7 @@ const library=$('library30');
      video.onended=()=>{syncNvPlayUI();if(!lesson.done)save(true)};
      video.onerror=()=>note.textContent='เปิดคลิปไม่ได้ กรุณาเลือกบทเรียนอีกครั้ง';
      window.BioClassroomHook={
-      getTime:()=>Math.floor(video.currentTime||last||0),
+      getTime:()=>{if(video&&video.readyState>=1)return Math.max(0,Math.floor(video.currentTime||0));return lesson.done?0:Math.floor(last||0)},
       getDuration:()=>Math.floor(video.duration||lesson.duration||0),
       seekTo:sec=>{video.currentTime=Math.max(0,Number(sec)||0);wakeBars()},
       togglePlay:()=>{const willPlay=video.paused;if(willPlay)video.play().catch(()=>{});else video.pause();wakeBars();return willPlay},

@@ -544,13 +544,10 @@
     bar.id = 'el30Bar';
     bar.className = 'el30-bar';
     bar.innerHTML = `
-      <div class="el30-bar-left">
+      <div class="el30-bar-grid">
         <button type="button" class="el30-btn is-primary" id="el30QuickNoteBtn">📌 ปักโน้ตณเวลานี้</button>
-        ${sheetObj ? `<button type="button" class="el30-btn ${state.splitOpen ? 'is-active' : ''}" id="el30SplitBtn">${state.splitOpen ? '📄 ปิดชีทคู่กับคลิป' : '📄 เปิดชีทคู่กับคลิป'}</button>` : ''}
-        <button type="button" class="el30-btn is-mito" id="el30MitoBtn">🤖 ถามน้อง Mito เรื่องบทนี้</button>
-      </div>
-      <div class="el30-bar-right">
-        <button type="button" class="el30-btn" id="el30SumNotesBtn">🖨️ สรุปโน้ตทั้งคอร์ส</button>
+        ${sheetObj ? `<button type="button" class="el30-btn ${state.splitOpen ? 'is-active' : ''}" id="el30SplitBtn">${state.splitOpen ? '📄 ปิดชีทคู่คลิป' : '📄 เปิดชีทคู่คลิป'}</button>` : ''}
+        <button type="button" class="el30-btn is-mito" id="el30MitoBtn">🤖 ถามน้อง Mito AI</button>
       </div>
     `;
     slot.append(bar);
@@ -567,7 +564,6 @@
     };
     bar.querySelector('#el30SplitBtn')?.addEventListener('click', () => toggleSplitSheet());
     bar.querySelector('#el30MitoBtn').onclick = () => askMitoAboutLesson();
-    bar.querySelector('#el30SumNotesBtn').onclick = () => openCourseNotesModal();
 
     const studio = document.createElement('section');
     studio.id = 'el30Studio';
@@ -578,19 +574,31 @@
   }
 
   let pinnedSec = 0;
+  let pinClockTimer = null;
   function refreshPinnedClock() {
-    pinnedSec = Math.max(0, Math.floor(window.BioClassroomHook?.getTime?.() || state.lesson?.seconds || 0));
+    const rawT = window.BioClassroomHook?.getTime?.();
+    pinnedSec = Math.max(0, Math.floor(Number.isFinite(rawT) ? rawT : (state.lesson?.done ? 0 : state.lesson?.seconds || 0)));
     const el = document.getElementById('el30PinTime');
     if (el) el.textContent = `⏱ ปักที่ ${clock(pinnedSec)}`;
     const qEl = document.getElementById('el30QaTime');
     if (qEl) qEl.textContent = `แนบเวลาคลิป ${clock(pinnedSec)}`;
+  }
+  function startPinClockSync() {
+    clearInterval(pinClockTimer);
+    pinClockTimer = setInterval(() => {
+      if (!document.getElementById('el30Studio')) { clearInterval(pinClockTimer); return; }
+      const ae = document.activeElement;
+      if (ae && (ae.id === 'el30NoteInput' || ae.id === 'el30QaInput')) return; // freeze timestamp while user is actively typing
+      refreshPinnedClock();
+    }, 1000);
   }
 
   function renderStudioBody() {
     const studio = document.getElementById('el30Studio');
     if (!studio) return;
 
-    pinnedSec = Math.max(0, Math.floor(window.BioClassroomHook?.getTime?.() || state.lesson?.seconds || 0));
+    const rawT = window.BioClassroomHook?.getTime?.();
+    pinnedSec = Math.max(0, Math.floor(Number.isFinite(rawT) ? rawT : (state.lesson?.done ? 0 : state.lesson?.seconds || 0)));
 
     const tabsHtml = `
       <div class="el30-tabs" role="tablist">
@@ -625,7 +633,7 @@
           </div>
           <textarea class="el30-textarea" id="el30NoteInput" placeholder="เช่น จุดนี้พี่อาร์เน้นว่าออก A-Level ทุกปี · สูตรคำนวณ ATP สุทธิ..."></textarea>
           <div class="el30-composer-foot">
-            <small style="color:#776c9c;font-size:12px">กดคลิกปุ่มเวลาเพื่อรีเฟรชนาทีปัจจุบัน · บันทึกซิงก์ทุกอุปกรณ์</small>
+            <button type="button" class="el30-btn" id="el30SumNotesBtn">🖨️ สรุปโน้ตทั้งคอร์ส</button>
             <button type="button" class="el30-btn is-primary" id="el30SaveNote">💾 บันทึกโน้ต</button>
           </div>
         </div>
@@ -695,6 +703,7 @@
       refreshPinnedClock();
       showHud(`⏱ อัปเดตเวลาเป็น ${clock(pinnedSec)}`);
     });
+    studio.querySelector('#el30SumNotesBtn')?.addEventListener('click', () => openCourseNotesModal());
 
     studio.querySelector('#el30SaveNote')?.addEventListener('click', async (e) => {
       const ta = studio.querySelector('#el30NoteInput');
@@ -859,6 +868,7 @@
       state.lesson = lesson;
       state.lessonIndex = idx;
       mountClassroomStudio();
+      startPinClockSync();
       loadLessonStudioData(course, lesson, idx);
       renderCertificateBox(course);
       sendHeartbeat(true);
