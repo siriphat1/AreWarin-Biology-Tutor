@@ -800,12 +800,13 @@
       if (activeTab === 'voucher') {
         footerHtml = `<div class="ep30-foot"><div class="ep30-foot-note">${IC.shield}<span>สิทธิ์จะถูกผูกเข้ากับบัญชีสมาชิกของคุณทันทีหลังยืนยันรหัส</span></div></div>`;
       } else if (!isLoggedIn) {
+        const shortPlan = selectedPlan === 'yearly' ? 'รายปี' : 'รายเดือน';
         footerHtml = `
           <div class="ep30-foot">
             <button type="button" id="epGoSignupBtn" class="ep30-btn is-primary" style="width:100%;padding:12px 16px;font-size:14px">
-              สมัครสมาชิก / เข้าสู่ระบบ เพื่อเลือกแพ็กเกจ (${pInfo.label} ฿${fmtBaht(pInfo.basePrice)}) →
+              สมัครสมาชิก / เข้าสู่ระบบ · ${shortPlan} ฿${fmtBaht(pInfo.basePrice)} →
             </button>
-            <div class="ep30-foot-note">${IC.shield}<span>สมัครสมาชิกเสร็จแล้ว ระบบจะพากลับมาหน้าเลือกแพ็กเกจและสร้าง QR อัตโนมัติ</span></div>
+            <div class="ep30-foot-note">${IC.shield}<span>สมัครเสร็จแล้ว ระบบจะพากลับมาเลือกแพ็กเกจและสร้าง QR อัตโนมัติ</span></div>
           </div>`;
       } else if (step === 'select') {
         footerHtml = `
@@ -832,7 +833,7 @@
               <span class="ep30-brand-mark"><img src="${logoPath}" alt="BioAre" /></span>
               <div class="ep30-brand-txt">
                 <h3>สมาชิกคลังข้อสอบ BioAre</h3>
-                <div class="ep30-trust-line">${IC.shield}<span>บัญชีสถาบันกวดวิชา BioAre อย่างเป็นทางการ</span></div>
+                <div class="ep30-trust-line">${IC.shield}<span>สถาบันกวดวิชา BioAre อย่างเป็นทางการ</span></div>
               </div>
             </div>
             <button type="button" class="ep30-close" id="epCloseBtn" aria-label="ปิดหน้าต่าง">${IC.close}</button>
