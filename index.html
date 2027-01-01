@@ -14,8 +14,8 @@
       location.replace('register/enroll.html'+location.search+location.hash);
     }
   </script>
-  <title>BioAre • เรียนชีววิทยากับครูพี่อาร์</title>
-  <meta name="description" content="ปูพื้นฐานวิทยาศาสตร์ เรียนชีววิทยาและเตรียมสอบ A-Level, NETSAT และ สอวน. กับครูพี่อาร์และทีม BioAre">
+  <title>BioAre Academy • กวดวิชาชีววิทยา เคมี ฟิสิกส์ คณิต วิทย์ ดาราศาสตร์</title>
+  <meta name="description" content="สถาบันกวดวิชา BioAre Academy ปูพื้นฐานและเตรียมสอบ A-Level, NETSAT, สอวน. ครบทุกวิชา ชีววิทยา เคมี ฟิสิกส์ คณิตศาสตร์ วิทยาศาสตร์ ดาราศาสตร์ และชีวเคมีทางการแพทย์">
   <link rel="icon" href="website/assets/mito.svg">
   <link rel="preload" href="website/assets/sky.webp" as="image">
   <link rel="preload" href="website/assets/welcome.webp" as="image">
@@ -42,9 +42,10 @@
   <script src="website/news.js?v=19" defer></script>
   <script src="website/community.js?v=19" defer></script>
 <link rel="stylesheet" href="website/team27.css?v=30.5">
-<link rel="stylesheet" href="website/home27.css?v=30.4">
+<link rel="stylesheet" href="website/home27.css?v=30.92">
 <script defer src="website/portraits27.js?v=30.4"></script>
-<link rel="stylesheet" href="website/cards30.css?v=30.5"><link rel="stylesheet" href="website/directory28.css?v=30.5"><link rel="stylesheet" href="website/intro-video30.css?v=30.14"><link rel="stylesheet" href="website/exam-home30.css?v=30.85"><script defer src="website/cards30.js?v=30.38"></script><script defer src="website/directory28.js?v=30.5"></script><script defer src="website/intro-video30.js?v=30.14"></script><script defer src="website/atmosphere30.js?v=30.17"></script><script defer src="website/daily-quiz30.js?v=30.84"></script><script defer src="website/exam-home30.js?v=30.85"></script></head>
+<script defer src="website/welcome-subjects30.js?v=30.92"></script>
+<link rel="stylesheet" href="website/cards30.css?v=30.5"><link rel="stylesheet" href="website/directory28.css?v=30.5"><link rel="stylesheet" href="website/intro-video30.css?v=30.14"><link rel="stylesheet" href="website/exam-home30.css?v=30.85"><script defer src="website/cards30.js?v=30.38"></script><script defer src="website/directory28.js?v=30.5"></script><script defer src="website/intro-video30.js?v=30.14"></script><script defer src="website/atmosphere30.js?v=30.17"></script><script defer src="website/sci-format30.js?v=30.91"></script><script defer src="website/daily-quiz30.js?v=30.91"></script><script defer src="website/exam-home30.js?v=30.85"></script></head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
@@ -93,28 +94,62 @@
   <div class="stage">
     <article class="slide active">
       <div class="copy">
-        <span class="eyebrow"><svg><use href="#spark"/></svg> Welcome to BioAre</span>
-        <h1>ชีวะเข้าใจง่าย<br>ไปกับ <em>BioAre<svg viewBox="0 0 280 22" preserveAspectRatio="none"><path d="M4 18Q116 -3 273 12M55 19Q140 7 227 15"/></svg></em></h1>
-        <p>เรียนชีววิทยาให้เข้าใจตั้งแต่พื้นฐาน<br>จนพร้อมลุยทุกสนามสอบกับครูพี่อาร์</p>
-        <a class="primary" href="#home">เข้าสู่เว็บไซต์ <svg><use href="#arrow"/></svg></a>
+        <span class="eyebrow"><svg><use href="#spark"/></svg> Welcome to BioAre Academy</span>
+        <h1>วิทย์–คณิตเข้าใจง่าย<br>ไปกับ <em>BioAre<svg viewBox="0 0 280 22" preserveAspectRatio="none"><path d="M4 18Q116 -3 273 12M55 19Q140 7 227 15"/></svg></em></h1>
+        <p>เรียนเข้าใจลึกตั้งแต่พื้นฐาน จนพร้อมลุยทุกสนามสอบ<br>กับทีมติวเตอร์เฉพาะทางครบทุกวิชา</p>
+        <div class="wl30-subjects" id="wl30Subjects" aria-label="รายวิชาที่เปิดสอนใน BioAre">
+          <button type="button" class="wl30-subj is-bio" data-wl-subj="ชีววิทยา"><span>🧬</span><b>ชีววิทยา</b></button>
+          <button type="button" class="wl30-subj is-chem" data-wl-subj="เคมี"><span>⚗️</span><b>เคมี</b></button>
+          <button type="button" class="wl30-subj is-phys" data-wl-subj="ฟิสิกส์"><span>⚡</span><b>ฟิสิกส์</b></button>
+          <button type="button" class="wl30-subj is-math" data-wl-subj="คณิตศาสตร์"><span>📐</span><b>คณิตศาสตร์</b></button>
+          <button type="button" class="wl30-subj is-sci" data-wl-subj="วิทยาศาสตร์"><span>🔬</span><b>วิทยาศาสตร์</b></button>
+          <button type="button" class="wl30-subj is-astro" data-wl-subj="ดาราศาสตร์"><span>🔭</span><b>ดาราศาสตร์</b></button>
+          <button type="button" class="wl30-subj is-med" data-wl-subj="ชีวเคมีทางการแพทย์"><span>🩺</span><b>ชีวเคมีทางการแพทย์</b></button>
+        </div>
+        <div class="wl30-acts">
+          <a class="primary" href="#home">เข้าสู่เว็บไซต์ <svg><use href="#arrow"/></svg></a>
+          <a class="wl30-ghost" href="./exam/index.html">📝 คลังข้อสอบ 900+ ข้อ</a>
+        </div>
       </div>
-      <div class="visual"><img class="mascot" src="website/assets/welcome.webp" alt="น้องไมโทถือขวดทดลองบนกองหนังสือ"></div>
+      <div class="visual wl30-vis">
+        <img class="mascot" src="website/assets/welcome.webp" alt="น้องไมโทถือขวดทดลองบนกองหนังสือ">
+        <span class="wl30-orbit is-1">🧬 ชีววิทยา</span>
+        <span class="wl30-orbit is-2">⚗️ เคมี</span>
+        <span class="wl30-orbit is-3">⚡ ฟิสิกส์</span>
+        <span class="wl30-orbit is-4">📐 คณิต · 🔭 ดาราศาสตร์</span>
+        <span class="wl30-orbit is-5">🔬 วิทยาศาสตร์</span>
+      </div>
     </article>
     <article class="slide" inert>
       <div class="copy">
-        <span class="eyebrow"><svg><use href="#spark"/></svg> Bio Quiz</span>
-        <h2>ชวนคิดวันละข้อ<br>กับ<em>น้องไมโท</em></h2>
-        <p>เปลี่ยนเวลาว่างเป็นช่วงทบทวนชีวะ<br>ลองตอบแล้วอ่านเฉลยได้ทันที</p>
-        <a class="primary" href="#home" data-intent="quiz">ลองทำโจทย์ <svg><use href="#arrow"/></svg></a>
+        <span class="eyebrow"><svg><use href="#spark"/></svg> BioAre Exam Studio · 900+ ข้อ</span>
+        <h2>ฝึกโจทย์วันละข้อ<br>กับ<em>น้องไมโท</em></h2>
+        <p>เปลี่ยนเวลาว่างเป็นช่วงเก็บคะแนน ลองทำข้อสอบจับเวลา<br>อ่านเฉลยละเอียด และถามน้อง Mito AI ได้ทันที</p>
+        <div class="wl30-acts">
+          <a class="primary" href="#home" data-intent="quiz">ลองทำโจทย์ <svg><use href="#arrow"/></svg></a>
+          <a class="wl30-ghost" href="./exam/index.html">เข้าคลังข้อสอบ →</a>
+        </div>
       </div>
       <div class="visual"><img class="mascot" src="website/assets/dna.webp" alt="น้องไมโทกอดเกลียวดีเอ็นเอ"></div>
     </article>
     <article class="slide" inert>
       <div class="copy">
-        <span class="eyebrow"><svg><use href="#spark"/></svg> A-Level · NETSAT · สอวน.</span>
-        <h2>เตรียมสอบชีวะ<br>ให้<em>มั่นใจกว่าเดิม</em></h2>
-        <p>เลือกคอร์สให้ตรงกับเป้าหมาย<br>ตั้งแต่ทบทวนเนื้อหาจนถึงตะลุยโจทย์</p>
-        <a class="primary" href="#home" data-intent="courses">สำรวจคอร์สเรียน <svg><use href="#arrow"/></svg></a>
+        <span class="eyebrow"><svg><use href="#spark"/></svg> A-Level · NETSAT · สอวน. · ม.ต้น–มหาวิทยาลัย</span>
+        <h2>เตรียมสอบทุกวิชา<br>ให้<em>มั่นใจกว่าเดิม</em></h2>
+        <p>ครบทั้งเรียนสด วิดีโอคอร์ส และคลังข้อสอบจริง<br>ดูแลใกล้ชิดตั้งแต่พื้นฐานจนถึงตะลุยโจทย์</p>
+        <div class="wl30-tutors">
+          <div class="wl30-avatars">
+            <img src="website/assets/ar-profile.webp" alt="พี่อาร์">
+            <img src="website/portraits/tong.webp" alt="พี่ต้อง">
+            <img src="website/portraits/tor.webp" alt="พี่ต่อ">
+            <img src="website/portraits/emmy.webp" alt="พี่เอ็มมี่">
+          </div>
+          <span id="wl30TutorSummary">4 ติวเตอร์เฉพาะทาง · 7 รายวิชาหลัก</span>
+        </div>
+        <div class="wl30-acts">
+          <a class="primary" href="#home" data-intent="courses">สำรวจคอร์สเรียน <svg><use href="#arrow"/></svg></a>
+          <a class="wl30-ghost" href="./trial/index.html">ทดลองเรียนฟรี</a>
+        </div>
       </div>
       <div class="visual"><img class="mascot" src="website/assets/exam.webp" alt="น้องไมโทสวมหมวกรับปริญญา"></div>
     </article>
@@ -174,7 +209,7 @@
         <img src="website/assets/books.webp" alt="" loading="lazy">
       </a>
       <a href="./register/index.html?view=login" class="tile blue student-hub"><span>มุมนักเรียน</span><small>บัตรนักเรียน · ตารางเรียน</small><img src="website/assets/welcome.webp" alt="" loading="lazy"></a>
-      <a href="#team" class="tile pink tutor-hub"><span>รู้จักผู้สอน</span><small>ครูพี่อาร์และทีม</small><img src="website/assets/ar-profile.webp" alt="" loading="lazy"></a>
+      <a href="#team" class="tile pink tutor-hub"><span>รู้จักผู้สอน</span><small>พี่อาร์ · พี่ต้อง · พี่ต่อ · พี่เอ็มมี่</small><img src="website/assets/ar-profile.webp" alt="" loading="lazy"></a>
       <div class="tile resources">
         <a href="./library/index.html"><svg><use href="#book"/></svg> ห้องสมุด</a>
         <div class="chips">
@@ -240,7 +275,7 @@
 <a class="card teacher ba-tutor ba-tong" href="./team/tong/index.html"><div class="ba-art"><img src="./website/subjects/tong.webp" width="990" height="660" loading="lazy" alt=""></div><div class="ba-info"><div class="ba-whom"><h3>พี่ต้อง</h3><strong>ปราการ บุญใส</strong></div><div class="ba-subjects"><span>เคมี</span></div><p>โอลิมปิกเคมี ค่าย 2 · เภสัชศาสตร์ ม.อุบลราชธานี</p><div class="ba-more">รู้จักพี่ต้อง<i><svg class="ne"><use href="#arrow"/></svg></i></div></div></a></div></section>
   <section id="courses" class="block">
     <div class="course-header">
-      <div><h2 class="dream-title">คอร์สแนะนำ</h2><p>เรียนสด ถามตอบกับพี่อาร์ได้ทุกคาบ</p></div>
+      <div><h2 class="dream-title">คอร์สแนะนำ</h2><p>เรียนสด &amp; วิดีโอคอร์ส ครบทุกวิชา — ชีววิทยา · เคมี · ฟิสิกส์ · คณิตศาสตร์ · วิทยาศาสตร์ · ดาราศาสตร์</p></div>
       <button class="link" data-action="finder"><img src="website/assets/mito.svg" alt="">ถามน้อง Mito AI <span>→</span></button>
       <div class="formats"><a href="#calendar"><svg><use href="#note"/></svg><span><b>เรียนสด</b><small>ดูตารางว่าง ↗</small></span></a><a href="./trial/index.html"><svg><use href="#spark"/></svg><span><b>ทดลองเรียน / ปรึกษาฟรี</b><small>จองคิว 15 นาที ↗</small></span></a>
       <a href="#biocourse"><span class="film-icon">▶</span><span><b>BioCourse</b><small>เรียนผ่านวิดีโอ</small></span></a></div>
