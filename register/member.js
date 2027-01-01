@@ -258,7 +258,7 @@ function showAuth(view){
     (recover||signup?'<label>ยืนยันรหัสผ่าน<input name="confirm" type="password" autocomplete="new-password" placeholder="กรอกรหัสผ่านอีกครั้ง" required></label>':'')+
     (signup?'<label>ลิงก์ภาพโปรไฟล์ (ไม่บังคับ · รองรับ Google Drive หรือลิงก์รูป https://)<input name="avatar_url" type="url" maxlength="1200" placeholder="https://drive.google.com/file/d/.../view"></label><div class="avatarPreview30" id="signupAvatarPreview" hidden><img alt="ตัวอย่างภาพโปรไฟล์" referrerpolicy="no-referrer"><span>ตัวอย่างภาพโปรไฟล์</span></div>':'')+
     '<button class="primary" type="submit">'+submit+' →</button></form>'+
-    (view==='login'?'<button id="forgot" class="link">ลืมรหัสผ่าน?</button> <button id="pendingEmail" class="link">ขอลิงก์ยืนยันอีเมลใหม่</button>':'')+
+    (view==='login'?'<button id="forgot" class="link">ลืมรหัสผ่าน?</button>':'')+
     (signup?'<a class="link" href="index.html?link=1&view=login">เคยเรียนแล้วแต่ยังไม่มีบัญชี? เชื่อมประวัติเดิม ↗</a>':'');
   if(byId('auth30BackMethod')){
     byId('auth30BackMethod').onclick=()=>showAuth(reset?'login':signup?'signup-choose':'login-choose');
@@ -276,10 +276,6 @@ function showAuth(view){
     typeSignupPrompt30(byId('signupMitoType30'),'กรอกอีเมลและรหัสผ่านบัญชี BioAre ของน้องได้เลยครับ ✨');
   }
   if(byId('forgot'))byId('forgot').onclick=()=>showAuth('reset');
-  if(byId('pendingEmail'))byId('pendingEmail').onclick=()=>{
-    const field=byId('auth').elements.email;
-    if(field.reportValidity())confirmEmail(field.value.trim().toLowerCase());
-  };
   const avInp=byId('auth')?.elements?.avatar_url,avBox=byId('signupAvatarPreview');
   if(avInp&&avBox){
     const syncAv=()=>{const src=resolveAvatar30(avInp.value);avBox.hidden=!src;if(src)avBox.querySelector('img').src=src};
@@ -315,11 +311,22 @@ function showAuth(view){
       const result=signup ? await db.auth.signUp({email,password,options:{emailRedirectTo:redirect(),data:{full_name:name,card_name:name,account_type:'bioare_member',...(nickname?{nickname}:{}),...(avatarUrl?{avatar_url:avatarUrl}:{})}}})
         : recover ? await db.auth.updateUser({password}) : await db.auth.signInWithPassword({email,password});
       if(result.error)throw result.error;
-      if(signup&&!result.data.session)return confirmEmail(email,true);
+      if(signup&&!result.data.session){
+        // Auto sign-in immediately when email confirmation is disabled on Supabase Auth
+        const autoIn=await db.auth.signInWithPassword({email,password});
+        if(autoIn.error){
+          if(autoIn.error.code==='email_not_confirmed'||/email not confirmed/i.test(autoIn.error.message)){
+            return note('สร้างบัญชีเรียบร้อยแล้ว — กรุณาปิด “Confirm email” ใน Supabase Auth (Authentication → Providers → Email) เพื่อให้สมัครแล้วเข้าใช้งานได้ทันที หรือใช้ปุ่มเข้าสู่ระบบด้วย LINE ครับ');
+          }
+          throw autoIn.error;
+        }
+      }
       await boot();
     }catch(err){
       if(!button.isConnected)return;
-      if(err.code==='email_not_confirmed'||/email not confirmed/i.test(err.message))return confirmEmail(email);
+      if(err.code==='email_not_confirmed'||/email not confirmed/i.test(err.message)){
+        return note('บัญชีนี้ยังติดสถานะรอยืนยันอีเมลจากระบบเดิม กรุณาเข้าสู่ระบบด้วย LINE หรือติดต่อทีมงาน BioAre เพื่อปลดล็อกให้ทันทีครับ');
+      }
       note(authError(err,signup||reset));
     }finally{button.disabled=false}
   };
