@@ -42,8 +42,14 @@
             : `<span class="exh30-pill is-free">🎁 ทดลองฟรี ${ex.preview_limit || 5} ข้อ</span>`;
           const av = avatarFor(ex.tutor_name, ex.subject, ex.tutor_image);
           const tag = [ex.exam_type, ex.exam_year].filter(Boolean).join(' ') || ex.subject || 'BioAre Exam';
+          const rawCov = String(ex.cover_url || '').trim();
+          const covSrc = /^https:\/\//i.test(rawCov) ? rawCov : '';
+          const covHtml = covSrc
+            ? `<div class="exh30-ccover"><img src="${esc(covSrc)}" alt="${esc(ex.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="const m=this.src.match(/\\/d\\/([a-zA-Z0-9_-]+)/);if(m&&!this.dataset.fb){this.dataset.fb='1';this.src='https://drive.google.com/thumbnail?id='+m[1]+'&sz=w1000';return}this.parentElement.remove()" /></div>`
+            : '';
           return `
             <a class="exh30-card" href="./exam/index.html?exam=${encodeURIComponent(ex.id)}">
+              ${covHtml}
               <div class="exh30-ctop">
                 <span class="exh30-pill">${esc(tag)}</span>
                 ${badge}
