@@ -284,18 +284,70 @@
   const TH_HEADERS = [
     'ข้อที่', 'คำถาม', 'ตัวเลือก ก', 'ตัวเลือก ข', 'ตัวเลือก ค', 'ตัวเลือก ง', 'ตัวเลือก จ',
     'เฉลย', 'คะแนน', 'ประเภท (เว้นว่างได้)', 'รูปคำถาม (URL)',
-    'รูปตัวเลือก ก', 'รูปตัวเลือก ข', 'รูปตัวเลือก ค', 'รูปตัวเลือก ง', 'รูปตัวเลือก จ'
+    'รูปตัวเลือก ก', 'รูปตัวเลือก ข', 'รูปตัวเลือก ค', 'รูปตัวเลือก ง', 'รูปตัวเลือก จ',
+    'ปี พ.ศ. (ถ้ามี)', 'หมวด/สนามสอบ (ถ้ามี)'
   ];
   const TH_SAMPLE_ROWS = [
-    [1, 'ข้อใดคือเมืองหลวงของประเทศไทย', 'เชียงใหม่', 'กรุงเทพมหานคร', 'ขอนแก่น', 'ภูเก็ต', '', 'ข', 1, 'ปรนัย', '', '', '', '', '', ''],
-    [2, '2 + 2 เท่ากับเท่าไร (เฉลยใส่เป็นเลข 2 หรือ B ก็ได้)', '3', '4', '5', '22', '', '2', 1, '', '', '', '', '', '', ''],
-    [3, 'เมืองหลวงของไทยชื่อว่าอะไร', '', '', '', '', '', 'กรุงเทพ|กรุงเทพมหานคร|กทม', 1, 'เติมคำ', '', '', '', '', '', ''],
-    [4, 'น้ำมีสูตรเคมีว่าอะไร (เฉลยเดียว ไม่ต้องใส่ | )', '', '', '', '', '', 'H2O', 1, '', '', '', '', '', '', ''],
-    [5, 'จงอธิบายความสำคัญของการออมเงิน', '', '', '', '', '', '', 5, 'อัตนัย', '', '', '', '', '', ''],
-    [6, 'ยกตัวอย่างพลังงานทดแทน 3 ชนิด พร้อมอธิบายข้อดี (ไม่ระบุประเภทก็ได้ ระบบเดาเป็นอัตนัยเพราะไม่มีตัวเลือกและไม่มีเฉลย)', '', '', '', '', '', '', 10, '', '', '', '', '', '', ''],
-    [7, 'จับคู่จังหวัดกับภาค', 'ขอนแก่น=อีสาน', 'เชียงใหม่=เหนือ', 'ภูเก็ต=ใต้', '', '', '', 3, 'จับคู่', '', '', '', '', '', ''],
-    [8, 'จับคู่คำศัพท์กับความหมาย', 'CPU=หน่วยประมวลผลกลาง', 'RAM=หน่วยความจำหลัก', 'SSD=หน่วยเก็บข้อมูล', 'GPU=หน่วยประมวลผลกราฟิก', '', '', 4, '', '', '', '', '', '', '']
+    [1, 'ข้อใดคือเมืองหลวงของประเทศไทย', 'เชียงใหม่', 'กรุงเทพมหานคร', 'ขอนแก่น', 'ภูเก็ต', '', 'ข', 1, 'ปรนัย', '', '', '', '', '', '', '2568', 'A-Level'],
+    [2, '2 + 2 เท่ากับเท่าไร (เฉลยใส่เป็นเลข 2 หรือ B ก็ได้)', '3', '4', '5', '22', '', '2', 1, '', '', '', '', '', '', '', '2567', 'สอวน.'],
+    [3, 'เมืองหลวงของไทยชื่อว่าอะไร', '', '', '', '', '', 'กรุงเทพ|กรุงเทพมหานคร|กทม', 1, 'เติมคำ', '', '', '', '', '', '', '2568', 'NETSAT'],
+    [4, 'น้ำมีสูตรเคมีว่าอะไร (เฉลยเดียว ไม่ต้องใส่ | )', '', '', '', '', '', 'H2O', 1, '', '', '', '', '', '', '', '', ''],
+    [5, 'จงอธิบายความสำคัญของการออมเงิน', '', '', '', '', '', '', 5, 'อัตนัย', '', '', '', '', '', '', '2569', 'A-Level'],
+    [6, 'ยกตัวอย่างพลังงานทดแทน 3 ชนิด พร้อมอธิบายข้อดี (ไม่ระบุประเภทก็ได้ ระบบเดาเป็นอัตนัยเพราะไม่มีตัวเลือกและไม่มีเฉลย)', '', '', '', '', '', '', 10, '', '', '', '', '', '', '', '', ''],
+    [7, 'จับคู่จังหวัดกับภาค', 'ขอนแก่น=อีสาน', 'เชียงใหม่=เหนือ', 'ภูเก็ต=ใต้', '', '', '', 3, 'จับคู่', '', '', '', '', '', '', '', ''],
+    [8, 'จับคู่คำศัพท์กับความหมาย', 'CPU=หน่วยประมวลผลกลาง', 'RAM=หน่วยความจำหลัก', 'SSD=หน่วยเก็บข้อมูล', 'GPU=หน่วยประมวลผลกราฟิก', '', '', 4, '', '', '', '', '', '', '', '', '']
   ];
+
+  function normalizeExamCategory(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    const low = s.toLowerCase().replace(/\s+/g, '');
+    if (/a-?level/.test(low)) return 'A-Level';
+    if (/สอวน|posn|ijso/.test(low)) return 'สอวน.';
+    if (/netsat/.test(low)) return 'NETSAT';
+    if (/วิชาสามัญ|9สามัญ/.test(low)) return 'วิชาสามัญ';
+    if (/pat\s*2|pat2/.test(low)) return 'PAT2';
+    if (/เข้า\s*ม\.?\s*4|mwit|เตรียมอุดม/.test(low)) return 'เข้า ม.4';
+    if (/เข้า\s*ม\.?\s*1/.test(low)) return 'เข้า ม.1';
+    if (/แยกบท|คละปี/.test(low)) return 'แยกบท / คละปี';
+    if (/กลางภาค|ปลายภาค|ท้ายบท/.test(low)) return 'กลางภาค / ปลายภาค';
+    return s;
+  }
+
+  function extractQuestionMetaClient(qText, explicitYear = '', explicitCat = '') {
+    let year = String(explicitYear || '').trim();
+    let cat = normalizeExamCategory(explicitCat);
+    const text = String(qText || '').trim();
+    const lead = text.match(/^\(\s*([^()]{2,42})\s*\)/);
+    if (lead) {
+      const inside = lead[1].trim();
+      if (!year) {
+        const ym = inside.match(/\b(25\d{2}|26\d{2})\b/);
+        if (ym) year = ym[1];
+        else {
+          const y2 = inside.match(/(?:ปี|\/|\s)(5\d|6\d|7\d)\b/);
+          if (y2) year = '25' + y2[1];
+        }
+      }
+      if (!cat) {
+        const withoutYr = inside.replace(/\b(?:25\d{2}|26\d{2})\b/g, '').replace(/(?:พ\.ศ\.|ปี)/g, '').trim();
+        cat = normalizeExamCategory(withoutYr);
+      }
+    }
+    if (/^[567]\d$/.test(year)) year = '25' + year;
+    if (!/^(25|26)\d{2}$/.test(year)) {
+      const ym = year.match(/(25\d{2}|26\d{2})/);
+      year = ym ? ym[1] : '';
+    }
+    return { q_year: year, q_category: cat, hasLeadTag: Boolean(lead) };
+  }
+
+  function summarizeDetectedYears(qs) {
+    const years = [...new Set((qs || []).map((q) => q.q_year).filter((y) => /^(25|26)\d{2}$/.test(String(y))))].sort((a, b) => Number(b) - Number(a));
+    if (!years.length) return { years: [], label: '' };
+    if (years.length === 1) return { years, label: years[0] };
+    return { years, label: `คละปี ${years[years.length - 1]}–${years[0]}` };
+  }
   const QTYPE_TH = { mcq: 'ปรนัย', multi: 'ปรนัย', essay: 'อัตนัย', fill: 'เติมคำ', matching: 'จับคู่' };
   const KEY_EN = ['A', 'B', 'C', 'D', 'E'];
   const KEY_TH = ['ก', 'ข', 'ค', 'ง', 'จ'];
@@ -359,6 +411,8 @@
     const cTopic = findC([/^เรื่อง/, /^บท/, /^topic$/]);
     const cExp = findC([/^คำอธิบาย/, /^เฉลยละเอียด/, /^explanation$/]);
     const cFree = findC([/^ทดลองฟรี/, /^free_preview$/]);
+    const cYear = findC([/^ปี/, /^พ\.?ศ\.?/, /^q_year$/, /^exam_year$/, /^year$/]);
+    const cCat = findC([/^หมวด/, /^สนามสอบ/, /^q_category$/, /^category$/]);
 
     if (cQ < 0) return { questions: [], warnings: ['ไม่พบคอลัมน์ "คำถาม" (แถวที่ 1 ต้องเป็นหัวตารางตามเทมเพลต BioAre)'] };
 
@@ -391,6 +445,15 @@
       const topic = cTopic >= 0 ? String(line[cTopic] ?? '').trim() : '';
       const exp = cExp >= 0 ? String(line[cExp] ?? '').trim() : '';
       const free = cFree >= 0 ? /^(1|true|yes|y|ฟรี)$/i.test(String(line[cFree] ?? '').trim()) : false;
+      const rawYr = cYear >= 0 ? String(line[cYear] ?? '').trim() : '';
+      const rawCat = cCat >= 0 ? String(line[cCat] ?? '').trim() : '';
+      const meta = extractQuestionMetaClient(qText, rawYr, rawCat);
+      // If tutor filled Year/Category columns without writing (Category Year) in question text, tag it cleanly so Google Sheet preserves it automatically!
+      let finalQText = qText;
+      if (!meta.hasLeadTag && (meta.q_year || meta.q_category) && qText) {
+        const tagInner = [meta.q_category, meta.q_year].filter(Boolean).join(' ');
+        if (tagInner) finalQText = `(${tagInner}) ${qText}`;
+      }
 
       if (qType === 'matching') {
         const pairs = [];
@@ -401,7 +464,7 @@
           pairs.push({ left: s.slice(0, eq).trim(), right: s.slice(eq + 1).trim() });
         }
         if (badPair || pairs.length < 2) { warnings.push(`แถวที่ ${r + 1}: ข้อจับคู่ต้องมีรูปแบบ ซ้าย=ขวา อย่างน้อย 2 คู่`); continue; }
-        questions.push({ q_no: no, orig_no: no, q_type: 'matching', question: qText, question_img: qImg, choices: [], pairs, answer: '', points: pts, topic, explanation: exp, free_preview: free });
+        questions.push({ q_no: no, orig_no: no, q_type: 'matching', question: finalQText, question_img: qImg, choices: [], pairs, answer: '', points: pts, topic, q_year: meta.q_year, q_category: meta.q_category, explanation: exp, free_preview: free });
       } else if (qType === 'mcq') {
         const choices = [];
         for (let i = 0; i < 5; i++) {
@@ -410,12 +473,12 @@
         if (choices.length < 2) { warnings.push(`แถวที่ ${r + 1}: ข้อปรนัยต้องมีตัวเลือกอย่างน้อย 2 ตัวเลือก`); continue; }
         const ans = normAnsMap[rawAns.toUpperCase()] || '';
         if (!ans || !choices.some((c) => c.key === ans)) { warnings.push(`แถวที่ ${r + 1}: เฉลยปรนัย "${rawAns || '(ว่าง)'}" ไม่ตรงกับตัวเลือก (ใส่ ก-จ / A-E / 1-5)`); continue; }
-        questions.push({ q_no: no, orig_no: no, q_type: 'mcq', question: qText, question_img: qImg, choices, pairs: [], answer: ans, points: pts, topic, explanation: exp, free_preview: free });
+        questions.push({ q_no: no, orig_no: no, q_type: 'mcq', question: finalQText, question_img: qImg, choices, pairs: [], answer: ans, points: pts, topic, q_year: meta.q_year, q_category: meta.q_category, explanation: exp, free_preview: free });
       } else if (qType === 'fill') {
         if (!rawAns) { warnings.push(`แถวที่ ${r + 1}: ข้อเติมคำต้องมีเฉลยอย่างน้อย 1 คำ`); continue; }
-        questions.push({ q_no: no, orig_no: no, q_type: 'fill', question: qText, question_img: qImg, choices: [], pairs: [], answer: rawAns, points: pts, topic, explanation: exp, free_preview: free });
+        questions.push({ q_no: no, orig_no: no, q_type: 'fill', question: finalQText, question_img: qImg, choices: [], pairs: [], answer: rawAns, points: pts, topic, q_year: meta.q_year, q_category: meta.q_category, explanation: exp, free_preview: free });
       } else {
-        questions.push({ q_no: no, orig_no: no, q_type: 'essay', question: qText, question_img: qImg, choices: [], pairs: [], answer: '', points: pts, topic, explanation: exp, free_preview: free });
+        questions.push({ q_no: no, orig_no: no, q_type: 'essay', question: finalQText, question_img: qImg, choices: [], pairs: [], answer: '', points: pts, topic, q_year: meta.q_year, q_category: meta.q_category, explanation: exp, free_preview: free });
       }
     }
     const ord = { mcq: 1, multi: 1, essay: 2, fill: 3, matching: 4 };
@@ -428,20 +491,22 @@
       const XLSX = await loadSheetJs();
       const wb = XLSX.utils.book_new();
       const wsQ = XLSX.utils.aoa_to_sheet([TH_HEADERS, ...TH_SAMPLE_ROWS]);
-      wsQ['!cols'] = [{ wch: 7 }, { wch: 44 }, { wch: 22 }, { wch: 22 }, { wch: 22 }, { wch: 22 }, { wch: 16 }, { wch: 26 }, { wch: 9 }, { wch: 18 }, { wch: 22 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }];
+      wsQ['!cols'] = [{ wch: 7 }, { wch: 44 }, { wch: 22 }, { wch: 22 }, { wch: 22 }, { wch: 22 }, { wch: 16 }, { wch: 26 }, { wch: 9 }, { wch: 18 }, { wch: 22 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 18 }];
       const wsHelp = XLSX.utils.aoa_to_sheet([
         ['วิธีกรอกไฟล์นำเข้าข้อสอบ (ชีต "ข้อสอบ")'],
         [],
         ['คอลัมน์', 'ความหมาย'],
         ['A ข้อที่', 'เลขลำดับ (ใส่หรือไม่ใส่ก็ได้ ระบบเรียงตามแถว)'],
-        ['B คำถาม', 'โจทย์ — ห้ามว่าง (แถวที่ช่องนี้ว่างจะถูกข้าม)'],
+        ['B คำถาม', 'โจทย์ — ห้ามว่าง (หากหน้าโจทย์มี (A-Level 2568) อยู่แล้ว ระบบจะแกะปีและหมวดให้อัตโนมัติด้วย)'],
         ['C–G ตัวเลือก ก–จ', 'ปรนัย: ข้อความตัวเลือก · จับคู่: ซ้าย=ขวา · เติมคำ/อัตนัย: เว้นว่างทั้งหมด'],
         ['H เฉลย', 'ปรนัย: ก-จ / A-E / 1-5 · เติมคำ: คำตอบที่ยอมรับ คั่นหลายคำด้วย | · อัตนัย/จับคู่: เว้นว่าง'],
         ['I คะแนน', 'ตัวเลข (ว่าง = 1 คะแนน)'],
         ['J ประเภท', 'ปรนัย / เติมคำ / อัตนัย / จับคู่ — เว้นว่างได้ ระบบเดาจากรูปแบบอัตโนมัติ'],
         ['K–P รูปภาพ', 'วางลิงก์รูป https:// หรือลิงก์แชร์ Google Drive ได้ทันที'],
+        ['Q ปี พ.ศ. (ถ้ามี)', 'เช่น 2569, 2568, 2558 — ไม่บังคับกรอก รองรับข้อสอบคละหลายปีในไฟล์เดียว ระบบจัดกลุ่มปีและให้เด็กกรองตามปีได้อัตโนมัติ'],
+        ['R หมวด/สนามสอบ (ถ้ามี)', 'เช่น A-Level, สอวน., NETSAT, วิชาสามัญ, เข้า ม.4 — ไม่บังคับกรอก'],
         [],
-        ['หน้าสอบของนักเรียนจะจัดกลุ่มข้อเป็น ปรนัย → อัตนัย → เติมคำ → จับคู่ เสมอ ไม่ว่าจะเรียงในไฟล์อย่างไร']
+        ['หน้าสอบของนักเรียนจะจัดกลุ่มข้อเป็น ปรนัย → อัตนัย → เติมคำ → จับคู่ เสมอ และไฟล์เทมเพลตเดิมยังใช้ได้ 100%']
       ]);
       wsHelp['!cols'] = [{ wch: 20 }, { wch: 72 }];
       XLSX.utils.book_append_sheet(wb, wsQ, 'ข้อสอบ');
@@ -553,12 +618,12 @@
               <input name="subject" list="exaSubjList" value="${esc(r.subject || mySubj)}" placeholder="ชีววิทยา / ฟิสิกส์ / เคมี" />
               <datalist id="exaSubjList">${subjectList.map((s) => `<option value="${esc(s)}"></option>`).join('')}</datalist>
             </label>
-            <label class="exa30-f">ประเภทข้อสอบ
-              <input name="exam_type" list="exaTypeList" value="${esc(r.exam_type || 'A-Level')}" placeholder="A-Level / NETSAT / สอวน." />
-              <datalist id="exaTypeList"><option value="A-Level"></option><option value="NETSAT"></option><option value="สอวน."></option><option value="เข้า ม.4"></option><option value="กลางภาค / ปลายภาค"></option></datalist>
+            <label class="exa30-f">หมวดหมู่ข้อสอบ
+              <input name="exam_type" list="exaTypeList" value="${esc(r.exam_type || 'A-Level')}" placeholder="A-Level / สอวน. / NETSAT / แยกบท" />
+              <datalist id="exaTypeList"><option value="A-Level"></option><option value="สอวน."></option><option value="NETSAT"></option><option value="วิชาสามัญ"></option><option value="PAT2"></option><option value="เข้า ม.4"></option><option value="แยกบท / คละปี"></option><option value="กลางภาค / ปลายภาค"></option></datalist>
             </label>
-            <label class="exa30-f">ปีข้อสอบ (พ.ศ.)
-              <input name="exam_year" value="${esc(r.exam_year || '2568')}" placeholder="เช่น 2568" />
+            <label class="exa30-f">ปีข้อสอบ (พ.ศ. / คละปีอัตโนมัติ)
+              <input name="exam_year" value="${esc(r.exam_year || '')}" placeholder="เช่น 2568 หรือเว้นว่างให้สรุปจากไฟล์อัตโนมัติ" />
             </label>
           </div>
 
@@ -656,14 +721,19 @@
 
     const stripLeadingNum = (txt) => String(txt || '').replace(/^\s*\d+\s*[\.\)]\s*/, '').trim();
     let stripOldNums = false;
+    let yearSortMode = 'file'; // 'file' | 'year_desc' | 'year_asc'
+    let lastAutoYear = '';
     const rebuildMergedQuestions = () => {
       const combined = [];
       const allWarnings = [];
       fileBatches.forEach((b) => {
         (b.warnings || []).forEach((w) => allWarnings.push(`[${b.name}] ${w}`));
         (b.questions || []).forEach((q) => {
+          const meta = extractQuestionMetaClient(q.question, q.q_year || '', q.q_category || '');
           combined.push({
             ...q,
+            q_year: meta.q_year,
+            q_category: meta.q_category,
             question: stripOldNums ? stripLeadingNum(q.question) : q.question,
             orig_no: combined.length + 1
           });
@@ -671,9 +741,29 @@
       });
       const ord = { mcq: 1, multi: 1, essay: 2, fill: 3, matching: 4 };
       const sorted = combined
-        .sort((a, b) => (ord[a.q_type] || 9) - (ord[b.q_type] || 9) || a.orig_no - b.orig_no)
+        .sort((a, b) => {
+          const tDiff = (ord[a.q_type] || 9) - (ord[b.q_type] || 9);
+          if (tDiff !== 0) return tDiff;
+          if (yearSortMode === 'year_desc') {
+            const ya = Number(a.q_year || 0), yb = Number(b.q_year || 0);
+            if (ya !== yb) return yb - ya;
+          } else if (yearSortMode === 'year_asc') {
+            const ya = Number(a.q_year || 9999), yb = Number(b.q_year || 9999);
+            if (ya !== yb) return ya - yb;
+          }
+          return a.orig_no - b.orig_no;
+        })
         .map((q, i) => ({ ...q, q_no: i + 1, orig_no: i + 1 }));
       importedQuestions = sorted;
+      // Auto-fill exam_year summary from detected per-question years (e.g. "2568" or "คละปี 2555–2568")
+      const ySum = summarizeDetectedYears(sorted);
+      if (ySum.label && form.elements.exam_year) {
+        const curY = String(form.elements.exam_year.value || '').trim();
+        if (!curY || curY === lastAutoYear) {
+          form.elements.exam_year.value = ySum.label;
+          lastAutoYear = ySum.label;
+        }
+      }
       renderFileQueue();
       if (sorted.length) renderImportPreview(sorted, allWarnings);
       else prevBox.innerHTML = allWarnings.length ? `<div class="exa30-toast is-err">${esc(allWarnings.slice(0, 6).join(' · '))}</div>` : '';
@@ -690,8 +780,13 @@
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
               <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#5a4d84;cursor:pointer">
                 <input type="checkbox" id="exaStripNumCb" ${stripOldNums ? 'checked' : ''} style="accent-color:#6946dc" />
-                ตัดเลขข้อเดิมหน้าโจทย์ (เช่น "5. ...") ออก
+                ตัดเลขข้อเดิมหน้าโจทย์
               </label>
+              <select id="exaYearSortSel" style="padding:4px 8px;border-radius:9px;border:1px solid #d9cff6;font:600 12px 'Anuphan',sans-serif;color:#3d268c;background:#fff">
+                <option value="file" ${yearSortMode === 'file' ? 'selected' : ''}>เรียงตามลำดับในไฟล์</option>
+                <option value="year_desc" ${yearSortMode === 'year_desc' ? 'selected' : ''}>📅 เรียงปี ใหม่ → เก่า</option>
+                <option value="year_asc" ${yearSortMode === 'year_asc' ? 'selected' : ''}>📅 เรียงปี เก่า → ใหม่</option>
+              </select>
               <button type="button" class="exa30-btn is-danger" id="exaClearFiles" style="padding:4px 9px;font-size:11.5px">ล้างทั้งหมด</button>
             </div>
           </div>
@@ -708,6 +803,8 @@
         </div>`;
       const stripCb = queueBox.querySelector('#exaStripNumCb');
       if (stripCb) stripCb.onchange = () => { stripOldNums = stripCb.checked; rebuildMergedQuestions(); };
+      const ySortSel = queueBox.querySelector('#exaYearSortSel');
+      if (ySortSel) ySortSel.onchange = () => { yearSortMode = ySortSel.value; rebuildMergedQuestions(); };
       queueBox.querySelector('#exaClearFiles')?.addEventListener('click', () => { fileBatches = []; rebuildMergedQuestions(); });
       queueBox.querySelectorAll('[data-fname]').forEach((btn) => {
         btn.onclick = () => {
@@ -1034,6 +1131,12 @@
         matching: qs.filter((q) => q.q_type === 'matching').length
       };
       const totalPts = qs.reduce((s, q) => s + (Number(q.points) || 1), 0);
+      const ySum = summarizeDetectedYears(qs);
+      const yMap = {};
+      qs.forEach((q) => { if (q.q_year) yMap[q.q_year] = (yMap[q.q_year] || 0) + 1; });
+      const yearPillsHtml = ySum.years.length
+        ? `<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;font-size:12px;color:#5332b8"><b>📅 ตรวจพบปีข้อสอบอัตโนมัติ:</b>${ySum.years.map((y) => `<span class="exa30-pill is-ok">ปี ${esc(y)} (${yMap[y]} ข้อ)</span>`).join('')}</div>`
+        : '';
       prevBox.innerHTML = `
         <div class="exa30-card" style="background:#faf8ff">
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
@@ -1043,6 +1146,7 @@
             ${cnt.fill ? `<span class="exa30-pill">✏️ เติมคำ ${cnt.fill}</span>` : ''}
             ${cnt.matching ? `<span class="exa30-pill is-ok">🔗 จับคู่ ${cnt.matching}</span>` : ''}
           </div>
+          ${yearPillsHtml}
           ${warnings.length ? `<div class="exa30-toast is-err" style="font-size:12px">⚠️ ข้าม ${warnings.length} แถวที่ไม่สมบูรณ์:<br>${warnings.slice(0, 8).map(esc).join('<br>')}</div>` : ''}
           <div style="display:grid;gap:5px;max-height:220px;overflow-y:auto">
             ${qs.slice(0, 10).map((q) => `<div style="font-size:12.5px;color:#3d3168;padding:6px 9px;background:#fff;border-radius:10px;border:1px solid #ebe4fa"><b>ข้อ ${q.q_no}.</b> <span class="exa30-pill">${esc(QTYPE_TH[q.q_type] || q.q_type)}</span> ${esc(q.question.slice(0, 100))} <small style="color:#6d6392">(${q.points || 1} คะแนน${q.q_type === 'mcq' ? ' · เฉลย ' + esc(KEY_TH[KEY_EN.indexOf(q.answer)] || q.answer) : q.q_type === 'fill' ? ' · เฉลย ' + esc(q.answer) : q.q_type === 'matching' ? ' · ' + (q.pairs?.length || 0) + ' คู่' : ' · รอครูตรวจ'})</small></div>`).join('')}
