@@ -5,12 +5,12 @@ button{cursor:pointer;border:none;font:inherit}
 header,main{width:min(1220px,94%);margin:0 auto}
 header,.top30,header a,.info30{display:flex;align-items:center;justify-content:space-between;gap:10px}
 header{padding:14px 0 16px}
-header a:first-child{color:#261b4d;font:800 21px "Anuphan",sans-serif;letter-spacing:-.5px}
+header > a:first-child{color:#261b4d;font:800 21px "Anuphan",sans-serif;letter-spacing:-.5px}
 header img{width:34px;height:34px}
-header a:last-child,.top30 a{font-size:13px;font-weight:700;padding:8px 14px;background:rgba(255,255,255,.88);backdrop-filter:blur(10px);border:1px solid #e5def8;border-radius:999px;color:#45299a;box-shadow:0 4px 14px -10px rgba(64,38,152,.32);transition:.18s;white-space:nowrap}
-header a:last-child:hover,.top30 a:hover{transform:translateY(-1px);background:#fff;border-color:#c6b5f5}
-.vc-hdr-acts30{display:flex;align-items:center;gap:7px;flex:none}
-.vc-hdr-pill30{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;padding:8px 13px;border-radius:999px;background:rgba(255,255,255,.92);border:1px solid #e4dcf8;color:#45299a;white-space:nowrap;box-shadow:0 4px 14px -10px rgba(64,38,152,.3);transition:.16s}
+header > a:last-child,.top30 a{font-size:13px;font-weight:700;padding:8px 14px;background:rgba(255,255,255,.88);backdrop-filter:blur(10px);border:1px solid #e5def8;border-radius:999px;color:#45299a;box-shadow:0 4px 14px -10px rgba(64,38,152,.32);transition:.18s;white-space:nowrap}
+header > a:last-child:hover,.top30 a:hover{transform:translateY(-1px);background:#fff;border-color:#c6b5f5}
+.vc-hdr-acts30{display:flex;align-items:center;gap:8px;flex:none}
+.vc-hdr-pill30{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:36px;padding:0 14px;font:700 13px/1 "Anuphan","IBM Plex Sans Thai",sans-serif;letter-spacing:0;border-radius:999px;background:rgba(255,255,255,.92);border:1px solid #e4dcf8;color:#45299a;white-space:nowrap;box-shadow:0 4px 14px -10px rgba(64,38,152,.3);transition:.16s}
 .vc-hdr-pill30.is-exam{background:#f2edff;border-color:#dcd2fa;color:#4d2db3}
 .vc-hdr-pill30:hover{transform:translateY(-1px);background:#fff;border-color:#c5b3f6}
 
@@ -74,10 +74,10 @@ header a:last-child:hover,.top30 a:hover{transform:translateY(-1px);background:#
 @media(max-width:650px){
   header,main{width:min(1060px,93%)}
   header{padding:11px 0 12px;gap:8px}
-  header a:first-child{font-size:18.5px;gap:7px}
+  header > a:first-child{font-size:18.5px;gap:7px}
   header img{width:29px;height:29px}
   .vc-hdr-acts30{gap:6px}
-  .vc-hdr-pill30{font-size:12px!important;padding:7px 11px!important}
+  .vc-hdr-pill30{height:32px;font-size:12px!important;padding:0 11px!important}
   .library30 main{padding-bottom:104px}
   .hero30{min-height:148px;padding:20px 18px;border-radius:22px}
   .hero30>div{width:68%}

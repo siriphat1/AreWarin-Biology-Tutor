@@ -303,60 +303,95 @@
   .el30-split-frame{height:64vh}
 }
 
-/* Inline Mito AI Classroom Card (v30.78) */
+/* Inline Mito AI Classroom Card (v30.79 — Soft Editorial Glass) */
 .el30-mito-box{
-  margin-top:10px;
-  border-radius:18px;
-  border:1.5px solid #d5c7fa;
-  background:linear-gradient(155deg,#fbfaff 0%,#f3eeff 100%);
-  box-shadow:0 14px 30px -22px rgba(84,52,198,.42);
+  margin-top:12px;
+  border-radius:22px;
+  border:1px solid #e1d7fc;
+  background:radial-gradient(circle at 92% 6%,rgba(167,139,250,.14),transparent 36%),linear-gradient(160deg,#ffffff 0%,#faf8ff 55%,#f5f1ff 100%);
+  box-shadow:0 18px 40px -28px rgba(74,42,178,.36),inset 0 1px 0 rgba(255,255,255,.95);
   overflow:hidden;
   display:grid;
   grid-template-columns:minmax(0,1fr);
 }
 .el30-mito-head{
-  display:flex;align-items:center;justify-content:space-between;gap:8px;
-  padding:10px 14px;
-  background:linear-gradient(125deg,#6b48df,#5232bc);
-  color:#fff;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:13px 15px 11px;
+  border-bottom:1px solid #efe9fc;
+  background:rgba(255,255,255,.72);
 }
-.el30-mito-head-l{display:flex;align-items:center;gap:9px;min-width:0}
-.el30-mito-head-l img{width:28px;height:28px;border-radius:50%;background:#fff;padding:2px;object-fit:contain;flex:none}
-.el30-mito-head-l strong{font:800 13px/1.2 "Anuphan",sans-serif;display:block}
-.el30-mito-head-l small{font-size:11px;opacity:.88;display:block}
+.el30-mito-head-l{display:flex;align-items:center;gap:10px;min-width:0}
+.el30-mito-av{
+  width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;
+  background:linear-gradient(135deg,#f0eaff,#e4d9ff);
+  border:2px solid #fff;box-shadow:0 8px 18px -10px rgba(92,60,204,.55);overflow:hidden;
+}
+.el30-mito-av img{width:32px;height:32px;object-fit:contain}
+.el30-mito-title-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.el30-mito-head-l strong{font:800 14.5px/1.2 "Anuphan",sans-serif;color:#271859}
+.el30-mito-badge{
+  display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;
+  background:linear-gradient(135deg,#efeaff,#e6dcff);color:#5331c4;
+  font:800 11px/1.1 "Anuphan",sans-serif;
+}
+.el30-mito-head-l small{font-size:11.8px;color:#74699b;display:block;margin-top:2px}
 .el30-mito-close{
-  border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.15);
-  color:#fff;border-radius:9px;padding:4px 9px;font:700 11.5px "Anuphan",sans-serif;cursor:pointer;
+  width:30px;height:30px;border-radius:50%;border:1px solid #e6defb;background:#fff;
+  color:#6b5f94;font:700 13px/1 "Anuphan",sans-serif;display:grid;place-items:center;cursor:pointer;flex:none;transition:.15s;
 }
-.el30-mito-body{padding:13px 14px;display:grid;gap:10px}
-.el30-mito-think{display:flex;align-items:center;gap:9px;font:700 13px/1.45 "Anuphan",sans-serif;color:#5434c1}
+.el30-mito-close:hover{background:#f3eeff;color:#3d2194;border-color:#cbbaf8}
+.el30-mito-body{padding:14px 15px 12px;display:grid;gap:10px}
+.el30-mito-think-card{
+  padding:14px 15px;border-radius:16px;background:rgba(255,255,255,.9);
+  border:1px solid #ebe4fc;display:grid;gap:10px;
+}
+.el30-mito-think{display:flex;align-items:center;gap:10px;font:700 13.2px/1.4 "Anuphan",sans-serif;color:#5332c2}
 .el30-mito-dots{display:inline-flex;gap:4px;align-items:center}
-.el30-mito-dots span{width:7px;height:7px;border-radius:50%;background:#7c5ae8;animation:elMitoDot 1.1s infinite ease-in-out}
+.el30-mito-dots span{width:7px;height:7px;border-radius:50%;background:linear-gradient(135deg,#8b65f2,#5b38ce);animation:elMitoDot 1.1s infinite ease-in-out}
 .el30-mito-dots span:nth-child(2){animation-delay:.18s}
 .el30-mito-dots span:nth-child(3){animation-delay:.36s}
-@keyframes elMitoDot{0%,80%,100%{transform:scale(.65);opacity:.45}40%{transform:scale(1.1);opacity:1}}
+@keyframes elMitoDot{0%,80%,100%{transform:scale(.65);opacity:.4}40%{transform:scale(1.12);opacity:1}}
+.el30-mito-skel{display:grid;gap:7px}
+.el30-mito-skel span{
+  display:block;height:10px;border-radius:999px;
+  background:linear-gradient(90deg,#f2edff 0%,#e4dbfc 50%,#f2edff 100%);
+  background-size:200% 100%;animation:elMitoShimmer 1.4s infinite linear;
+}
+@keyframes elMitoShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 .el30-mito-msg{
-  padding:11px 13px;border-radius:14px;
-  font:500 13.6px/1.68 "IBM Plex Sans Thai","Anuphan",sans-serif;
+  padding:13px 15px;border-radius:16px;
+  font:500 13.8px/1.72 "IBM Plex Sans Thai","Anuphan",sans-serif;
   white-space:pre-wrap;word-break:break-word;
 }
-.el30-mito-msg.is-ai{background:#fff;border:1px solid #e6defb;color:#261b4f}
-.el30-mito-msg.is-ai strong{color:#4a28b5;font-weight:700}
-.el30-mito-msg.is-user{background:#ede6ff;border:1px solid #d9cbfb;color:#361e85;font-weight:600;justify-self:end;max-width:90%}
-.el30-mito-msg.is-err{background:#fff1f2;border:1px solid #fecdd6;color:#9f1239}
+.el30-mito-msg.is-ai{background:#fff;border:1px solid #ebe4fc;color:#24194c;box-shadow:0 8px 20px -18px rgba(62,38,152,.35)}
+.el30-mito-msg.is-ai strong{color:#4b28b8;font-weight:700}
+.el30-mito-msg.is-user{
+  background:linear-gradient(135deg,#6e4be0,#5534c2);border:0;color:#fff;
+  font-weight:600;justify-self:end;max-width:88%;border-radius:16px 16px 5px 16px;
+  box-shadow:0 8px 18px -12px rgba(85,52,194,.65);
+}
+.el30-mito-msg.is-err{background:#fff4f6;border:1px solid #fecdd6;color:#9f1239}
+.el30-mito-chips{display:flex;gap:7px;flex-wrap:wrap;padding-top:2px}
+.el30-mito-chips button{
+  padding:6px 12px;border-radius:999px;border:1px solid #e0d6fb;background:#fff;
+  color:#4b2cb8;font:700 12px/1.2 "Anuphan",sans-serif;cursor:pointer;transition:.15s;
+}
+.el30-mito-chips button:hover{background:#f3eeff;border-color:#b79ff7;transform:translateY(-1px)}
 .el30-mito-form{
-  display:flex;gap:7px;align-items:center;padding:10px 13px 12px;
-  border-top:1px dashed #dfd6fa;background:rgba(255,255,255,.76);
+  display:flex;gap:8px;align-items:center;padding:10px 14px 13px;
+  border-top:1px solid #efe9fc;background:rgba(255,255,255,.8);
 }
 .el30-mito-form input{
-  flex:1;min-width:0;padding:9px 12px;border-radius:12px;
-  border:1.5px solid #dad0f8;background:#fff;color:#23184a;
-  font:500 13.5px "IBM Plex Sans Thai",sans-serif;outline:none;
+  flex:1;min-width:0;padding:10px 15px;border-radius:999px;
+  border:1.5px solid #e2d9fa;background:#faf9ff;color:#23184a;
+  font:500 13.5px "IBM Plex Sans Thai",sans-serif;outline:none;transition:.15s;
 }
-.el30-mito-form input:focus{border-color:#7c5ae8;box-shadow:0 0 0 3px rgba(124,90,232,.14)}
+.el30-mito-form input:focus{border-color:#7c5ae8;background:#fff;box-shadow:0 0 0 3px rgba(124,90,232,.14)}
 .el30-mito-form button{
-  flex:none;padding:9px 14px;border-radius:12px;border:0;
-  background:linear-gradient(125deg,#7c5ae8,#5535c1);color:#fff;
-  font:800 13px/1 "Anuphan",sans-serif;cursor:pointer;white-space:nowrap;
+  flex:none;width:38px;height:38px;border-radius:50%;border:0;
+  background:linear-gradient(135deg,#7c5ae8,#5535c1);color:#fff;
+  font:800 16px/1 "Anuphan",sans-serif;display:grid;place-items:center;cursor:pointer;
+  box-shadow:0 8px 18px -10px rgba(85,53,193,.72);transition:.15s;
 }
-.el30-mito-form button:disabled{opacity:.55;cursor:not-allowed}
+.el30-mito-form button:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.06)}
+.el30-mito-form button:disabled{opacity:.5;cursor:not-allowed}

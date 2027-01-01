@@ -197,35 +197,56 @@
       return;
     }
     const vis = (st.msgs || []).filter((m) => !m.hidden);
+    const hasReply = vis.some((m) => m.role === 'model');
     const msgsHtml = vis
       .map((m) => `<div class="el30-mito-msg ${m.role === 'user' ? 'is-user' : 'is-ai'}">${m.role === 'user' ? esc(m.text) : formatMitoReply(m.text)}</div>`)
       .join('');
     const thinkHtml = st.loading
-      ? `<div class="el30-mito-think"><span class="el30-mito-dots"><span></span><span></span><span></span></span><span>น้อง Mito กำลังสรุปบทเรียนและคิดคำอธิบายให้…</span></div>`
+      ? `<div class="el30-mito-think-card">
+          <div class="el30-mito-think"><span class="el30-mito-dots"><span></span><span></span><span></span></span><span>น้อง Mito กำลังสรุปบทเรียนและคิดคำอธิบายให้…</span></div>
+          <div class="el30-mito-skel"><span style="width:94%"></span><span style="width:76%"></span><span style="width:58%"></span></div>
+        </div>`
       : '';
     const errHtml = st.error
       ? `<div class="el30-mito-msg is-err">${esc(st.error)} <button type="button" class="el30-btn" data-el-mito-retry style="margin-left:6px;padding:4px 9px;font-size:11.5px">ลองใหม่ ↻</button></div>`
       : '';
+    const chipsHtml =
+      hasReply && !st.loading
+        ? `<div class="el30-mito-chips">
+            <button type="button" data-el-mito-chip="สรุปหัวใจสำคัญของบทเรียนนี้เป็น 3 ข้อย่อยสั้นๆ">✨ สรุปสั้น 3 ข้อ</button>
+            <button type="button" data-el-mito-chip="จุดที่ออกสอบ A-Level บ่อยที่สุดในบทเรียนนี้คือเรื่องอะไร">🎯 จุดออกสอบ A-Level</button>
+            <button type="button" data-el-mito-chip="ออกโจทย์ชีวะลองคิด 1 ข้อจากบทเรียนนี้พร้อมตัวเลือก ก-ง">📝 ขอโจทย์ลองคิด 1 ข้อ</button>
+          </div>`
+        : '';
 
     slot.innerHTML = `
       <div class="el30-mito-box">
         <div class="el30-mito-head">
           <div class="el30-mito-head-l">
-            <img src="../website/assets/welcome.webp" alt="น้อง Mito" />
-            <div><strong>น้อง Mito AI · ผู้ช่วยสรุปบทเรียนนี้</strong><small>ถาม–ตอบใต้คลิปทันที ไม่ต้องคัดลอกไปถามเอง</small></div>
+            <span class="el30-mito-av"><img src="../website/assets/welcome.webp" alt="น้อง Mito" /></span>
+            <div>
+              <div class="el30-mito-title-row"><strong>น้อง Mito AI</strong><span class="el30-mito-badge">✦ ผู้ช่วยบทเรียนนี้</span></div>
+              <small>สรุปเนื้อหาและตอบข้อสงสัยตรงใต้คลิปทันที</small>
+            </div>
           </div>
-          <button type="button" class="el30-mito-close" data-el-mito-close>ซ่อน ✕</button>
+          <button type="button" class="el30-mito-close" data-el-mito-close aria-label="ซ่อน">✕</button>
         </div>
-        <div class="el30-mito-body">${msgsHtml}${thinkHtml}${errHtml}</div>
+        <div class="el30-mito-body">${msgsHtml}${thinkHtml}${errHtml}${chipsHtml}</div>
         <form class="el30-mito-form" data-el-mito-form>
           <input type="text" maxlength="400" placeholder="สงสัยตรงไหนในบทนี้ พิมพ์ถามน้อง Mito ต่อได้เลย…" ${st.loading ? 'disabled' : ''} />
-          <button type="submit" ${st.loading ? 'disabled' : ''}>ถามต่อ ↑</button>
+          <button type="submit" ${st.loading ? 'disabled' : ''} aria-label="ส่งคำถาม">↑</button>
         </form>
       </div>
     `;
     slot.querySelector('[data-el-mito-close]')?.addEventListener('click', () => {
       st.open = false;
       renderLessonMitoBox(key, topic);
+    });
+    slot.querySelectorAll('[data-el-mito-chip]').forEach((cb) => {
+      cb.onclick = () => {
+        if (st.loading) return;
+        runLessonMitoTurn(key, cb.dataset.elMitoChip, topic, false);
+      };
     });
     slot.querySelector('[data-el-mito-retry]')?.addEventListener('click', () => {
       const lastU = [...(st.msgs || [])].reverse().find((m) => m.role === 'user');
