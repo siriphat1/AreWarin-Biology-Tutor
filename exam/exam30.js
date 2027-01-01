@@ -213,18 +213,47 @@
     } catch {}
   }
 
+  function formatPlusMilestone(n) {
+    const v = Math.max(0, Math.floor(Number(n) || 0));
+    if (v >= 1000) return `${(Math.floor(v / 100) * 100).toLocaleString('th-TH')}+`;
+    if (v >= 100) return `${(Math.floor(v / 50) * 50).toLocaleString('th-TH')}+`;
+    if (v >= 20) return `${(Math.floor(v / 10) * 10).toLocaleString('th-TH')}+`;
+    return `${v.toLocaleString('th-TH')}`;
+  }
+
+  function extractYearsFromText(str) {
+    const ms = String(str || '').match(/(?:25|26)\d{2}/g);
+    if (!ms) return [];
+    const nums = ms.map(Number).filter((n) => n >= 2500 && n <= 2699);
+    if (nums.length === 2 && /[–\-~ถึง]/.test(String(str || '')) && nums[1] > nums[0] && nums[1] - nums[0] <= 25) {
+      const span = [];
+      for (let y = nums[0]; y <= nums[1]; y++) span.push(String(y));
+      return span;
+    }
+    return nums.map(String);
+  }
+
   async function loadCatalog() {
     const res = await apiFetch('/api/exam/catalog');
-    catalog = res.exams || [];
-    const ySet = new Set(Array.isArray(res.available_years) ? res.available_years : []);
-    const cSet = new Set(Array.isArray(res.available_categories) ? res.available_categories : []);
+    catalog = (res.exams || []).sort((a, b) =>
+      String(a.title || '').localeCompare(String(b.title || ''), 'th', { numeric: true })
+    );
+    const ySet = new Set(Array.isArray(res.available_years) ? res.available_years.map(String) : []);
+    const cSet = new Set(Array.isArray(res.available_categories) ? res.available_categories.map(String) : []);
     catalog.forEach((x) => {
-      if (Array.isArray(x.years)) x.years.forEach((y) => y && ySet.add(String(y)));
-      else if (/^(25|26)\d{2}$/.test(String(x.exam_year || '').trim())) ySet.add(String(x.exam_year).trim());
+      if (Array.isArray(x.years) && x.years.length) {
+        x.years.forEach((y) => y && ySet.add(String(y)));
+      } else {
+        const parsed = extractYearsFromText(x.year_summary || x.exam_year || '');
+        if (parsed.length) {
+          x._parsedYears = parsed;
+          parsed.forEach((y) => ySet.add(y));
+        }
+      }
       if (Array.isArray(x.categories)) x.categories.forEach((c) => c && cSet.add(String(c)));
       if (x.exam_type) cSet.add(String(x.exam_type));
     });
-    catalogYears = [...ySet].sort((a, b) => Number(b) - Number(a));
+    catalogYears = [...ySet].filter((y) => /^(25|26)\d{2}$/.test(y)).sort((a, b) => Number(b) - Number(a));
     catalogCategories = [...cSet];
   }
 
@@ -234,10 +263,16 @@
     mobPaletteOpen = false;
     const subjects = [...new Set(catalog.map((x) => x.subject).filter(Boolean))];
     const types = catalogCategories.length ? catalogCategories : [...new Set(catalog.map((x) => x.exam_type).filter(Boolean))];
-    const years = catalogYears.length ? catalogYears : [...new Set(catalog.map((x) => x.exam_year).filter(Boolean))].sort().reverse();
+    const years = catalogYears;
 
     const matchesCategory = (x, cat) => !cat || x.exam_type === cat || (Array.isArray(x.categories) && x.categories.includes(cat));
-    const matchesYear = (x, yr) => !yr || x.exam_year === yr || (Array.isArray(x.years) && x.years.includes(yr));
+    const matchesYear = (x, yr) => {
+      if (!yr) return true;
+      if (x.exam_year === yr) return true;
+      if (Array.isArray(x.years) && x.years.includes(yr)) return true;
+      if (Array.isArray(x._parsedYears) && x._parsedYears.includes(yr)) return true;
+      return String(x.exam_year || '').includes(yr);
+    };
 
     const filtered = catalog.filter((x) => {
       if (filters.subject && x.subject !== filters.subject) return false;
@@ -414,6 +449,18 @@
       return `<div class="ex30-res-wrap">${wrongBannerHtml}${summaryHtml}${analyticsGrid}${attHtml}</div>`;
     };
 
+    const totalBankQ = catalog.reduce((sum, x) => sum + Number(x.question_count || 0), 0);
+    const plusBankLabel = formatPlusMilestone(totalBankQ);
+    const minBankY = catalogYears.length ? catalogYears[catalogYears.length - 1] : '';
+    const maxBankY = catalogYears.length ? catalogYears[0] : '';
+    const yearSpanCnt = minBankY && maxBankY ? Number(maxBankY) - Number(minBankY) + 1 : 0;
+    const yearSpanPill =
+      minBankY && maxBankY && minBankY !== maxBankY
+        ? `ตั้งแต่ปี ${minBankY} – ${maxBankY}${yearSpanCnt > 1 ? ` (${yearSpanCnt} ปีซ้อน)` : ''}`
+        : maxBankY
+        ? `อัปเดตปี ${maxBankY}`
+        : '';
+
     const greetingName = authUser ? `สวัสดี น้อง${studentProfile.nick.replace(/^น้อง\s*/, '')} ✨` : 'ยินดีต้อนรับสู่สนามสอบ BioAre';
     app.innerHTML = `
       <section class="ex30-hero">
@@ -424,8 +471,21 @@
           </div>
           <h1>คลังข้อสอบจับเวลา BioAre</h1>
           <p>ฝึกทำข้อสอบจริง A-Level · NETSAT · สอวน. พร้อมจับเวลา เฉลยละเอียด และวิเคราะห์บทที่ควรทบทวน</p>
+          <div class="ex30-hero-kpis">
+            <div class="ex30-hkpi is-hi">
+              <strong>มากกว่า ${esc(plusBankLabel)} ข้อ</strong>
+              <small>${totalBankQ.toLocaleString('th-TH')} ข้อจริง · ${catalog.length} ชุดพร้อมสอบ</small>
+            </div>
+            ${
+              yearSpanPill
+                ? `<div class="ex30-hkpi">
+                    <strong>📅 ${esc(yearSpanPill)}</strong>
+                    <small>รวมข้อสอบหลายปี อัปเดตอัตโนมัติ</small>
+                  </div>`
+                : ''
+            }
+          </div>
           <div class="ex30-hero-stats">
-            <span>📝 ${catalog.length} ชุดพร้อมสอบ</span>
             ${authUser ? `<span>🎯 สอบแล้ว ${attList.length} รอบ${avgPct !== null ? ` · เฉลี่ย ${avgPct}%` : ''}</span>` : '<span>🎁 ทดลองทำฟรีทันที</span>'}
             <span>🪙 +15 เหรียญ/ชุด</span>
           </div>
