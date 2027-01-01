@@ -106,6 +106,9 @@
       .exa30-sim-tbl tbody tr:last-child td{border-bottom:0}
       .exa30-sim-tbl tbody tr:nth-child(even) td{background:#faf8ff}
       .exa30-sim-tbl tbody td.is-lbl{text-align:left;font-weight:700;color:#261856;background:rgba(246,242,255,.6)}
+      .exa30-sim-qcard sub,.exa30-sim-qcard sup{font-size:.74em;line-height:0;position:relative;vertical-align:baseline;font-weight:700}
+      .exa30-sim-qcard sup{top:-.42em}.exa30-sim-qcard sub{bottom:-.22em}
+      .exa30-sim-qcard i{font-style:italic}
       .exa30-sim-qimg{max-width:100%;max-height:300px;object-fit:contain;border-radius:14px;border:1px solid #eae4fb;background:#faf9ff}
       .exa30-sim-choices{display:grid;gap:9px}
       .exa30-sim-opt{display:flex;align-items:flex-start;gap:11px;padding:12px 14px;border-radius:15px;border:1.5px solid #e7e1fa;background:#fff;text-align:left;cursor:pointer;font-family:inherit;transition:.15s}
@@ -155,6 +158,12 @@
     isManager = !!setsRes.is_manager;
     if (setsRes.staff) staffProfile = { ...staffProfile, ...setsRes.staff };
     chapterQuizzes = quizRes.quizzes || [];
+    if (window.BioExamPassAdmin30) {
+      await Promise.all([
+        window.BioExamPassAdmin30.loadAssignments(examFetch).catch(() => {}),
+        isManager ? window.BioExamPassAdmin30.loadPassOverview(examFetch).catch(() => {}) : Promise.resolve()
+      ]);
+    }
     try {
       const { data } = await sb().rpc('bioare_manage28', { p: { op: 'list' } });
       videoCourses = data?.video || [];
@@ -337,7 +346,8 @@
     });
     return { headers: norm[0], rows: norm.slice(1) };
   };
-  const fmtSimArr = (s) => esc(String(s || '').replace(/\s*->\s*/g, ' → '));
+  const fmtSimArr = (s) =>
+    window.BioSciFmt30?.format ? window.BioSciFmt30.format(s) : esc(String(s || '').replace(/\s*->\s*/g, ' → '));
   const renderSimTbl = (tbl) =>
     `<div class="exa30-sim-tbl-wrap"><table class="exa30-sim-tbl"><thead><tr>${tbl.headers
       .map((h) => `<th>${fmtSimArr(h)}</th>`)
@@ -1137,7 +1147,7 @@
                   <button type="button" class="exa30-sim-opt ${isPick ? 'is-pick' : ''} ${isKey ? 'is-key' : ''}" data-sim-opt="${esc(ch.key)}">
                     <span class="exa30-sim-opt-k">${esc(lbl)}</span>
                     <span class="exa30-sim-opt-t">
-                      ${esc(ch.text)}
+                      ${fmtSimArr(ch.text)}
                       ${isKey ? `<span class="exa30-pill is-ok" style="margin-left:6px">✓ เฉลย</span>` : ''}
                       ${cImg ? `<img src="${esc(cImg)}" referrerpolicy="no-referrer" onerror="if(!this.dataset.fb){this.dataset.fb='1';var m=this.src.match(/\\/d\\/([a-zA-Z0-9_-]+)/);if(m){this.src='https://drive.google.com/thumbnail?id='+m[1]+'&sz=w1200';return;}}this.outerHTML='<div style=\\'margin-top:6px;padding:7px 10px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:12px\\'>⚠️ โหลดรูปตัวเลือกไม่ได้ — ตั้งค่าแชร์ไฟล์ใน Google Drive เป็น “ทุกคนที่มีลิงก์”</div>'" alt="รูปตัวเลือก ${esc(lbl)}" style="display:block;max-width:100%;max-height:180px;margin-top:8px;border-radius:10px;border:1px solid #e7e0fa" />` : ''}
                     </span>
@@ -1162,7 +1172,7 @@
             <div class="exa30-sim-qtext">${parsedSim.html}</div>
             ${qImg ? `<img class="exa30-sim-qimg" src="${esc(qImg)}" referrerpolicy="no-referrer" onerror="if(!this.dataset.fb){this.dataset.fb='1';var m=this.src.match(/\\/d\\/([a-zA-Z0-9_-]+)/);if(m){this.src='https://drive.google.com/thumbnail?id='+m[1]+'&sz=w1600';return;}}this.outerHTML='<div style=\\'padding:11px 14px;border-radius:13px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:12.5px;font-weight:700\\'>⚠️ โหลดภาพประกอบไม่ได้ — หากเป็นลิงก์ Google Drive กรุณาเปิดแชร์ไฟล์/โฟลเดอร์เป็น “ทุกคนที่มีลิงก์ (ผู้มีสิทธิ์อ่าน)” ก่อนนะครับ</div>'" alt="รูปประกอบข้อ ${q.q_no}" />` : ''}
             ${interactiveHtml}
-            ${simShowKey && q.explanation ? `<div style="padding:11px 13px;border-radius:13px;background:#faf8ff;border:1px solid #e4dcf9;font-size:13px;color:#3d3168"><b>💡 คำอธิบายเฉลย:</b> ${esc(q.explanation)}</div>` : ''}
+            ${simShowKey && q.explanation ? `<div style="padding:11px 13px;border-radius:13px;background:#faf8ff;border:1px solid #e4dcf9;font-size:13px;color:#3d3168"><b>💡 คำอธิบายเฉลย:</b> ${fmtSimArr(q.explanation)}</div>` : ''}
             <div style="display:flex;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid #f2eefc">
               <button type="button" class="exa30-btn" id="exaSimPrev" ${simIdx === 0 ? 'disabled style="opacity:.45"' : ''}>← ข้อก่อนหน้า</button>
               <button type="button" class="exa30-btn is-primary" id="exaSimNext" ${simIdx >= qs.length - 1 ? 'disabled style="opacity:.45"' : ''}>ข้อถัดไป →</button>
@@ -1974,7 +1984,9 @@
 
         <div class="exa30-subtabs" role="tablist">
           <button type="button" class="exa30-subtab ${subTab === 'sets' ? 'is-active' : ''}" data-ex-sub="sets">📚 คลังชุดข้อสอบ (${sets.length})</button>
+          <button type="button" class="exa30-subtab ${subTab === 'assignments' ? 'is-active' : ''}" data-ex-sub="assignments">📋 มอบหมายการบ้าน (${window.BioExamPassAdmin30?.getCounts?.().assignments || 0})</button>
           <button type="button" class="exa30-subtab ${subTab === 'chapter' ? 'is-active' : ''}" data-ex-sub="chapter">🎯 ข้อสอบท้ายบท &amp; คะแนน (${chapterQuizzes.length})</button>
+          ${isManager ? `<button type="button" class="exa30-subtab ${subTab === 'pass' ? 'is-active' : ''}" data-ex-sub="pass">💎 แพ็กเกจ ฿49 &amp; โค้ดสิทธิ์${(window.BioExamPassAdmin30?.getCounts?.().pendingOrders || 0) > 0 ? ` (${window.BioExamPassAdmin30.getCounts().pendingOrders})` : ''}</button>` : ''}
           <button type="button" class="exa30-subtab ${subTab === 'insights' ? 'is-active' : ''}" data-ex-sub="insights">📊 ข้อสอบยาก &amp; คำถามนักเรียน</button>
           ${isManager ? `<button type="button" class="exa30-subtab ${subTab === 'backup' ? 'is-active' : ''}" data-ex-sub="backup">☁️ สุขภาพ DB &amp; สำรองข้อมูล</button>` : ''}
         </div>
@@ -1982,6 +1994,8 @@
         ${
           subTab === 'sets'
             ? `<div class="exa30-card">${setsHtml}</div>`
+            : subTab === 'assignments' || subTab === 'pass'
+            ? `<div id="exaPassAdminMount"></div>`
             : subTab === 'chapter'
             ? `<div style="display:flex;justify-content:flex-end"><button type="button" class="exa30-btn is-primary" id="exaAddCqBtn">＋ สร้างข้อสอบท้ายบทจากคลังกลาง</button></div>${chapterHtml}`
             : subTab === 'insights'
@@ -1990,6 +2004,31 @@
         }
       </div>
     `;
+
+    if (subTab === 'assignments' && window.BioExamPassAdmin30) {
+      const mnt = hostEl.querySelector('#exaPassAdminMount');
+      if (mnt) {
+        window.BioExamPassAdmin30.renderAssignmentsTab({
+          host: mnt,
+          sets,
+          videoCourses,
+          staffProfile,
+          examFetch,
+          sb: sb(),
+          rerender: render
+        });
+      }
+    } else if (subTab === 'pass' && window.BioExamPassAdmin30) {
+      const mnt = hostEl.querySelector('#exaPassAdminMount');
+      if (mnt) {
+        window.BioExamPassAdmin30.renderPassAdminTab({
+          host: mnt,
+          videoCourses,
+          examFetch,
+          rerender: render
+        });
+      }
+    }
 
     hostEl.querySelectorAll('[data-ex-sub]').forEach((b) => {
       b.onclick = async () => {
@@ -2000,6 +2039,15 @@
         } else if (subTab === 'insights') {
           hostEl.innerHTML = '<div class="exa30-card">กำลังโหลดข้อมูลข้อสอบปราบเซียนและรายการแจ้งแก้ไข…</div>';
           await loadInsightsState();
+        } else if (subTab === 'assignments' && window.BioExamPassAdmin30) {
+          hostEl.innerHTML = '<div class="exa30-card">กำลังโหลดรายการมอบหมายการบ้านและรายชื่อนักเรียน…</div>';
+          await Promise.all([
+            window.BioExamPassAdmin30.loadRoster(sb()),
+            window.BioExamPassAdmin30.loadAssignments(examFetch)
+          ]);
+        } else if (subTab === 'pass' && window.BioExamPassAdmin30) {
+          hostEl.innerHTML = '<div class="exa30-card">กำลังโหลดการตั้งค่า Exam Pass ฿49 และรหัสสิทธิ์…</div>';
+          await window.BioExamPassAdmin30.loadPassOverview(examFetch);
         }
         render();
       };
