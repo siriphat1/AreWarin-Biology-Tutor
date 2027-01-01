@@ -40,7 +40,52 @@
     return { cls: '', label: '🌱 Bio Explorer · เก็บฐานให้แน่น' };
   }
 
-  function renderHub(attempts, topics, wrongCount = 0) {
+  function fmtClock(sec) {
+    const s = Math.max(0, Math.floor(Number(sec) || 0));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const r = s % 60;
+    return h ? `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}` : `${m}:${String(r).padStart(2, '0')}`;
+  }
+
+  function buildContinueCard(cw) {
+    if (!cw || !cw.activity || !cw.activity.course_id) return '';
+    const a = cw.activity;
+    const st = cw.streak || {};
+    const streakDays = Number(st.streak_days || 0);
+    const pct = Math.max(0, Math.min(100, Math.round(Number(a.progress_pct || 0))));
+    const pos = Math.max(0, Math.floor(Number(a.position_sec || 0)));
+    const dur = Math.max(0, Math.floor(Number(a.duration_sec || 0)));
+    const timeMeta = pos > 0 ? `ค้างอยู่ที่ ${fmtClock(pos)}${dur > 0 ? ' / ' + fmtClock(dur) : ''}` : 'พร้อมเริ่มเรียนต่อ';
+    const qs = new URLSearchParams({ vc: String(a.course_id) });
+    if (a.lesson_id) qs.set('lesson', String(a.lesson_id));
+    if (pos > 0) qs.set('t', String(pos));
+    const streakPill =
+      streakDays > 0
+        ? `<span class="ehub30-streak">🔥 เรียนต่อเนื่อง ${streakDays} วัน${st.best_streak > streakDays ? ` · สถิติสูงสุด ${st.best_streak}` : ''}</span>`
+        : `<span class="ehub30-streak">✨ เริ่มเก็บ Streak เรียนต่อเนื่องวันนี้</span>`;
+    return `
+      <div class="ehub30-cw">
+        <div class="ehub30-cw-left">
+          <div class="ehub30-cw-play" aria-hidden="true">▶</div>
+          <div class="ehub30-cw-copy">
+            <div class="ehub30-cw-top">
+              <span class="ehub30-cw-kicker">▶ เรียนต่อจากครั้งที่แล้ว</span>
+              ${streakPill}
+            </div>
+            <h3 class="ehub30-cw-title">${esc(a.course_title || 'วิดีโอคอร์สของฉัน')}</h3>
+            <div class="ehub30-cw-sub">${esc(a.lesson_title || a.chapter || 'บทเรียนล่าสุด')} · ${esc(timeMeta)}</div>
+            <div class="ehub30-cw-prog">
+              <div class="ehub30-cw-track"><div class="ehub30-cw-fill" style="width:${pct}%"></div></div>
+              <small>${pct}% ของคอร์ส</small>
+            </div>
+          </div>
+        </div>
+        <a class="ehub30-cw-btn" href="videos.html?${qs.toString()}">▶ ดูต่อจากจุดเดิม →</a>
+      </div>`;
+  }
+
+  function renderHub(attempts, topics, wrongCount = 0, cw = null) {
     const totalAttempts = attempts.length;
     const avgPct = totalAttempts
       ? Math.round(attempts.reduce((s, a) => s + Number(a.percent || 0), 0) / totalAttempts)
@@ -187,8 +232,11 @@
         </div>`
       : '';
 
+    const continueHtml = buildContinueCard(cw);
+
     host.innerHTML = `
       <div class="ehub30-shell">
+        ${continueHtml}
         <div class="ehub30-aurora">
           <div class="ehub30-atop">
             <div class="ehub30-aleft">
@@ -246,18 +294,55 @@
       host.innerHTML = '<div class="ehub30-panel" style="text-align:center;color:#74699c;font-size:13.5px">กำลังโหลดคะแนนและสถิติการสอบของคุณ…</div>';
     }
     try {
-      const res = await fetch(apiBase() + '/api/exam/history', {
-        headers: { Authorization: 'Bearer ' + sess.access_token }
-      });
+      const [res, cwRes] = await Promise.all([
+        fetch(apiBase() + '/api/exam/history', { headers: { Authorization: 'Bearer ' + sess.access_token } }),
+        fetch(apiBase() + '/api/elearning/continue', { headers: { Authorization: 'Bearer ' + sess.access_token } }).catch(() => null)
+      ]);
+      let cwData = null;
+      if (cwRes && cwRes.ok) {
+        cwData = await cwRes.json().catch(() => null);
+      }
+      // Fallback 1: localStorage cache
+      if (!cwData?.activity) {
+        try {
+          const cached = JSON.parse(localStorage.getItem('bioare_last_watch_v1') || 'null');
+          if (cached?.course_id) cwData = { activity: cached, streak: cwData?.streak || { streak_days: 0 } };
+        } catch {}
+      }
+      // Fallback 2: Supabase bioare_video_list27 so enrolled students see their Continue Watching card on Day 1!
+      if (!cwData?.activity) {
+        try {
+          const vRes = await sb.rpc('bioare_video_list27');
+          const mine = Array.isArray(vRes?.data) ? vRes.data.filter((c) => c.owned && c.lessons?.length) : [];
+          if (mine.length) {
+            const pickedCourse = mine.find((c) => c.lessons.some((l) => !l.done && l.seconds > 0)) || mine.find((c) => c.lessons.some((l) => !l.done)) || mine[0];
+            const pickedLesson = pickedCourse.lessons.find((l) => l.path && !l.done && l.seconds > 0) || pickedCourse.lessons.find((l) => l.path && !l.done) || pickedCourse.lessons[0];
+            const doneCnt = pickedCourse.lessons.filter((l) => l.done).length;
+            cwData = {
+              activity: {
+                course_id: pickedCourse.id,
+                course_title: pickedCourse.title,
+                lesson_id: pickedLesson?.id || '',
+                lesson_title: pickedLesson?.title || '',
+                chapter: pickedLesson?.chapter || '',
+                position_sec: pickedLesson?.seconds || 0,
+                duration_sec: pickedLesson?.duration || 0,
+                progress_pct: Math.round((100 * doneCnt) / Math.max(1, pickedCourse.lessons.length))
+              },
+              streak: cwData?.streak || { streak_days: 0 }
+            };
+          }
+        } catch {}
+      }
       if (res.ok) {
         const j = await res.json();
         loadedForUser = sess.user.id;
-        renderHub(Array.isArray(j.attempts) ? j.attempts : [], Array.isArray(j.topic_stats) ? j.topic_stats : [], Number(j.wrong_count || 0));
+        renderHub(Array.isArray(j.attempts) ? j.attempts : [], Array.isArray(j.topic_stats) ? j.topic_stats : [], Number(j.wrong_count || 0), cwData);
       } else {
-        renderHub([], []);
+        renderHub([], [], 0, cwData);
       }
     } catch {
-      renderHub([], []);
+      renderHub([], [], 0, null);
     } finally {
       loading = false;
     }

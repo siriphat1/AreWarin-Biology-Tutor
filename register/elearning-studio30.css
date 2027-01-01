@@ -1,0 +1,272 @@
+/* BioAre E-Learning Studio v30.75 — Notes, Q&A, Split-PDF, Mito AI, Shortcuts & Auto Certificate */
+.el30-bar{
+  margin-top:10px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  flex-wrap:wrap;
+  padding:10px 14px;
+  border-radius:16px;
+  background:linear-gradient(135deg,#faf8ff,#f3eeff);
+  border:1px solid #e3dafc;
+}
+.el30-bar-left,.el30-bar-right{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.el30-btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:8px 13px;border-radius:12px;
+  border:1px solid #ddd3fa;background:#fff;color:#412699;
+  font:750 12.5px/1.15 "Anuphan","IBM Plex Sans Thai",sans-serif;
+  cursor:pointer;text-decoration:none;transition:.16s ease;
+  white-space:nowrap;
+}
+.el30-btn:hover{background:#f5f1ff;border-color:#bba7f7;transform:translateY(-1px)}
+.el30-btn.is-primary{
+  background:linear-gradient(125deg,#7c5ae8,#5839c7);
+  border-color:transparent;color:#fff;
+  box-shadow:0 8px 18px -10px rgba(88,57,199,.7);
+}
+.el30-btn.is-primary:hover{filter:brightness(1.05)}
+.el30-btn.is-mito{
+  background:linear-gradient(125deg,#f6f1ff,#ede5ff);
+  border-color:#cbb9fa;color:#4c27b8;
+}
+.el30-btn.is-active{
+  background:#5839c7;border-color:#5839c7;color:#fff;
+}
+.el30-btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+
+/* Study Studio Drawer (Notes / Q&A / Shortcuts) */
+.el30-studio{
+  margin-top:14px;
+  background:#fff;
+  border:1px solid #e7e0fb;
+  border-radius:20px;
+  box-shadow:0 14px 34px -26px rgba(62,38,145,.32);
+  overflow:hidden;
+}
+.el30-tabs{
+  display:flex;align-items:center;gap:4px;
+  padding:8px 10px;
+  background:linear-gradient(180deg,#faf8ff,#f4f0ff);
+  border-bottom:1px solid #eae3fc;
+  overflow-x:auto;
+}
+.el30-tab{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:8px 14px;border-radius:12px;border:0;
+  background:transparent;color:#625589;
+  font:750 13px/1.15 "Anuphan","IBM Plex Sans Thai",sans-serif;
+  cursor:pointer;white-space:nowrap;transition:.15s;
+}
+.el30-tab b{
+  display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;
+  border-radius:999px;background:#e8e0fc;color:#4c2ca8;font-size:11px;font-weight:800;
+}
+.el30-tab.is-active{
+  background:#fff;color:#3d2294;
+  box-shadow:0 4px 12px -6px rgba(76,44,168,.35);
+}
+.el30-tab.is-active b{background:#6644d8;color:#fff}
+.el30-body{padding:16px;display:grid;gap:14px}
+
+/* Composer (Note & Q&A) */
+.el30-composer{
+  display:grid;gap:10px;
+  padding:13px;border-radius:16px;
+  background:#faf8ff;border:1px solid #e8e1fb;
+}
+.el30-composer-top{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+}
+.el30-ts-pill{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:5px 11px;border-radius:999px;
+  background:#ede7ff;color:#4826b0;
+  font:800 12px/1 "Anuphan",monospace;
+  border:1px solid #d7c9fb;cursor:pointer;
+}
+.el30-ts-pill:hover{background:#dfd5ff}
+.el30-textarea{
+  width:100%;min-height:70px;resize:vertical;
+  padding:11px 13px;border-radius:13px;
+  border:1.5px solid #dfd7f8;background:#fff;
+  font:500 13.5px/1.55 "IBM Plex Sans Thai",sans-serif;color:#271e46;
+  outline:none;box-sizing:border-box;
+}
+.el30-textarea:focus{border-color:#7c5ae8;box-shadow:0 0 0 3px rgba(124,90,232,.14)}
+.el30-composer-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+}
+.el30-check{
+  display:inline-flex;align-items:center;gap:6px;
+  font:600 12.5px "IBM Plex Sans Thai",sans-serif;color:#5a4d82;cursor:pointer;
+}
+.el30-check input{accent-color:#6845db}
+
+/* Note & Q&A List Cards */
+.el30-list{display:grid;gap:10px}
+.el30-item{
+  padding:13px 14px;border-radius:15px;
+  background:#fff;border:1px solid #ebe5fc;
+  display:grid;gap:8px;transition:.14s;
+}
+.el30-item:hover{border-color:#d2c4fa}
+.el30-item-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+}
+.el30-jump{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:4px 10px;border-radius:999px;border:0;
+  background:linear-gradient(125deg,#efe9ff,#e5dcff);color:#4826b0;
+  font:800 12px/1 "Anuphan",monospace;cursor:pointer;
+}
+.el30-jump:hover{background:#6644d8;color:#fff}
+.el30-item-text{
+  margin:0;font:500 13.5px/1.6 "IBM Plex Sans Thai",sans-serif;color:#2b2149;
+  white-space:pre-wrap;word-break:break-word;
+}
+.el30-del{
+  border:0;background:transparent;color:#9b8fbc;cursor:pointer;
+  font:700 12px "Anuphan",sans-serif;padding:3px 7px;border-radius:8px;
+}
+.el30-del:hover{background:#fff1f2;color:#be123c}
+.el30-empty{
+  text-align:center;padding:22px 14px;border-radius:14px;
+  border:1.5px dashed #e2d9fa;background:#fcfbff;
+  color:#756a99;font-size:13px;line-height:1.6;
+}
+.el30-qa-ans{
+  padding:11px 13px;border-radius:13px;
+  background:linear-gradient(135deg,#f0fdf4,#ecfdf5);
+  border:1px solid #bbf7d0;color:#14532d;
+  display:grid;gap:4px;
+}
+.el30-qa-ans small{font:800 11.5px "Anuphan",sans-serif;color:#047857}
+.el30-qa-ans p{margin:0;font:500 13px/1.55 "IBM Plex Sans Thai",sans-serif;white-space:pre-wrap}
+.el30-qa-wait{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:3px 9px;border-radius:999px;background:#fef3c7;color:#92400e;
+  font:750 11px "Anuphan",sans-serif;
+}
+
+/* Split-Screen PDF Sheet Viewer */
+.el30-split-wrap{
+  margin-top:12px;
+  border-radius:18px;overflow:hidden;
+  border:1.5px solid #d5c7fa;background:#fff;
+  box-shadow:0 18px 40px -28px rgba(64,37,154,.4);
+  display:grid;grid-template-rows:auto 1fr;
+}
+.el30-split-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  padding:10px 14px;background:linear-gradient(125deg,#5a3bc6,#7958e6);color:#fff;
+}
+.el30-split-head strong{font:750 13.5px "Anuphan",sans-serif;display:flex;align-items:center;gap:6px}
+.el30-split-actions{display:flex;align-items:center;gap:6px}
+.el30-split-actions a,.el30-split-actions button{
+  padding:5px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.32);
+  background:rgba(255,255,255,.15);color:#fff;cursor:pointer;
+  font:700 12px "Anuphan",sans-serif;text-decoration:none;
+}
+.el30-split-actions a:hover,.el30-split-actions button:hover{background:rgba(255,255,255,.28)}
+.el30-split-frame{
+  width:100%;height:540px;border:0;background:#f5f3fa;display:block;
+}
+@media (min-width:1040px){
+  .vc-workspace30.is-split-pdf30{
+    grid-template-columns:minmax(0,1.25fr) minmax(360px,0.95fr) !important;
+    align-items:start;
+  }
+  .vc-workspace30.is-split-pdf30 .vc-side-col30{
+    grid-column:1 / -1;
+  }
+  .vc-workspace30.is-split-pdf30 .el30-split-wrap{
+    margin-top:0;
+    position:sticky;top:16px;
+  }
+  .vc-workspace30.is-split-pdf30 .el30-split-frame{
+    height:min(76vh,680px);
+  }
+}
+
+/* Certificate Card inside Course Progress */
+.el30-cert-box{
+  margin-top:12px;
+  padding:12px 14px;border-radius:15px;
+  background:linear-gradient(135deg,#faf7ff,#f2ebff);
+  border:1px solid #dfd4fa;
+  display:grid;gap:8px;
+}
+.el30-cert-box.is-ready{
+  background:linear-gradient(135deg,#fffbeb,#f5f0ff);
+  border-color:#e9c76b;
+  box-shadow:0 10px 24px -16px rgba(180,126,18,.45);
+}
+.el30-cert-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.el30-cert-row strong{font:800 13px "Anuphan",sans-serif;color:#3a208f}
+.el30-cert-box.is-ready .el30-cert-row strong{color:#854d0e}
+.el30-cert-row small{font-size:12px;color:#6c6091;display:block;margin-top:2px}
+.el30-cert-btn{
+  padding:8px 14px;border-radius:11px;border:0;
+  background:linear-gradient(125deg,#7c5ae8,#5839c7);color:#fff;
+  font:800 12.5px "Anuphan",sans-serif;cursor:pointer;
+  box-shadow:0 8px 18px -10px rgba(88,57,199,.65);
+}
+.el30-cert-box.is-ready .el30-cert-btn{
+  background:linear-gradient(125deg,#d97706,#b45309);
+  box-shadow:0 8px 18px -10px rgba(180,83,9,.65);
+}
+.el30-cert-btn:hover{filter:brightness(1.06)}
+
+/* Keyboard Shortcut HUD & Cheat Sheet */
+.el30-hud{
+  position:fixed;left:50%;top:18%;transform:translate(-50%,-8px);
+  z-index:9999;pointer-events:none;
+  padding:10px 18px;border-radius:999px;
+  background:rgba(28,18,62,.88);backdrop-filter:blur(8px);
+  color:#fff;font:800 14px "Anuphan",sans-serif;
+  box-shadow:0 14px 32px -12px rgba(15,10,35,.6);
+  opacity:0;transition:opacity .16s,transform .16s;
+}
+.el30-hud.is-show{opacity:1;transform:translate(-50%,0)}
+.el30-kbd-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;
+}
+.el30-kbd-row{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:9px 12px;border-radius:12px;background:#faf8ff;border:1px solid #ebe4fc;
+  font-size:12.5px;color:#4a3f72;
+}
+.el30-kbd-row kbd{
+  padding:3px 8px;border-radius:7px;background:#fff;
+  border:1px solid #d4c8f7;box-shadow:0 2px 0 #d4c8f7;
+  font:800 11.5px "Anuphan",monospace;color:#4625ad;
+}
+
+/* Modal for Course Notes Summary / Certificate Preview */
+.el30-modal-back{
+  position:fixed;inset:0;z-index:9998;
+  background:rgba(22,15,48,.58);backdrop-filter:blur(5px);
+  display:grid;place-items:center;padding:16px;
+}
+.el30-modal{
+  width:min(760px,100%);max-height:88vh;overflow:auto;
+  background:#fff;border-radius:22px;padding:20px;
+  box-shadow:0 28px 60px -24px rgba(18,11,44,.55);
+  display:grid;gap:14px;
+}
+.el30-modal-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  border-bottom:1px solid #eee8fc;padding-bottom:10px;
+}
+.el30-modal-head h3{margin:0;font:800 16.5px "Anuphan",sans-serif;color:#2c1b68}
+.el30-cert-preview{
+  width:100%;border-radius:14px;border:1px solid #e6defb;display:block;
+}
+@media (max-width:640px){
+  .el30-bar{padding:9px 10px}
+  .el30-btn{padding:7px 10px;font-size:12px}
+  .el30-body{padding:12px}
+  .el30-split-frame{height:64vh}
+}
