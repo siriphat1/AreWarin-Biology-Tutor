@@ -108,6 +108,49 @@
   box-shadow: 0 12px 24px -14px rgba(79, 49, 184, 0.72);
 }
 .exh30-btn.is-primary:hover { background: linear-gradient(135deg, #7452e6, #5637c4); }
+
+/* Auto-Updating Authority Metric Ribbon (v30.83) */
+.exh30-metrics {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.exh30-metric {
+  padding: 15px 17px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(8px);
+  border: 1px solid #e5ddfb;
+  box-shadow: 0 12px 26px -22px rgba(64, 38, 152, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.exh30-metric.is-accent {
+  background: linear-gradient(135deg, #f5f0ff 0%, #ffffff 70%);
+  border-color: #d6c8fa;
+}
+.exh30-m-kicker {
+  font: 700 12px/1.2 'Anuphan', sans-serif;
+  color: #6346c9;
+}
+.exh30-m-val {
+  font: 800 clamp(17px, 2.2vw, 22px)/1.22 'Anuphan', sans-serif;
+  color: #211548;
+  letter-spacing: -0.01em;
+}
+.exh30-metric.is-accent .exh30-m-val {
+  background: linear-gradient(125deg, #5d38cf, #865ff0);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.exh30-metric small {
+  font-size: 12.2px;
+  color: #6e6494;
+  line-height: 1.4;
+}
 .exh30-grid {
   position: relative;
   z-index: 1;
@@ -219,10 +262,12 @@
   white-space: nowrap;
 }
 @media (max-width: 860px) {
+  .exh30-metrics { grid-template-columns: 1fr; gap: 9px; }
   .exh30-grid { grid-template-columns: 1fr; }
   .exh30-shell { padding: 22px 18px; border-radius: 24px; }
 }
 @media (max-width: 560px) {
+  .exh30-metric { padding: 13px 14px; border-radius: 17px; }
   .exh30-actions {
     width: 100%;
     display: grid;

@@ -23,6 +23,44 @@
     return 'website/assets/ar-profile.webp';
   };
 
+  const formatPlusMilestone = (n) => {
+    const v = Math.max(0, Math.floor(Number(n) || 0));
+    if (v >= 1000) return `${(Math.floor(v / 100) * 100).toLocaleString('th-TH')}+`;
+    if (v >= 100) return `${(Math.floor(v / 50) * 50).toLocaleString('th-TH')}+`;
+    if (v >= 20) return `${(Math.floor(v / 10) * 10).toLocaleString('th-TH')}+`;
+    return `${v.toLocaleString('th-TH')}`;
+  };
+
+  const computeYearRange = (exams, apiYears) => {
+    const yrs = new Set();
+    if (Array.isArray(apiYears)) {
+      apiYears.forEach((y) => {
+        const n = Number(String(y).trim());
+        if (n >= 2500 && n <= 2699) yrs.add(n);
+      });
+    }
+    (exams || []).forEach((ex) => {
+      if (Array.isArray(ex.years)) {
+        ex.years.forEach((y) => {
+          const n = Number(String(y).trim());
+          if (n >= 2500 && n <= 2699) yrs.add(n);
+        });
+      }
+      const matches = String(ex.year_summary || ex.exam_year || '').match(/(?:25|26)\d{2}/g);
+      if (matches) matches.forEach((m) => yrs.add(Number(m)));
+    });
+    const list = [...yrs].sort((a, b) => a - b);
+    if (!list.length) return { min: null, max: null, span: 0, label: '' };
+    const min = list[0];
+    const max = list[list.length - 1];
+    return {
+      min,
+      max,
+      span: max - min + 1,
+      label: min === max ? `ปี ${max}` : `ปี ${min} – ${max}`
+    };
+  };
+
   async function init() {
     try {
       const res = await fetch(apiBase() + '/api/exam/catalog');
@@ -32,7 +70,13 @@
       if (!exams.length) return;
 
       const totalQ = exams.reduce((sum, x) => sum + Number(x.question_count || 0), 0);
-      const featured = exams.slice(0, 3);
+      const plusLabel = formatPlusMilestone(totalQ);
+      const yrRange = computeYearRange(exams, data?.available_years);
+      const cats = [...new Set(exams.map((x) => x.exam_type).filter(Boolean))];
+      const ordered = [...exams].sort((a, b) =>
+        String(a.title || '').localeCompare(String(b.title || ''), 'th', { numeric: true })
+      );
+      const featured = ordered.slice(0, 3);
 
       const cardsHtml = featured
         .map((ex) => {
@@ -41,7 +85,8 @@
             ? '<span class="exh30-pill is-mem">🔒 เฉพาะสมาชิก</span>'
             : `<span class="exh30-pill is-free">🎁 ทดลองฟรี ${ex.preview_limit || 5} ข้อ</span>`;
           const av = avatarFor(ex.tutor_name, ex.subject, ex.tutor_image);
-          const tag = [ex.exam_type, ex.exam_year].filter(Boolean).join(' ') || ex.subject || 'BioAre Exam';
+          const yrShow = ex.year_summary || ex.exam_year || '';
+          const tag = [ex.exam_type, yrShow].filter(Boolean).join(' · ') || ex.subject || 'BioAre Exam';
           const rawCov = String(ex.cover_url || '').trim();
           const covSrc = /^https:\/\//i.test(rawCov) ? rawCov : '';
           const covHtml = covSrc
@@ -79,18 +124,32 @@
             <div class="exh30-copy">
               <span class="exh30-eyebrow">✦ BIOARE EXAM STUDIO <span class="exh30-new">NEW</span></span>
               <h2>คลังข้อสอบออนไลน์ จับเวลาเหมือนสนามจริง</h2>
-              <p>ฝึกทำข้อสอบ A-Level · สอวน. · NETSAT พร้อมตรวจคะแนนอัตโนมัติ เฉลยละเอียดครบทุกตัวเลือก และวิเคราะห์จุดอ่อนรายบท</p>
-              <div class="exh30-stats">
-                <span class="exh30-stat">📚 ${exams.length} ชุดข้อสอบ</span>
-                <span class="exh30-stat">📝 ${totalQ.toLocaleString('th-TH')} ข้อในคลัง</span>
-                <span class="exh30-stat">🎲 สุ่มคละเรื่อง &amp; เลือกจำนวนข้อเองได้</span>
-              </div>
+              <p>รวบรวมข้อสอบจริง ${esc(cats.length ? cats.join(' · ') : 'A-Level · สอวน. · NETSAT')} พร้อมตรวจคะแนนอัตโนมัติ เฉลยละเอียดครบทุกตัวเลือก และวิเคราะห์จุดอ่อนรายบท</p>
             </div>
             <div class="exh30-actions">
               <a class="exh30-btn" href="./exam/index.html?tab=custom">🎲 สุ่มฝึกโจทย์</a>
               <a class="exh30-btn is-primary" href="./exam/index.html">🚀 เข้าห้องสอบ →</a>
             </div>
           </div>
+
+          <div class="exh30-metrics" aria-label="สถิติคลังข้อสอบ BioAre">
+            <div class="exh30-metric is-accent">
+              <span class="exh30-m-kicker">📝 คลังข้อสอบจริง</span>
+              <strong class="exh30-m-val">มากกว่า ${esc(plusLabel)} ข้อ</strong>
+              <small>อัปเดตจริง ${totalQ.toLocaleString('th-TH')} ข้อ · ${exams.length.toLocaleString('th-TH')} ชุดพร้อมสอบ</small>
+            </div>
+            <div class="exh30-metric">
+              <span class="exh30-m-kicker">📅 ครอบคลุมย้อนหลัง</span>
+              <strong class="exh30-m-val">${yrRange.min && yrRange.max && yrRange.min !== yrRange.max ? `ตั้งแต่ปี ${yrRange.min} – ${yrRange.max}` : yrRange.label || 'อัปเดตล่าสุด'}</strong>
+              <small>${yrRange.span > 1 ? `รวมข้อสอบ ${yrRange.span} ปีซ้อน · อัปเดตอัตโนมัติ` : 'คัดแนวข้อสอบตรง สสวท. ล่าสุด'}</small>
+            </div>
+            <div class="exh30-metric">
+              <span class="exh30-m-kicker">🎯 โหมดฝึกครบทุกแนว</span>
+              <strong class="exh30-m-val">จับเวลา · เฉลยทีละข้อ</strong>
+              <small>สุ่มคละเรื่อง · เลือกบท / ปี พ.ศ. &amp; จำนวนข้อเองได้</small>
+            </div>
+          </div>
+
           <div class="exh30-grid">${cardsHtml}</div>
         </div>
       `;
