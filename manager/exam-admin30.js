@@ -89,8 +89,23 @@
       .exa30-sim-timer{padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.25);font:800 13px/1.2 'Anuphan',sans-serif;font-variant-numeric:tabular-nums;color:#fff;white-space:nowrap}
       .exa30-sim-grid{display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:14px;align-items:start}
       .exa30-sim-frame.is-mobile .exa30-sim-grid{grid-template-columns:1fr}
-      .exa30-sim-qcard{background:#fff;border:1px solid #e7e0fa;border-radius:20px;padding:18px 20px;display:grid;gap:13px;box-shadow:0 12px 26px -22px rgba(48,30,118,.3)}
-      .exa30-sim-qtext{font-size:16px;font-weight:700;color:#1e1738;line-height:1.65;white-space:pre-line}
+      .exa30-sim-qcard{background:#fff;border:1px solid #e7e0fa;border-radius:20px;padding:18px 20px;display:grid;grid-template-columns:minmax(0,1fr);gap:13px;box-shadow:0 12px 26px -22px rgba(48,30,118,.3);min-width:0}
+      .exa30-sim-qtext{display:grid;gap:10px;min-width:0;font-size:15.5px;font-weight:600;color:#1e1738;line-height:1.62;white-space:normal}
+      .exa30-sim-qlead{font:700 15.5px/1.58 'Anuphan','IBM Plex Sans Thai',sans-serif;color:#1e1738}
+      .exa30-sim-qprompt{font:700 15px/1.5 'Anuphan','IBM Plex Sans Thai',sans-serif;color:#4b2cb8;padding-top:2px}
+      .exa30-sim-stmts{display:grid;gap:7px;padding:11px 13px;border-radius:14px;background:#f7f4ff;border:1px solid #ebe4fc}
+      .exa30-sim-stmt{display:flex;align-items:flex-start;gap:9px;font-size:14px;font-weight:500;line-height:1.6;color:#32265c}
+      .exa30-sim-stmt-k{flex:none;min-width:23px;height:23px;padding:0 5px;margin-top:1px;border-radius:7px;background:#eae2fe;color:#5131be;font:800 11.5px/1 'Anuphan',sans-serif;display:inline-grid;place-items:center}
+      .exa30-sim-tbl-wrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:15px;border:1.5px solid #e1d7fa;background:#fff;box-shadow:0 8px 20px -16px rgba(62,38,146,.28)}
+      .exa30-sim-tbl{width:100%;border-collapse:collapse;font-size:13.2px;line-height:1.46;color:#271b54}
+      .exa30-sim-tbl thead th{background:linear-gradient(180deg,#f3efff,#ebe3fe);color:#4225a3;font:800 12.5px/1.36 'Anuphan','IBM Plex Sans Thai',sans-serif;padding:9px 10px;text-align:center;vertical-align:middle;border-bottom:1.5px solid #d7c9fb;border-right:1px solid rgba(139,106,230,.2);white-space:normal;word-break:keep-all;overflow-wrap:anywhere;min-width:78px}
+      .exa30-sim-tbl thead th:last-child{border-right:0}
+      .exa30-sim-tbl thead th:first-child{text-align:left}
+      .exa30-sim-tbl tbody td{padding:8px 10px;text-align:center;vertical-align:middle;border-bottom:1px solid #f0eafc;border-right:1px solid #f2edfc;color:#352964;font-weight:500;word-break:keep-all;overflow-wrap:anywhere}
+      .exa30-sim-tbl tbody td:last-child{border-right:0}
+      .exa30-sim-tbl tbody tr:last-child td{border-bottom:0}
+      .exa30-sim-tbl tbody tr:nth-child(even) td{background:#faf8ff}
+      .exa30-sim-tbl tbody td.is-lbl{text-align:left;font-weight:700;color:#261856;background:rgba(246,242,255,.6)}
       .exa30-sim-qimg{max-width:100%;max-height:300px;object-fit:contain;border-radius:14px;border:1px solid #eae4fb;background:#faf9ff}
       .exa30-sim-choices{display:grid;gap:9px}
       .exa30-sim-opt{display:flex;align-items:flex-start;gap:11px;padding:12px 14px;border-radius:15px;border:1.5px solid #e7e1fa;background:#fff;text-align:left;cursor:pointer;font-family:inherit;transition:.15s}
@@ -297,6 +312,192 @@
     [7, 'จับคู่จังหวัดกับภาค', 'ขอนแก่น=อีสาน', 'เชียงใหม่=เหนือ', 'ภูเก็ต=ใต้', '', '', '', 3, 'จับคู่', '', '', '', '', '', '', '', ''],
     [8, 'จับคู่คำศัพท์กับความหมาย', 'CPU=หน่วยประมวลผลกลาง', 'RAM=หน่วยความจำหลัก', 'SSD=หน่วยเก็บข้อมูล', 'GPU=หน่วยประมวลผลกราฟิก', '', '', 4, '', '', '', '', '', '', '', '', '']
   ];
+
+  const PIPE_SEP_RE = /[|｜¦]/;
+  const isMdTableDivider = (ln) => {
+    const s = String(ln || '').trim().replace(/^[|｜¦]\s*|\s*[|｜¦]$/g, '');
+    return s.length > 0 && /^[\s:\-–—]+([|｜¦][\s:\-–—]+)+$/.test(s);
+  };
+  const splitPipeRow = (ln) => {
+    const s = String(ln || '').trim().replace(/^[|｜¦]\s*/, '').replace(/\s*[|｜¦]$/, '');
+    return s.split(PIPE_SEP_RE).map((c) => c.trim());
+  };
+  const splitTabRow = (ln) => String(ln || '').split(/\t+/).map((c) => c.trim());
+  const joinWrappedCell = (prev, next) => {
+    if (!prev) return next;
+    const isThaiPair = /[\u0E00-\u0E7F]$/.test(prev) && /^[\u0E00-\u0E7F]/.test(next);
+    return prev + (isThaiPair ? '' : ' ') + next;
+  };
+  const normalizeSimTbl = (rows) => {
+    const colCount = Math.max(2, ...rows.map((r) => r.length));
+    const norm = rows.map((r) => {
+      const out = r.slice(0, colCount);
+      while (out.length < colCount) out.push('');
+      return out;
+    });
+    return { headers: norm[0], rows: norm.slice(1) };
+  };
+  const fmtSimArr = (s) => esc(String(s || '').replace(/\s*->\s*/g, ' → '));
+  const renderSimTbl = (tbl) =>
+    `<div class="exa30-sim-tbl-wrap"><table class="exa30-sim-tbl"><thead><tr>${tbl.headers
+      .map((h) => `<th>${fmtSimArr(h)}</th>`)
+      .join('')}</tr></thead><tbody>${tbl.rows
+      .map((row) => `<tr>${row.map((c, ci) => `<td${ci === 0 ? ' class="is-lbl"' : ''}>${c === '' ? '—' : fmtSimArr(c)}</td>`).join('')}</tr>`)
+      .join('')}</tbody></table></div>`;
+
+  function tryBuildSimTable(items) {
+    if (!items || items.length < 2) return null;
+    if (!items.every((it) => PIPE_SEP_RE.test(it.text))) return null;
+    const parsed = items.map((it) => {
+      let rowLabel = '';
+      let rest = it.text;
+      const colonIdx = rest.indexOf(':');
+      const firstPipe = rest.search(PIPE_SEP_RE);
+      if (colonIdx > 0 && firstPipe > colonIdx) {
+        rowLabel = rest.slice(0, colonIdx).trim();
+        rest = rest.slice(colonIdx + 1).trim();
+      }
+      return { rowLabel, cells: splitPipeRow(rest) };
+    });
+    const colCount = parsed[0].cells.length;
+    if (colCount < 2 || !parsed.every((r) => r.cells.length === colCount)) return null;
+    const matchers = [/^(.+?)\s*(?:->|→|=)\s*(.+)$/, /^([^\d?]+?)\s+([\d?].*)$/, /^([^:]+?)\s*:\s*(.+)$/];
+    for (const re of matchers) {
+      if (parsed.every((r) => r.cells.every((c) => re.test(c)))) {
+        const firstHeaders = parsed[0].cells.map((c) => c.match(re)[1].trim());
+        if (parsed.every((r) => r.cells.every((c, ci) => c.match(re)[1].trim() === firstHeaders[ci]))) {
+          const hasRowLabel = parsed.some((r) => r.rowLabel);
+          return {
+            headers: hasRowLabel ? ['รายการ', ...firstHeaders] : firstHeaders,
+            rows: parsed.map((r) => {
+              const vals = r.cells.map((c) => c.match(re)[2].trim());
+              return hasRowLabel ? [r.rowLabel, ...vals] : vals;
+            })
+          };
+        }
+      }
+    }
+    if (items.every((it) => it.key === '•') && parsed.every((r) => !r.rowLabel)) {
+      const cleanRows = parsed.map((r) => r.cells).filter((cells) => !cells.every((c) => /^[\s:\-–—]+$/.test(c)));
+      if (cleanRows.length >= 2) return normalizeSimTbl(cleanRows);
+    }
+    return null;
+  }
+
+  function parseSimQuestion(rawText) {
+    let text = String(rawText || '').trim();
+    let sourceTag = '';
+    const m = text.match(/^\(\s*([^()]{3,36})\s*\)\s*/);
+    if (m) {
+      sourceTag = m[1].trim();
+      text = text.slice(m[0].length).trim();
+    }
+    const rawLines = [];
+    for (const rawLn of text.split(/\r?\n/)) {
+      const t = rawLn.replace(/^[ \u00A0]+|[ \u00A0]+$/g, '');
+      if (!t.trim()) continue;
+      const hasTableSep = PIPE_SEP_RE.test(t) || t.includes('\t');
+      const dm = !hasTableSep ? t.match(/\s+-\s+/g) : null;
+      if (dm && dm.length >= 2) {
+        const parts = t.split(/\s+-\s+/).map((x) => x.trim()).filter(Boolean);
+        rawLines.push(parts[0]);
+        for (let k = 1; k < parts.length; k++) rawLines.push('- ' + parts[k]);
+      } else {
+        rawLines.push(t);
+      }
+    }
+    const blocks = [];
+    const stmtRe = /^([ก-ฮ]\.|[1-9]\.|\([1-9]\)|\([ก-ฮ]\)|[A-Ea-e]\.|-|•)\s*(.+)$/;
+    const contBlockRe = /^(?:ตาราง|พิจารณา|จาก|หมายเหตุ|กำหนด|ข้อใด|[ก-ฮ]\.|[1-9]\.|\([1-9]\)|-|•)/;
+    for (let i = 0; i < rawLines.length; i++) {
+      const ln = rawLines[i];
+      if (!/^[-•]\s+/.test(ln) && PIPE_SEP_RE.test(ln) && !isMdTableDivider(ln) && splitPipeRow(ln).length >= 2) {
+        const tRows = [];
+        let j = i;
+        while (j < rawLines.length) {
+          const cur = rawLines[j];
+          if (/^[-•]\s+/.test(cur)) break;
+          if (PIPE_SEP_RE.test(cur)) {
+            if (!isMdTableDivider(cur)) {
+              const cells = splitPipeRow(cur);
+              if (cells.length >= 2) tRows.push(cells);
+              else break;
+            }
+            j++;
+          } else if (
+            tRows.length >= 1 &&
+            j + 1 < rawLines.length &&
+            PIPE_SEP_RE.test(rawLines[j + 1]) &&
+            cur.length <= 68 &&
+            !contBlockRe.test(cur)
+          ) {
+            const lastRow = tRows[tRows.length - 1];
+            lastRow[lastRow.length - 1] = joinWrappedCell(lastRow[lastRow.length - 1], cur.trim());
+            j++;
+          } else break;
+        }
+        if (tRows.length >= 2) {
+          const tbl = normalizeSimTbl(tRows);
+          blocks.push({ type: 'table', headers: tbl.headers, rows: tbl.rows });
+          i = j - 1;
+          continue;
+        }
+      }
+      if (!PIPE_SEP_RE.test(ln) && ln.includes('\t') && splitTabRow(ln).length >= 2) {
+        const tRows = [];
+        let j = i;
+        while (j < rawLines.length && rawLines[j].includes('\t')) {
+          const cells = splitTabRow(rawLines[j]);
+          if (cells.length >= 2) {
+            tRows.push(cells);
+            j++;
+          } else break;
+        }
+        if (tRows.length >= 2) {
+          const tbl = normalizeSimTbl(tRows);
+          blocks.push({ type: 'table', headers: tbl.headers, rows: tbl.rows });
+          i = j - 1;
+          continue;
+        }
+      }
+      const sm = ln.match(stmtRe);
+      if (sm) {
+        const rk = sm[1];
+        const key = rk === '-' || rk === '•' ? '•' : rk.replace(/[().]/g, '');
+        if (!blocks.length || blocks[blocks.length - 1].type !== 'list') blocks.push({ type: 'list', items: [] });
+        blocks[blocks.length - 1].items.push({ key, text: sm[2].trim() });
+      } else {
+        const isClosingPrompt =
+          i === rawLines.length - 1 &&
+          blocks.length > 0 &&
+          ln.length <= 140 &&
+          /ข้อใด|ถูกต้อง|กล่าวถูก|กล่าวผิด|เป็นจริง|ตรงกับ|มีค่า|เท่าใด|อย่างไร|\?$/.test(ln);
+        blocks.push({ type: isClosingPrompt ? 'prompt' : 'lead', text: ln });
+      }
+    }
+    let hasTable = false;
+    const html = blocks
+      .map((b) => {
+        if (b.type === 'table') {
+          hasTable = true;
+          return renderSimTbl(b);
+        }
+        if (b.type === 'list') {
+          const tbl = tryBuildSimTable(b.items);
+          if (tbl) {
+            hasTable = true;
+            return renderSimTbl(tbl);
+          }
+          return `<div class="exa30-sim-stmts">${b.items
+            .map((it) => `<div class="exa30-sim-stmt"><span class="exa30-sim-stmt-k">${esc(it.key)}</span><span>${fmtSimArr(it.text)}</span></div>`)
+            .join('')}</div>`;
+        }
+        if (b.type === 'prompt') return `<div class="exa30-sim-qprompt">${fmtSimArr(b.text)}</div>`;
+        return `<div class="exa30-sim-qlead">${fmtSimArr(b.text)}</div>`;
+      })
+      .join('');
+    return { sourceTag, hasTable, html: html || `<div class="exa30-sim-qlead">${fmtSimArr(text)}</div>` };
+  }
 
   function normalizeExamCategory(raw) {
     const s = String(raw || '').trim();
@@ -945,17 +1146,20 @@
             </div>`;
         }
 
+        const parsedSim = parseSimQuestion(q.question);
         return `
           <div class="exa30-sim-qcard">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
                 <span class="exa30-pill">ข้อที่ ${q.q_no} / ${qs.length}</span>
+                ${parsedSim.sourceTag ? `<span class="exa30-pill" style="background:#eef2ff;color:#4338ca">${esc(parsedSim.sourceTag)}</span>` : ''}
                 <span class="exa30-pill" style="background:#f4f0ff;color:#5535be">${esc(partLabel)}</span>
+                ${parsedSim.hasTable ? `<span class="exa30-pill is-ok">📊 ตารางอัตโนมัติ</span>` : ''}
                 ${q.topic ? `<span class="exa30-pill" style="background:#f8fafc;color:#475569">📖 ${esc(q.topic)}</span>` : ''}
               </div>
               <span class="exa30-pill is-ok">${q.points || 1} คะแนน</span>
             </div>
-            <div class="exa30-sim-qtext">${esc(q.question)}</div>
+            <div class="exa30-sim-qtext">${parsedSim.html}</div>
             ${qImg ? `<img class="exa30-sim-qimg" src="${esc(qImg)}" referrerpolicy="no-referrer" onerror="if(!this.dataset.fb){this.dataset.fb='1';var m=this.src.match(/\\/d\\/([a-zA-Z0-9_-]+)/);if(m){this.src='https://drive.google.com/thumbnail?id='+m[1]+'&sz=w1600';return;}}this.outerHTML='<div style=\\'padding:11px 14px;border-radius:13px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:12.5px;font-weight:700\\'>⚠️ โหลดภาพประกอบไม่ได้ — หากเป็นลิงก์ Google Drive กรุณาเปิดแชร์ไฟล์/โฟลเดอร์เป็น “ทุกคนที่มีลิงก์ (ผู้มีสิทธิ์อ่าน)” ก่อนนะครับ</div>'" alt="รูปประกอบข้อ ${q.q_no}" />` : ''}
             ${interactiveHtml}
             ${simShowKey && q.explanation ? `<div style="padding:11px 13px;border-radius:13px;background:#faf8ff;border:1px solid #e4dcf9;font-size:13px;color:#3d3168"><b>💡 คำอธิบายเฉลย:</b> ${esc(q.explanation)}</div>` : ''}
@@ -1149,7 +1353,10 @@
           ${yearPillsHtml}
           ${warnings.length ? `<div class="exa30-toast is-err" style="font-size:12px">⚠️ ข้าม ${warnings.length} แถวที่ไม่สมบูรณ์:<br>${warnings.slice(0, 8).map(esc).join('<br>')}</div>` : ''}
           <div style="display:grid;gap:5px;max-height:220px;overflow-y:auto">
-            ${qs.slice(0, 10).map((q) => `<div style="font-size:12.5px;color:#3d3168;padding:6px 9px;background:#fff;border-radius:10px;border:1px solid #ebe4fa"><b>ข้อ ${q.q_no}.</b> <span class="exa30-pill">${esc(QTYPE_TH[q.q_type] || q.q_type)}</span> ${esc(q.question.slice(0, 100))} <small style="color:#6d6392">(${q.points || 1} คะแนน${q.q_type === 'mcq' ? ' · เฉลย ' + esc(KEY_TH[KEY_EN.indexOf(q.answer)] || q.answer) : q.q_type === 'fill' ? ' · เฉลย ' + esc(q.answer) : q.q_type === 'matching' ? ' · ' + (q.pairs?.length || 0) + ' คู่' : ' · รอครูตรวจ'})</small></div>`).join('')}
+            ${qs.slice(0, 10).map((q) => {
+              const pInfo = parseSimQuestion(q.question);
+              return `<div style="font-size:12.5px;color:#3d3168;padding:6px 9px;background:#fff;border-radius:10px;border:1px solid #ebe4fa"><b>ข้อ ${q.q_no}.</b> <span class="exa30-pill">${esc(QTYPE_TH[q.q_type] || q.q_type)}</span> ${pInfo.hasTable ? '<span class="exa30-pill is-ok">📊 ตาราง</span> ' : ''}${esc(q.question.slice(0, 100))} <small style="color:#6d6392">(${q.points || 1} คะแนน${q.q_type === 'mcq' ? ' · เฉลย ' + esc(KEY_TH[KEY_EN.indexOf(q.answer)] || q.answer) : q.q_type === 'fill' ? ' · เฉลย ' + esc(q.answer) : q.q_type === 'matching' ? ' · ' + (q.pairs?.length || 0) + ' คู่' : ' · รอครูตรวจ'})</small></div>`;
+            }).join('')}
           </div>
         </div>`;
     };
