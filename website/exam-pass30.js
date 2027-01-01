@@ -216,25 +216,62 @@
 
   let cachedStatus = null;
   let cachedActiveCourses = [];
+  let cachedActiveCourseDetails = [];
+  let cachedSessionUser = null;
 
   async function detectActiveCourseIds() {
     try {
       const client = sb();
       if (!client) return [];
-      const { data } = await client.rpc('bioare_video_list27');
-      const rows = Array.isArray(data) ? data : data?.courses || data?.items || [];
-      const active = [];
-      for (const c of rows) {
-        // Only count courses the student actually owns / is enrolled in (never unowned catalog courses!)
-        const isOwned = Boolean(c.owned || c.enrolled || c.is_active);
-        if (!isOwned) continue;
-        const exp = c.expires_at ? Date.parse(c.expires_at) : 0;
-        const daysLeft = c.days_left !== undefined && c.days_left !== null ? Number(c.days_left) : null;
-        const isAlive = daysLeft !== null ? daysLeft > 0 : !exp || exp > Date.now();
-        if (isAlive && c.id) active.push(String(c.id));
+      const { data: sData } = await client.auth.getSession().catch(() => ({ data: null }));
+      if (!sData?.session?.user) {
+        cachedActiveCourses = [];
+        cachedActiveCourseDetails = [];
+        return [];
       }
-      cachedActiveCourses = active;
-      return active;
+      const detailsMap = new Map();
+      const [vidRes, bootRes] = await Promise.all([
+        client.rpc('bioare_video_list27').catch(() => ({ data: null })),
+        client.rpc('student_v11_bootstrap').catch(() => ({ data: null }))
+      ]);
+      // 1) Active Video Courses
+      const vRows = Array.isArray(vidRes?.data) ? vidRes.data : vidRes?.data?.courses || vidRes?.data?.items || [];
+      for (const c of vRows) {
+        const isOwned = Boolean(c.owned || c.enrolled || c.is_active);
+        if (!isOwned || !c.id) continue;
+        const exp = c.expires_at ? Date.parse(c.expires_at) : 0;
+        const daysLeft = c.days_left !== undefined && c.days_left !== null ? Number(c.days_left) : exp ? Math.ceil((exp - Date.now()) / 86400000) : null;
+        const isAlive = daysLeft !== null ? daysLeft > 0 : !exp || exp > Date.now();
+        if (isAlive) {
+          const cid = String(c.id);
+          detailsMap.set(cid, { id: cid, title: String(c.title || c.name || 'วิดีโอคอร์ส BioAre').trim(), kind: 'video', daysLeft });
+        }
+      }
+      // 2) Active Live / Enrolled Courses
+      const enrRows = Array.isArray(bootRes?.data?.enrollments) ? bootRes.data.enrollments : [];
+      for (const e of enrRows) {
+        const st = String(e.status || '').toLowerCase();
+        if (['cancelled', 'rejected', 'inactive', 'expired', 'completed', 'ended'].includes(st)) continue;
+        const exp = e.expires_at ? Date.parse(e.expires_at) : 0;
+        if (exp && exp < Date.now()) continue;
+        const rem = e.remaining_hours !== undefined && e.remaining_hours !== null ? Number(e.remaining_hours) : null;
+        if (rem !== null && rem <= 0 && st !== 'active') continue;
+        const cid = String(e.course_id || e.id || '');
+        if (!cid) continue;
+        const daysLeft = exp ? Math.ceil((exp - Date.now()) / 86400000) : null;
+        if (!detailsMap.has(cid)) {
+          detailsMap.set(cid, {
+            id: cid,
+            title: String(e.course_label || e.course_title || e.title || 'คอร์สเรียนสด BioAre').trim(),
+            kind: 'live',
+            daysLeft,
+            remainingHours: rem
+          });
+        }
+      }
+      cachedActiveCourseDetails = [...detailsMap.values()];
+      cachedActiveCourses = cachedActiveCourseDetails.map((x) => x.id);
+      return cachedActiveCourses;
     } catch {
       return cachedActiveCourses;
     }
@@ -246,6 +283,7 @@
       if (!client) return { auth: '', user: null };
       const { data } = await client.auth.getSession();
       const s = data?.session;
+      cachedSessionUser = s?.user || null;
       return { auth: s?.access_token ? 'Bearer ' + s.access_token : '', user: s?.user || null };
     } catch {
       return { auth: '', user: null };
@@ -254,8 +292,8 @@
 
   async function fetchStatus(force = false) {
     if (cachedStatus && !force) return cachedStatus;
+    const [{ auth, user }, activeIds] = await Promise.all([getSessionInfo(), detectActiveCourseIds()]);
     try {
-      const [{ auth }, activeIds] = await Promise.all([getSessionInfo(), detectActiveCourseIds()]);
       const headers = { 'Content-Type': 'application/json' };
       if (auth) headers.Authorization = auth;
       const res = await fetch(apiBase() + '/api/exam/pass/status', {
@@ -263,12 +301,40 @@
         headers,
         body: JSON.stringify({ active_course_ids: activeIds })
       });
-      if (!res.ok) return null;
-      cachedStatus = await res.json();
-      return cachedStatus;
-    } catch {
-      return null;
-    }
+      if (res.ok) {
+        const j = await res.json();
+        j.is_logged_in = Boolean(auth && user);
+        j.user_name = user?.user_metadata?.nickname || user?.user_metadata?.full_name || user?.user_metadata?.name || '';
+        j.active_courses = cachedActiveCourseDetails;
+        cachedStatus = j;
+        return cachedStatus;
+      }
+    } catch {}
+    // Graceful client-side tier status when Worker is updating or offline
+    const hasCourses = cachedActiveCourseDetails.length > 0;
+    cachedStatus = {
+      fallback_client: true,
+      is_logged_in: Boolean(auth && user),
+      user_name: user?.user_metadata?.nickname || user?.user_metadata?.full_name || user?.user_metadata?.name || '',
+      require_pass_for_bank: false,
+      has_full_pass: hasCourses,
+      pass_source: hasCourses ? 'active_course' : 'none',
+      pass_expires_at: '',
+      days_left: 0,
+      active_course_count: cachedActiveCourseDetails.length,
+      active_courses: cachedActiveCourseDetails,
+      plan: {
+        price_thb: 49,
+        duration_days: 30,
+        price_yearly_thb: 290,
+        yearly_duration_days: 365,
+        qr_ttl_minutes: 10,
+        promptpay_id: '1901001151577',
+        account_name: 'กวดวิชาชีววิทยา อาวริน'
+      },
+      pending_order: null
+    };
+    return cachedStatus;
   }
 
   function compressSlip(file) {
@@ -294,43 +360,148 @@
   }
 
   function renderStatusBarHtml(st) {
-    if (!st || !st.require_pass_for_bank) return '';
-    if (st.has_full_pass) {
-      const title =
-        st.pass_source === 'active_course'
-          ? 'สิทธิ์นักเรียนคอร์ส BioAre · ใช้งานคลังข้อสอบได้ครบทุกชุด'
-          : st.pass_source === 'voucher'
-          ? `สิทธิ์เข้าใช้งานคลังข้อสอบ (คงเหลือ ${st.days_left} วัน)`
-          : `สมาชิกคลังข้อสอบ BioAre (คงเหลือ ${st.days_left} วัน)`;
-      const sub =
-        st.pass_source === 'active_course'
-          ? 'เปิดสิทธิ์ให้อัตโนมัติจากคอร์สเรียนปัจจุบันที่ยังไม่หมดอายุ'
-          : st.pass_expires_at
-          ? `ใช้งานได้ถึงวันที่ ${new Date(st.pass_expires_at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' })}`
-          : 'เข้าทำได้ครบทุกชุดและโหมดสุ่มฝึกไม่จำกัด';
+    if (!st) return '';
+    const isLoggedIn = Boolean(st.is_logged_in || cachedSessionUser);
+    const courses = Array.isArray(st.active_courses) && st.active_courses.length ? st.active_courses : cachedActiveCourseDetails;
+    const regBase = location.pathname.includes('/exam/') || location.pathname.includes('/register/') ? '../register/index.html' : 'register/index.html';
+    const inExam = location.pathname.includes('/exam/');
+    const returnHere = encodeURIComponent(location.href);
+    const loginHref = `${regBase}?view=login&return=${returnHere}`;
+    const mPrice = fmtBaht(st.plan?.price_thb || 49);
+    const yPrice = fmtBaht(st.plan?.price_yearly_thb || 290);
+    const nickRaw = String(st.user_name || cachedSessionUser?.user_metadata?.nickname || '').replace(/^น้อง\s*/, '').trim();
+
+    // TIER 1: Active Course VIP Student (Emerald Academic Crest Card)
+    if (st.pass_source === 'active_course' || (st.has_full_pass && courses.length > 0 && st.pass_source !== 'paid' && st.pass_source !== 'voucher')) {
+      const chipsHtml = courses.length
+        ? `<div class="ep30-course-chips">${courses
+            .slice(0, 3)
+            .map((c) => {
+              const meta = c.daysLeft ? ` · เหลือ ${c.daysLeft} วัน` : c.remainingHours ? ` · เหลือ ${c.remainingHours} ชม.` : '';
+              return `<span class="ep30-cchip">${c.kind === 'live' ? '🎓' : '🎬'} ${esc(c.title)}${esc(meta)}</span>`;
+            })
+            .join('')}${courses.length > 3 ? `<span class="ep30-cchip is-more">+${courses.length - 3} คอร์ส</span>` : ''}</div>`
+        : '';
       return `
-        <div class="ep30-bar is-unlocked">
+        <div class="ep30-bar is-tier-course">
           <div class="ep30-bar-l">
-            <span class="ep30-bar-ic">${st.pass_source === 'active_course' ? IC.cap : IC.shield}</span>
+            <span class="ep30-bar-ic">${IC.cap}</span>
             <div class="ep30-bar-txt">
-              <strong>${esc(title)}</strong>
-              <small>${esc(sub)}</small>
+              <div class="ep30-bar-top">
+                <span class="ep30-tier-pill is-course">VIP นักเรียนคอร์ส BioAre</span>
+                <strong>เข้าทำคลังข้อสอบได้ฟรีครบทุกชุดอัตโนมัติ</strong>
+              </div>
+              <small>เปิดสิทธิ์พิเศษให้${nickRaw ? `น้อง${esc(nickRaw)}` : 'คุณ'}จากคอร์สเรียนปัจจุบันที่ยังไม่หมดอายุ · สุ่มฝึกไม่จำกัด &amp; ถามน้อง Mito AI ได้เลย</small>
+              ${chipsHtml}
             </div>
           </div>
           <div class="ep30-bar-r">
-            <button type="button" class="ep30-btn" data-ep-open="voucher">เพิ่มวันด้วยรหัส</button>
-            <button type="button" class="ep30-btn" data-ep-open="buy">ต่ออายุสมาชิก</button>
+            ${inExam ? `<a class="ep30-btn is-course-go" href="${regBase}#dashboard">ห้องเรียนของฉัน ↗</a>` : `<a class="ep30-btn is-course-go" href="../exam/index.html">เข้าห้องสอบ →</a>`}
           </div>
         </div>`;
     }
-    const mPrice = fmtBaht(st.plan?.price_thb || 49);
-    const yPrice = fmtBaht(st.plan?.price_yearly_thb || 290);
-    const sub =
-      st.pass_source === 'course_chapters'
-        ? `สิทธิ์คอร์สปัจจุบันทำข้อสอบประจำบทฟรี · สมัครสมาชิกเพื่อเข้าถึงคลังข้อสอบรวมทุกบท`
-        : `นักเรียนคอร์สปัจจุบันเข้าใช้งานฟรีอัตโนมัติ · ผู้ใช้งานทั่วไปทดลองทำฟรี 5 ข้อต่อชุด`;
+
+    // TIER 2: Paid / Voucher Exam Pass Member (Royal Official Membership Card — Gold accent for Yearly)
+    if (st.has_full_pass && (st.pass_source === 'paid' || st.pass_source === 'voucher' || st.pass_source === 'staff')) {
+      const isYearly = Number(st.days_left || 0) > 60;
+      const tierTag =
+        st.pass_source === 'staff'
+          ? 'สิทธิ์ผู้สอน / ทีมงาน BioAre'
+          : st.pass_source === 'voucher'
+          ? 'รหัสสิทธิ์พิเศษ BioAre'
+          : isYearly
+          ? 'BIOARE EXAM PASS · รายปี'
+          : 'BIOARE EXAM PASS · รายเดือน';
+      const expTxt = st.pass_expires_at
+        ? `ใช้งานได้ถึงวันที่ ${new Date(st.pass_expires_at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' })}`
+        : 'เข้าทำได้ครบทุกชุดและโหมดสุ่มฝึกไม่จำกัด';
+      return `
+        <div class="ep30-bar is-tier-pass ${isYearly ? 'is-yearly' : ''}">
+          <div class="ep30-bar-l">
+            <span class="ep30-bar-ic">${IC.shield}</span>
+            <div class="ep30-bar-txt">
+              <div class="ep30-bar-top">
+                <span class="ep30-tier-pill is-pass">${esc(tierTag)}</span>
+                ${st.days_left > 0 ? `<span class="ep30-days-pill">คงเหลือ ${st.days_left} วัน</span>` : ''}
+              </div>
+              <strong style="display:block;margin-top:3px">เปิดสิทธิ์สมาชิกคลังข้อสอบเต็มรูปแบบแล้ว</strong>
+              <small>${esc(expTxt)} · ครบทุกชุด 1,000+ ข้อ · เฉลยละเอียด &amp; ถามน้อง Mito AI ไม่จำกัด</small>
+            </div>
+          </div>
+          <div class="ep30-bar-r">
+            <button type="button" class="ep30-btn is-glass" data-ep-open="voucher">${IC.key} เพิ่มวันด้วยรหัส</button>
+            <button type="button" class="ep30-btn is-glass-hi" data-ep-open="buy">ต่ออายุสมาชิก</button>
+          </div>
+        </div>`;
+    }
+
+    // TIER 3: Pending Slip Verification
+    if (st.pending_order) {
+      return `
+        <div class="ep30-bar is-tier-pending">
+          <div class="ep30-bar-l">
+            <span class="ep30-bar-ic">${IC.clock}</span>
+            <div class="ep30-bar-txt">
+              <div class="ep30-bar-top">
+                <span class="ep30-tier-pill is-wait">กำลังตรวจสอบสลิป</span>
+                <strong>ได้รับหลักฐานการโอนเงิน ฿${fmtBaht(st.pending_order.final_price)} แล้ว</strong>
+              </div>
+              <small>ทีมงาน BioAre กำลังตรวจสอบและเปิดสิทธิ์ให้โดยเร็ว · ระหว่างนี้สามารถทำข้อสอบทดลองหรือใช้รหัสสิทธิ์ได้ทันที</small>
+            </div>
+          </div>
+          <div class="ep30-bar-r">
+            <button type="button" class="ep30-btn" data-ep-open="voucher">${IC.key} ใช้รหัสสิทธิ์</button>
+            <button type="button" class="ep30-btn" data-ep-open="buy">ดูรายละเอียด</button>
+          </div>
+        </div>`;
+    }
+
+    // TIER 4: Active Course with Chapter-Only Policy
+    if (st.pass_source === 'course_chapters' && courses.length > 0) {
+      return `
+        <div class="ep30-bar is-tier-course">
+          <div class="ep30-bar-l">
+            <span class="ep30-bar-ic">${IC.cap}</span>
+            <div class="ep30-bar-txt">
+              <div class="ep30-bar-top">
+                <span class="ep30-tier-pill is-course">สิทธิ์นักเรียนคอร์สปัจจุบัน</span>
+                <strong>ทำข้อสอบประจำบทของคอร์สฟรี</strong>
+              </div>
+              <small>ต้องการปลดล็อกคลังข้อสอบรวมทุกบท 1,000+ ข้อ? สมัครสมาชิกเริ่มต้นเพียง ${mPrice} บาท/เดือน หรือรายปี ${yPrice} บาท</small>
+            </div>
+          </div>
+          <div class="ep30-bar-r">
+            <button type="button" class="ep30-btn" data-ep-open="voucher">${IC.key} ใช้รหัสสิทธิ์</button>
+            <button type="button" class="ep30-btn is-primary" data-ep-open="buy">อัปเกรดคลังรวม</button>
+          </div>
+        </div>`;
+    }
+
+    // TIER 5: Logged-in Member (No Course / No Pass yet — Direct Upgrade Card)
+    if (isLoggedIn) {
+      return `
+        <div class="ep30-bar is-tier-member">
+          <div class="ep30-bar-l">
+            <span class="ep30-bar-ic">${IC.card}</span>
+            <div class="ep30-bar-txt">
+              <div class="ep30-bar-top">
+                <span class="ep30-tier-pill is-mem">สมาชิก BioAre${nickRaw ? ` · น้อง${esc(nickRaw)}` : ''}</span>
+                <span class="ep30-bar-price-tag">รายเดือน ${mPrice} บาท · รายปี ${yPrice} บาท</span>
+              </div>
+              <strong style="display:block;margin-top:3px">อัปเกรดบัตรสมาชิกคลังข้อสอบ BioAre</strong>
+              <small>เข้าสู่ระบบเรียบร้อยแล้ว · เลือกแพ็กเกจรายเดือน/รายปีเพื่อปลดล็อกครบทุกชุด หรือใช้รหัสสิทธิ์ได้ทันที (นักเรียนคอร์สปัจจุบันฟรีอัตโนมัติ)</small>
+            </div>
+          </div>
+          <div class="ep30-bar-r">
+            <button type="button" class="ep30-btn" data-ep-open="voucher">${IC.key} ใช้รหัสสิทธิ์</button>
+            <button type="button" class="ep30-btn is-primary" data-ep-open="buy">เลือกแพ็กเกจ</button>
+          </div>
+        </div>`;
+    }
+
+    // TIER 6: Guest (Not Logged In — Clear Login-and-Return + Sign Up)
     return `
-      <div class="ep30-bar">
+      <div class="ep30-bar is-tier-guest">
         <div class="ep30-bar-l">
           <span class="ep30-bar-ic">${IC.card}</span>
           <div class="ep30-bar-txt">
@@ -338,11 +509,11 @@
               <strong>บัตรสมาชิกคลังข้อสอบ BioAre</strong>
               <span class="ep30-bar-price-tag">รายเดือน ${mPrice} บาท · รายปี ${yPrice} บาท</span>
             </div>
-            <small>${esc(sub)}${st.pending_order ? ' · มีรายการรอตรวจสอบสลิป' : ''}</small>
+            <small>เป็นนักเรียนคอร์สหรือสมาชิกอยู่แล้ว? กด <b>เข้าสู่ระบบ</b> เพื่อเปิดสิทธิ์อัตโนมัติแล้วกลับมาหน้าข้อสอบนี้ทันที</small>
           </div>
         </div>
         <div class="ep30-bar-r">
-          <button type="button" class="ep30-btn" data-ep-open="voucher">${IC.key} ใช้รหัสสิทธิ์</button>
+          <a class="ep30-btn" href="${loginHref}">เข้าสู่ระบบ</a>
           <button type="button" class="ep30-btn is-primary" data-ep-open="buy">สมัครสมาชิก</button>
         </div>
       </div>`;
