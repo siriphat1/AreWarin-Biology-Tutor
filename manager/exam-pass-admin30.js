@@ -10,9 +10,12 @@
 
   let passData = null;
   let assignments = [];
-  let rosterStudents = [];
-  let rosterGroups = [];
+  let rosterStudents = []; // [{ id, name, nickname, line_linked, courses: [], tutorIds: [], tutorNames: [] }]
+  let rosterGroups = [];   // [{ id, name, course, tutorId, tutorName, members: [{ id, name, nickname }] }]
+  let rosterSelfTutorId = '';
   let rosterLoaded = false;
+  let asgTutorFilter = ''; // '' = all (Manager) or locked to tutor's own id/name
+  let asgStudentSearch = '';
 
   let editingAsg = null; // null | object
   let scoreboardData = null; // null | { assignment, submissions }
@@ -23,52 +26,131 @@
   let subMsg = '';
   let subErr = false;
 
-  async function loadRoster(sb) {
-    if (rosterLoaded || !sb) return;
+  async function loadRoster(sb, force = false) {
+    if ((rosterLoaded && !force) || !sb) return;
     rosterLoaded = true;
-    try {
-      const today = new Date().toISOString().slice(0, 10);
-      const r1 = await sb.rpc('bioare_time_students19', { p_day: today }).catch(() => ({ data: null }));
-      const rows = Array.isArray(r1?.data) ? r1.data : r1?.data?.students || [];
-      if (rows.length) {
-        const seenS = new Map();
-        const seenG = new Map();
-        rows.forEach((x) => {
-          const sid = String(x.student_id || x.id || '');
-          const sname = String(x.student_name || x.name || x.nickname || '').trim();
-          if (sid && sname && !seenS.has(sid)) {
-            seenS.set(sid, { id: sid, name: sname, nickname: x.nickname || '', line_linked: !!x.line_linked });
-          }
-          const gid = String(x.group_id || x.class_group_id || '');
-          const gname = String(x.group_name || x.course_name || '').trim();
-          if ((gid || x.is_group) && gname && !seenG.has(gid || gname)) {
-            seenG.set(gid || gname, { id: gid || gname, name: gname });
-          }
-        });
-        rosterStudents = [...seenS.values()];
-        rosterGroups = [...seenG.values()];
+    const today = new Date().toISOString().slice(0, 10);
+    const stuMap = new Map();
+    const grpMap = new Map();
+
+    const addStudent = (s) => {
+      const sid = String(s.id || s.student_id || '').trim();
+      const name = String(s.name || s.student_name || s.full_name || s.nickname || '').trim();
+      if (!sid || !name) return;
+      const cur = stuMap.get(sid) || {
+        id: sid,
+        name,
+        nickname: String(s.nickname || '').trim(),
+        line_linked: false,
+        courses: [],
+        tutorIds: [],
+        tutorNames: []
+      };
+      if (s.nickname && !cur.nickname) cur.nickname = String(s.nickname).trim();
+      if (s.line_linked) cur.line_linked = true;
+      for (const c of s.courses || []) {
+        const cn = String(c.course || c.course_name || c.title || '').trim();
+        if (cn && !cur.courses.includes(cn)) cur.courses.push(cn);
+        const tid = String(c.tutor_id || c.teacher_id || '').trim();
+        const tnm = String(c.tutor || c.tutor_name || c.teacher_name || '').trim();
+        if (tid && !cur.tutorIds.includes(tid)) cur.tutorIds.push(tid);
+        if (tnm && !cur.tutorNames.includes(tnm)) cur.tutorNames.push(tnm);
       }
-    } catch {}
-    if (!rosterGroups.length) {
-      try {
-        const { data } = await sb.from('os_student_groups').select('id,name,group_name').limit(60);
-        if (Array.isArray(data)) {
-          rosterGroups = data.map((g) => ({ id: String(g.id), name: g.group_name || g.name || 'กลุ่มเรียน' }));
+      if (s.tutorId && !cur.tutorIds.includes(String(s.tutorId))) cur.tutorIds.push(String(s.tutorId));
+      if (s.tutorName && !cur.tutorNames.includes(String(s.tutorName))) cur.tutorNames.push(String(s.tutorName));
+      stuMap.set(sid, cur);
+    };
+
+    const addGroup = (g) => {
+      const gid = String(g.id || g.group_id || '').trim();
+      const name = String(g.name || g.group_name || '').trim();
+      if (!gid || !name) return;
+      const cur = grpMap.get(gid) || {
+        id: gid,
+        name,
+        course: String(g.course || g.course_name || '').trim(),
+        tutorId: String(g.tutorId || g.tutor_id || g.tutor || '').trim(),
+        tutorName: String(g.tutorName || g.tutor_name || '').trim(),
+        members: []
+      };
+      if (!cur.course && (g.course || g.course_name)) cur.course = String(g.course || g.course_name).trim();
+      if (!cur.tutorId && (g.tutorId || g.tutor_id || g.tutor)) cur.tutorId = String(g.tutorId || g.tutor_id || g.tutor).trim();
+      if (!cur.tutorName && (g.tutorName || g.tutor_name)) cur.tutorName = String(g.tutorName || g.tutor_name).trim();
+      for (const m of g.members || []) {
+        const mid = String(m.student_id || m.id || '').trim();
+        const mname = String(m.name || m.student_name || m.nickname || '').trim();
+        if (mid && mname && !cur.members.some((x) => x.id === mid)) {
+          cur.members.push({ id: mid, name: mname, nickname: String(m.nickname || '').trim() });
         }
-      } catch {}
-    }
-    if (!rosterStudents.length) {
-      try {
-        const { data } = await sb.from('os_students').select('id,full_name,nickname').limit(120);
-        if (Array.isArray(data)) {
-          rosterStudents = data.map((s) => ({
-            id: String(s.id),
-            name: s.full_name || s.nickname || 'นักเรียน',
-            nickname: s.nickname || ''
-          }));
+        // Also ensure group members exist in student roster under this group's tutor!
+        if (mid && mname) {
+          addStudent({
+            id: mid,
+            name: mname,
+            nickname: m.nickname || '',
+            line_linked: !!m.line_linked,
+            tutorId: cur.tutorId,
+            tutorName: cur.tutorName,
+            courses: cur.course ? [{ course: cur.course, tutor_id: cur.tutorId, tutor: cur.tutorName }] : []
+          });
         }
-      } catch {}
+      }
+      grpMap.set(gid, cur);
+    };
+
+    const [repRes, grpRes, lineRes] = await Promise.all([
+      sb.rpc('bioare_replays_manage30', { p: { op: 'list' } }).catch(() => ({ data: null })),
+      sb.rpc('bioare_group_attendance_roster21', { p_day: today }).catch(() => ({ data: null })),
+      sb.rpc('bioare_line_roster35', { p_day: today }).catch(() => ({ data: null }))
+    ]);
+
+    // 1. Real Group Classes (with members & tutor!) from bioare_group_attendance_roster21
+    const gList21 = Array.isArray(grpRes?.data?.groups) ? grpRes.data.groups : Array.isArray(grpRes?.data) ? grpRes.data : [];
+    gList21.forEach((g) => {
+      addGroup({
+        id: g.id || g.group_id,
+        name: g.name || g.group_name,
+        course: g.course || g.course_name || '',
+        tutorId: g.tutor_id || g.tutor || '',
+        tutorName: g.tutor_name || (typeof g.tutor === 'string' && !/^[0-9a-f-]{30,}$/i.test(g.tutor) ? g.tutor : ''),
+        members: Array.isArray(g.members) ? g.members : []
+      });
+    });
+
+    // 2. Real Live Students (with courses & tutor!) from bioare_line_roster35 or bioare_time_students19
+    let stuRows = Array.isArray(lineRes?.data?.students) ? lineRes.data.students : [];
+    if (!stuRows.length) {
+      const fb19 = await sb.rpc('bioare_time_students19', { p_day: today }).catch(() => ({ data: null }));
+      stuRows = Array.isArray(fb19?.data?.students) ? fb19.data.students : Array.isArray(fb19?.data) ? fb19.data : [];
     }
+    stuRows.forEach((s) => addStudent(s));
+
+    // 3. Real Tutor-scoped Groups & Students from bioare_replays_manage30
+    if (repRes?.data) {
+      if (repRes.data.self) rosterSelfTutorId = String(repRes.data.self);
+      (repRes.data.groups || []).forEach((g) =>
+        addGroup({
+          id: g.id,
+          name: g.name,
+          course: g.courseName || g.course || '',
+          tutorId: g.tutor || g.tutor_id || '',
+          tutorName: g.tutorName || g.tutor_name || '',
+          members: g.members || []
+        })
+      );
+      (repRes.data.students || []).forEach((s) =>
+        addStudent({
+          id: s.id,
+          name: s.name,
+          nickname: s.nickname || '',
+          tutorId: s.tutor || s.tutor_id || rosterSelfTutorId || '',
+          tutorName: s.tutorName || s.tutor_name || ''
+        })
+      );
+    }
+
+    rosterStudents = [...stuMap.values()].sort((a, b) => a.name.localeCompare(b.name, 'th'));
+    rosterGroups = [...grpMap.values()].sort((a, b) => a.name.localeCompare(b.name, 'th'));
   }
 
   async function loadPassOverview(examFetch) {
@@ -86,7 +168,7 @@
      1. TUTOR EXAM ASSIGNMENTS TAB (Individual / Group / Video Course + LINE)
      ========================================================================== */
   function renderAssignmentsTab(ctx) {
-    const { host, sets, videoCourses, staffProfile, examFetch, sb, rerender } = ctx;
+    const { host, sets, videoCourses, staffProfile, isManager, teachersList, examFetch, sb, rerender } = ctx;
     const toastHtml = subMsg ? `<div class="exa30-toast ${subErr ? 'is-err' : ''}">${esc(subMsg)}</div>` : '';
 
     // Scoreboard detail view
@@ -142,10 +224,43 @@
       const pickedSetIds = new Set((a.formula?.exam_ids || []).map(String));
       const allYears = [...new Set(sets.flatMap((s) => String(s.year_summary || s.exam_year || '').match(/(?:25|26)\d{2}/g) || []))].sort().reverse();
       const pickedYears = new Set((a.formula?.years || []).map(String));
-      const curCourse = (videoCourses || []).find((c) => String(c.id) === String(a.course_id));
+      const allTutors = (teachersList && teachersList.length ? teachersList : staffProfile?.tutors || [])
+        .map((t) => ({ id: String(t.id || ''), name: String(t.name || t.nickname || '').trim() }))
+        .filter((t) => t.id || t.name);
+      const tutorNameById = new Map(allTutors.map((t) => [t.id, t.name]));
+      const activeTutorId = isManager ? asgTutorFilter : String(staffProfile?.tutor_id || rosterSelfTutorId || '');
+      const activeTutorName = activeTutorId ? (tutorNameById.get(activeTutorId) || staffProfile?.tutor_name || '') : '';
+      const normName = (n) => String(n || '').replace(/^ครู/, '').trim().toLowerCase();
+
+      const matchesTutor = (tIds, tNames) => {
+        if (!activeTutorId && !activeTutorName) return true;
+        const ids = (tIds || []).map(String).filter(Boolean);
+        const names = (tNames || []).map(normName).filter(Boolean);
+        if (!ids.length && !names.length) return !isManager; // Tutor RPC already scoped for non-managers
+        if (activeTutorId && ids.includes(activeTutorId)) return true;
+        if (activeTutorName && names.some((n) => n.includes(normName(activeTutorName)) || normName(activeTutorName).includes(n))) return true;
+        return false;
+      };
+
+      const filteredGroups = rosterGroups.filter((g) => matchesTutor([g.tutorId], [g.tutorName]));
+      const qStu = asgStudentSearch.trim().toLowerCase();
+      const filteredStudents = rosterStudents
+        .filter((s) => matchesTutor(s.tutorIds, s.tutorNames))
+        .filter((s) => {
+          if (!qStu) return true;
+          return [s.name, s.nickname, ...(s.courses || []), ...(s.tutorNames || [])].join(' ').toLowerCase().includes(qStu);
+        });
+      const filteredCourses = (videoCourses || []).filter((c) => {
+        if (!activeTutorId && !activeTutorName) return true;
+        return matchesTutor([c.tutor, c.tutor_id], [c.tutorName, c.tutor_name, c.teacher]);
+      });
+
+      const curCourse = filteredCourses.find((c) => String(c.id) === String(a.course_id)) || (videoCourses || []).find((c) => String(c.id) === String(a.course_id));
       const courseChapters = curCourse
         ? [...new Set([...(curCourse.chapters || []), ...((curCourse.lessons || []).map((l) => l.chapter).filter(Boolean))])]
         : [];
+
+      const resolveTutorLabel = (tid, tname) => tname || tutorNameById.get(String(tid || '')) || '';
 
       host.innerHTML = `
         <div class="exa30-card">
@@ -171,21 +286,37 @@
             <input id="asgNote" value="${esc(a.note || '')}" placeholder="เช่น ทำก่อนเรียนวันเสาร์นะครับ ข้อไหนสงสัยเดี๋ยวเฉลยในคาบ" />
           </label>
 
-          <!-- STEP 1: Target Audience -->
+          <!-- STEP 1: Target Audience (Per-Tutor Real Classes & Groups!) -->
           <div style="padding:14px;border-radius:16px;background:#faf8ff;border:1px solid #e7e0fa;display:grid;gap:10px">
-            <strong style="font-size:13.5px;color:#352180">1) เลือกผู้รับการบ้าน</strong>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+              <strong style="font-size:13.5px;color:#352180">1) เลือกผู้รับการบ้าน (ดึงจากนักเรียนและกลุ่มในคลาสจริง)</strong>
+              <button type="button" class="exa30-btn" id="asgReloadRoster" style="padding:4px 10px;font-size:11.5px">↻ โหลดรายชื่อคลาสล่าสุด</button>
+            </div>
+
+            ${
+              isManager && allTutors.length
+                ? `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 10px;border-radius:12px;background:#fff;border:1px solid #ece5fa">
+                    <span style="font-size:12px;font-weight:750;color:#5a4d84">👩‍🏫 คลาสของติวเตอร์:</span>
+                    <button type="button" class="exa30-btn ${!asgTutorFilter ? 'is-primary' : ''}" data-asg-tf="" style="padding:4px 10px;font-size:12px">ทุกติวเตอร์</button>
+                    ${allTutors
+                      .map((t) => `<button type="button" class="exa30-btn ${asgTutorFilter === t.id ? 'is-primary' : ''}" data-asg-tf="${esc(t.id)}" style="padding:4px 10px;font-size:12px">${esc(t.name)}</button>`)
+                      .join('')}
+                  </div>`
+                : `<div style="font-size:12px;color:#5535be;font-weight:700">👩‍🏫 แสดงเฉพาะนักเรียนและกลุ่มเรียนในคลาสของ ${esc(staffProfile?.tutor_name || 'คุณ')}</div>`
+            }
+
             <div style="display:flex;gap:7px;flex-wrap:wrap">
-              <button type="button" class="exa30-btn ${a.target_type === 'students' ? 'is-primary' : ''}" data-asg-tt="students">👤 นักเรียนรายคน</button>
-              <button type="button" class="exa30-btn ${a.target_type === 'group' ? 'is-primary' : ''}" data-asg-tt="group">👥 คลาสกลุ่ม</button>
-              <button type="button" class="exa30-btn ${a.target_type === 'course' ? 'is-primary' : ''}" data-asg-tt="course">🎬 คอร์สวิดีโอ / ประจำบท</button>
+              <button type="button" class="exa30-btn ${a.target_type === 'students' ? 'is-primary' : ''}" data-asg-tt="students">👤 นักเรียนรายคน (${filteredStudents.length})</button>
+              <button type="button" class="exa30-btn ${a.target_type === 'group' ? 'is-primary' : ''}" data-asg-tt="group">👥 คลาสกลุ่ม (${filteredGroups.length})</button>
+              <button type="button" class="exa30-btn ${a.target_type === 'course' ? 'is-primary' : ''}" data-asg-tt="course">🎬 คอร์สวิดีโอ (${filteredCourses.length})</button>
             </div>
             ${
               a.target_type === 'course'
                 ? `<div class="exa30-grid2">
-                    <label class="exa30-f">เลือกคอร์สวิดีโอ
+                    <label class="exa30-f">เลือกคอร์สวิดีโอ (${filteredCourses.length} คอร์ส)
                       <select id="asgCourseSel">
                         <option value="">— เลือกคอร์สวิดีโอ —</option>
-                        ${(videoCourses || []).map((c) => `<option value="${esc(c.id)}" ${String(a.course_id) === String(c.id) ? 'selected' : ''}>${esc(c.title || c.name)}</option>`).join('')}
+                        ${filteredCourses.map((c) => `<option value="${esc(c.id)}" ${String(a.course_id) === String(c.id) ? 'selected' : ''}>${esc(c.title || c.name)}</option>`).join('')}
                       </select>
                     </label>
                     <label class="exa30-f">ระบุบทเรียน (เว้นว่าง = ใช้ทั้งคอร์ส)
@@ -194,37 +325,55 @@
                     </label>
                   </div>`
                 : a.target_type === 'group'
-                ? `<div style="display:grid;gap:7px">
+                ? `<div style="display:grid;gap:8px">
                     ${
-                      rosterGroups.length
-                        ? `<div style="display:flex;gap:6px;flex-wrap:wrap">${rosterGroups
+                      filteredGroups.length
+                        ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;max-height:240px;overflow-y:auto;padding-right:2px">${filteredGroups
                             .map((g) => {
                               const on = (a.target_ids || []).includes(g.id);
-                              return `<button type="button" class="exa30-btn ${on ? 'is-primary' : ''}" data-asg-tpick="${esc(g.id)}" data-asg-tlbl="${esc(g.name)}">${on ? '✓ ' : ''}${esc(g.name)}</button>`;
+                              const tLbl = resolveTutorLabel(g.tutorId, g.tutorName);
+                              const memPreview = (g.members || []).map((m) => m.nickname || m.name).slice(0, 5).join(', ');
+                              return `<button type="button" data-asg-tpick="${esc(g.id)}" data-asg-tlbl="${esc(g.name)}" style="text-align:left;padding:10px 12px;border-radius:13px;border:1.5px solid ${on ? '#5f3ad6' : '#e4dcf9'};background:${on ? '#f1ebff' : '#fff'};cursor:pointer;display:grid;gap:4px;font-family:inherit">
+                                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+                                  <strong style="font-size:13.5px;color:#22164a">${on ? '✓ ' : ''}${esc(g.name)}</strong>
+                                  <span class="exa30-pill ${on ? 'is-ok' : ''}">${g.members?.length || 0} คน</span>
+                                </div>
+                                ${tLbl || g.course ? `<small style="font-size:11.5px;color:#5d4d8c">${esc([tLbl, g.course].filter(Boolean).join(' · '))}</small>` : ''}
+                                ${memPreview ? `<small style="font-size:11.5px;color:#786f99">สมาชิก: ${esc(memPreview)}${(g.members?.length || 0) > 5 ? ` +${g.members.length - 5}` : ''}</small>` : ''}
+                              </button>`;
                             })
                             .join('')}</div>`
-                        : ''
+                        : '<div style="padding:12px;border-radius:12px;background:#fff;border:1px dashed #d8cef6;color:#6f6593;font-size:12.5px">ไม่พบคลาสกลุ่มของติวเตอร์ที่เลือก (กด <b>↻ โหลดรายชื่อคลาสล่าสุด</b> หรือตรวจสอบในแท็บลงเวลาเรียนกลุ่ม)</div>'
                     }
-                    <label class="exa30-f">หรือพิมพ์ชื่อกลุ่ม / คลาส (คั่นด้วยจุลภาค)
-                      <input id="asgCustomTargets" value="${esc((a.target_labels || []).join(', '))}" placeholder="เช่น กลุ่ม ม.6 A-Level เสาร์เช้า" />
-                    </label>
+                    ${(a.target_labels || []).length ? `<div style="font-size:12px;color:#047857;font-weight:750">✓ เลือกกลุ่มแล้ว: ${esc(a.target_labels.join(', '))}</div>` : ''}
                   </div>`
-                : `<div style="display:grid;gap:7px">
+                : `<div style="display:grid;gap:8px">
+                    <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">
+                      <input type="search" id="asgStuSearch" value="${esc(asgStudentSearch)}" placeholder="🔍 ค้นหาชื่อนักเรียน ชื่อเล่น หรือชื่อคอร์ส…" style="flex:1;min-width:190px;padding:8px 11px;border-radius:11px;border:1px solid #dcd3f4;font:500 13px 'IBM Plex Sans Thai',sans-serif" />
+                      <button type="button" class="exa30-btn" id="asgSelAllStu" style="padding:6px 10px;font-size:11.5px">เลือกทั้งหมด (${filteredStudents.length})</button>
+                      <button type="button" class="exa30-btn is-danger" id="asgClrStu" style="padding:6px 10px;font-size:11.5px">ล้างที่เลือก</button>
+                    </div>
                     ${
-                      rosterStudents.length
-                        ? `<div style="display:flex;gap:6px;flex-wrap:wrap;max-height:130px;overflow-y:auto">${rosterStudents
-                            .slice(0, 40)
+                      filteredStudents.length
+                        ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:7px;max-height:240px;overflow-y:auto;padding-right:2px">${filteredStudents
                             .map((s) => {
                               const on = (a.target_ids || []).includes(s.id);
                               const lbl = s.nickname ? `${s.name} (${s.nickname})` : s.name;
-                              return `<button type="button" class="exa30-btn ${on ? 'is-primary' : ''}" data-asg-tpick="${esc(s.id)}" data-asg-tlbl="${esc(lbl)}" style="padding:5px 10px;font-size:12px">${on ? '✓ ' : ''}${esc(lbl)}</button>`;
+                              const tLbl = (s.tutorNames || []).join(', ') || (s.tutorIds || []).map((id) => tutorNameById.get(id)).filter(Boolean).join(', ');
+                              const cLbl = (s.courses || []).slice(0, 2).join(', ');
+                              return `<button type="button" data-asg-tpick="${esc(s.id)}" data-asg-tlbl="${esc(lbl)}" style="text-align:left;padding:9px 11px;border-radius:12px;border:1.5px solid ${on ? '#5f3ad6' : '#e4dcf9'};background:${on ? '#f1ebff' : '#fff'};cursor:pointer;display:grid;gap:3px;font-family:inherit">
+                                <div style="display:flex;align-items:center;justify-content:space-between;gap:5px">
+                                  <strong style="font-size:13px;color:#22164a">${on ? '✓ ' : ''}${esc(lbl)}</strong>
+                                  ${s.line_linked ? '<span class="exa30-pill is-ok" style="font-size:10px;padding:2px 6px">LINE ✓</span>' : ''}
+                                </div>
+                                ${cLbl ? `<small style="font-size:11.5px;color:#5a4d84">${esc(cLbl)}</small>` : ''}
+                                ${tLbl ? `<small style="font-size:11px;color:#7e759e">ผู้สอน: ${esc(tLbl)}</small>` : ''}
+                              </button>`;
                             })
                             .join('')}</div>`
-                        : ''
+                        : '<div style="padding:12px;border-radius:12px;background:#fff;border:1px dashed #d8cef6;color:#6f6593;font-size:12.5px">ไม่พบนักเรียนในคลาสของติวเตอร์ที่เลือก (กด <b>↻ โหลดรายชื่อคลาสล่าสุด</b>)</div>'
                     }
-                    <label class="exa30-f">รายชื่อนักเรียนที่มอบหมาย (คั่นด้วยจุลภาค)
-                      <input id="asgCustomTargets" value="${esc((a.target_labels || []).join(', '))}" placeholder="เช่น น้องอาร์, น้องมิ้นท์ (หรือเว้นว่างเพื่อแจกผ่านลิงก์)" />
-                    </label>
+                    ${(a.target_labels || []).length ? `<div style="font-size:12px;color:#047857;font-weight:750">✓ เลือกนักเรียนแล้ว ${a.target_ids.length} คน: ${esc(a.target_labels.slice(0, 8).join(', '))}${a.target_labels.length > 8 ? ` +${a.target_labels.length - 8} คน` : ''}</div>` : ''}
                   </div>`
             }
           </div>
@@ -377,8 +526,47 @@
       };
 
       host.querySelector('#asgBackList').onclick = () => { editingAsg = null; rerender(); };
+      host.querySelector('#asgReloadRoster')?.addEventListener('click', async () => {
+        syncBasicFields();
+        await loadRoster(sb, true);
+        renderAssignmentsTab(ctx);
+      });
+      host.querySelectorAll('[data-asg-tf]').forEach((b) => {
+        b.onclick = () => { syncBasicFields(); asgTutorFilter = b.dataset.asgTf; renderAssignmentsTab(ctx); };
+      });
+      const stuSearchEl = host.querySelector('#asgStuSearch');
+      if (stuSearchEl) {
+        stuSearchEl.oninput = (ev) => {
+          syncBasicFields();
+          asgStudentSearch = ev.target.value;
+          renderAssignmentsTab(ctx);
+          const inp = host.querySelector('#asgStuSearch');
+          inp?.focus();
+          inp?.setSelectionRange(inp.value.length, inp.value.length);
+        };
+      }
+      host.querySelector('#asgSelAllStu')?.addEventListener('click', () => {
+        syncBasicFields();
+        a.target_ids = filteredStudents.map((s) => s.id);
+        a.target_labels = filteredStudents.map((s) => (s.nickname ? `${s.name} (${s.nickname})` : s.name));
+        renderAssignmentsTab(ctx);
+      });
+      host.querySelector('#asgClrStu')?.addEventListener('click', () => {
+        syncBasicFields();
+        a.target_ids = [];
+        a.target_labels = [];
+        renderAssignmentsTab(ctx);
+      });
       host.querySelectorAll('[data-asg-tt]').forEach((b) => {
-        b.onclick = () => { syncBasicFields(); a.target_type = b.dataset.asgTt; renderAssignmentsTab(ctx); };
+        b.onclick = () => {
+          syncBasicFields();
+          if (a.target_type !== b.dataset.asgTt) {
+            a.target_ids = [];
+            a.target_labels = [];
+          }
+          a.target_type = b.dataset.asgTt;
+          renderAssignmentsTab(ctx);
+        };
       });
       host.querySelectorAll('[data-asg-gm]').forEach((b) => {
         b.onclick = () => { syncBasicFields(); a.group_mode = b.dataset.asgGm; renderAssignmentsTab(ctx); };
@@ -486,6 +674,10 @@
         syncBasicFields();
         if (!String(a.title || '').trim()) {
           subMsg = 'กรุณาตั้งชื่อการบ้านก่อนบันทึกครับ'; subErr = true;
+          return renderAssignmentsTab(ctx);
+        }
+        if (a.target_type === 'course' && !String(a.course_id || '').trim()) {
+          subMsg = 'กรุณาเลือกคอร์สวิดีโอก่อนบันทึกครับ'; subErr = true;
           return renderAssignmentsTab(ctx);
         }
         if (a.selection_mode === 'full_set') {
@@ -598,8 +790,11 @@
         renderAssignmentsTab(ctx);
       } catch {}
     });
-    host.querySelector('#asgCreateBtn').onclick = () => {
+    host.querySelector('#asgCreateBtn').onclick = async () => {
       subMsg = '';
+      if (!rosterStudents.length && !rosterGroups.length) {
+        await loadRoster(sb, true);
+      }
       editingAsg = {
         title: '',
         note: '',
@@ -622,7 +817,10 @@
       renderAssignmentsTab(ctx);
     };
     host.querySelectorAll('[data-asg-edit]').forEach((b) => {
-      b.onclick = () => {
+      b.onclick = async () => {
+        if (!rosterStudents.length && !rosterGroups.length) {
+          await loadRoster(sb, true);
+        }
         const found = assignments.find((x) => x.id === b.dataset.asgEdit);
         if (found) { editingAsg = JSON.parse(JSON.stringify(found)); renderAssignmentsTab(ctx); }
       };
@@ -689,7 +887,7 @@
     const { host, videoCourses, examFetch, rerender } = ctx;
     const toastHtml = subMsg ? `<div class="exa30-toast ${subErr ? 'is-err' : ''}">${esc(subMsg)}</div>` : '';
     if (!passData || passData.error) {
-      host.innerHTML = `${toastHtml}<div class="exa30-card"><div class="exa30-toast is-err">โหลดข้อมูล Exam Pass ไม่สำเร็จ: ${esc(passData?.error || 'กรุณาเปิดผ่าน localhost:4202 หรืออัปเดต Worker')}</div></div>`;
+      host.innerHTML = `${toastHtml}<div class="exa30-card"><div class="exa30-toast is-err">โหลดข้อมูล Exam Pass ไม่สำเร็จ: ${esc(passData?.error || 'ไม่สามารถเชื่อมต่อระบบแพ็กเกจสมาชิกได้ กรุณาตรวจสอบการอัปเดต Cloudflare Worker')}</div></div>`;
       return;
     }
 
@@ -708,7 +906,7 @@
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
           <div>
             <strong style="font-size:16px;color:#221842">💎 ตั้งค่าแพ็กเกจ Exam Pass &amp; สิทธิ์นักเรียนคอร์สปัจจุบัน</strong>
-            <small style="display:block;color:#6c628d">กำหนดราคา ฿49/เดือน, บัญชีรับเงิน PromptPay และสิทธิ์ฟรีสำหรับนักเรียนคอร์สที่ยังไม่หมดอายุ</small>
+            <small style="display:block;color:#6c628d">กำหนดราคารายเดือน ฿49 / รายปี ฿290, เวลาจำกัด QR PromptPay และสิทธิ์ฟรีสำหรับนักเรียนคอร์สที่ยังไม่หมดอายุ</small>
           </div>
           <label style="display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;background:${cfg.require_pass_for_bank ? '#ecfdf5' : '#fef3c7'};border:1px solid ${cfg.require_pass_for_bank ? '#86efac' : '#fde68a'};font-size:12.5px;font-weight:800;color:${cfg.require_pass_for_bank ? '#065f46' : '#92400e'};cursor:pointer">
             <input type="checkbox" id="epCfgPaywall" ${cfg.require_pass_for_bank ? 'checked' : ''} style="accent-color:#059669" />
@@ -716,13 +914,18 @@
           </label>
         </div>
 
-        <div class="exa30-grid2">
-          <label class="exa30-f">ราคา Exam Pass (บาท)
+        <div class="exa30-grid3">
+          <label class="exa30-f">ราคารายเดือน (บาท / 30 วัน)
             <input id="epCfgPrice" type="number" min="1" value="${Number(cfg.price_thb || 49)}" />
           </label>
-          <label class="exa30-f">อายุสิทธิ์ต่อรอบ (วัน)
-            <input id="epCfgDays" type="number" min="1" value="${Number(cfg.duration_days || 30)}" />
+          <label class="exa30-f">ราคารายปี (บาท / 365 วัน)
+            <input id="epCfgYearlyPrice" type="number" min="1" value="${Number(cfg.price_yearly_thb || 290)}" />
           </label>
+          <label class="exa30-f">เวลาจำกัด QR พร้อมเพย์ (นาที)
+            <input id="epCfgQrTtl" type="number" min="1" max="60" value="${Number(cfg.qr_ttl_minutes || 10)}" />
+          </label>
+        </div>
+        <div class="exa30-grid2">
           <label class="exa30-f">หมายเลขพร้อมเพย์ (PromptPay ID)
             <input id="epCfgPP" value="${esc(cfg.promptpay_id || '1901001151577')}" />
           </label>
@@ -958,7 +1161,10 @@
           body: JSON.stringify({
             require_pass_for_bank: !!host.querySelector('#epCfgPaywall')?.checked,
             price_thb: Number(host.querySelector('#epCfgPrice')?.value || 49),
-            duration_days: Number(host.querySelector('#epCfgDays')?.value || 30),
+            duration_days: 30,
+            price_yearly_thb: Number(host.querySelector('#epCfgYearlyPrice')?.value || 290),
+            yearly_duration_days: 365,
+            qr_ttl_minutes: Number(host.querySelector('#epCfgQrTtl')?.value || 10),
             promptpay_id: host.querySelector('#epCfgPP')?.value || '1901001151577',
             account_name: host.querySelector('#epCfgAcc')?.value || 'กวดวิชาชีววิทยา อาวริน',
             active_course_policy: activePol,
