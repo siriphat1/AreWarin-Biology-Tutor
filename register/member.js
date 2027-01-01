@@ -312,9 +312,13 @@ function showAuth(view){
         : recover ? await db.auth.updateUser({password}) : await db.auth.signInWithPassword({email,password});
       if(result.error)throw result.error;
       if(signup&&!result.data.session){
-        // Auto sign-in immediately when email confirmation is disabled on Supabase Auth
+        const isExisting=Array.isArray(result.data?.user?.identities)&&result.data.user.identities.length===0;
         const autoIn=await db.auth.signInWithPassword({email,password});
         if(autoIn.error){
+          if(isExisting){
+            note('อีเมลนี้มีบัญชี BioAre อยู่แล้วครับ กรุณาเข้าสู่ระบบด้วยรหัสผ่านเดิม หรือเข้าสู่ระบบด้วย LINE');
+            return;
+          }
           if(autoIn.error.code==='email_not_confirmed'||/email not confirmed/i.test(autoIn.error.message)){
             return note('สร้างบัญชีเรียบร้อยแล้ว — กรุณาปิด “Confirm email” ใน Supabase Auth (Authentication → Providers → Email) เพื่อให้สมัครแล้วเข้าใช้งานได้ทันที หรือใช้ปุ่มเข้าสู่ระบบด้วย LINE ครับ');
           }
