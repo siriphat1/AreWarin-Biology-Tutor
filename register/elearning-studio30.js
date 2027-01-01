@@ -154,30 +154,136 @@
     return null;
   }
 
-  // Open Mito AI pre-filled with current lesson context
+  // Inline Mito AI in Classroom (thinks & replies right below the video toolbar!)
+  const lessonMitoCache = new Map();
+
+  function formatMitoReply(raw) {
+    return esc(String(raw || '').trim())
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/^\s*[-•]\s+/gm, '• ');
+  }
+
+  async function callMitoClassroom(question, history, topic) {
+    const cfg = window.AREWARIN_CONFIG || window.BIOARE_CONFIG || {};
+    const sbUrl = cfg.SUPABASE_URL || 'https://ihmiqtwclnqrezsnswfz.supabase.co';
+    const sbKey = cfg.SUPABASE_ANON_KEY || 'sb_publishable_wODtFcX141odUfA1FxZckQ_OXXkOZLR';
+    const endpoint = new URL('/functions/v1/bioare-mito', sbUrl);
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      headers: { 'Content-Type': 'application/json', apikey: sbKey },
+      body: JSON.stringify({
+        question: String(question || '').slice(0, 690),
+        history: (history || []).slice(-6),
+        page: 'ห้องเรียนวิดีโอ',
+        topic: String(topic || '').slice(0, 48)
+      }),
+      signal: AbortSignal.timeout(30000)
+    });
+    if (res.status === 429) throw new Error('ขณะนี้น้อง Mito มีผู้ใช้งานจำนวนมาก กรุณารอสักครู่แล้วลองใหม่นะครับ');
+    if (!res.ok) throw new Error('เชื่อมต่อน้อง Mito AI ไม่สำเร็จ กรุณาลองอีกครั้งครับ');
+    const data = await res.json().catch(() => ({}));
+    if (!data.reply) throw new Error('น้อง Mito ไม่สามารถตอบคำถามนี้ได้ในขณะนี้');
+    return data.reply;
+  }
+
+  function renderLessonMitoBox(key, topic) {
+    const slot = document.getElementById('el30MitoSlot');
+    if (!slot) return;
+    const st = lessonMitoCache.get(key);
+    if (!st || !st.open) {
+      slot.innerHTML = '';
+      return;
+    }
+    const vis = (st.msgs || []).filter((m) => !m.hidden);
+    const msgsHtml = vis
+      .map((m) => `<div class="el30-mito-msg ${m.role === 'user' ? 'is-user' : 'is-ai'}">${m.role === 'user' ? esc(m.text) : formatMitoReply(m.text)}</div>`)
+      .join('');
+    const thinkHtml = st.loading
+      ? `<div class="el30-mito-think"><span class="el30-mito-dots"><span></span><span></span><span></span></span><span>น้อง Mito กำลังสรุปบทเรียนและคิดคำอธิบายให้…</span></div>`
+      : '';
+    const errHtml = st.error
+      ? `<div class="el30-mito-msg is-err">${esc(st.error)} <button type="button" class="el30-btn" data-el-mito-retry style="margin-left:6px;padding:4px 9px;font-size:11.5px">ลองใหม่ ↻</button></div>`
+      : '';
+
+    slot.innerHTML = `
+      <div class="el30-mito-box">
+        <div class="el30-mito-head">
+          <div class="el30-mito-head-l">
+            <img src="../website/assets/welcome.webp" alt="น้อง Mito" />
+            <div><strong>น้อง Mito AI · ผู้ช่วยสรุปบทเรียนนี้</strong><small>ถาม–ตอบใต้คลิปทันที ไม่ต้องคัดลอกไปถามเอง</small></div>
+          </div>
+          <button type="button" class="el30-mito-close" data-el-mito-close>ซ่อน ✕</button>
+        </div>
+        <div class="el30-mito-body">${msgsHtml}${thinkHtml}${errHtml}</div>
+        <form class="el30-mito-form" data-el-mito-form>
+          <input type="text" maxlength="400" placeholder="สงสัยตรงไหนในบทนี้ พิมพ์ถามน้อง Mito ต่อได้เลย…" ${st.loading ? 'disabled' : ''} />
+          <button type="submit" ${st.loading ? 'disabled' : ''}>ถามต่อ ↑</button>
+        </form>
+      </div>
+    `;
+    slot.querySelector('[data-el-mito-close]')?.addEventListener('click', () => {
+      st.open = false;
+      renderLessonMitoBox(key, topic);
+    });
+    slot.querySelector('[data-el-mito-retry]')?.addEventListener('click', () => {
+      const lastU = [...(st.msgs || [])].reverse().find((m) => m.role === 'user');
+      if (lastU) runLessonMitoTurn(key, lastU.text, topic, true);
+    });
+    slot.querySelector('[data-el-mito-form]')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (st.loading) return;
+      const inp = e.target.querySelector('input');
+      const txt = String(inp?.value || '').trim();
+      if (!txt) return;
+      if (/(?:\d[ -]?){9,}|\S+@\S+\.\S+|(?:password|รหัสผ่าน)\s*[:=]/i.test(txt)) {
+        st.error = 'ช่วยลบข้อมูลส่วนตัวก่อนส่งข้อความนะครับ';
+        renderLessonMitoBox(key, topic);
+        return;
+      }
+      inp.value = '';
+      runLessonMitoTurn(key, txt, topic, false);
+    });
+  }
+
+  async function runLessonMitoTurn(key, promptText, topic, isRetry) {
+    const st = lessonMitoCache.get(key);
+    if (!st || st.loading) return;
+    const history = (st.msgs || []).map((m) => ({ role: m.role, text: m.text }));
+    if (!isRetry) st.msgs.push({ role: 'user', text: promptText, hidden: st.msgs.length === 0 });
+    st.loading = true;
+    st.error = '';
+    renderLessonMitoBox(key, topic);
+    try {
+      const reply = await callMitoClassroom(promptText, isRetry ? history.slice(0, -1) : history, topic);
+      st.msgs.push({ role: 'model', text: reply });
+    } catch (err) {
+      st.error = err.message || 'ยังเชื่อมต่อน้อง Mito ไม่ได้ กรุณาลองอีกครั้ง';
+    } finally {
+      st.loading = false;
+      renderLessonMitoBox(key, topic);
+    }
+  }
+
   function askMitoAboutLesson() {
     const c = state.course;
     const l = state.lesson;
-    const t = clock(window.BioClassroomHook?.getTime?.() || l?.seconds || 0);
-    const prompt = `กำลังเรียนคอร์ส "${c?.title || 'BioAre'}" บท "${l?.chapter || ''}" เรื่อง "${l?.title || ''}" (ช่วงนาที ${t}) ช่วยสรุปใจความสำคัญและจุดที่ออกสอบบ่อยของเรื่องนี้ให้หน่อยครับ`;
-    if (window.BioMito?.open) {
-      window.BioMito.open(prompt);
+    if (!c || !l) return;
+    const key = `${c.id}:${l.id || state.lessonIndex}`;
+    const topic = c.title || l.chapter || 'ชีววิทยา';
+    let st = lessonMitoCache.get(key);
+    if (st && st.msgs.some((m) => m.role === 'model')) {
+      st.open = !st.open;
+      renderLessonMitoBox(key, topic);
+      if (st.open) document.getElementById('el30MitoSlot')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       return;
     }
-    const fab = document.querySelector('#mitoFab, .mito-fab, [data-mito-open]');
-    if (fab) {
-      fab.click();
-      setTimeout(() => {
-        const inp = document.querySelector('#mitoInput, .mito-input textarea, .mito-input input');
-        if (inp) {
-          inp.value = prompt;
-          inp.dispatchEvent(new Event('input', { bubbles: true }));
-          inp.focus();
-        }
-      }, 280);
-    } else {
-      alert('กำลังโหลดน้อง Mito AI กรุณาลองกดอีกครั้งในสักครู่ครับ');
-    }
+    const prompt = `กำลังเรียนคอร์ส "${c.title || 'BioAre'}" บท "${l.chapter || ''}" เรื่อง "${l.title || ''}" ช่วยสรุปใจความสำคัญและจุดที่ออกสอบบ่อยของเรื่องนี้ให้กระชับเข้าใจง่ายหน่อยครับ`;
+    st = { open: true, loading: false, error: '', msgs: [] };
+    lessonMitoCache.set(key, st);
+    document.getElementById('el30MitoSlot')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    runLessonMitoTurn(key, prompt, topic, false);
   }
 
   // Split-Screen PDF Sheet Viewer
@@ -537,6 +643,7 @@
     if (!slot || !state.course || !state.lesson) return;
 
     slot.querySelector('#el30Bar')?.remove();
+    slot.querySelector('#el30MitoSlot')?.remove();
     slot.querySelector('#el30Studio')?.remove();
 
     const sheetObj = findActiveSheet();
@@ -551,6 +658,12 @@
       </div>
     `;
     slot.append(bar);
+
+    const mitoSlot = document.createElement('div');
+    mitoSlot.id = 'el30MitoSlot';
+    slot.append(mitoSlot);
+    const mKey = `${state.course.id}:${state.lesson.id || state.lessonIndex}`;
+    if (lessonMitoCache.has(mKey)) renderLessonMitoBox(mKey, state.course.title || '');
 
     bar.querySelector('#el30QuickNoteBtn').onclick = () => {
       state.activeTab = 'notes';
