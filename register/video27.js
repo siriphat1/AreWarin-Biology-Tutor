@@ -419,10 +419,23 @@ const library=$('library30');
      const examApi=String(window.BIOARE_EXAM_API||window.BIOARE_CONFIG?.EXAM_API_URL||'https://bioare-exam-api.arewarin-biology.workers.dev').replace(/\/+$/,'');
      const {data:ses}=await db().auth.getSession();
      const tk=ses?.session?.access_token||'';
-     const r=await fetch(`${examApi}/api/exam/chapter-quizzes?course_id=${encodeURIComponent(c.id)}`,{headers:tk?{Authorization:'Bearer '+tk}:{}});
-     if(!r.ok)return;
-     const qData=await r.json();
-     const qList=qData?.quizzes||[];
+     const [r, asgR] = await Promise.all([
+      fetch(`${examApi}/api/exam/chapter-quizzes?course_id=${encodeURIComponent(c.id)}`,{headers:tk?{Authorization:'Bearer '+tk}:{}}),
+      fetch(`${examApi}/api/exam/my-assignments?course_id=${encodeURIComponent(c.id)}`,{headers:tk?{Authorization:'Bearer '+tk}:{}}).catch(()=>null)
+     ]);
+     const qData = r.ok ? await r.json().catch(()=>({})) : {};
+     const asgData = asgR && asgR.ok ? await asgR.json().catch(()=>({})) : {};
+     const asgMapped = (asgData?.assignments||[]).map(a=>({
+      id: a.id,
+      title: a.title,
+      chapter: a.chapter || '',
+      question_count: a.question_count || 10,
+      duration_minutes: a.duration_minutes || 20,
+      pass_percent: a.pass_percent || 60,
+      is_assignment: true,
+      my_stats: a.my_best ? { passed: a.my_best.passed, best_score: a.my_best.score, max_score: a.my_best.max_score, best_percent: a.my_best.percent } : null
+     }));
+     const qList=[...(qData?.quizzes||[]), ...asgMapped];
      if(!qList.length)return;
      const placed=new Set();
      const makeQuizBar=(q)=>{
@@ -433,7 +446,10 @@ const library=$('library30');
       const bar=document.createElement('div');
       bar.style.cssText='padding:12px 14px;border-top:1px dashed #dfd6fb;background:linear-gradient(125deg,#faf8ff,#f3f0ff);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap';
       bar.setAttribute('data-ch-quiz',q.id);
-      bar.innerHTML=`<div style="min-width:0;display:grid;gap:4px"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><strong style="font:800 13.5px/1.3 Anuphan,sans-serif;color:#351f82">📝 ${esc(q.title)}</strong>${pillHtml}</div><small style="font-size:12px;color:#6c628d">${q.question_count} ข้อ · จับเวลา ${q.duration_minutes} นาที · เกณฑ์ผ่าน ${q.pass_percent||60}%</small></div><a href="../exam/index.html?quiz=${encodeURIComponent(q.id)}&return=${encodeURIComponent(location.href)}" style="padding:8px 14px;border-radius:11px;background:linear-gradient(120deg,#7c5ae8,#5839c7);color:#fff;font:750 12.5px Anuphan,sans-serif;text-decoration:none;white-space:nowrap;box-shadow:0 8px 16px -10px rgba(88,57,199,.65)">${ms?'ทำซ้ำ / เพิ่มคะแนน →':'เริ่มสอบท้ายบท →'}</a>`;
+      const href=q.is_assignment
+       ? `../exam/index.html?assign=${encodeURIComponent(q.id)}&return=${encodeURIComponent(location.href)}`
+       : `../exam/index.html?quiz=${encodeURIComponent(q.id)}&return=${encodeURIComponent(location.href)}`;
+      bar.innerHTML=`<div style="min-width:0;display:grid;gap:4px"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><strong style="font:800 13.5px/1.3 Anuphan,sans-serif;color:#351f82">${q.is_assignment?'📋':'📝'} ${esc(q.title)}</strong>${pillHtml}</div><small style="font-size:12px;color:#6c628d">${q.question_count} ข้อ · จับเวลา ${q.duration_minutes} นาที · เกณฑ์ผ่าน ${q.pass_percent||60}%</small></div><a href="${href}" style="padding:8px 14px;border-radius:11px;background:linear-gradient(120deg,#7c5ae8,#5839c7);color:#fff;font:750 12.5px Anuphan,sans-serif;text-decoration:none;white-space:nowrap;box-shadow:0 8px 16px -10px rgba(88,57,199,.65)">${ms?'ทำซ้ำ / เพิ่มคะแนน →':q.is_assignment?'เริ่มทำการบ้าน →':'เริ่มสอบท้ายบท →'}</a>`;
       return bar;
      };
      panel.querySelectorAll('details').forEach(det=>{

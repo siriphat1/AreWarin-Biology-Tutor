@@ -9,7 +9,7 @@
     String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   const apiBase = () =>
-    (window.BIOARE_CONFIG?.EXAM_API_URL || 'https://bioare-exam-api.arewarin-biology.workers.dev').replace(/\/+$/, '');
+    (window.BIOARE_EXAM_API || window.BIOARE_CONFIG?.EXAM_API_URL || 'https://bioare-exam-api.arewarin-biology.workers.dev').replace(/\/+$/, '');
 
   const SVG = {
     bolt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>',
@@ -85,7 +85,40 @@
       </div>`;
   }
 
-  function renderHub(attempts, topics, wrongCount = 0, cw = null) {
+  function buildAssignmentsCard(asgList) {
+    if (!Array.isArray(asgList) || !asgList.length) return '';
+    const pendingCnt = asgList.filter((a) => !a.my_best).length;
+    return `
+      <div class="ehub30-panel" style="background:linear-gradient(135deg,#fff,#f6f2ff);border-color:#d8ccfb">
+        <div class="ehub30-phead">
+          <span class="ehub30-ptitle">📋 การบ้านข้อสอบที่ติวเตอร์มอบหมาย ${pendingCnt ? `<span style="padding:2px 8px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:11.5px;font-weight:800;margin-left:4px">รอทำ ${pendingCnt} ชิ้น</span>` : '<span style="padding:2px 8px;border-radius:999px;background:#ecfdf5;color:#047857;font-size:11.5px;font-weight:800;margin-left:4px">ส่งครบแล้ว ✓</span>'}</span>
+        </div>
+        <div class="ehub30-recent">
+          ${asgList
+            .slice(0, 6)
+            .map((a) => {
+              const best = a.my_best;
+              return `
+                <div class="ehub30-att">
+                  <div class="ehub30-att-left">
+                    <div class="ehub30-mring" style="--mp:${best ? best.percent : 0}%;--mc:${best ? (best.passed ? '#10b981' : '#f59e0b') : '#7c5ae8'}">${best ? best.percent + '%' : 'NEW'}</div>
+                    <div class="ehub30-att-info">
+                      <strong>${esc(a.title)}</strong>
+                      <small>${esc(a.tutor_name || 'ติวเตอร์ BioAre')} · ${a.question_count} ข้อ${a.due_at ? ' · ส่งภายใน ' + esc(a.due_at) : ''}${a.note ? ' · ' + esc(a.note) : ''}</small>
+                    </div>
+                  </div>
+                  <div class="ehub30-att-right">
+                    ${best ? `<span class="ehub30-att-pts">${best.score}/${best.max_score}</span>` : ''}
+                    <a class="ehub30-retry" href="../exam/index.html?assign=${encodeURIComponent(a.id)}">${best ? 'ทำซ้ำ →' : 'เริ่มทำเลย →'}</a>
+                  </div>
+                </div>`;
+            })
+            .join('')}
+        </div>
+      </div>`;
+  }
+
+  function renderHub(attempts, topics, wrongCount = 0, cw = null, asgList = [], passSt = null) {
     const totalAttempts = attempts.length;
     const avgPct = totalAttempts
       ? Math.round(attempts.reduce((s, a) => s + Number(a.percent || 0), 0) / totalAttempts)
@@ -233,10 +266,14 @@
       : '';
 
     const continueHtml = buildContinueCard(cw);
+    const asgHtml = buildAssignmentsCard(asgList);
+    const passBarHtml = window.BioExamPass30?.renderStatusBarHtml ? window.BioExamPass30.renderStatusBarHtml(passSt) : '';
 
     host.innerHTML = `
       <div class="ehub30-shell">
         ${continueHtml}
+        ${asgHtml}
+        ${passBarHtml}
         <div class="ehub30-aurora">
           <div class="ehub30-atop">
             <div class="ehub30-aleft">
@@ -270,6 +307,15 @@
         ${analyticsSection}
       </div>
     `;
+    host.querySelectorAll('[data-ep-open]').forEach((b) => {
+      b.onclick = () => {
+        window.BioExamPass30?.openModal({
+          tab: b.dataset.epOpen,
+          onUnlocked: () => syncVisibilityAndLoad(true),
+          onClose: () => syncVisibilityAndLoad(true)
+        });
+      };
+    });
   }
 
   async function syncVisibilityAndLoad(force = false) {
@@ -294,10 +340,17 @@
       host.innerHTML = '<div class="ehub30-panel" style="text-align:center;color:#74699c;font-size:13.5px">กำลังโหลดคะแนนและสถิติการสอบของคุณ…</div>';
     }
     try {
-      const [res, cwRes] = await Promise.all([
+      const [res, cwRes, asgRes, passSt] = await Promise.all([
         fetch(apiBase() + '/api/exam/history', { headers: { Authorization: 'Bearer ' + sess.access_token } }),
-        fetch(apiBase() + '/api/elearning/continue', { headers: { Authorization: 'Bearer ' + sess.access_token } }).catch(() => null)
+        fetch(apiBase() + '/api/elearning/continue', { headers: { Authorization: 'Bearer ' + sess.access_token } }).catch(() => null),
+        fetch(apiBase() + '/api/exam/my-assignments', { headers: { Authorization: 'Bearer ' + sess.access_token } }).catch(() => null),
+        window.BioExamPass30?.fetchStatus?.(true).catch(() => null)
       ]);
+      let asgList = [];
+      if (asgRes && asgRes.ok) {
+        const aj = await asgRes.json().catch(() => null);
+        asgList = Array.isArray(aj?.assignments) ? aj.assignments : [];
+      }
       let cwData = null;
       if (cwRes && cwRes.ok) {
         cwData = await cwRes.json().catch(() => null);
@@ -337,9 +390,9 @@
       if (res.ok) {
         const j = await res.json();
         loadedForUser = sess.user.id;
-        renderHub(Array.isArray(j.attempts) ? j.attempts : [], Array.isArray(j.topic_stats) ? j.topic_stats : [], Number(j.wrong_count || 0), cwData);
+        renderHub(Array.isArray(j.attempts) ? j.attempts : [], Array.isArray(j.topic_stats) ? j.topic_stats : [], Number(j.wrong_count || 0), cwData, asgList, passSt);
       } else {
-        renderHub([], [], 0, cwData);
+        renderHub([], [], 0, cwData, asgList, passSt);
       }
     } catch {
       renderHub([], [], 0, null);
