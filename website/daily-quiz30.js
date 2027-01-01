@@ -10,19 +10,44 @@
   const esc = (v) =>
     String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+  const PIPE_SEP_RE = /[|｜¦]/;
+  const isMdTableDivider = (ln) => {
+    const s = String(ln || '').trim().replace(/^[|｜¦]\s*|\s*[|｜¦]$/g, '');
+    return s.length > 0 && /^[\s:\-–—]+([|｜¦][\s:\-–—]+)+$/.test(s);
+  };
+  const splitPipeRow = (ln) => {
+    const s = String(ln || '').trim().replace(/^[|｜¦]\s*/, '').replace(/\s*[|｜¦]$/, '');
+    return s.split(PIPE_SEP_RE).map((c) => c.trim());
+  };
+  const splitTabRow = (ln) => String(ln || '').split(/\t+/).map((c) => c.trim());
+  const joinWrappedCell = (prev, next) => {
+    if (!prev) return next;
+    const isThaiPair = /[\u0E00-\u0E7F]$/.test(prev) && /^[\u0E00-\u0E7F]/.test(next);
+    return prev + (isThaiPair ? '' : ' ') + next;
+  };
+  const normalizeTbl = (rows) => {
+    const colCount = Math.max(2, ...rows.map((r) => r.length));
+    const norm = rows.map((r) => {
+      const out = r.slice(0, colCount);
+      while (out.length < colCount) out.push('');
+      return out;
+    });
+    return { headers: norm[0], rows: norm.slice(1) };
+  };
+
   function tryBuildQuizTable(items) {
     if (!items || items.length < 2) return null;
-    if (!items.every((it) => it.text.includes('|'))) return null;
+    if (!items.every((it) => PIPE_SEP_RE.test(it.text))) return null;
     const parsed = items.map((it) => {
       let rowLabel = '';
       let rest = it.text;
       const colonIdx = rest.indexOf(':');
-      const firstPipe = rest.indexOf('|');
-      if (colonIdx > 0 && colonIdx < firstPipe) {
+      const firstPipe = rest.search(PIPE_SEP_RE);
+      if (colonIdx > 0 && firstPipe > colonIdx) {
         rowLabel = rest.slice(0, colonIdx).trim();
         rest = rest.slice(colonIdx + 1).trim();
       }
-      const cells = rest.split('|').map((c) => c.trim()).filter(Boolean);
+      const cells = splitPipeRow(rest);
       return { rowLabel, cells };
     });
     const colCount = parsed[0].cells.length;
@@ -43,10 +68,20 @@
         }
       }
     }
+    if (items.every((it) => it.key === '•') && parsed.every((r) => !r.rowLabel)) {
+      const cleanRows = parsed.map((r) => r.cells).filter((cells) => !cells.every((c) => /^[\s:\-–—]+$/.test(c)));
+      if (cleanRows.length >= 2) return normalizeTbl(cleanRows);
+    }
     return null;
   }
 
   const fmtArr = (s) => esc(String(s || '').replace(/\s*->\s*/g, ' → '));
+  const renderQuizTable = (tbl) =>
+    `<div class="dq30-tbl-wrap"><table class="dq30-tbl"><thead><tr>${tbl.headers
+      .map((h) => `<th>${fmtArr(h)}</th>`)
+      .join('')}</tr></thead><tbody>${tbl.rows
+      .map((row) => `<tr>${row.map((c, ci) => `<td${ci === 0 ? ' class="is-lbl"' : ''}>${c === '' ? '—' : fmtArr(c)}</td>`).join('')}</tr>`)
+      .join('')}</tbody></table></div>`;
 
   function parseQuestionParts(rawText) {
     let text = String(rawText || '').trim();
@@ -58,10 +93,11 @@
     }
 
     const lines = [];
-    for (const ln of text.split(/\r?\n/)) {
-      const t = ln.trim();
-      if (!t) continue;
-      const dm = t.match(/\s+-\s+/g);
+    for (const rawLn of text.split(/\r?\n/)) {
+      const t = rawLn.replace(/^[ \u00A0]+|[ \u00A0]+$/g, '');
+      if (!t.trim()) continue;
+      const hasTableSep = PIPE_SEP_RE.test(t) || t.includes('\t');
+      const dm = !hasTableSep ? t.match(/\s+-\s+/g) : null;
       if (dm && dm.length >= 2) {
         const parts = t.split(/\s+-\s+/).map((x) => x.trim()).filter(Boolean);
         lines.push(parts[0]);
@@ -73,9 +109,64 @@
 
     const blocks = [];
     const stmtRe = /^([ก-ฮ]\.|[1-9]\.|\([1-9]\)|\([ก-ฮ]\)|[A-Ea-e]\.|-|•)\s*(.+)$/;
+    const contBlockRe = /^(?:ตาราง|พิจารณา|จาก|หมายเหตุ|กำหนด|ข้อใด|[ก-ฮ]\.|[1-9]\.|\([1-9]\)|-|•)/;
 
     for (let i = 0; i < lines.length; i++) {
       const ln = lines[i];
+
+      if (!/^[-•]\s+/.test(ln) && PIPE_SEP_RE.test(ln) && !isMdTableDivider(ln) && splitPipeRow(ln).length >= 2) {
+        const tRows = [];
+        let j = i;
+        while (j < lines.length) {
+          const cur = lines[j];
+          if (/^[-•]\s+/.test(cur)) break;
+          if (PIPE_SEP_RE.test(cur)) {
+            if (!isMdTableDivider(cur)) {
+              const cells = splitPipeRow(cur);
+              if (cells.length >= 2) tRows.push(cells);
+              else break;
+            }
+            j++;
+          } else if (
+            tRows.length >= 1 &&
+            j + 1 < lines.length &&
+            PIPE_SEP_RE.test(lines[j + 1]) &&
+            cur.length <= 68 &&
+            !contBlockRe.test(cur)
+          ) {
+            const lastRow = tRows[tRows.length - 1];
+            lastRow[lastRow.length - 1] = joinWrappedCell(lastRow[lastRow.length - 1], cur.trim());
+            j++;
+          } else {
+            break;
+          }
+        }
+        if (tRows.length >= 2) {
+          const tbl = normalizeTbl(tRows);
+          blocks.push({ type: 'table', headers: tbl.headers, rows: tbl.rows });
+          i = j - 1;
+          continue;
+        }
+      }
+
+      if (!PIPE_SEP_RE.test(ln) && ln.includes('\t') && splitTabRow(ln).length >= 2) {
+        const tRows = [];
+        let j = i;
+        while (j < lines.length && lines[j].includes('\t')) {
+          const cells = splitTabRow(lines[j]);
+          if (cells.length >= 2) {
+            tRows.push(cells);
+            j++;
+          } else break;
+        }
+        if (tRows.length >= 2) {
+          const tbl = normalizeTbl(tRows);
+          blocks.push({ type: 'table', headers: tbl.headers, rows: tbl.rows });
+          i = j - 1;
+          continue;
+        }
+      }
+
       const sm = ln.match(stmtRe);
       if (sm) {
         const rk = sm[1];
@@ -88,7 +179,7 @@
         const isClosingPrompt =
           i === lines.length - 1 &&
           blocks.length > 0 &&
-          ln.length <= 120 &&
+          ln.length <= 140 &&
           /ข้อใด|ถูกต้อง|กล่าวถูก|กล่าวผิด|เป็นจริง|ตรงกับ|มีค่า|เท่าใด|อย่างไร|\?$/.test(ln);
         blocks.push({ type: isClosingPrompt ? 'prompt' : 'lead', text: ln });
       }
@@ -96,15 +187,10 @@
 
     const html = blocks
       .map((b) => {
+        if (b.type === 'table') return renderQuizTable(b);
         if (b.type === 'list') {
           const tbl = tryBuildQuizTable(b.items);
-          if (tbl) {
-            return `<div class="dq30-tbl-wrap"><table class="dq30-tbl"><thead><tr>${tbl.headers
-              .map((h) => `<th>${fmtArr(h)}</th>`)
-              .join('')}</tr></thead><tbody>${tbl.rows
-              .map((row) => `<tr>${row.map((c, ci) => `<td${ci === 0 ? ' class="is-lbl"' : ''}>${fmtArr(c)}</td>`).join('')}</tr>`)
-              .join('')}</tbody></table></div>`;
-          }
+          if (tbl) return renderQuizTable(tbl);
           return `<div class="dq30-stmts">${b.items
             .map((it) => `<div class="dq30-stmt"><span class="dq30-stmt-k">${esc(it.key)}</span><span class="dq30-stmt-t">${fmtArr(it.text)}</span></div>`)
             .join('')}</div>`;
@@ -252,13 +338,17 @@
         color:#4b2cb8;
         padding-top:2px;
       }
-      #quiz .quiz.dq30-ready .dq30-tbl-wrap{width:100%;overflow-x:auto;border-radius:15px;border:1px solid #e2d9fa;background:#fff}
+      #quiz .quiz.dq30-ready .dq30-tbl-wrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:16px;border:1.5px solid #e1d7fa;background:#fff;box-shadow:0 8px 20px -16px rgba(62,38,146,.28)}
       #quiz .quiz.dq30-ready .dq30-tbl{width:100%;border-collapse:collapse;font-size:13.5px;line-height:1.48;color:#271b54}
-      #quiz .quiz.dq30-ready .dq30-tbl thead th{background:#f1ecff;color:#4225a3;font:800 12.8px/1.35 'Anuphan',sans-serif;padding:9px 11px;text-align:center;border-bottom:1.5px solid #dcd0fb;white-space:nowrap}
+      #quiz .quiz.dq30-ready .dq30-tbl thead th{background:linear-gradient(180deg,#f3efff,#ebe3fe);color:#4225a3;font:800 12.6px/1.36 'Anuphan',sans-serif;padding:9px 11px;text-align:center;vertical-align:middle;border-bottom:1.5px solid #d7c9fb;border-right:1px solid rgba(139,106,230,.2);white-space:normal;word-break:keep-all;overflow-wrap:anywhere;min-width:80px}
+      #quiz .quiz.dq30-ready .dq30-tbl thead th:last-child{border-right:0}
       #quiz .quiz.dq30-ready .dq30-tbl thead th:first-child{text-align:left}
-      #quiz .quiz.dq30-ready .dq30-tbl tbody td{padding:8px 11px;text-align:center;border-bottom:1px solid #f2edfc;color:#352964}
+      #quiz .quiz.dq30-ready .dq30-tbl tbody td{padding:8px 11px;text-align:center;vertical-align:middle;border-bottom:1px solid #f0eafc;border-right:1px solid #f2edfc;color:#352964;word-break:keep-all;overflow-wrap:anywhere}
+      #quiz .quiz.dq30-ready .dq30-tbl tbody td:last-child{border-right:0}
       #quiz .quiz.dq30-ready .dq30-tbl tbody tr:last-child td{border-bottom:0}
-      #quiz .quiz.dq30-ready .dq30-tbl tbody td.is-lbl{text-align:left;font-weight:700;color:#241752;background:#faf8ff}
+      #quiz .quiz.dq30-ready .dq30-tbl tbody tr:nth-child(even) td{background:#faf8ff}
+      #quiz .quiz.dq30-ready .dq30-tbl tbody tr:hover td{background:#f4f0ff}
+      #quiz .quiz.dq30-ready .dq30-tbl tbody td.is-lbl{text-align:left;font-weight:700;color:#241752;background:rgba(246,242,255,.6)}
       #quiz .quiz.dq30-ready .dq30-qimg{
         position:static!important;
         top:auto!important;right:auto!important;
