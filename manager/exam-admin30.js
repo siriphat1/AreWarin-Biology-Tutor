@@ -120,6 +120,7 @@
   let videoCourses = [];
   let teachersList = [];
   let chapterQuizzes = [];
+  let insightsData = null;
   let backupData = null;
   let sbHealth = null;
   let editingSet = null;
@@ -158,6 +159,75 @@
     if (isManager && subTab === 'backup') {
       await loadBackupState();
     }
+    if (subTab === 'insights') {
+      await loadInsightsState();
+    }
+  }
+
+  async function loadInsightsState() {
+    try {
+      insightsData = await examFetch('/api/exam/admin/insights');
+    } catch (e) {
+      insightsData = { error: e.message, hardest_questions: [], issue_reports: [] };
+    }
+  }
+
+  function renderInsightsPane() {
+    if (!insightsData) return '<div class="exa30-card">กำลังโหลดข้อมูลวิเคราะห์ข้อสอบ…</div>';
+    if (insightsData.error) return `<div class="exa30-card"><div class="exa30-toast is-err">${esc(insightsData.error)}</div></div>`;
+    const hard = insightsData.hardest_questions || [];
+    const reps = insightsData.issue_reports || [];
+    const openCnt = reps.filter((r) => r.status !== 'resolved').length;
+
+    const hardHtml = hard.length
+      ? `<table class="exa30-tbl"><thead><tr><th>ชุดข้อสอบ / ข้อที่</th><th>บทเรียน</th><th>ตอบแล้ว</th><th>ความแม่นยำ</th></tr></thead><tbody>${hard
+          .map((q) => {
+            const p = Math.round(Number(q.accuracy_pct || 0));
+            return `<tr>
+              <td><b>${esc(q.exam_title || q.exam_id)}</b><br><small style="color:#695f8d">ข้อที่ ${q.q_no} · ${esc(q.subject || '')}</small></td>
+              <td>${esc(q.topic || '-')}</td>
+              <td>${q.correct_count}/${q.attempt_count} คน</td>
+              <td style="min-width:130px"><div style="display:flex;align-items:center;gap:8px"><div class="exa30-meter" style="flex:1"><div class="exa30-meter-fill ${p < 50 ? 'is-warn' : ''}" style="width:${Math.max(4, p)}%"></div></div><b style="color:${p < 50 ? '#be123c' : '#4a2da0'}">${p}%</b></div></td>
+            </tr>`;
+          })
+          .join('')}</tbody></table>`
+      : '<div style="text-align:center;color:#706794;padding:16px">ยังไม่มีสถิติการตอบข้อสอบเพียงพอ เมื่อนักเรียนส่งข้อสอบ ระบบจะสรุปข้อที่ผิดบ่อยสุดให้อัตโนมัติครับ</div>';
+
+    const repHtml = reps.length
+      ? reps
+          .map(
+            (r) => `
+          <div class="exa30-row">
+            <div style="min-width:0;flex:1 1 260px">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                <span class="exa30-pill ${r.status === 'resolved' ? 'is-ok' : 'is-err'}">${r.status === 'resolved' ? '✓ แก้ไขแล้ว' : '🚩 รอตรวจสอบ'}</span>
+                <span class="exa30-pill">ข้อที่ ${r.orig_q_no || r.q_no}</span>
+                <b style="color:#221842;font-size:13.5px">${esc(r.exam_title || 'ชุดข้อสอบ')}</b>
+              </div>
+              <div style="font-size:13px;color:#3d2e6d;margin-top:5px"><b>เหตุผล:</b> ${esc(r.reason)}${r.detail ? ` — ${esc(r.detail)}` : ''}</div>
+              ${r.question_snippet ? `<div style="font-size:12px;color:#726896;margin-top:3px">“${esc(r.question_snippet)}…”</div>` : ''}
+              <small style="color:#857ca8">แจ้งโดย ${esc(r.reporter_name || 'นักเรียน')} · ${esc((r.created_at || '').slice(0, 16))}</small>
+            </div>
+            <button type="button" class="exa30-btn ${r.status === 'resolved' ? '' : 'is-primary'}" data-toggle-rep="${esc(r.id)}" data-rep-next="${r.status === 'resolved' ? 'open' : 'resolved'}">${r.status === 'resolved' ? 'เปิดสถานะใหม่' : '✓ ทำเครื่องหมายแก้ไขแล้ว'}</button>
+          </div>`
+          )
+          .join('')
+      : '<div style="text-align:center;color:#706794;padding:16px">ยังไม่มีรายงานแจ้งข้อสอบผิดพลาดจากนักเรียนครับ ✨</div>';
+
+    return `
+      <div class="exa30-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+          <div><strong style="font-size:16px;color:#221842">🔥 ข้อสอบปราบเซียน (เรียงจากข้อที่นักเรียนตอบผิดมากสุด)</strong><small style="display:block;color:#6c628d">ใช้ดูจุดที่นักเรียนพลาดบ่อยเพื่อนำไปย้ำในคาบสอนสดได้ตรงจุด</small></div>
+        </div>
+        ${hardHtml}
+      </div>
+      <div class="exa30-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+          <div><strong style="font-size:16px;color:#221842">🚩 กล่องแจ้งแก้ไขโจทย์ / เฉลยจากนักเรียน (${openCnt} รอตรวจสอบ)</strong><small style="display:block;color:#6c628d">เมื่อนักเรียนกดแจ้งปัญหาจากหน้าเฉลย รายการจะเข้ามาที่นี่ทันที</small></div>
+        </div>
+        ${repHtml}
+      </div>
+    `;
   }
 
   async function loadBackupState() {
@@ -1405,6 +1475,7 @@
         <div class="exa30-subtabs" role="tablist">
           <button type="button" class="exa30-subtab ${subTab === 'sets' ? 'is-active' : ''}" data-ex-sub="sets">📚 คลังชุดข้อสอบ (${sets.length})</button>
           <button type="button" class="exa30-subtab ${subTab === 'chapter' ? 'is-active' : ''}" data-ex-sub="chapter">🎯 ข้อสอบท้ายบท &amp; คะแนน (${chapterQuizzes.length})</button>
+          <button type="button" class="exa30-subtab ${subTab === 'insights' ? 'is-active' : ''}" data-ex-sub="insights">📊 ข้อสอบยาก &amp; แจ้งแก้ไข</button>
           ${isManager ? `<button type="button" class="exa30-subtab ${subTab === 'backup' ? 'is-active' : ''}" data-ex-sub="backup">☁️ สุขภาพ DB &amp; สำรองข้อมูล</button>` : ''}
         </div>
 
@@ -1413,6 +1484,8 @@
             ? `<div class="exa30-card">${setsHtml}</div>`
             : subTab === 'chapter'
             ? `<div style="display:flex;justify-content:flex-end"><button type="button" class="exa30-btn is-primary" id="exaAddCqBtn">＋ สร้างข้อสอบท้ายบทจากคลังกลาง</button></div>${chapterHtml}`
+            : subTab === 'insights'
+            ? renderInsightsPane()
             : renderBackupPane()
         }
       </div>
@@ -1424,8 +1497,24 @@
         if (subTab === 'backup') {
           hostEl.innerHTML = '<div class="exa30-card">กำลังตรวจสอบพื้นที่ Supabase & Cloudflare D1…</div>';
           await loadBackupState();
+        } else if (subTab === 'insights') {
+          hostEl.innerHTML = '<div class="exa30-card">กำลังโหลดข้อมูลข้อสอบปราบเซียนและรายการแจ้งแก้ไข…</div>';
+          await loadInsightsState();
         }
         render();
+      };
+    });
+    hostEl.querySelectorAll('[data-toggle-rep]').forEach((b) => {
+      b.onclick = async () => {
+        b.disabled = true;
+        try {
+          await examFetch('/api/exam/admin/reports', {
+            method: 'PATCH',
+            body: JSON.stringify({ id: b.dataset.toggleRep, status: b.dataset.repNext })
+          });
+          await loadInsightsState();
+          render();
+        } catch (err) { toast = err.message; toastErr = true; render(); }
       };
     });
     hostEl.querySelector('#exaAddSetBtn').onclick = () => { editingSet = {}; toast = ''; render(); };
