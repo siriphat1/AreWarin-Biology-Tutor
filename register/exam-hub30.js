@@ -332,13 +332,14 @@
       host.hidden = true;
       return;
     }
-    // Auto-return back to Exam Studio Plan Selector right after signup/login (same-origin safe)
+    // Auto-return back to Exam Studio right after signup/login (any same-origin /exam/ URL)
     try {
       const qs = new URLSearchParams(location.search);
-      const retUrl = qs.get('return') || sessionStorage.getItem('bioare_exam_pass_return') || '';
-      if (retUrl && /\/exam\/.*open_pass=1/.test(retUrl)) {
-        const parsedRet = new URL(retUrl, location.origin);
+      const retUrl = qs.get('return') || sessionStorage.getItem('bioare_exam_return_url') || sessionStorage.getItem('bioare_exam_pass_return') || '';
+      if (retUrl === 'exam' || (retUrl && /\/exam(\/|$)/i.test(retUrl))) {
+        const parsedRet = retUrl === 'exam' ? new URL('../exam/index.html', location.href) : new URL(retUrl, location.origin);
         if (parsedRet.origin === location.origin) {
+          sessionStorage.removeItem('bioare_exam_return_url');
           sessionStorage.removeItem('bioare_exam_pass_return');
           location.replace(parsedRet.href);
           return;

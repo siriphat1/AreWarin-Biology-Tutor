@@ -4,6 +4,32 @@ const db=window.AreWarinAPI?.sb;
 const params=new URLSearchParams(location.search);
 const chosen=params.get('title') || '';
 const startLogin=params.get('view')==='login';
+const startSignup=params.get('view')==='signup';
+const EXAM_RETURN_KEY='bioare_exam_return_url';
+function resolveSafeExamReturn30(){
+  const candidates=[];
+  if(params.has('return'))candidates.push(params.get('return'));
+  try{
+    const s1=sessionStorage.getItem(EXAM_RETURN_KEY);
+    if(s1)candidates.push(s1);
+    const s2=sessionStorage.getItem('bioare_exam_pass_return');
+    if(s2)candidates.push(s2);
+  }catch{}
+  for(const raw of candidates){
+    const s=String(raw||'').trim();
+    if(!s)continue;
+    if(s==='exam')return new URL('../exam/index.html',location.href).href;
+    try{
+      const u=new URL(s,location.origin);
+      if(u.origin===location.origin && /\/exam(\/|$)/i.test(u.pathname))return u.href;
+    }catch{}
+  }
+  return '';
+}
+const initialExamReturn=resolveSafeExamReturn30();
+if(initialExamReturn){
+  try{sessionStorage.setItem(EXAM_RETURN_KEY,initialExamReturn);}catch{}
+}
 const isStandalone=!!window.navigator.standalone||window.matchMedia?.('(display-mode: standalone)')?.matches===true;
 const body=byId('body');
 const info=byId('msg');
@@ -14,6 +40,13 @@ const redirect=()=>location.protocol==='https:'||location.hostname==='localhost'
 if(chosen){
   byId('selection').hidden=false;
   byId('selection').textContent='คอร์สที่สนใจ · '+chosen;
+}else if(initialExamReturn){
+  byId('selection').hidden=false;
+  byId('selection').innerHTML=
+    '<span style="display:inline-flex;align-items:center;justify-content:space-between;gap:10px;width:100%;flex-wrap:wrap">' +
+    '<span>📝 เข้าสู่ระบบแล้วจะพากลับไปหน้าคลังข้อสอบ BioAre อัตโนมัติ</span>' +
+    '<a href="'+initialExamReturn.replace(/"/g,'&quot;')+'" style="color:#4e2ec0;font-weight:700;text-decoration:underline">← กลับคลังข้อสอบ</a>' +
+    '</span>';
 }
 const resolveAvatar30=raw=>{
   const s=String(raw||'').trim();
@@ -441,6 +474,14 @@ async function boot(quiet=false){
         showAuth('login');
         return;
       }
+      if(initialExamReturn && startLogin){
+        showAuth('login-choose');
+        return;
+      }
+      if(initialExamReturn && startSignup){
+        showAuth('signup-choose');
+        return;
+      }
       showAuth('welcome');
       return;
     }
@@ -452,6 +493,15 @@ async function boot(quiet=false){
       const result=await db.auth.getUser();
       if(result.error||!result.data.user)throw Error();
       user=result.data.user;
+    }
+    const examReturnDest=resolveSafeExamReturn30();
+    if(examReturnDest){
+      try{
+        sessionStorage.removeItem(EXAM_RETURN_KEY);
+        sessionStorage.removeItem('bioare_exam_pass_return');
+      }catch{}
+      location.replace(examReturnDest);
+      return;
     }
     if(params.get('connect_line')==='1'){location.replace(new URL('../Notify/index.html',location.href).href);return}
     if(params.get('return')==='enroll'||params.has('group')){
