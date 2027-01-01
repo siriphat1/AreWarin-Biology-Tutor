@@ -201,6 +201,7 @@
   transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
 }
 .exh30-ccover {
+  position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
   border-radius: 15px;
@@ -208,6 +209,28 @@
   background: linear-gradient(135deg, #efeaff, #e6efff);
   border: 1px solid #ebe4fc;
 }
+.exh30-cflags {
+  position: absolute;
+  left: 9px;
+  bottom: 9px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  z-index: 2;
+}
+.exh30-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font: 800 10.5px/1.15 'Anuphan', sans-serif;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 5px 12px -4px rgba(18, 12, 46, 0.35);
+}
+.exh30-flag.is-new { background: linear-gradient(135deg, #10b981, #059669); }
+.exh30-flag.is-pop { background: linear-gradient(135deg, #f97316, #e11d48); }
 .exh30-ccover img {
   width: 100%;
   height: 100%;
