@@ -507,9 +507,46 @@
             </select>
           </label>` : ''}
 
-          <label class="exa30-f">ชื่อชุดข้อสอบ *
-            <input name="title" required maxlength="180" value="${esc(r.title || '')}" placeholder="เช่น A-Level ${esc(mySubj)} ปี 2568 (ชุดเต็ม 40 ข้อ)" />
-          </label>
+          <div class="exa30-f" style="gap:6px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+              <span>ชื่อชุดข้อสอบ * <small style="font-weight:500;color:#6e6492">(แก้ชื่อเพิ่มได้ตลอด)</small></span>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:#5332b8;cursor:pointer">
+                  <input type="checkbox" id="exaAutoNameCb" ${!r.id ? 'checked' : ''} style="accent-color:#6946dc" />
+                  ตั้งชื่อตามชื่อไฟล์อัตโนมัติ
+                </label>
+                <button type="button" class="exa30-btn" id="exaUseFileNameBtn" style="padding:4px 10px;font-size:11.5px;display:none">📄 ใช้ชื่อไฟล์ล่าสุด</button>
+              </div>
+            </div>
+            <input name="title" required maxlength="180" value="${esc(r.title || '')}" placeholder="พิมพ์ชื่อชุดข้อสอบเอง หรืออัปโหลดไฟล์ Excel ด้านล่างเพื่อดึงชื่อไฟล์มาใช้แล้วแก้เพิ่มได้เลย" />
+          </div>
+
+          <div class="exa30-f" style="padding:13px 14px;border-radius:16px;background:#faf8ff;border:1px solid #e4dcf9;gap:9px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+              <div>
+                <strong style="font-size:13.5px;color:#2f1d74">🖼️ ภาพปกชุดข้อสอบ (ไม่บังคับ · แสดงบนหน้าคลังข้อสอบและหน้าแรก)</strong>
+                <div style="font-size:11.8px;color:#6c628d;margin-top:2px">อัปโหลดรูปจากเครื่อง (แนะนำสัดส่วน 16:9) หรือวางลิงก์รูปภาพ / Google Drive ก็ได้</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <label for="exaCoverFileInp" class="exa30-btn is-primary" style="padding:6px 12px;font-size:12px;cursor:pointer">📁 อัปโหลดภาพปก</label>
+                <input type="file" id="exaCoverFileInp" accept="image/*" style="display:none" />
+                <button type="button" class="exa30-btn" id="exaClearCoverBtn" style="padding:6px 10px;font-size:12px;${r.cover_url ? '' : 'display:none'}">🗑️ ล้างรูป</button>
+              </div>
+            </div>
+            <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+              <div id="exaCoverPreview" style="width:156px;height:92px;border-radius:13px;overflow:hidden;border:1.5px solid #dfd6f8;background:linear-gradient(135deg,#f1ecff,#e6efff);display:grid;place-items:center;flex:none;position:relative">
+                ${
+                  r.cover_url
+                    ? `<img src="${esc(r.cover_url)}" alt="ภาพปกชุดข้อสอบ" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover;display:block" />`
+                    : `<span style="font-size:12px;color:#7a709c;text-align:center;padding:6px">ใช้ภาพปกเริ่มต้น<br>ของ BioAre</span>`
+                }
+              </div>
+              <div style="flex:1;min-width:210px;display:grid;gap:6px">
+                <input name="cover_url" type="url" maxlength="1200" value="${esc(r.cover_url || '')}" placeholder="วางลิงก์ภาพปก https://... หรือลิงก์แชร์ Google Drive (หรือกดปุ่มอัปโหลดด้านบน)" />
+                <small id="exaCoverStatus" style="font-size:11.8px;color:#6c628d">ระบบจะปรับขนาดให้คมชัดและโหลดไวอัตโนมัติ</small>
+              </div>
+            </div>
+          </div>
 
           <div class="exa30-grid3">
             <label class="exa30-f">วิชา
@@ -662,6 +699,7 @@
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:10px;background:#faf8ff;border:1px solid #ede7fc;font-size:12.5px">
               <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${bi + 1}.</b> ${esc(b.name)} <span class="exa30-pill" style="margin-left:4px">${b.questions.length} ข้อ</span></span>
               <span style="display:inline-flex;gap:4px;flex:none">
+                <button type="button" class="exa30-btn" data-fname="${bi}" title="นำชื่อไฟล์นี้ไปตั้งเป็นชื่อชุดข้อสอบ" style="padding:3px 8px;font-size:11.5px">🏷️ ใช้ชื่อนี้</button>
                 <button type="button" class="exa30-btn" data-fup="${bi}" ${bi === 0 ? 'disabled style="opacity:.4;padding:3px 7px"' : 'style="padding:3px 7px"'}>↑</button>
                 <button type="button" class="exa30-btn" data-fdn="${bi}" ${bi === fileBatches.length - 1 ? 'disabled style="opacity:.4;padding:3px 7px"' : 'style="padding:3px 7px"'}>↓</button>
                 <button type="button" class="exa30-btn is-danger" data-fdel="${bi}" style="padding:3px 7px">✕</button>
@@ -671,6 +709,16 @@
       const stripCb = queueBox.querySelector('#exaStripNumCb');
       if (stripCb) stripCb.onchange = () => { stripOldNums = stripCb.checked; rebuildMergedQuestions(); };
       queueBox.querySelector('#exaClearFiles')?.addEventListener('click', () => { fileBatches = []; rebuildMergedQuestions(); });
+      queueBox.querySelectorAll('[data-fname]').forEach((btn) => {
+        btn.onclick = () => {
+          const b = fileBatches[Number(btn.dataset.fname)];
+          if (!b || !form.elements.title) return;
+          form.elements.title.value = cleanFileNameToTitle(b.name);
+          form.elements.title.focus();
+          form.elements.title.select();
+          lastAutoTitle = form.elements.title.value;
+        };
+      });
       queueBox.querySelectorAll('[data-fup]').forEach((btn) => {
         btn.onclick = () => {
           const i = Number(btn.dataset.fup);
@@ -1013,6 +1061,97 @@
     form.elements.source_type?.addEventListener('change', syncSrcUi);
     syncSrcUi();
 
+    const cleanFileNameToTitle = (rawName) =>
+      String(rawName || '')
+        .replace(/\s*\(ไม่พบข้อสอบ\)\s*$/i, '')
+        .replace(/\.(xlsx|xls|csv)$/i, '')
+        .replace(/_/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    let lastUploadedFileName = '';
+    let lastAutoTitle = '';
+    const autoNameCb = hostEl.querySelector('#exaAutoNameCb');
+    const useFileBtn = hostEl.querySelector('#exaUseFileNameBtn');
+    const coverPreviewEl = hostEl.querySelector('#exaCoverPreview');
+    const coverStatusEl = hostEl.querySelector('#exaCoverStatus');
+    const coverClearBtn = hostEl.querySelector('#exaClearCoverBtn');
+    const coverUrlInp = form.elements.cover_url;
+
+    const refreshCoverPreview = () => {
+      const raw = String(coverUrlInp?.value || '').trim();
+      const fixed = imgUrlFix(raw);
+      if (coverClearBtn) coverClearBtn.style.display = raw ? '' : 'none';
+      if (!coverPreviewEl) return;
+      if (fixed) {
+        coverPreviewEl.innerHTML = `<img src="${esc(fixed)}" alt="ภาพปกชุดข้อสอบ" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover;display:block" onerror="this.onerror=null;const m=this.src.match(/\\/d\\/([a-zA-Z0-9_-]+)/);if(m){this.src='https://drive.google.com/thumbnail?id='+m[1]+'&sz=w1200'}" />`;
+      } else {
+        coverPreviewEl.innerHTML = `<span style="font-size:12px;color:#7a709c;text-align:center;padding:6px">ใช้ภาพปกเริ่มต้น<br>ของ BioAre</span>`;
+      }
+    };
+    coverUrlInp?.addEventListener('input', refreshCoverPreview);
+    coverClearBtn?.addEventListener('click', () => {
+      if (coverUrlInp) coverUrlInp.value = '';
+      if (coverStatusEl) coverStatusEl.textContent = 'ล้างภาพปกแล้ว (จะใช้ภาพเริ่มต้นของ BioAre)';
+      refreshCoverPreview();
+    });
+
+    const compressCoverImage = (file) =>
+      new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('อ่านไฟล์รูปภาพไม่สำเร็จ'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('ไฟล์รูปภาพไม่ถูกต้อง'));
+          img.onload = () => {
+            const maxW = 1280;
+            const scale = img.width > maxW ? maxW / img.width : 1;
+            const w = Math.max(1, Math.round(img.width * scale));
+            const h = Math.max(1, Math.round(img.height * scale));
+            const cv = document.createElement('canvas');
+            cv.width = w;
+            cv.height = h;
+            cv.getContext('2d').drawImage(img, 0, 0, w, h);
+            cv.toBlob(
+              (blob) => (blob ? resolve(blob) : reject(new Error('บีบอัดภาพไม่สำเร็จ'))),
+              'image/webp',
+              0.86
+            );
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+    hostEl.querySelector('#exaCoverFileInp')?.addEventListener('change', async (ev) => {
+      const f = ev.target.files?.[0];
+      ev.target.value = '';
+      if (!f) return;
+      if (coverStatusEl) coverStatusEl.textContent = 'กำลังปรับขนาดและอัปโหลดภาพปก…';
+      try {
+        const blob = await compressCoverImage(f);
+        const path = `exam-covers/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.webp`;
+        const up = await sb().storage.from('course-assets').upload(path, blob, { upsert: false, contentType: 'image/webp' });
+        if (up.error) throw up.error;
+        const pubUrl = sb().storage.from('course-assets').getPublicUrl(path).data?.publicUrl || '';
+        if (!pubUrl) throw new Error('ไม่ได้รับลิงก์ภาพสาธารณะ');
+        if (coverUrlInp) coverUrlInp.value = pubUrl;
+        if (coverStatusEl) coverStatusEl.textContent = `✓ อัปโหลดภาพปกเรียบร้อยแล้ว (${Math.round(blob.size / 1024)} KB)`;
+        refreshCoverPreview();
+      } catch (err) {
+        if (coverStatusEl) coverStatusEl.textContent = 'อัปโหลดไม่สำเร็จ: ' + (err.message || 'กรุณาวางลิงก์รูปภาพแทน');
+      }
+    });
+
+    useFileBtn?.addEventListener('click', () => {
+      if (!lastUploadedFileName || !form.elements.title) return;
+      const suggested = cleanFileNameToTitle(lastUploadedFileName);
+      form.elements.title.value = suggested;
+      lastAutoTitle = suggested;
+      form.elements.title.focus();
+      form.elements.title.select();
+    });
+
     const handleImportedFiles = async (fileList) => {
       const files = Array.from(fileList || []).filter(Boolean);
       if (!files.length) return;
@@ -1032,8 +1171,14 @@
           const parsed = parseThaiExamMatrix(matrix);
           if (parsed.questions.length) {
             fileBatches.push({ name: f.name, questions: parsed.questions, warnings: parsed.warnings });
-            if (form.elements.title && !String(form.elements.title.value || '').trim()) {
-              form.elements.title.value = f.name.replace(/\.(xlsx|xls|csv)$/i, '').replace(/[_-]+/g, ' ').trim();
+            lastUploadedFileName = f.name;
+            if (useFileBtn) useFileBtn.style.display = '';
+            const curTitle = String(form.elements.title?.value || '').trim();
+            const shouldAutoFill = autoNameCb?.checked ? (!curTitle || curTitle === lastAutoTitle) : !curTitle;
+            if (form.elements.title && shouldAutoFill) {
+              const suggested = cleanFileNameToTitle(f.name);
+              form.elements.title.value = suggested;
+              lastAutoTitle = suggested;
             }
           } else {
             fileBatches.push({ name: f.name + ' (ไม่พบข้อสอบ)', questions: [], warnings: parsed.warnings });
@@ -1116,6 +1261,7 @@
             tutor_id: chosenTid || undefined,
             tutor_name: chosenTutor?.name || r.tutor_name || staffProfile.tutor_name || undefined,
             tutor_image: chosenTutor?.image || r.tutor_image || staffProfile.tutor_image || undefined,
+            cover_url: String(fd.get('cover_url') || '').trim(),
             title: fd.get('title'),
             subject: fd.get('subject'),
             exam_type: fd.get('exam_type'),
@@ -1440,6 +1586,7 @@
           .map(
             (s) => `
           <div class="exa30-row">
+            ${s.cover_url ? `<img src="${esc(s.cover_url)}" alt="" referrerpolicy="no-referrer" style="width:68px;height:46px;border-radius:10px;object-fit:cover;border:1px solid #e4dcf8;flex:none" onerror="this.remove()" />` : ''}
             <div style="min-width:220px;flex:1">
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
                 <strong style="font-size:15px;color:#221842">${esc(s.title)}</strong>
