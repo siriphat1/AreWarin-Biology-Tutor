@@ -399,11 +399,11 @@ const library=$('library30');
   draw(c.title,'',classroomBody,catalog,'outline',c.isReplay?'เรียนย้อนหลัง':c.owned?'ห้องเรียนของฉัน':'รายละเอียดคอร์ส',art(c));
   panel.querySelector('.vc-head')?.remove();
   if(c.isReplay&&$('back27'))$('back27').innerHTML=icon('back')+'เรียนย้อนหลัง';
-  // Load Video Course Chapter Quizzes from Cloudflare Exam API (non-blocking)
+  // Load Video Course Chapter Quizzes from Cloudflare Exam API (non-blocking, v30.70)
   if(c.owned&&!c.isReplay){
    (async()=>{
     try{
-     const examApi=String(window.BIOARE_EXAM_API||'').replace(/\/+$/,'')||location.origin;
+     const examApi=String(window.BIOARE_EXAM_API||window.BIOARE_CONFIG?.EXAM_API_URL||'https://bioare-exam-api.arewarin-biology.workers.dev').replace(/\/+$/,'');
      const {data:ses}=await db().auth.getSession();
      const tk=ses?.session?.access_token||'';
      const r=await fetch(`${examApi}/api/exam/chapter-quizzes?course_id=${encodeURIComponent(c.id)}`,{headers:tk?{Authorization:'Bearer '+tk}:{}});
@@ -411,20 +411,38 @@ const library=$('library30');
      const qData=await r.json();
      const qList=qData?.quizzes||[];
      if(!qList.length)return;
+     const placed=new Set();
+     const makeQuizBar=(q)=>{
+      const ms=q.my_stats;
+      const pillHtml=ms
+       ?`<span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font:800 11px/1.2 Anuphan,sans-serif;background:${ms.passed?'#ecfdf5':'#fff1f2'};color:${ms.passed?'#047857':'#be123c'}">${ms.passed?'🏆 ผ่านแล้ว':'💪 ทำแล้ว'} ${ms.best_score}/${ms.max_score} (${ms.best_percent}%)</span>`
+       :`<span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font:700 11px/1.2 Anuphan,sans-serif;background:#efeaff;color:#5535c1">ยังไม่ได้ทำ</span>`;
+      const bar=document.createElement('div');
+      bar.style.cssText='padding:12px 14px;border-top:1px dashed #dfd6fb;background:linear-gradient(125deg,#faf8ff,#f3f0ff);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap';
+      bar.setAttribute('data-ch-quiz',q.id);
+      bar.innerHTML=`<div style="min-width:0;display:grid;gap:4px"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><strong style="font:800 13.5px/1.3 Anuphan,sans-serif;color:#351f82">📝 ${esc(q.title)}</strong>${pillHtml}</div><small style="font-size:12px;color:#6c628d">${q.question_count} ข้อ · จับเวลา ${q.duration_minutes} นาที · เกณฑ์ผ่าน ${q.pass_percent||60}%</small></div><a href="../exam/index.html?quiz=${encodeURIComponent(q.id)}&return=${encodeURIComponent(location.href)}" style="padding:8px 14px;border-radius:11px;background:linear-gradient(120deg,#7c5ae8,#5839c7);color:#fff;font:750 12.5px Anuphan,sans-serif;text-decoration:none;white-space:nowrap;box-shadow:0 8px 16px -10px rgba(88,57,199,.65)">${ms?'ทำซ้ำ / เพิ่มคะแนน →':'เริ่มสอบท้ายบท →'}</a>`;
+      return bar;
+     };
      panel.querySelectorAll('details').forEach(det=>{
-      const chTitle=det.querySelector('summary span:nth-child(2)')?.firstChild?.textContent?.trim()||'';
-      const matched=qList.filter(q=>q.chapter===chTitle||chTitle.includes(q.chapter));
+      const chTitle=(det.querySelector('.vc-chap-txt30 b')?.textContent||det.querySelector('summary span:nth-child(2)')?.firstChild?.textContent||'').trim();
+      const matched=qList.filter(q=>q.chapter===chTitle||(chTitle&&q.chapter&&(chTitle.includes(q.chapter)||q.chapter.includes(chTitle))));
       matched.forEach(q=>{
        if(det.querySelector('[data-ch-quiz="'+q.id+'"]'))return;
-       const ms=q.my_stats;
-       const scoreTxt=ms?`${ms.passed?'🏆 ผ่านแล้ว':'💪 ทำแล้ว'} ${ms.best_score}/${ms.max_score} (${ms.best_percent}%)`:`${q.question_count} ข้อ · จับเวลา ${q.duration_minutes} นาที`;
-       const bar=document.createElement('div');
-       bar.style.cssText='padding:10px 14px;border-top:1px dashed #e2daf9;background:#faf8ff;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap';
-       bar.setAttribute('data-ch-quiz',q.id);
-       bar.innerHTML=`<div><strong style="font-size:13.5px;color:#3d268c">📝 ${esc(q.title)}</strong><small style="display:block;font-size:12px;color:#6c628d">${esc(scoreTxt)}</small></div><a href="../exam/index.html?quiz=${encodeURIComponent(q.id)}&return=${encodeURIComponent(location.href)}" style="padding:7px 14px;border-radius:11px;background:linear-gradient(120deg,#7c5ae8,#5839c7);color:#fff;font:750 12.5px Anuphan,sans-serif;text-decoration:none;white-space:nowrap">${ms?'ทำซ้ำ / ดูคะแนน →':'เริ่มสอบท้ายบท →'}</a>`;
-       det.append(bar);
+       placed.add(q.id);
+       det.append(makeQuizBar(q));
       });
      });
+     const leftover=qList.filter(q=>!placed.has(q.id));
+     if(leftover.length){
+      const pl=panel.querySelector('.vc-playlist30');
+      if(pl){
+       const box=document.createElement('div');
+       box.style.cssText='margin-top:12px;border-radius:16px;overflow:hidden;border:1px solid #dfd6fb;background:#fff';
+       box.innerHTML='<div style="padding:10px 14px;background:#f3efff;font:800 13px Anuphan,sans-serif;color:#4527a8">📝 แบบทดสอบท้ายบทประจำคอร์ส</div>';
+       leftover.forEach(q=>box.append(makeQuizBar(q)));
+       pl.append(box);
+      }
+     }
     }catch{}
    })();
   }

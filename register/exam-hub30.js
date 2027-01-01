@@ -40,7 +40,7 @@
     return { cls: '', label: '🌱 Bio Explorer · เก็บฐานให้แน่น' };
   }
 
-  function renderHub(attempts, topics) {
+  function renderHub(attempts, topics, wrongCount = 0) {
     const totalAttempts = attempts.length;
     const avgPct = totalAttempts
       ? Math.round(attempts.reduce((s, a) => s + Number(a.percent || 0), 0) / totalAttempts)
@@ -62,14 +62,14 @@
 
     const drillsHtml = `
       <div class="ehub30-drills">
-        <a class="ehub30-drill is-fast" href="../exam/index.html?tab=custom&count=5">
+        <a class="ehub30-drill is-fast" href="../exam/index.html?tab=custom&count=5&instant=1">
           <span class="ehub30-drill-ic">${SVG.bolt}</span>
-          <span class="ehub30-drill-txt"><b>ซ้อมไว 5 ข้อ</b><small>สุ่มคละเรื่อง · จบใน ~5 นาที</small></span>
+          <span class="ehub30-drill-txt"><b>ซ้อมไว 5 ข้อ · เฉลยทันที</b><small>รู้ถูก–ผิดและอ่านเฉลยทีละข้อเลย</small></span>
           <span class="ehub30-drill-arr">→</span>
         </a>
         <a class="ehub30-drill is-mix" href="../exam/index.html?tab=custom&count=10">
           <span class="ehub30-drill-ic">${SVG.shuffle}</span>
-          <span class="ehub30-drill-txt"><b>สุ่มคละเรื่อง 10 ข้อ</b><small>วัดความแม่นยำข้ามบทเรียน</small></span>
+          <span class="ehub30-drill-txt"><b>สุ่มคละเรื่อง 10 ข้อ</b><small>จับเวลาวัดความแม่นยำข้ามบท</small></span>
           <span class="ehub30-drill-arr">→</span>
         </a>
         <a class="ehub30-drill is-pick" href="../exam/index.html?tab=custom">
@@ -78,6 +78,20 @@
           <span class="ehub30-drill-arr">→</span>
         </a>
       </div>`;
+
+    const wrongHtml =
+      wrongCount > 0
+        ? `<div class="ehub30-wrong">
+            <div class="ehub30-wrong-l">
+              <span class="ehub30-wrong-ic">🔥</span>
+              <div>
+                <strong>สมุดรวมข้อผิด · ค้างอยู่ ${wrongCount} ข้อ</strong>
+                <small>ดึงเฉพาะข้อที่เคยตอบพลาดมาซ้อมแก้จนกว่าจะทำถูกทั้งหมด</small>
+              </div>
+            </div>
+            <a class="ehub30-wrong-btn" href="../exam/index.html?mode=wrong">ซ้อมแก้ข้อผิดเลย →</a>
+          </div>`
+        : '';
 
     // 7-slot chart (fills remaining future slots with clean ghost pillars — zero empty void & zero scrollbar!)
     const recent7 = attempts.slice(0, 7).reverse();
@@ -138,6 +152,7 @@
             </div>
             <div class="ehub30-att-right">
               <span class="ehub30-att-pts">${a.score}/${a.max_score} คะแนน</span>
+              <a class="ehub30-rev" href="../exam/index.html?review=${encodeURIComponent(a.id)}">📖 ดูเฉลย</a>
               <a class="ehub30-retry" href="${retryHref}">ฝึกอีก →</a>
             </div>
           </div>`;
@@ -202,6 +217,7 @@
             <div class="ehub30-gkpi"><span>ฝึกสะสม</span><strong>${totalQuestions} ข้อ</strong></div>
           </div>
         </div>
+        ${wrongHtml}
         ${drillsHtml}
         ${analyticsSection}
       </div>
@@ -236,7 +252,7 @@
       if (res.ok) {
         const j = await res.json();
         loadedForUser = sess.user.id;
-        renderHub(Array.isArray(j.attempts) ? j.attempts : [], Array.isArray(j.topic_stats) ? j.topic_stats : []);
+        renderHub(Array.isArray(j.attempts) ? j.attempts : [], Array.isArray(j.topic_stats) ? j.topic_stats : [], Number(j.wrong_count || 0));
       } else {
         renderHub([], []);
       }
