@@ -478,7 +478,7 @@ body.ex30-body {
 .ex30-go-btn:hover { filter: brightness(1.05); }
 
 /* ================= PRE-EXAM ADMIT CARD BRIEFING (v30.47) ================= */
-.ex30-admit-wrap { max-width: 720px; margin: 0 auto; display: grid; gap: 16px; }
+.ex30-admit-wrap { width: 100%; max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .ex30-admit {
   background: #fff;
   border: 1px solid #e6dff8;
@@ -603,11 +603,14 @@ body.ex30-body {
 .ex30-brief-acts .ex30-btn { flex: 1 1 160px; padding: 13px 16px; font-size: 14.5px; }
 
 /* ================= DISTRACTION-FREE EXAM ROOM ================= */
-.ex30-room-wrap { max-width: 960px; margin: 0 auto; display: grid; gap: 14px; padding-bottom: 84px; }
+.ex30-room-wrap { width: 100%; max-width: 960px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding-bottom: 84px; }
 .ex30-room-bar {
   position: sticky;
   top: 10px;
   z-index: 60;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(12px);
   border: 1px solid #e3dafb;
@@ -617,10 +620,10 @@ body.ex30-body {
 }
 .ex30-prog-strip { height: 4px; background: #efeafb; width: 100%; }
 .ex30-prog-strip-fill { height: 100%; background: linear-gradient(90deg, #8661ed, #5434c1); transition: width .25s ease; }
-.ex30-room-bar-in { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; }
-.ex30-room-title { min-width: 0; flex: 1; }
+.ex30-room-bar-in { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; min-width: 0; max-width: 100%; }
+.ex30-room-title { min-width: 0; flex: 1 1 0; overflow: hidden; }
 .ex30-room-title strong { display: block; font-size: 14px; font-weight: 800; color: #221842; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ex30-room-title small { display: block; font-size: 11.5px; color: #6e6492; }
+.ex30-room-title small { display: block; font-size: 11.5px; color: #6e6492; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ex30-timer {
   display: inline-flex;
   align-items: center;
@@ -637,30 +640,36 @@ body.ex30-body {
 .ex30-timer.is-danger { background: #fff1f2; color: #be123c; animation: exPulse .9s infinite alternate; }
 @keyframes exPulse { from { transform: scale(1); } to { transform: scale(1.04); } }
 
-.ex30-room-grid { display: grid; grid-template-columns: minmax(0, 1fr) 254px; gap: 16px; align-items: start; }
+.ex30-room-grid { display: grid; grid-template-columns: minmax(0, 1fr) 254px; gap: 16px; align-items: start; width: 100%; min-width: 0; }
 .ex30-qcard {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   background: #fff;
   border: 1px solid #e7e1f9;
   border-radius: 25px;
   padding: 22px 24px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   box-shadow: 0 12px 28px -22px rgba(48, 30, 120, 0.2);
 }
-.ex30-qhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid #f2edfc; }
-.ex30-qhead-l { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
+.ex30-qhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid #f2edfc; min-width: 0; }
+.ex30-qhead-l { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; flex: 1 1 180px; }
 .ex30-qnum { flex: none; padding: 5px 12px; border-radius: 11px; background: linear-gradient(125deg, #8661ed, #5d3ec8); color: #fff; font: 800 13px/1.2 'Anuphan', sans-serif; }
-.ex30-qmeta { font-size: 12.5px; font-weight: 650; color: #6c6290; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ex30-flag-btn { flex: none; padding: 6px 11px; border-radius: 11px; border: 1px solid #e4dcf8; background: #faf9ff; color: #5b5280; font: 700 12px 'Anuphan', sans-serif; cursor: pointer; }
+.ex30-qmeta { font-size: 12.5px; font-weight: 650; color: #6c6290; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ex30-flag-btn { flex: none; padding: 6px 11px; border-radius: 11px; border: 1px solid #e4dcf8; background: #faf9ff; color: #5b5280; font: 700 12px 'Anuphan', sans-serif; cursor: pointer; white-space: nowrap; }
 .ex30-flag-btn.is-flagged { background: #fffbeb; border-color: #f59e0b; color: #b45309; }
-.ex30-qtext { font-size: 17px; font-weight: 650; color: #1b1433; line-height: 1.7; white-space: pre-wrap; }
+.ex30-qtext { font-size: 17px; font-weight: 650; color: #1b1433; line-height: 1.7; white-space: pre-wrap; overflow-wrap: break-word; min-width: 0; }
 .ex30-qimg { max-width: 100%; max-height: 360px; object-fit: contain; border-radius: 16px; border: 1px solid #e6dff7; cursor: zoom-in; background: #faf9ff; }
-.ex30-choices { display: grid; gap: 10px; }
+.ex30-choices { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
 .ex30-choice {
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 12px;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   padding: 14px 16px;
   border-radius: 17px;
   border: 1.5px solid #e6dff8;
@@ -670,7 +679,9 @@ body.ex30-body {
   font: 500 15.5px/1.5 'Anuphan', 'IBM Plex Sans Thai', sans-serif;
   color: #231a42;
   transition: .14s;
+  overflow-wrap: break-word;
 }
+.ex30-choice > span { min-width: 0; }
 .ex30-choice:hover { background: #faf8ff; border-color: #c2b1f5; }
 .ex30-choice.is-picked { background: linear-gradient(180deg, #f5f1ff, #efeaff); border-color: #6b49dc; color: #271662; font-weight: 650; box-shadow: 0 8px 18px -12px rgba(107, 73, 220, 0.55); }
 .ex30-ch-key { flex: none; width: 32px; height: 32px; border-radius: 11px; background: #f2edfe; color: #5535be; font: 800 13.5px/1 'Anuphan', sans-serif; display: grid; place-items: center; }
@@ -707,7 +718,7 @@ body.ex30-body {
 .ex30-mobile-dock { display: none; }
 
 /* ================= COLLECTIBLE SCORE CERTIFICATE ================= */
-.ex30-res-wrap { max-width: 780px; margin: 0 auto; display: grid; gap: 16px; }
+.ex30-res-wrap { width: 100%; max-width: 780px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .ex30-res-card {
   background: #fff;
   border: 1px solid #e6dff9;
@@ -931,7 +942,7 @@ body.ex30-body {
   color: #5537c2;
   font: 700 11.5px/1.2 'Anuphan', sans-serif;
 }
-.ex30-sol-body { padding: 16px 18px 18px; display: grid; gap: 13px; }
+.ex30-sol-body { padding: 16px 18px 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 13px; min-width: 0; }
 .ex30-sol-q {
   font-size: 15px;
   font-weight: 500;
@@ -1107,7 +1118,7 @@ dialog.ex30-zoom-dlg img { display: block; max-width: 100%; max-height: 84dvh; b
   .ex30-hero-art { width: 126px; right: 6px; bottom: 0; height: auto; max-height: 82%; }
   .ex30-hero p { font-size: 13px; }
   .ex30-filter-selects { flex: 1 1 100%; }
-  .ex30-room-grid { grid-template-columns: 1fr; }
+  .ex30-room-grid { grid-template-columns: minmax(0, 1fr); }
   .ex30-palette { display: none; }
   .ex30-palette.is-open-mob {
     display: grid;
@@ -1121,7 +1132,13 @@ dialog.ex30-zoom-dlg img { display: block; max-width: 100%; max-height: 84dvh; b
     overflow-y: auto;
     box-shadow: 0 22px 54px rgba(18, 12, 48, 0.42), 0 0 0 100vmax rgba(15, 10, 36, 0.35);
   }
-  .ex30-qcard { padding: 17px 16px; }
+  .ex30-qcard { padding: 15px 14px; border-radius: 20px; gap: 13px; }
+  .ex30-room-bar-in { padding: 9px 11px; gap: 7px; }
+  .ex30-room-title strong { font-size: 13px; }
+  .ex30-timer { padding: 6px 9px; font-size: 12.5px; }
+  .ex30-room-bar-in .ex30-btn { padding: 7px 11px; font-size: 12.5px; white-space: nowrap; flex: none; }
+  .ex30-choice { padding: 12px 13px; font-size: 14.5px; gap: 10px; }
+  .ex30-qtext { font-size: 15.5px; }
   .ex30-qcard .ex30-nav-row { display: none; }
   .ex30-mobile-dock {
     position: fixed;
@@ -1349,11 +1366,15 @@ dialog.ex30-zoom-dlg img { display: block; max-width: 100%; max-height: 84dvh; b
   font: 700 11.5px/1.1 'Anuphan', sans-serif;
 }
 .ex30-qbox {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   background: linear-gradient(180deg, #ffffff 0%, #fcfbff 100%);
   border: 1px solid #ebe4fc;
   border-radius: 20px;
   padding: 16px 18px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 .ex30-qbox.is-sol {
