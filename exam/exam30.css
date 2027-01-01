@@ -112,6 +112,29 @@ body.ex30-body {
   margin-bottom: 18px;
 }
 .ex30-hero-in { position: relative; z-index: 2; max-width: 62%; display: grid; gap: 10px; }
+.ex30-hero-who-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ex30-hero-tier {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  font: 700 12px/1.2 'Anuphan', sans-serif;
+  backdrop-filter: blur(8px);
+}
+.ex30-hero-tier.is-course {
+  background: rgba(16, 185, 129, 0.28);
+  border-color: rgba(167, 243, 208, 0.55);
+  color: #ecfdf5;
+}
+.ex30-hero-tier.is-pass {
+  background: rgba(251, 191, 36, 0.26);
+  border-color: rgba(253, 224, 71, 0.55);
+  color: #fef9c3;
+}
 .ex30-hero-who {
   display: inline-flex;
   align-items: center;

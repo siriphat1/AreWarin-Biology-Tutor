@@ -519,12 +519,22 @@
         : '';
 
     const greetingName = authUser ? `สวัสดี น้อง${studentProfile.nick.replace(/^น้อง\s*/, '')} ✨` : 'ยินดีต้อนรับสู่สนามสอบ BioAre';
+    const heroTierBadge = passStatus?.pass_source === 'active_course'
+      ? '<span class="ex30-hero-tier is-course">🎓 นักเรียนคอร์ส BioAre · ฟรีทุกชุด</span>'
+      : passStatus?.has_full_pass && (passStatus.pass_source === 'paid' || passStatus.pass_source === 'voucher')
+      ? `<span class="ex30-hero-tier is-pass">👑 สมาชิก Exam Pass${passStatus.days_left ? ` · เหลือ ${passStatus.days_left} วัน` : ''}</span>`
+      : authUser
+      ? '<span class="ex30-hero-tier">✨ สมาชิก BioAre</span>'
+      : '';
     app.innerHTML = `
       <section class="ex30-hero">
         <div class="ex30-hero-in">
-          <div class="ex30-hero-who">
-            <img src="${esc(studentProfile.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='../website/assets/welcome.webp'" />
-            <span>${esc(greetingName)}</span>
+          <div class="ex30-hero-who-row">
+            <div class="ex30-hero-who">
+              <img src="${esc(studentProfile.avatar)}" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='../website/assets/welcome.webp'" />
+              <span>${esc(greetingName)}</span>
+            </div>
+            ${heroTierBadge}
           </div>
           <h1>คลังข้อสอบจับเวลา BioAre</h1>
           <p>ฝึกทำข้อสอบจริง A-Level · NETSAT · สอวน. พร้อมจับเวลา เฉลยละเอียด และวิเคราะห์บทที่ควรทบทวน</p>
