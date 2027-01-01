@@ -1584,4 +1584,8 @@ dialog.ex30-zoom-dlg img { display: block; max-width: 100%; max-height: 84dvh; b
   .ex30-rev-alert, .ex30-rev-err { margin-left: 16px; margin-right: 16px; }
   .ex30-rev-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
   .ex30-rev-foot { flex-direction: column-reverse; }
+  .ex30-wrap { padding-bottom: 92px; }
+  .ex30-hist-r { width: 100%; justify-content: flex-end; }
+  .ex30-sol-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ex30-sol-tool { text-align: center; }
 }
