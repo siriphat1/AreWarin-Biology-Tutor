@@ -120,16 +120,21 @@
 
       host.innerHTML = `
         <div class="exh30-shell">
-          <div class="exh30-head">
-            <div class="exh30-copy">
-              <span class="exh30-eyebrow">✦ BIOARE EXAM STUDIO <span class="exh30-new">NEW</span></span>
-              <h2>คลังข้อสอบออนไลน์ จับเวลาเหมือนสนามจริง</h2>
-              <p>รวบรวมข้อสอบจริง ${esc(cats.length ? cats.join(' · ') : 'A-Level · สอวน. · NETSAT')} พร้อมตรวจคะแนนอัตโนมัติ เฉลยละเอียดครบทุกตัวเลือก และวิเคราะห์จุดอ่อนรายบท</p>
+          <div class="exh30-hero">
+            <div class="exh30-hero-left">
+              <div class="exh30-copy">
+                <span class="exh30-eyebrow">✦ BIOARE EXAM STUDIO <span class="exh30-new">NEW</span></span>
+                <h2>คลังข้อสอบออนไลน์ จับเวลาเหมือนสนามจริง</h2>
+                <p>รวบรวมข้อสอบจริง ${esc(cats.length ? cats.join(' · ') : 'A-Level · สอวน. · NETSAT')} พร้อมตรวจคะแนนอัตโนมัติ เฉลยละเอียดครบทุกตัวเลือก และวิเคราะห์จุดอ่อนรายบท</p>
+              </div>
+              <div class="exh30-actions">
+                <a class="exh30-btn" href="./exam/index.html?tab=custom">🎲 สุ่มฝึกโจทย์</a>
+                <a class="exh30-btn is-primary" href="./exam/index.html">🚀 เข้าห้องสอบ →</a>
+              </div>
             </div>
-            <div class="exh30-actions">
-              <a class="exh30-btn" href="./exam/index.html?tab=custom">🎲 สุ่มฝึกโจทย์</a>
-              <a class="exh30-btn is-primary" href="./exam/index.html">🚀 เข้าห้องสอบ →</a>
-            </div>
+            <a class="exh30-banner" href="./exam/index.html" aria-label="เข้าสู่คลังข้อสอบ BioAre">
+              <img src="website/assets/exam-studio-banner.jpg" alt="คลังข้อสอบ BioAre รวมโจทย์ชีววิทยา ม.ปลาย และ A-Level" loading="lazy" />
+            </a>
           </div>
 
           <div class="exh30-metrics" aria-label="สถิติคลังข้อสอบ BioAre">
