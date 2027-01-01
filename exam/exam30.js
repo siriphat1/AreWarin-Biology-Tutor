@@ -1159,6 +1159,10 @@
             <div class="ex30-inst-head">${curInst.correct ? '✅ ถูกต้อง! เก่งมาก' : `❌ ยังไม่ถูก · เฉลยที่ถูกต้องคือ: ${esc(String(curInst.answer || '').split(',').map((k) => KEY_TO_TH[k.trim()] || k.trim()).join(', '))}`}</div>
             ${curInst.explanation ? `<div class="ex30-inst-exp">💡 ${esc(curInst.explanation)}</div>` : ''}
             ${curInst.explanation_img ? `<img class="ex30-qimg" style="max-height:220px;margin-top:6px" src="${esc(curInst.explanation_img)}" referrerpolicy="no-referrer" alt="ภาพเฉลย" />` : ''}
+            <div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="ex30-sol-tool is-mito" id="ex30InstMitoBtn">🤖 ถามน้อง Mito อธิบายข้อนี้</button>
+            </div>
+            <div id="ex30InstMitoSlot"></div>
           </div>`
         : `<div class="ex30-inst-act"><button type="button" class="ex30-btn is-inst" id="ex30InstCheckBtn" ${!isAnsweredVal(q, curVal) ? 'disabled' : ''}>💡 ตรวจเฉลยข้อนี้ทันที</button></div>`
       : '';
@@ -1303,6 +1307,16 @@
         if (btn) { btn.disabled = false; btn.textContent = '💡 ตรวจเฉลยข้อนี้ทันที'; }
         alert('ตรวจเฉลยไม่สำเร็จ: ' + err.message);
       }
+    });
+    const instMitoSlot = document.getElementById('ex30InstMitoSlot');
+    const instMitoKey = `inst:${s.attempt_id}:${q.q_no}`;
+    if (instMitoSlot && mitoThreadCache.has(instMitoKey)) {
+      renderInlineMitoPanel(instMitoSlot, instMitoKey, q.topic || s.exam?.title || 'ชีววิทยา');
+    }
+    document.getElementById('ex30InstMitoBtn')?.addEventListener('click', () => {
+      if (!instMitoSlot || !curInst) return;
+      const prompt = buildQuestionMitoPrompt(q, { ...curInst, given: s.answers[q.q_no], q_type: q.q_type });
+      askInlineMito(instMitoSlot, instMitoKey, prompt, q.topic || s.exam?.title || 'ชีววิทยา');
     });
     const goPrev = () => { mobPaletteOpen = false; s.curIdx = Math.max(0, s.curIdx - 1); renderExamRoom(); window.scrollTo(0, 0); };
     const goNext = () => { mobPaletteOpen = false; s.curIdx = Math.min(s.questions.length - 1, s.curIdx + 1); renderExamRoom(); window.scrollTo(0, 0); };
@@ -1671,6 +1685,7 @@
                     <button type="button" class="ex30-sol-tool is-mito" data-ask-mito="${idx}">🤖 ถามน้อง Mito อธิบายเพิ่ม</button>
                     <button type="button" class="ex30-sol-tool" data-rep-q="${idx}">🚩 แจ้งโจทย์/เฉลยผิด</button>
                   </div>
+                  <div class="ex30-mito-slot" data-mito-slot="${idx}"></div>
                 </div>
               </article>`;
           })
@@ -1740,24 +1755,24 @@
     app.querySelectorAll('[data-sf]').forEach((b) => {
       b.onclick = () => { solFilter = b.dataset.sf; renderResult(s, r); };
     });
+    app.querySelectorAll('[data-mito-slot]').forEach((slot) => {
+      const i = Number(slot.dataset.mitoSlot);
+      const cacheKey = `sol:${r.attempt_id || s.attempt_id || s.exam?.id}:${i}`;
+      if (mitoThreadCache.has(cacheKey)) {
+        const qItem = s.questions[i] || {};
+        renderInlineMitoPanel(slot, cacheKey, qItem.topic || s.exam?.title || 'ชีววิทยา');
+      }
+    });
     app.querySelectorAll('[data-ask-mito]').forEach((b) => {
       b.onclick = () => {
         const i = Number(b.dataset.askMito);
+        const slot = app.querySelector(`[data-mito-slot="${i}"]`);
+        if (!slot) return;
         const qItem = s.questions[i] || {};
         const dItem = (r.detail || [])[i] || {};
-        const ansTxt = fmtAns(dItem.answer, dItem.q_type);
-        const promptText = `ช่วยอธิบายโจทย์ชีววิทยาข้อนี้ให้เข้าใจง่ายๆ หน่อยครับ:\n${qItem.question || dItem.question || ''}\n(เฉลยที่ถูกต้องคือ: ${ansTxt})`;
-        const mitoTrigger = document.querySelector('[data-mito-open], .buddy, #mitoFab, .mito-fab');
-        if (mitoTrigger) {
-          mitoTrigger.click();
-          setTimeout(() => {
-            const inp = document.querySelector('#mitoInput, .mito-input, textarea[placeholder*="Mito"], input[placeholder*="Mito"]');
-            if (inp) { inp.value = promptText; inp.focus(); inp.dispatchEvent(new Event('input', { bubbles: true })); }
-          }, 350);
-        } else {
-          try { navigator.clipboard?.writeText(promptText); } catch {}
-          alert('คัดลอกโจทย์ให้แล้วครับ! กดเปิดน้อง Mito AI มุมขวาล่างแล้ววางถามได้เลย 🤖✨');
-        }
+        const cacheKey = `sol:${r.attempt_id || s.attempt_id || s.exam?.id}:${i}`;
+        const promptText = buildQuestionMitoPrompt(qItem, dItem);
+        askInlineMito(slot, cacheKey, promptText, qItem.topic || s.exam?.title || 'ชีววิทยา');
       };
     });
     app.querySelectorAll('[data-rep-q]').forEach((b) => {
@@ -1945,6 +1960,162 @@
     a.download = `BioAre-Score-${pct}pct.png`;
     a.href = cv.toDataURL('image/png');
     a.click();
+  }
+
+  // ================= INLINE MITO AI EXPLANATION ENGINE (v30.78) =================
+  const mitoThreadCache = new Map(); // cacheKey -> { open, loading, error, msgs: [{role:'user'|'model', text, hidden?}] }
+
+  function formatMitoReply(raw) {
+    return esc(String(raw || '').trim())
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/^\s*[-•]\s+/gm, '• ');
+  }
+
+  function buildQuestionMitoPrompt(qItem, dItem) {
+    const qText = String(qItem?.question || dItem?.question || '').replace(/\s+/g, ' ').trim();
+    const ansRaw = String(dItem?.answer || '').trim();
+    let ansDesc = fmtAns(dItem?.answer, dItem?.q_type || qItem?.q_type);
+    if (Array.isArray(qItem?.choices) && ansRaw) {
+      const keys = ansRaw.split(',').map((k) => k.trim().toUpperCase());
+      const matched = qItem.choices
+        .filter((c) => keys.includes(String(c.key || '').toUpperCase()))
+        .map((c) => `${KEY_TO_TH[c.key] || c.key}. ${String(c.text || '').trim()}`);
+      if (matched.length) ansDesc = matched.join(' / ');
+    }
+    let givenDesc = '';
+    const givenRaw = String(dItem?.given || '').trim();
+    if (!dItem?.correct && givenRaw && Array.isArray(qItem?.choices)) {
+      const gKeys = givenRaw.split(',').map((k) => k.trim().toUpperCase());
+      const gMatch = qItem.choices
+        .filter((c) => gKeys.includes(String(c.key || '').toUpperCase()))
+        .map((c) => `${KEY_TO_TH[c.key] || c.key}. ${String(c.text || '').trim()}`);
+      if (gMatch.length) givenDesc = ` (นักเรียนตอบ: ${gMatch.join(' / ')})`;
+    }
+    const base = `ช่วยอธิบายโจทย์ข้อนี้ให้เข้าใจง่าย กระชับ และบอกเหตุผลว่าทำไมเฉลยถึงถูก:\nโจทย์: ${qText.slice(0, 380)}\nเฉลย: ${ansDesc.slice(0, 140)}${givenDesc.slice(0, 100)}`;
+    return base.slice(0, 680);
+  }
+
+  async function callMitoInline(question, history, topic) {
+    const cfg = window.AREWARIN_CONFIG || window.BIOARE_CONFIG || {};
+    const sbUrl = cfg.SUPABASE_URL || 'https://ihmiqtwclnqrezsnswfz.supabase.co';
+    const sbKey = cfg.SUPABASE_ANON_KEY || 'sb_publishable_wODtFcX141odUfA1FxZckQ_OXXkOZLR';
+    const endpoint = new URL('/functions/v1/bioare-mito', sbUrl);
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      headers: { 'Content-Type': 'application/json', apikey: sbKey },
+      body: JSON.stringify({
+        question: String(question || '').slice(0, 690),
+        history: (history || []).slice(-6),
+        page: 'ห้องสอบ',
+        topic: String(topic || '').slice(0, 48)
+      }),
+      signal: AbortSignal.timeout(30000)
+    });
+    if (res.status === 429) throw new Error('ขณะนี้น้อง Mito มีผู้ใช้งานจำนวนมาก กรุณารอสักครู่แล้วกดลองใหม่นะครับ');
+    if (!res.ok) throw new Error('เชื่อมต่อน้อง Mito AI ไม่สำเร็จ กรุณาลองอีกครั้งครับ');
+    const data = await res.json().catch(() => ({}));
+    if (!data.reply) throw new Error('น้อง Mito ไม่สามารถตอบคำถามนี้ได้ในขณะนี้');
+    return data.reply;
+  }
+
+  function renderInlineMitoPanel(slotEl, cacheKey, topic) {
+    if (!slotEl) return;
+    const st = mitoThreadCache.get(cacheKey);
+    if (!st || !st.open) {
+      slotEl.innerHTML = '';
+      return;
+    }
+    const visibleMsgs = (st.msgs || []).filter((m) => !m.hidden);
+    const msgsHtml = visibleMsgs
+      .map((m) => `<div class="ex30-mito-msg ${m.role === 'user' ? 'is-user' : 'is-ai'}">${m.role === 'user' ? esc(m.text) : formatMitoReply(m.text)}</div>`)
+      .join('');
+    const thinkHtml = st.loading
+      ? `<div class="ex30-mito-think"><span class="ex30-mito-dots"><span></span><span></span><span></span></span><span>น้อง Mito กำลังคิดและเรียบเรียงคำอธิบายให้…</span></div>`
+      : '';
+    const errHtml = st.error
+      ? `<div class="ex30-mito-msg is-err">${esc(st.error)} <button type="button" class="ex30-sol-tool" data-mito-retry style="margin-left:6px">ลองใหม่ ↻</button></div>`
+      : '';
+
+    slotEl.innerHTML = `
+      <div class="ex30-mito-box">
+        <div class="ex30-mito-head">
+          <div class="ex30-mito-head-l">
+            <img src="../website/assets/welcome.webp" alt="น้อง Mito" />
+            <div><strong>น้อง Mito AI · อธิบายเฉพาะข้อนี้</strong><small>ตอบตรงใต้ข้อสอบ ไม่ต้องคัดลอกไปถามเอง</small></div>
+          </div>
+          <button type="button" class="ex30-mito-close" data-mito-close>ซ่อน ✕</button>
+        </div>
+        <div class="ex30-mito-body">
+          ${msgsHtml}
+          ${thinkHtml}
+          ${errHtml}
+        </div>
+        <form class="ex30-mito-form" data-mito-form>
+          <input type="text" maxlength="400" placeholder="ถามน้อง Mito เพิ่มเติมเกี่ยวกับข้อนี้…" ${st.loading ? 'disabled' : ''} />
+          <button type="submit" ${st.loading ? 'disabled' : ''}>ถามต่อ ↑</button>
+        </form>
+      </div>
+    `;
+
+    slotEl.querySelector('[data-mito-close]')?.addEventListener('click', () => {
+      st.open = false;
+      renderInlineMitoPanel(slotEl, cacheKey, topic);
+    });
+    slotEl.querySelector('[data-mito-retry]')?.addEventListener('click', () => {
+      const lastUser = [...(st.msgs || [])].reverse().find((m) => m.role === 'user');
+      if (lastUser) runMitoTurn(slotEl, cacheKey, lastUser.text, topic, true);
+    });
+    slotEl.querySelector('[data-mito-form]')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (st.loading) return;
+      const inp = e.target.querySelector('input');
+      const txt = String(inp?.value || '').trim();
+      if (!txt) return;
+      if (/(?:\d[ -]?){9,}|\S+@\S+\.\S+|(?:password|รหัสผ่าน)\s*[:=]/i.test(txt)) {
+        st.error = 'ช่วยลบข้อมูลส่วนตัวก่อนส่งข้อความนะครับ';
+        renderInlineMitoPanel(slotEl, cacheKey, topic);
+        return;
+      }
+      inp.value = '';
+      runMitoTurn(slotEl, cacheKey, txt, topic, false);
+    });
+  }
+
+  async function runMitoTurn(slotEl, cacheKey, promptText, topic, isRetry) {
+    const st = mitoThreadCache.get(cacheKey);
+    if (!st || st.loading) return;
+    const history = (st.msgs || []).map((m) => ({ role: m.role, text: m.text }));
+    if (!isRetry) {
+      st.msgs.push({ role: 'user', text: promptText, hidden: st.msgs.length === 0 });
+    }
+    st.loading = true;
+    st.error = '';
+    renderInlineMitoPanel(slotEl, cacheKey, topic);
+    try {
+      const reply = await callMitoInline(promptText, isRetry ? history.slice(0, -1) : history, topic);
+      st.msgs.push({ role: 'model', text: reply });
+    } catch (err) {
+      st.error = err.message || 'ยังเชื่อมต่อน้อง Mito ไม่ได้ กรุณาลองใหม่อีกครั้ง';
+    } finally {
+      st.loading = false;
+      renderInlineMitoPanel(slotEl, cacheKey, topic);
+    }
+  }
+
+  function askInlineMito(slotEl, cacheKey, initPrompt, topic) {
+    let st = mitoThreadCache.get(cacheKey);
+    if (st && st.msgs.some((m) => m.role === 'model')) {
+      st.open = !st.open;
+      renderInlineMitoPanel(slotEl, cacheKey, topic);
+      if (st.open) slotEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      return;
+    }
+    st = { open: true, loading: false, error: '', msgs: [] };
+    mitoThreadCache.set(cacheKey, st);
+    slotEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    runMitoTurn(slotEl, cacheKey, initPrompt, topic, false);
   }
 
   async function boot() {
