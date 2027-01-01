@@ -1,0 +1,312 @@
+/* ============================================================================
+   BioAre Exam Pass & PromptPay QR Checkout Modal (v30.90)
+   Soft Editorial Glass — ฿49/Month Pass, Coupon Discounts, Free Day Vouchers
+   ============================================================================ */
+.ep30-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  background: rgba(24, 15, 58, 0.52);
+  backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  overflow-y: auto;
+  font-family: 'Anuphan', 'IBM Plex Sans Thai', sans-serif;
+}
+.ep30-dialog {
+  width: 100%;
+  max-width: 540px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: linear-gradient(165deg, #ffffff 0%, #faf8ff 58%, #f4f1ff 100%);
+  border: 1px solid rgba(154, 130, 238, 0.34);
+  border-radius: 28px;
+  box-shadow: 0 32px 72px -28px rgba(42, 22, 118, 0.55);
+  padding: 22px 22px 24px;
+  display: grid;
+  gap: 16px;
+  color: #211548;
+  position: relative;
+}
+.ep30-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ep30-head h3 {
+  margin: 4px 0 2px;
+  font: 800 20px/1.25 'Anuphan', sans-serif;
+  color: #211548;
+}
+.ep30-head p {
+  margin: 0;
+  font-size: 13px;
+  color: #625889;
+  line-height: 1.5;
+}
+.ep30-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #efeaff;
+  color: #5331c2;
+  font: 800 11px/1 'Anuphan', sans-serif;
+  letter-spacing: 0.04em;
+}
+.ep30-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid #e3dafb;
+  background: #fff;
+  color: #5a4b8c;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  flex: none;
+}
+.ep30-close:hover { background: #f2edff; }
+.ep30-status {
+  padding: 11px 14px;
+  border-radius: 16px;
+  border: 1px solid #e2d9fa;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.ep30-status.is-ok {
+  background: linear-gradient(135deg, #ecfdf5, #f0fdf9);
+  border-color: #a7f3d0;
+  color: #065f46;
+}
+.ep30-status.is-wait {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
+.ep30-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 5px;
+  border-radius: 16px;
+  background: #efeafe;
+  border: 1px solid #e2d8fa;
+}
+.ep30-tab {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #594b86;
+  font: 750 13.5px/1.2 'Anuphan', sans-serif;
+  cursor: pointer;
+}
+.ep30-tab.is-on {
+  background: #fff;
+  color: #4626b0;
+  border-color: #d9cdfa;
+  box-shadow: 0 6px 14px -9px rgba(72, 42, 168, 0.4);
+}
+.ep30-price-card {
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: linear-gradient(130deg, #4b2eb8, #704ce0 62%, #9272f6);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  box-shadow: 0 18px 34px -22px rgba(68, 36, 166, 0.65);
+}
+.ep30-price-l strong {
+  display: block;
+  font: 800 16px/1.3 'Anuphan', sans-serif;
+}
+.ep30-price-l small {
+  display: block;
+  font-size: 12.2px;
+  color: rgba(255, 255, 255, 0.88);
+  margin-top: 3px;
+  line-height: 1.45;
+}
+.ep30-price-r {
+  text-align: right;
+}
+.ep30-price-old {
+  display: block;
+  font-size: 13px;
+  text-decoration: line-through;
+  opacity: 0.72;
+}
+.ep30-price-now {
+  font: 800 30px/1.05 'Anuphan', sans-serif;
+}
+.ep30-price-unit {
+  display: block;
+  font-size: 11.5px;
+  opacity: 0.88;
+}
+.ep30-coupon-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.ep30-inp {
+  flex: 1;
+  min-width: 0;
+  padding: 11px 13px;
+  border-radius: 13px;
+  border: 1.5px solid #dcd3f7;
+  background: #fff;
+  color: #211548;
+  font: 700 14px/1.2 'Anuphan', 'IBM Plex Sans Thai', sans-serif;
+  outline: none;
+  box-sizing: border-box;
+}
+.ep30-inp:focus { border-color: #6b48de; box-shadow: 0 0 0 3px rgba(107, 72, 222, 0.14); }
+.ep30-inp.is-code { text-transform: uppercase; letter-spacing: 0.06em; }
+.ep30-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 11px 16px;
+  border-radius: 13px;
+  border: 1.5px solid #dbd1f8;
+  background: #fff;
+  color: #482aad;
+  font: 750 13.5px/1.15 'Anuphan', sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ep30-btn:hover { background: #f5f1ff; }
+.ep30-btn.is-primary {
+  border-color: transparent;
+  background: linear-gradient(125deg, #6b47df, #4f30b8);
+  color: #fff;
+  box-shadow: 0 12px 24px -14px rgba(79, 48, 184, 0.72);
+}
+.ep30-btn.is-primary:hover { filter: brightness(1.04); }
+.ep30-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.ep30-qr-box {
+  padding: 16px;
+  border-radius: 20px;
+  background: #fff;
+  border: 1px solid #e5ddfb;
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+.ep30-qr-canvas-wrap {
+  width: 168px;
+  padding: 10px;
+  border-radius: 16px;
+  background: #fff;
+  border: 1.5px solid #e2d9fa;
+  display: grid;
+  place-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.ep30-qr-canvas-wrap canvas {
+  width: 144px;
+  height: 144px;
+  display: block;
+}
+.ep30-qr-info {
+  display: grid;
+  gap: 7px;
+  font-size: 13px;
+  color: #3c2f68;
+}
+.ep30-qr-info strong { font-size: 14.5px; color: #211548; }
+.ep30-slip-box {
+  display: grid;
+  gap: 8px;
+  padding: 13px 14px;
+  border-radius: 16px;
+  background: #faf8ff;
+  border: 1.5px dashed #cabbf8;
+}
+.ep30-slip-prev {
+  max-height: 130px;
+  max-width: 100%;
+  border-radius: 12px;
+  border: 1px solid #e2d9fa;
+  object-fit: contain;
+}
+.ep30-msg {
+  padding: 10px 13px;
+  border-radius: 13px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.ep30-msg.is-ok { background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; }
+.ep30-msg.is-err { background: #fff1f2; border: 1px solid #fecdd3; color: #be123c; }
+.ep30-msg.is-info { background: #f3efff; border: 1px solid #ddd2fb; color: #4c2db8; }
+.ep30-msg:empty { display: none; }
+.ep30-sandbox-tip {
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: #eef6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e40af;
+  font-size: 12px;
+  line-height: 1.5;
+}
+/* Status bar pill inside Exam Catalog & Member Hub */
+.ep30-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 13px 17px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #ffffff 0%, #f6f2ff 100%);
+  border: 1.5px solid #e3dafb;
+  box-shadow: 0 12px 26px -22px rgba(64, 38, 152, 0.34);
+}
+.ep30-bar.is-unlocked {
+  background: linear-gradient(135deg, #ecfdf5 0%, #f5f3ff 100%);
+  border-color: #a7f3d0;
+}
+.ep30-bar-l {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+.ep30-bar-ic {
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  background: #efe9ff;
+  display: grid;
+  place-items: center;
+  font-size: 19px;
+  flex: none;
+}
+.ep30-bar.is-unlocked .ep30-bar-ic { background: #d1fae5; }
+.ep30-bar-txt strong { display: block; font: 800 14.5px/1.3 'Anuphan', sans-serif; color: #211548; }
+.ep30-bar-txt small { display: block; font-size: 12.4px; color: #5f5487; margin-top: 2px; }
+.ep30-bar-r { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 560px) {
+  .ep30-dialog { padding: 17px 15px 20px; border-radius: 22px; }
+  .ep30-qr-box { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .ep30-qr-info { text-align: center; }
+  .ep30-bar-r { width: 100%; }
+  .ep30-bar-r .ep30-btn { flex: 1; }
+}

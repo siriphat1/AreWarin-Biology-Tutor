@@ -75,7 +75,8 @@
     return null;
   }
 
-  const fmtArr = (s) => esc(String(s || '').replace(/\s*->\s*/g, ' → '));
+  const fmtArr = (s) =>
+    window.BioSciFmt30?.format ? window.BioSciFmt30.format(s) : esc(String(s || '').replace(/\s*->\s*/g, ' → '));
   const renderQuizTable = (tbl) =>
     `<div class="dq30-tbl-wrap"><table class="dq30-tbl"><thead><tr>${tbl.headers
       .map((h) => `<th>${fmtArr(h)}</th>`)
@@ -349,6 +350,9 @@
       #quiz .quiz.dq30-ready .dq30-tbl tbody tr:nth-child(even) td{background:#faf8ff}
       #quiz .quiz.dq30-ready .dq30-tbl tbody tr:hover td{background:#f4f0ff}
       #quiz .quiz.dq30-ready .dq30-tbl tbody td.is-lbl{text-align:left;font-weight:700;color:#241752;background:rgba(246,242,255,.6)}
+      #quiz .quiz.dq30-ready sub,#quiz .quiz.dq30-ready sup{font-size:.74em;line-height:0;position:relative;vertical-align:baseline;font-weight:700}
+      #quiz .quiz.dq30-ready sup{top:-.42em}#quiz .quiz.dq30-ready sub{bottom:-.22em}
+      #quiz .quiz.dq30-ready i{font-style:italic}
       #quiz .quiz.dq30-ready .dq30-qimg{
         position:static!important;
         top:auto!important;right:auto!important;
@@ -598,7 +602,7 @@
       qWrap.classList.add('won');
       fbEl.className = '';
       fbEl.innerHTML =
-        `<span><strong>✦ เก่งมาก ตอบถูกแล้ว!</strong> ${explanation ? esc(explanation) : 'พรุ่งนี้กลับมาท้าประลองโจทย์ข้อใหม่กันต่อนะ'}</span>` +
+        `<span><strong>✦ เก่งมาก ตอบถูกแล้ว!</strong> ${explanation ? fmtArr(explanation) : 'พรุ่งนี้กลับมาท้าประลองโจทย์ข้อใหม่กันต่อนะ'}</span>` +
         `<a class="dq30-more" href="./exam/index.html?exam=${encodeURIComponent(data.exam_id)}">ฝึกทำข้อสอบเพิ่ม →</a>`;
     };
 
@@ -609,7 +613,7 @@
       const lbl = ch.label || keyThMap[ch.key] || String.fromCharCode(65 + idx);
       btn.innerHTML =
         `<span class="dq30-ch-k">${esc(lbl)}</span>` +
-        `<span style="flex:1;min-width:0">${esc(ch.text)}${ch.img ? `<img class="dq30-ch-img" src="${esc(ch.img)}" referrerpolicy="no-referrer" alt="รูปตัวเลือก ${esc(lbl)}">` : ''}</span>`;
+        `<span style="flex:1;min-width:0">${fmtArr(ch.text)}${ch.img ? `<img class="dq30-ch-img" src="${esc(ch.img)}" referrerpolicy="no-referrer" alt="รูปตัวเลือก ${esc(lbl)}">` : ''}</span>`;
       btn.onclick = async () => {
         if (solved || btn.disabled) return;
         btn.disabled = true;
