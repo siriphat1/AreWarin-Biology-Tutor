@@ -81,8 +81,8 @@
               </div>
             </div>
             <div class="exh30-actions">
-              <a class="exh30-btn" href="./exam/index.html?tab=custom">🎲 สุ่มฝึกทำโจทย์</a>
-              <a class="exh30-btn is-primary" href="./exam/index.html">🚀 เข้าห้องสอบทั้งหมด →</a>
+              <a class="exh30-btn" href="./exam/index.html?tab=custom">🎲 สุ่มฝึกโจทย์</a>
+              <a class="exh30-btn is-primary" href="./exam/index.html">🚀 เข้าห้องสอบ →</a>
             </div>
           </div>
           <div class="exh30-grid">${cardsHtml}</div>

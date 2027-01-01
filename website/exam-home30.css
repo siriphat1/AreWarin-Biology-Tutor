@@ -208,6 +208,18 @@
   .exh30-shell { padding: 22px 18px; border-radius: 24px; }
 }
 @media (max-width: 560px) {
-  .exh30-actions { width: 100%; }
-  .exh30-btn { flex: 1 1 140px; padding: 11px 12px; font-size: 13.5px; }
+  .exh30-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .exh30-btn {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 10px;
+    font-size: 13px;
+    white-space: nowrap;
+    text-align: center;
+  }
 }

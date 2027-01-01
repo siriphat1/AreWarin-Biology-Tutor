@@ -134,27 +134,34 @@
         position:relative;
         overflow:hidden;
       }
-      #quiz .quiz.dq30-ready > div{
+      #quiz .quiz.dq30-ready > div:not(.quizReaction){
         width:100%!important;
         max-width:none!important;
         display:grid;
         gap:14px;
       }
-      #quiz .quiz.dq30-ready > img{
+      #quiz .quiz.dq30-ready > img,
+      #quiz .quiz.dq30-ready > .quizReaction{
         position:absolute!important;
         top:18px!important;
         right:22px!important;
         width:64px!important;
         height:64px!important;
+        aspect-ratio:1/1!important;
         object-fit:contain!important;
         margin:0!important;
-        padding:6px;
-        border-radius:20px;
-        background:rgba(255,255,255,.82);
-        border:1px solid rgba(168,148,242,.24);
-        box-shadow:0 12px 24px -16px rgba(72,46,160,.38);
-        pointer-events:none;
+        padding:6px!important;
+        border-radius:20px!important;
+        background-color:rgba(255,255,255,.86)!important;
+        border:1px solid rgba(168,148,242,.24)!important;
+        box-shadow:0 12px 24px -16px rgba(72,46,160,.38)!important;
+        pointer-events:none!important;
+        z-index:2!important;
         animation:none!important;
+      }
+      #quiz .quiz.dq30-ready > .quizReaction{
+        padding:0!important;
+        overflow:hidden!important;
       }
       #quiz .quiz.dq30-ready .dq30-headrow{
         display:flex;
@@ -393,7 +400,8 @@
       }
       @media(max-width:680px){
         #quiz .quiz.dq30-ready{padding:18px 16px 20px!important;border-radius:24px!important}
-        #quiz .quiz.dq30-ready > img{width:46px!important;height:46px!important;top:14px!important;right:14px!important;border-radius:14px;padding:4px}
+        #quiz .quiz.dq30-ready > img,
+        #quiz .quiz.dq30-ready > .quizReaction{width:46px!important;height:46px!important;top:14px!important;right:14px!important;border-radius:14px!important;padding:4px!important}
         #quiz .quiz.dq30-ready .dq30-headrow{padding-right:56px}
         #quiz .quiz.dq30-ready .dq30-qbox{padding:14px 14px;border-radius:18px}
         #quiz .quiz.dq30-ready .dq30-stmts{padding:10px 11px}
