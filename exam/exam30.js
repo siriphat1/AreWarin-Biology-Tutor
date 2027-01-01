@@ -155,21 +155,12 @@
       accessToken = data?.session?.access_token || '';
       if (authUser) {
         const meta = authUser.user_metadata || {};
-        let av = meta.avatar_url || meta.picture || '';
-        let nick = meta.nickname || '';
-        let full = meta.fullname || meta.full_name || '';
-        let code = '';
-        // Pull real student profile (avatar_url / nickname / student_code) from member profile
-        try {
-          const prof = await sb.rpc('student_v16_bootstrap');
-          const st = prof?.data?.student;
-          if (st) {
-            if (st.nickname) nick = st.nickname;
-            if (st.display_name) full = st.display_name;
-            if (st.avatar_url) av = st.avatar_url;
-            if (st.student_code) code = st.student_code;
-          }
-        } catch {}
+        let storedAv = '';
+        try { if (authUser.id) storedAv = localStorage.getItem('bioare_avatar30_' + authUser.id) || ''; } catch {}
+        const av = meta.avatar_url || meta.picture || meta.photo_url || storedAv || '';
+        const nick = meta.nickname || meta.card_name || '';
+        const full = meta.fullname || meta.full_name || meta.name || '';
+        const code = meta.student_code || '';
 
         studentProfile = {
           name: full || nick || authUser.email || 'สมาชิก BioAre',
@@ -1565,13 +1556,6 @@
       .map((d, idx) => ({ d, q: s.questions[idx] || {}, idx }))
       .filter(({ d }) => (solFilter === 'wrong' ? d.correct === false : solFilter === 'right' ? d.correct === true : true));
 
-    const fmtAns = (val, qt) => {
-      if (qt === 'mcq' || qt === 'multi') {
-        return String(val || '').split(',').map((k) => KEY_TO_TH[k.trim()] || k.trim()).filter(Boolean).join(', ') || 'ไม่ได้ตอบ';
-      }
-      return String(val || '').trim() || 'ไม่ได้ตอบ';
-    };
-
     const solHtml = shownSol.length
       ? shownSol
           .map(({ d, q, idx }) => {
@@ -1962,8 +1946,18 @@
     a.click();
   }
 
-  // ================= INLINE MITO AI EXPLANATION ENGINE (v30.78) =================
+  // ================= INLINE MITO AI EXPLANATION ENGINE (v30.79) =================
   const mitoThreadCache = new Map(); // cacheKey -> { open, loading, error, msgs: [{role:'user'|'model', text, hidden?}] }
+
+  function fmtAns(val, qt) {
+    if (qt === 'mcq' || qt === 'multi') {
+      return String(val || '').split(',').map((k) => KEY_TO_TH[k.trim()] || k.trim()).filter(Boolean).join(', ') || 'ไม่ได้ตอบ';
+    }
+    if (val && typeof val === 'object') {
+      return Object.entries(val).map(([k, v]) => `${k} → ${v}`).join(', ') || 'ไม่ได้ตอบ';
+    }
+    return String(val || '').trim() || 'ไม่ได้ตอบ';
+  }
 
   function formatMitoReply(raw) {
     return esc(String(raw || '').trim())
@@ -2028,33 +2022,49 @@
       return;
     }
     const visibleMsgs = (st.msgs || []).filter((m) => !m.hidden);
+    const hasReply = visibleMsgs.some((m) => m.role === 'model');
     const msgsHtml = visibleMsgs
       .map((m) => `<div class="ex30-mito-msg ${m.role === 'user' ? 'is-user' : 'is-ai'}">${m.role === 'user' ? esc(m.text) : formatMitoReply(m.text)}</div>`)
       .join('');
     const thinkHtml = st.loading
-      ? `<div class="ex30-mito-think"><span class="ex30-mito-dots"><span></span><span></span><span></span></span><span>น้อง Mito กำลังคิดและเรียบเรียงคำอธิบายให้…</span></div>`
+      ? `<div class="ex30-mito-think-card">
+          <div class="ex30-mito-think"><span class="ex30-mito-dots"><span></span><span></span><span></span></span><span>น้อง Mito กำลังวิเคราะห์โจทย์และเรียบเรียงคำอธิบายให้…</span></div>
+          <div class="ex30-mito-skel"><span style="width:94%"></span><span style="width:78%"></span><span style="width:62%"></span></div>
+        </div>`
       : '';
     const errHtml = st.error
       ? `<div class="ex30-mito-msg is-err">${esc(st.error)} <button type="button" class="ex30-sol-tool" data-mito-retry style="margin-left:6px">ลองใหม่ ↻</button></div>`
       : '';
+    const chipsHtml =
+      hasReply && !st.loading
+        ? `<div class="ex30-mito-chips">
+            <button type="button" data-mito-chip="สรุปประเด็นสำคัญข้อนี้เป็น 3 ข้อย่อยสั้นๆ จำง่าย">✨ สรุปสั้น 3 ข้อ</button>
+            <button type="button" data-mito-chip="ขอเทคนิคช่วยจำเรื่องนี้แบบเข้าใจง่ายๆ ไม่ลืมในห้องสอบ">🧠 เทคนิคจำง่ายๆ</button>
+            <button type="button" data-mito-chip="ข้อนี้มีจุดหลอกที่คนมักตอบผิดตรงไหนบ้าง">⚠️ จุดหลอกข้อสอบ</button>
+          </div>`
+        : '';
 
     slotEl.innerHTML = `
       <div class="ex30-mito-box">
         <div class="ex30-mito-head">
           <div class="ex30-mito-head-l">
-            <img src="../website/assets/welcome.webp" alt="น้อง Mito" />
-            <div><strong>น้อง Mito AI · อธิบายเฉพาะข้อนี้</strong><small>ตอบตรงใต้ข้อสอบ ไม่ต้องคัดลอกไปถามเอง</small></div>
+            <span class="ex30-mito-av"><img src="../website/assets/welcome.webp" alt="น้อง Mito" /></span>
+            <div>
+              <div class="ex30-mito-title-row"><strong>น้อง Mito AI</strong><span class="ex30-mito-badge">✦ อธิบายเฉพาะข้อ</span></div>
+              <small>คิดและตอบตรงใต้ข้อสอบ ถามต่อได้ทันที</small>
+            </div>
           </div>
-          <button type="button" class="ex30-mito-close" data-mito-close>ซ่อน ✕</button>
+          <button type="button" class="ex30-mito-close" data-mito-close aria-label="ซ่อนคำอธิบาย">✕</button>
         </div>
         <div class="ex30-mito-body">
           ${msgsHtml}
           ${thinkHtml}
           ${errHtml}
+          ${chipsHtml}
         </div>
         <form class="ex30-mito-form" data-mito-form>
-          <input type="text" maxlength="400" placeholder="ถามน้อง Mito เพิ่มเติมเกี่ยวกับข้อนี้…" ${st.loading ? 'disabled' : ''} />
-          <button type="submit" ${st.loading ? 'disabled' : ''}>ถามต่อ ↑</button>
+          <input type="text" maxlength="400" placeholder="สงสัยตรงไหน พิมพ์ถามน้อง Mito ต่อได้เลย…" ${st.loading ? 'disabled' : ''} />
+          <button type="submit" ${st.loading ? 'disabled' : ''} aria-label="ส่งคำถาม">↑</button>
         </form>
       </div>
     `;
@@ -2062,6 +2072,12 @@
     slotEl.querySelector('[data-mito-close]')?.addEventListener('click', () => {
       st.open = false;
       renderInlineMitoPanel(slotEl, cacheKey, topic);
+    });
+    slotEl.querySelectorAll('[data-mito-chip]').forEach((cb) => {
+      cb.onclick = () => {
+        if (st.loading) return;
+        runMitoTurn(slotEl, cacheKey, cb.dataset.mitoChip, topic, false);
+      };
     });
     slotEl.querySelector('[data-mito-retry]')?.addEventListener('click', () => {
       const lastUser = [...(st.msgs || [])].reverse().find((m) => m.role === 'user');
