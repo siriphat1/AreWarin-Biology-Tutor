@@ -2013,6 +2013,8 @@
           sets,
           videoCourses,
           staffProfile,
+          isManager,
+          teachersList,
           examFetch,
           sb: sb(),
           rerender: render
