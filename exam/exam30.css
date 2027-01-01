@@ -949,11 +949,14 @@ body.ex30-body {
 }
 .ex30-sol-body { padding: 16px 18px 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 13px; min-width: 0; }
 .ex30-sol-q {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
   font-size: 15px;
   font-weight: 500;
   color: #1f173b;
-  line-height: 1.72;
-  white-space: pre-line;
+  line-height: 1.65;
+  white-space: normal;
 }
 .ex30-sol-img-wrap { display: flex; justify-content: flex-start; }
 .ex30-sol-skip-tag {
@@ -1434,14 +1437,16 @@ dialog.ex30-zoom-dlg img { display: block; max-width: 100%; max-height: 84dvh; b
 .ex30-stmt-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .ex30-stmt-chip { padding: 4px 10px; border-radius: 999px; background: #f3efff; border: 1px solid #e2d9fa; font-size: 13px; font-weight: 600; color: #342663; }
 
-/* Auto-parsed Experiment / Data Tables inside Questions (v30.65) */
+/* Auto-parsed Experiment / Data Tables inside Questions (v30.84) */
 .ex30-qtable-wrap {
   width: 100%;
+  max-width: 100%;
   overflow-x: auto;
-  border-radius: 15px;
-  border: 1px solid #e2d9fa;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 16px;
+  border: 1.5px solid #e1d7fa;
   background: #ffffff;
-  box-shadow: 0 8px 20px -18px rgba(62, 38, 146, 0.28);
+  box-shadow: 0 10px 24px -18px rgba(62, 38, 146, 0.3);
 }
 .ex30-qtable {
   width: 100%;
@@ -1451,33 +1456,47 @@ dialog.ex30-zoom-dlg img { display: block; max-width: 100%; max-height: 84dvh; b
   color: #271b54;
 }
 .ex30-qtable thead th {
-  background: linear-gradient(180deg, #f3efff, #ebe4fe);
+  background: linear-gradient(180deg, #f3efff, #ebe3fe);
   color: #4225a3;
-  font: 800 13px/1.35 'Anuphan', sans-serif;
+  font: 800 13px/1.38 'Anuphan', 'IBM Plex Sans Thai', sans-serif;
   padding: 10px 12px;
   text-align: center;
-  border-bottom: 1.5px solid #dcd0fb;
-  white-space: nowrap;
+  vertical-align: middle;
+  border-bottom: 1.5px solid #d7c9fb;
+  border-right: 1px solid rgba(139, 106, 230, 0.2);
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  min-width: 84px;
 }
+.ex30-qtable thead th:last-child { border-right: 0; }
 .ex30-qtable thead th:first-child { text-align: left; }
 .ex30-qtable tbody td {
   padding: 9px 12px;
   text-align: center;
-  border-bottom: 1px solid #f1ecfc;
+  vertical-align: middle;
+  border-bottom: 1px solid #f0eafc;
+  border-right: 1px solid #f2edfc;
   color: #352964;
   font-weight: 500;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
+.ex30-qtable tbody td:last-child { border-right: 0; }
 .ex30-qtable tbody tr:last-child td { border-bottom: 0; }
 .ex30-qtable tbody tr:nth-child(even) td { background: #faf8ff; }
+.ex30-qtable tbody tr:hover td { background: #f4f0ff; }
 .ex30-qtable tbody td.is-label {
   text-align: left;
   font-weight: 700;
   color: #261856;
-  background: rgba(246, 242, 255, 0.55);
+  background: rgba(246, 242, 255, 0.6);
 }
+.ex30-qtable tbody tr:hover td.is-label { background: #ede6ff; }
 @media (max-width: 640px) {
-  .ex30-qtable { font-size: 12.8px; }
-  .ex30-qtable thead th, .ex30-qtable tbody td { padding: 8px 9px; }
+  .ex30-qtable { font-size: 12.6px; }
+  .ex30-qtable thead th { font-size: 12px; padding: 8px 9px; min-width: 72px; }
+  .ex30-qtable tbody td { padding: 8px 9px; }
 }
 
 /* ================= V30.70 MOBILE TABS, WRONG-BANK, INSTANT FEEDBACK & TOOLS ================= */

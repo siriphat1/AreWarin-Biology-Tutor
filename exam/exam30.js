@@ -1075,20 +1075,45 @@
   };
   const KEY_TO_TH = { A: 'ก', B: 'ข', C: 'ค', D: 'ง', E: 'จ' };
 
+  const PIPE_SEP_RE = /[|｜¦]/;
+  const isMdTableDivider = (ln) => {
+    const s = String(ln || '').trim().replace(/^[|｜¦]\s*|\s*[|｜¦]$/g, '');
+    return s.length > 0 && /^[\s:\-–—]+([|｜¦][\s:\-–—]+)+$/.test(s);
+  };
+  const splitPipeTableRow = (ln) => {
+    const s = String(ln || '').trim().replace(/^[|｜¦]\s*/, '').replace(/\s*[|｜¦]$/, '');
+    return s.split(PIPE_SEP_RE).map((c) => c.trim());
+  };
+  const splitTabTableRow = (ln) => String(ln || '').split(/\t+/).map((c) => c.trim());
+  const joinWrappedCell = (prev, next) => {
+    if (!prev) return next;
+    const isThaiPair = /[\u0E00-\u0E7F]$/.test(prev) && /^[\u0E00-\u0E7F]/.test(next);
+    return prev + (isThaiPair ? '' : ' ') + next;
+  };
+  const normalizeTableRows = (rows) => {
+    const colCount = Math.max(2, ...rows.map((r) => r.length));
+    const norm = rows.map((r) => {
+      const out = r.slice(0, colCount);
+      while (out.length < colCount) out.push('');
+      return out;
+    });
+    return { headers: norm[0], rows: norm.slice(1) };
+  };
+
   function tryBuildExamTable(items) {
     if (!items || items.length < 2) return null;
-    if (!items.every((it) => it.text.includes('|'))) return null;
+    if (!items.every((it) => PIPE_SEP_RE.test(it.text))) return null;
 
     const parsed = items.map((it) => {
       let rowLabel = '';
       let rest = it.text;
       const colonIdx = rest.indexOf(':');
-      const firstPipe = rest.indexOf('|');
-      if (colonIdx > 0 && colonIdx < firstPipe) {
+      const firstPipe = rest.search(PIPE_SEP_RE);
+      if (colonIdx > 0 && firstPipe > colonIdx) {
         rowLabel = rest.slice(0, colonIdx).trim();
         rest = rest.slice(colonIdx + 1).trim();
       }
-      const cells = rest.split('|').map((c) => c.trim()).filter(Boolean);
+      const cells = splitPipeTableRow(rest);
       return { rowLabel, cells };
     });
 
@@ -1115,11 +1140,29 @@
         }
       }
     }
+
+    if (items.every((it) => it.key === '•') && parsed.every((r) => !r.rowLabel)) {
+      const cleanRows = parsed.map((r) => r.cells).filter((cells) => !cells.every((c) => /^[\s:\-–—]+$/.test(c)));
+      if (cleanRows.length >= 2) return normalizeTableRows(cleanRows);
+    }
     return null;
   }
 
   function formatInlineArrows(s) {
     return esc(String(s || '').replace(/\s*->\s*/g, ' → '));
+  }
+
+  function renderHtmlTable(tbl) {
+    return `<div class="ex30-qtable-wrap"><table class="ex30-qtable"><thead><tr>${tbl.headers
+      .map((h) => `<th>${formatInlineArrows(h)}</th>`)
+      .join('')}</tr></thead><tbody>${tbl.rows
+      .map(
+        (row) =>
+          `<tr>${row
+            .map((cell, ci) => `<td${ci === 0 ? ' class="is-label"' : ''}>${cell === '' ? '—' : formatInlineArrows(cell)}</td>`)
+            .join('')}</tr>`
+      )
+      .join('')}</tbody></table></div>`;
   }
 
   function parseStructuredQuestion(rawText) {
@@ -1132,10 +1175,11 @@
     }
 
     const rawLines = [];
-    for (const ln of text.split(/\r?\n/)) {
-      const t = ln.trim();
-      if (!t) continue;
-      const dashMatches = t.match(/\s+-\s+/g);
+    for (const rawLn of text.split(/\r?\n/)) {
+      const t = rawLn.replace(/^[ \u00A0]+|[ \u00A0]+$/g, '');
+      if (!t.trim()) continue;
+      const hasTableSep = PIPE_SEP_RE.test(t) || t.includes('\t');
+      const dashMatches = !hasTableSep ? t.match(/\s+-\s+/g) : null;
       if (dashMatches && dashMatches.length >= 2) {
         const parts = t.split(/\s+-\s+/).map((x) => x.trim()).filter(Boolean);
         rawLines.push(parts[0]);
@@ -1147,9 +1191,66 @@
 
     const blocks = [];
     const stmtRe = /^([ก-ฮ]\.|[1-9]\.|\([1-9]\)|\([ก-ฮ]\)|[A-Ea-e]\.|-|•)\s*(.+)$/;
+    const contBlockRe = /^(?:ตาราง|พิจารณา|จาก|หมายเหตุ|กำหนด|ข้อใด|[ก-ฮ]\.|[1-9]\.|\([1-9]\)|-|•)/;
 
     for (let i = 0; i < rawLines.length; i++) {
       const ln = rawLines[i];
+
+      // 1. Auto-detect direct pipe-delimited table (e.g. "หัว1 | หัว2 | หัว3\nค่า1 | ค่า2 | ค่า3")
+      if (!/^[-•]\s+/.test(ln) && PIPE_SEP_RE.test(ln) && !isMdTableDivider(ln) && splitPipeTableRow(ln).length >= 2) {
+        const tRows = [];
+        let j = i;
+        while (j < rawLines.length) {
+          const cur = rawLines[j];
+          if (/^[-•]\s+/.test(cur)) break;
+          if (PIPE_SEP_RE.test(cur)) {
+            if (!isMdTableDivider(cur)) {
+              const cells = splitPipeTableRow(cur);
+              if (cells.length >= 2) tRows.push(cells);
+              else break;
+            }
+            j++;
+          } else if (
+            tRows.length >= 1 &&
+            j + 1 < rawLines.length &&
+            PIPE_SEP_RE.test(rawLines[j + 1]) &&
+            cur.length <= 68 &&
+            !contBlockRe.test(cur)
+          ) {
+            const lastRow = tRows[tRows.length - 1];
+            lastRow[lastRow.length - 1] = joinWrappedCell(lastRow[lastRow.length - 1], cur.trim());
+            j++;
+          } else {
+            break;
+          }
+        }
+        if (tRows.length >= 2) {
+          const tbl = normalizeTableRows(tRows);
+          blocks.push({ type: 'table', headers: tbl.headers, rows: tbl.rows });
+          i = j - 1;
+          continue;
+        }
+      }
+
+      // 2. Auto-detect tab-separated table pasted from Excel/Word
+      if (!PIPE_SEP_RE.test(ln) && ln.includes('\t') && splitTabTableRow(ln).length >= 2) {
+        const tRows = [];
+        let j = i;
+        while (j < rawLines.length && rawLines[j].includes('\t')) {
+          const cells = splitTabTableRow(rawLines[j]);
+          if (cells.length >= 2) {
+            tRows.push(cells);
+            j++;
+          } else break;
+        }
+        if (tRows.length >= 2) {
+          const tbl = normalizeTableRows(tRows);
+          blocks.push({ type: 'table', headers: tbl.headers, rows: tbl.rows });
+          i = j - 1;
+          continue;
+        }
+      }
+
       const sm = ln.match(stmtRe);
       if (sm) {
         const rawKey = sm[1];
@@ -1162,36 +1263,33 @@
         const isClosingPrompt =
           i === rawLines.length - 1 &&
           blocks.length > 0 &&
-          ln.length <= 120 &&
+          ln.length <= 140 &&
           /ข้อใด|ถูกต้อง|กล่าวถูก|กล่าวผิด|เป็นจริง|ตรงกับ|มีค่า|เท่าใด|อย่างไร|\?$/.test(ln);
         blocks.push({ type: isClosingPrompt ? 'prompt' : 'lead', text: ln });
       }
     }
 
+    let hasTable = false;
     const html = blocks
       .map((b) => {
+        if (b.type === 'table') {
+          hasTable = true;
+          return renderHtmlTable(b);
+        }
         if (b.type === 'list') {
           const tbl = tryBuildExamTable(b.items);
           if (tbl) {
-            return `<div class="ex30-qtable-wrap"><table class="ex30-qtable"><thead><tr>${tbl.headers
-              .map((h) => `<th>${formatInlineArrows(h)}</th>`)
-              .join('')}</tr></thead><tbody>${tbl.rows
-              .map(
-                (row) =>
-                  `<tr>${row
-                    .map((cell, ci) => `<td${ci === 0 ? ' class="is-label"' : ''}>${formatInlineArrows(cell)}</td>`)
-                    .join('')}</tr>`
-              )
-              .join('')}</tbody></table></div>`;
+            hasTable = true;
+            return renderHtmlTable(tbl);
           }
           return `<div class="ex30-stmts">${b.items
             .map((it) => {
-              if (it.text.includes('|')) {
+              if (PIPE_SEP_RE.test(it.text)) {
                 const colonIdx = it.text.indexOf(':');
-                const firstPipe = it.text.indexOf('|');
-                const rowLbl = colonIdx > 0 && colonIdx < firstPipe ? it.text.slice(0, colonIdx).trim() : '';
+                const firstPipe = it.text.search(PIPE_SEP_RE);
+                const rowLbl = colonIdx > 0 && firstPipe > colonIdx ? it.text.slice(0, colonIdx).trim() : '';
                 const rest = rowLbl ? it.text.slice(colonIdx + 1).trim() : it.text;
-                const segs = rest.split('|').map((x) => x.trim()).filter(Boolean);
+                const segs = rest.split(PIPE_SEP_RE).map((x) => x.trim()).filter(Boolean);
                 return `<div class="ex30-stmt is-rowdata">${
                   rowLbl ? `<span class="ex30-stmt-lbl">${formatInlineArrows(rowLbl)}</span>` : `<span class="ex30-stmt-k">${esc(it.key)}</span>`
                 }<div class="ex30-stmt-chips">${segs.map((sg) => `<span class="ex30-stmt-chip">${formatInlineArrows(sg)}</span>`).join('')}</div></div>`;
@@ -1205,7 +1303,7 @@
       })
       .join('');
 
-    return { sourceTag, html: html || `<div class="ex30-qlead">${formatInlineArrows(text)}</div>` };
+    return { sourceTag, hasTable, html: html || `<div class="ex30-qlead">${formatInlineArrows(text)}</div>` };
   }
 
   const isCompactChoices = (choices) =>
