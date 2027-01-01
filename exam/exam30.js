@@ -80,7 +80,7 @@
   let catalogCategories = [];
   let historyData = null;
   let tab = 'catalog';
-  let filters = { q: '', subject: '', type: '', year: '' };
+  let filters = { q: '', subject: '', type: '', year: '', sort: 'default' };
   let customCfg = {
     modePick: 'random_all', // 'random_all' | 'by_sets'
     subject: '',
@@ -256,6 +256,36 @@
     });
     catalogYears = [...ySet].filter((y) => /^(25|26)\d{2}$/.test(y)).sort((a, b) => Number(b) - Number(a));
     catalogCategories = [...cSet];
+
+    // Fallback smart NEW & Popular computation if backend didn't attach flags
+    const hasApiFlags = catalog.some((x) => typeof x.is_new === 'boolean' || typeof x.is_popular === 'boolean');
+    if (!hasApiFlags && catalog.length) {
+      const nowMs = Date.now();
+      const NEW_WIN = 14 * 86400 * 1000;
+      const parseTs = (s) => {
+        if (!s) return 0;
+        const norm = String(s).includes('T') ? String(s) : String(s).replace(' ', 'T') + 'Z';
+        const t = Date.parse(norm);
+        return Number.isFinite(t) ? t : 0;
+      };
+      const recent = catalog
+        .map((x) => ({ x, ts: parseTs(x.created_at || x.updated_at) }))
+        .filter((o) => o.ts > 0 && nowMs - o.ts <= NEW_WIN)
+        .sort((a, b) => b.ts - a.ts);
+      const newLimit = recent.length > 4 ? 3 : recent.length;
+      const newIds = new Set(recent.slice(0, newLimit).map((o) => o.x.id));
+      const popIds = new Set(
+        catalog
+          .filter((x) => Number(x.popularity_score || x.attempt_count || 0) >= 5)
+          .sort((a, b) => Number(b.popularity_score || b.attempt_count || 0) - Number(a.popularity_score || a.attempt_count || 0))
+          .slice(0, 4)
+          .map((x) => x.id)
+      );
+      catalog.forEach((x) => {
+        x.is_new = newIds.has(x.id);
+        x.is_popular = popIds.has(x.id);
+      });
+    }
   }
 
   // ================= 1. CATALOG VIEW (BioAre Signature Cards!) =================
@@ -279,12 +309,26 @@
       if (filters.subject && x.subject !== filters.subject) return false;
       if (!matchesCategory(x, filters.type)) return false;
       if (!matchesYear(x, filters.year)) return false;
+      if (filters.sort === 'new_only' && !x.is_new) return false;
+      if (filters.sort === 'popular_only' && !x.is_popular) return false;
       if (filters.q) {
         const hay = [x.title, x.subject, x.exam_type, x.exam_year, x.year_summary, ...(x.years || []), ...(x.categories || []), x.topic, x.tutor_name].join(' ').toLowerCase();
         if (!hay.includes(filters.q.trim().toLowerCase())) return false;
       }
       return true;
     });
+
+    const parseTs = (s) => {
+      if (!s) return 0;
+      const norm = String(s).includes('T') ? String(s) : String(s).replace(' ', 'T') + 'Z';
+      const t = Date.parse(norm);
+      return Number.isFinite(t) ? t : 0;
+    };
+    if (filters.sort === 'popular' || filters.sort === 'popular_only') {
+      filtered.sort((a, b) => Number(b.popularity_score || b.total_hits || 0) - Number(a.popularity_score || a.total_hits || 0) || String(a.title || '').localeCompare(String(b.title || ''), 'th', { numeric: true }));
+    } else if (filters.sort === 'newest' || filters.sort === 'new_only') {
+      filtered.sort((a, b) => parseTs(b.created_at || b.updated_at) - parseTs(a.created_at || a.updated_at));
+    }
 
     const catStripHtml = types.length
       ? `<div class="ex30-cat-strip" role="tablist" aria-label="หมวดหมู่ข้อสอบ">
@@ -324,12 +368,23 @@
                 ? `<div class="ex30-card-years">${e.years.slice(0, 5).map((y) => `<span>ปี ${esc(y)}</span>`).join('')}${e.years.length > 5 ? `<span>+${e.years.length - 5} ปี</span>` : ''}</div>`
                 : '';
 
+            const flags = [];
+            if (e.is_new) {
+              flags.push('<span class="ex30-flag is-new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>NEW</span>');
+            }
+            if (e.is_popular) {
+              flags.push('<span class="ex30-flag is-pop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.6 3.5-1.5 5.6-3 7.2-1.8 1.9-2.8 3.6-2.8 6A5.8 5.8 0 0 0 12 21a5.8 5.8 0 0 0 5.8-5.8c0-3.3-1.8-5.8-3.6-7.7-.2 1.5-1 2.4-2 2.8.8-2.3.7-5.1-.2-8.3z"/></svg>ยอดนิยม</span>');
+            }
+            const flagsHtml = flags.length ? `<div class="ex30-cover-flags">${flags.join('')}</div>` : '';
+            const totalHits = Number(e.total_hits || (Number(e.attempt_count || 0) + Number(e.view_count || 0)));
+
             return `
               <article class="tile30">
                 <div class="cover30 ${tone}">
                   <img class="coverImg30 ${isArt ? 'is-fallback' : ''}" src="${esc(cov)}" alt="${esc(e.title)}" referrerpolicy="no-referrer" onerror="this.onerror=null;const m=this.src.match(/\\/d\\/([a-zA-Z0-9_-]+)/);if(m&&!this.dataset.fb){this.dataset.fb='1';this.src='https://drive.google.com/thumbnail?id='+m[1]+'&sz=w1200';return}this.src='../website/assets/course.webp';this.classList.add('is-fallback')" />
                   <span class="badge30 is-video">${catIconOf(e.exam_type)} ${esc(e.exam_type)}${yearLabel ? ' · ' + esc(yearLabel) : ''}</span>
                   ${rightPill}
+                  ${flagsHtml}
                 </div>
                 <div class="cardBody30">
                   <div class="tutor30">
@@ -346,7 +401,8 @@
                 <div class="ex30-card-foot">
                   <div class="ex30-card-statrow">
                     <span>📝 ${Number(e.question_count || 0)} ข้อ</span>
-                    <span>⏱ จับเวลา ${Number(e.duration_minutes || 60)} นาที</span>
+                    <span>⏱ ${Number(e.duration_minutes || 60)} นาที</span>
+                    ${totalHits > 0 ? `<span class="ex30-hits-stat">👥 ${totalHits.toLocaleString('th-TH')} ครั้ง</span>` : ''}
                   </div>
                   <button type="button" class="ex30-go-btn" data-open-brief="${esc(e.id)}">เข้าดูรายละเอียด &amp; เริ่มสอบ →</button>
                 </div>
@@ -512,9 +568,16 @@
         <section class="ex30-filters">
           <div class="ex30-filter-top">
             <input type="search" class="ex30-filter-search" id="ex30Q" value="${esc(filters.q)}" placeholder="🔍 ค้นหาชื่อชุดข้อสอบ เรื่อง ปี พ.ศ. หรือติวเตอร์..." />
-            <div class="ex30-filter-selects">
+            <div class="ex30-filter-selects is-3">
               <select id="ex30Type"><option value="">ทุกหมวดหมู่ข้อสอบ</option>${types.map((t) => `<option value="${esc(t)}" ${filters.type === t ? 'selected' : ''}>${catIconOf(t)} ${esc(t)}</option>`).join('')}</select>
               <select id="ex30Year"><option value="">ทุกปี พ.ศ.</option>${years.map((y) => `<option value="${esc(y)}" ${filters.year === y ? 'selected' : ''}>ปี ${esc(y)}</option>`).join('')}</select>
+              <select id="ex30Sort">
+                <option value="default" ${filters.sort === 'default' ? 'selected' : ''}>เรียงตามบทเรียน</option>
+                <option value="popular" ${filters.sort === 'popular' ? 'selected' : ''}>ยอดนิยมมากสุด</option>
+                <option value="newest" ${filters.sort === 'newest' ? 'selected' : ''}>มาใหม่ล่าสุด</option>
+                <option value="popular_only" ${filters.sort === 'popular_only' ? 'selected' : ''}>เฉพาะยอดนิยม</option>
+                <option value="new_only" ${filters.sort === 'new_only' ? 'selected' : ''}>เฉพาะข้อสอบใหม่ (NEW)</option>
+              </select>
             </div>
           </div>
           <div class="ex30-chips">
@@ -541,6 +604,7 @@
     if (qInp) qInp.oninput = (e) => { filters.q = e.target.value; renderCatalog(); const el = document.getElementById('ex30Q'); el?.focus(); el?.setSelectionRange(el.value.length, el.value.length); };
     document.getElementById('ex30Type')?.addEventListener('change', (e) => { filters.type = e.target.value; renderCatalog(); });
     document.getElementById('ex30Year')?.addEventListener('change', (e) => { filters.year = e.target.value; renderCatalog(); });
+    document.getElementById('ex30Sort')?.addEventListener('change', (e) => { filters.sort = e.target.value; renderCatalog(); });
     app.querySelectorAll('[data-ex-cat]').forEach((b) => { b.onclick = () => { filters.type = b.dataset.exCat; renderCatalog(); }; });
     app.querySelectorAll('[data-ex-subj]').forEach((b) => { b.onclick = () => { filters.subject = b.dataset.exSubj; renderCatalog(); }; });
     app.querySelectorAll('[data-open-brief]').forEach((b) => {
@@ -865,6 +929,17 @@
   // ================= 2. BIOARE STUDENT ADMIT CARD & RULES LOBBY =================
   function renderBriefing(exam) {
     clearInterval(timerHandle);
+    // Fire-and-forget view hit counter for real "ยอดนิยม" ranking
+    if (exam?.id) {
+      exam.view_count = Number(exam.view_count || 0) + 1;
+      exam.total_hits = Number(exam.total_hits || 0) + 1;
+      exam.popularity_score = Number(exam.popularity_score || 0) + 1;
+      fetch(apiBase() + '/api/exam/hit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ exam_id: exam.id })
+      }).catch(() => {});
+    }
     const tone = toneOf(exam);
     const cov = coverOf(exam);
     const tutAv = tutorAvatarOf(exam);
@@ -951,15 +1026,17 @@
                     needPassUnlock
                       ? `<div class="ep30-bar" style="margin-top:2px">
                           <div class="ep30-bar-l">
-                            <span class="ep30-bar-ic">💎</span>
                             <div class="ep30-bar-txt">
-                              <strong>ทดลองทำฟรี ${exam.preview_limit || 5} ข้อแรก · หรือปลดล็อกครบ ${exam.question_count} ข้อ</strong>
-                              <small>สมัคร Exam Pass ฿${passStatus?.plan?.price_thb || 49}/${passStatus?.plan?.duration_days || 30} วัน หรือกรอกรหัสฟรี (นักเรียนคอร์สปัจจุบันเข้าฟรี!)</small>
+                              <div class="ep30-bar-top">
+                                <strong>ทดลองทำฟรี ${exam.preview_limit || 5} ข้อแรก</strong>
+                                <span class="ep30-bar-price-tag">สมาชิกรายเดือน ${passStatus?.plan?.price_thb || 49} บาท / ${passStatus?.plan?.duration_days || 30} วัน</span>
+                              </div>
+                              <small>ทำครบทั้ง ${exam.question_count} ข้อและทุกชุดในคลัง · นักเรียนคอร์สปัจจุบันเข้าใช้งานฟรีอัตโนมัติ</small>
                             </div>
                           </div>
                           <div class="ep30-bar-r">
-                            <button type="button" class="ep30-btn" id="ex30BriefVoucher">🎟️ กรอกรหัสฟรี</button>
-                            <button type="button" class="ep30-btn is-primary" id="ex30BriefUnlock">💳 ปลดล็อก ฿${passStatus?.plan?.price_thb || 49}</button>
+                            <button type="button" class="ep30-btn" id="ex30BriefVoucher">ใช้รหัสสิทธิ์</button>
+                            <button type="button" class="ep30-btn is-primary" id="ex30BriefUnlock">สมัครสมาชิกรายเดือน</button>
                           </div>
                         </div>`
                       : ''
@@ -2507,6 +2584,8 @@
     const reviewId = qs.get('review');
     const initTab = qs.get('tab');
     const initMode = qs.get('mode');
+    const openPass = qs.get('open_pass') === '1';
+    const openPlan = qs.get('plan') || '';
     const initCount = Number(qs.get('count') || 0);
     if (initTab === 'custom' || initTab === 'history') tab = initTab;
     if (qs.get('instant') === '1') customCfg.instantMode = true;
@@ -2526,6 +2605,15 @@
         return startExam(examId);
       }
       renderCatalog();
+      if (openPass && window.BioExamPass30?.openModal) {
+        try { history.replaceState(null, '', location.pathname); } catch {}
+        window.BioExamPass30.openModal({
+          tab: 'buy',
+          plan: openPlan || 'yearly',
+          onUnlocked: (st) => { passStatus = st; renderCatalog(); },
+          onClose: (st) => { if (st) { passStatus = st; renderCatalog(); } }
+        });
+      }
     } catch (err) {
       app.innerHTML = `<div class="ex30-loading" style="color:#be123c">ยังเชื่อมต่อระบบข้อสอบไม่สำเร็จ (${esc(err.message)})</div>`;
     }

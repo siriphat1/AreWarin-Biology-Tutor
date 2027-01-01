@@ -389,29 +389,43 @@ body.ex30-body {
   margin-bottom: 18px;
   box-shadow: 0 8px 22px -18px rgba(73, 61, 136, 0.16);
 }
-.ex30-filter-top { display: flex; flex-wrap: wrap; gap: 8px; }
+.ex30-filter-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .ex30-filter-search {
   flex: 1 1 220px;
-  height: 40px;
+  height: 44px;
   padding: 0 14px;
+  box-sizing: border-box;
   border-radius: 13px;
   border: 1px solid #e2daf8;
   background: #faf9ff;
   color: #251d46;
-  font: 500 14px 'Anuphan', sans-serif;
+  font: 500 14px/1.2 'Anuphan', sans-serif;
   outline: none;
 }
 .ex30-filter-search:focus { border-color: #7c5ce6; background: #fff; }
-.ex30-filter-selects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; flex: 0 1 300px; }
+.ex30-filter-selects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; flex: 0 1 320px; align-items: center; }
+.ex30-filter-selects.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 0 1 460px; }
+@media (max-width: 640px) {
+  .ex30-filter-selects.is-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 1 1 100%; }
+  .ex30-filter-selects.is-3 select:last-child { grid-column: 1 / -1; }
+}
 .ex30-filter-selects select {
   width: 100%;
-  height: 40px;
-  padding: 0 11px;
+  height: 44px;
+  padding: 0 32px 0 13px;
+  box-sizing: border-box;
   border-radius: 13px;
   border: 1px solid #e2daf8;
-  background: #faf9ff;
+  background-color: #faf9ff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235b499c' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  background-size: 14px 14px;
+  -webkit-appearance: none;
+  appearance: none;
   color: #2c2154;
-  font: 600 13px 'Anuphan', sans-serif;
+  font: 600 13px/42px 'Anuphan', sans-serif;
+  cursor: pointer;
 }
 .ex30-chips { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding-bottom: 2px; scrollbar-width: none; }
 .ex30-chips::-webkit-scrollbar { display: none; }
@@ -442,6 +456,40 @@ body.ex30-body {
   backdrop-filter: blur(6px);
 }
 .ex30-badge-right.is-mem { color: #5b3ec0; }
+/* NEW & Popular ("ยอดนิยม") Cover Status Badges (v30.97) */
+.ex30-cover-flags {
+  position: absolute;
+  left: 11px;
+  bottom: 11px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ex30-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font: 800 11px/1.15 'Anuphan', sans-serif;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 6px 14px -4px rgba(18, 12, 46, 0.36);
+}
+.ex30-flag svg { width: 12px; height: 12px; fill: currentColor; flex: none; }
+.ex30-flag.is-new {
+  background: linear-gradient(135deg, #10b981, #059669);
+}
+.ex30-flag.is-pop {
+  background: linear-gradient(135deg, #f97316, #e11d48);
+}
+.ex30-hits-stat {
+  color: #5b3ec0;
+  font-weight: 700;
+}
 .ex30-card-foot {
   margin-top: auto;
   padding: 12px 17px 17px;
