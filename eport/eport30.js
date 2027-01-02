@@ -2011,6 +2011,8 @@
       return;
     }
 
+    const prevModal = app.querySelector('.ep-modal');
+    const prevModalScroll = prevModal ? prevModal.scrollTop : 0;
     app.innerHTML = `
       ${toastMsg ? `<div class="ep-toast is-${toastTone} no-print">${esc(toastMsg)}</div>` : ''}
       ${view === 'shelf' ? renderShelf() : renderFolderView()}
@@ -2019,6 +2021,8 @@
       ${renderItemModal()}
       ${renderPdpaModal()}
     `;
+    const nextModal = app.querySelector('.ep-modal');
+    if (nextModal && prevModalScroll > 0) nextModal.scrollTop = prevModalScroll;
     bindEvents();
   }
 
@@ -2377,7 +2381,22 @@
         } else {
           modalPickedProjects = [...modalPickedProjects, nm];
         }
-        render();
+        // Update card states & submit label in-place (zero flicker, zero scroll jump!)
+        app.querySelectorAll('[data-toggle-mproj]').forEach((card) => {
+          const isOn = modalPickedProjects.includes(card.dataset.toggleMproj);
+          card.classList.toggle('is-on', isOn);
+          const pill = card.querySelector('.ep-pill');
+          if (pill) pill.classList.toggle('is-accent', isOn);
+          const flag = card.querySelector('.ep-proj-card-top > span:last-child');
+          if (flag) {
+            flag.textContent = isOn ? '✓ เลือกแล้ว' : '+ เลือก';
+            flag.style.color = isOn ? 'var(--ep-accent)' : 'var(--ep-muted)';
+          }
+        });
+        const subBtn = app.querySelector('#epSubmitFolderBtn');
+        if (subBtn && !editingFolderMeta) {
+          subBtn.innerHTML = `${ICO.sparkle} สร้างแฟ้ม${modalPickedProjects.length > 1 ? ` (${modalPickedProjects.length} โครงการย่อย)` : ''} & ค้นหาเกณฑ์`;
+        }
       };
     });
     app.querySelector('#epSubmitFolderBtn')?.addEventListener('click', () => {
