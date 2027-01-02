@@ -672,8 +672,7 @@ body.ep-body {
   align-items: center;
   gap: 7px;
   flex-wrap: wrap;
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 280px;
 }
 .ep-subbar-lbl {
   font-family: var(--ep-fh);
@@ -699,6 +698,8 @@ body.ep-body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: all .15s;
 }
 .ep-sub-tab:hover:not(.is-active) { border-color: var(--ep-line-strong); color: var(--ep-accent); background: #faf8ff; }
@@ -1762,7 +1763,10 @@ body.ep-body {
   .ep-input, .ep-select, .ep-textarea { font-size: 16px; }
   .ep-modal-bg { padding: 10px; align-items: flex-end; }
   .ep-modal { padding: 20px 16px; border-radius: 22px 22px 16px 16px; max-height: 90vh; }
-  .ep-subbar { padding: 10px 12px; }
+  .ep-subbar { flex-direction: column; align-items: stretch; gap: 9px; padding: 12px; }
+  .ep-subbar-list { flex: none; width: 100%; }
+  .ep-subbar-lbl { width: 100%; }
+  .ep-subbar > .ep-btn { width: 100%; }
   .ep-a4 { border-radius: 10px; }
   .ep-pg-in { padding: 18px 16px; gap: 10px; }
   .ep-footer { padding: 16px 14px 28px; font-size: 11.5px; }
