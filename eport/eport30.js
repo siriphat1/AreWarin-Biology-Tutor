@@ -184,6 +184,7 @@
   let authUser = null;
   let accessToken = '';
   let isLocalDemoAuth = false;
+  let memberProfileCache = null;
   let view = 'shelf';
   let activeFolderId = '';
   let folderStep = 1;
@@ -194,8 +195,13 @@
   let toastMsg = '';
   let toastTone = 'ok';
   let showFolderModal = false;
+  let showSubfolderModal = false;
   let showPdpaModal = false;
   let editingFolderMeta = null;
+  let modalDraftFaculty = 'คณะแพทยศาสตร์';
+  let modalDraftUni = 'มหาวิทยาลัยขอนแก่น';
+  let modalDraftName = '';
+  let modalPickedProjects = [];
   let editingItem = null;
   let lookingUpCriteria = false;
 
@@ -252,12 +258,187 @@
   }
 
   async function syncCloud() {
+    syncActiveSubfolderFromFolder(getActiveFolder());
     saveLocal();
     if (!authUser || isLocalDemoAuth) return;
     try { await apiFetch('/api/eport/profile', { method: 'POST', body: JSON.stringify({ profile: workspace }) }); } catch {}
   }
 
   function getActiveFolder() { return workspace.folders.find((f) => f.id === activeFolderId) || null; }
+
+  function isSyntheticAccountId(str) {
+    const s = String(str || '').trim();
+    if (!s) return true;
+    return /^(?:member|user|line|stu|guest)[-_][0-9a-f-]{8,}$/i.test(s) || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
+  }
+
+  function resolveMemberDisplayName() {
+    const meta = authUser?.user_metadata || {};
+    const candidates = [
+      workspace.sharedProfile?.nickname,
+      memberProfileCache?.nickname,
+      meta.nickname,
+      workspace.sharedProfile?.full_name_th,
+      memberProfileCache?.full_name,
+      memberProfileCache?.name,
+      meta.full_name,
+      meta.name,
+      meta.display_name,
+      authUser?.email ? authUser.email.split('@')[0] : ''
+    ];
+    for (const raw of candidates) {
+      const clean = String(raw || '').trim();
+      if (clean && !isSyntheticAccountId(clean)) {
+        return clean.length > 18 ? clean.slice(0, 17) + '…' : clean;
+      }
+    }
+    return 'สมาชิก BioAre';
+  }
+
+  function getDefaultProjectsClient(faculty, university) {
+    const low = `${faculty || ''} ${university || ''}`.toLowerCase();
+    const isKku = /ขอนแก่น|kku/.test(low);
+    const isCu = /จุฬา|chula/.test(low);
+    const isMed = /แพทย|med/.test(low) && !/ทันต|สัตว|เทคนิค|สหเวช/.test(low);
+    const isDent = /ทันต|dent/.test(low);
+    const isPharm = /เภสัช|pharm/.test(low);
+    const isEng = /วิศว|คอม|ai|eng/.test(low);
+    const isSci = /วิทย์|ชีว|เคมี|ฟิสิกส์|sci/.test(low);
+
+    if (isMed) {
+      if (isKku) {
+        return [
+          { id: 'mdx', name: 'โครงการผู้มีความสามารถพิเศษทางวิชาการ (MDX)', short_name: 'วิชาการ (MDX)', kind: 'academic', tag: 'วิชาการ · ภาษา', desc: 'เน้นเกรดวิทย์–คณิต ผลสอบภาษาอังกฤษ และผลงานวิจัย/วิชาการเด่น' },
+          { id: 'posn', name: 'โครงการโอลิมปิกวิชาการ (สอวน.)', short_name: 'โอลิมปิก (สอวน.)', kind: 'olympiad', tag: 'โอลิมปิก สอวน.', desc: 'สำหรับผู้ผ่านค่าย 1–2 / ผู้แทนศูนย์ สอวน. ชีวะ เคมี ฟิสิกส์ คณิต' },
+          { id: 'dekdee', name: 'โครงการเด็กดีมีที่เรียน', short_name: 'เด็กดีมีที่เรียน', kind: 'dekdee', tag: 'จิตอาสา · ผู้นำ', desc: 'เน้นคุณธรรม จิตอาสาเพื่อสังคม ผู้นำนักเรียน และเกรดเฉลี่ยสะสมดี' },
+          { id: 'cpird', name: 'โครงการแพทย์เพื่อชาวชนบท (MD02 / CPIRD)', short_name: 'แพทย์ชนบท MD02', kind: 'quota', tag: 'โควตาพื้นที่', desc: 'โควตาภูมิลำเนาภาคอีสาน เน้นจิตอาสาชุมชนและความมุ่งมั่นกลับพัฒนาพื้นที่' }
+        ];
+      }
+      return [
+        { id: 'posn', name: 'โครงการโอลิมปิกวิชาการ (สอวน. / IJSO)', short_name: 'โอลิมปิก (สอวน.)', kind: 'olympiad', tag: 'โอลิมปิก สอวน.', desc: 'เกียรติบัตร สอวน. ค่าย 2 / ผู้แทนศูนย์ / เหรียญระดับชาติ' },
+        { id: 'academic', name: isCu ? 'โครงการรับตรงความสามารถพิเศษ (TBAT / วิชาการ)' : 'โครงการความสามารถพิเศษทางวิชาการ & ภาษาอังกฤษ', short_name: isCu ? 'วิชาการ (TBAT)' : 'วิชาการ & ภาษา', kind: 'academic', tag: 'วิชาการ · ภาษา', desc: isCu ? 'ใช้คะแนน TBAT + CU-AAT + IELTS พร้อมแฟ้มผลงานวิจัยตรงสาย' : 'เน้น IELTS ≥ 6.5–7.0 + โครงงานวิจัย/วิชาการ + ค่ายแพทย์' },
+        { id: 'dekdee', name: 'โครงการเด็กดีมีที่เรียน / จิตอาสาและผู้นำ', short_name: 'เด็กดีมีที่เรียน', kind: 'dekdee', tag: 'จิตอาสา · ผู้นำ', desc: 'เน้นจิตอาสาต่อเนื่อง ≥ 30 ชม. ผู้นำนักเรียน และคุณธรรมจริยธรรม' },
+        { id: 'science_sch', name: 'โครงการโครงงานวิทยาศาสตร์ / โรงเรียนวิทยาศาสตร์', short_name: 'โครงงานวิทย์', kind: 'project', tag: 'โครงงาน · วิจัย', desc: 'เน้นโครงงานวิทยาศาสตร์ระดับภาค–ชาติ และการนำเสนอเชิงวิชาการ' }
+      ];
+    }
+    if (isDent || isPharm) {
+      return [
+        { id: 'posn', name: 'โครงการโอลิมปิกวิชาการ (สอวน.)', short_name: 'โอลิมปิก (สอวน.)', kind: 'olympiad', tag: 'โอลิมปิก สอวน.', desc: 'สำหรับนักเรียนค่าย สอวน. ชีววิทยา / เคมี พร้อมโครงงานตรงสาย' },
+        { id: 'dekdee', name: 'โครงการเด็กดีมีที่เรียน', short_name: 'เด็กดีมีที่เรียน', kind: 'dekdee', tag: 'จิตอาสา · ผู้นำ', desc: 'เน้นกิจกรรมจิตอาสาเพื่อสังคม ผู้นำนักเรียน และหนังสือรับรองความประพฤติ' },
+        { id: 'academic', name: isDent ? 'โครงการผู้มีความสามารถพิเศษทางวิชาการและหัตถการ' : 'โครงการเรียนดี / ความสามารถพิเศษทางเภสัชศาสตร์', short_name: 'เรียนดี · วิชาการ', kind: 'academic', tag: 'เรียนดี · วิชาการ', desc: isDent ? 'เน้นเกรดวิทย์–คณิต ผลสอบภาษา และหลักฐานทักษะความประณีต' : 'เน้นเกรดเคมี–ชีวะ โครงงานสมุนไพร/ยา และค่ายวิชาชีพ' },
+        { id: 'general', name: 'โครงการรับตรง Portfolio รอบ 1 (ทั่วไป)', short_name: 'Portfolio ทั่วไป', kind: 'general', tag: 'รอบ 1 ทั่วไป', desc: 'เปิดกว้างรวมทั้งผลงานวิชาการ ค่ายวิชาชีพ และกิจกรรมสร้างสรรค์' }
+      ];
+    }
+    if (isEng || isSci) {
+      return [
+        { id: 'posn', name: 'โครงการโอลิมปิกวิชาการ (สอวน.)', short_name: 'โอลิมปิก (สอวน.)', kind: 'olympiad', tag: 'โอลิมปิก สอวน.', desc: 'ค่าย สอวน. คณิต ฟิสิกส์ คอมพิวเตอร์ ชีวะ หรือเคมี' },
+        { id: 'dekdee', name: 'โครงการเด็กดีมีที่เรียน', short_name: 'เด็กดีมีที่เรียน', kind: 'dekdee', tag: 'จิตอาสา · ผู้นำ', desc: 'เน้นจิตอาสา บทบาทผู้นำชมรม และกิจกรรมสร้างประโยชน์แก่โรงเรียน/ชุมชน' },
+        { id: 'innov', name: isEng ? 'โครงการช้างเผือก / นวัตกรรม หุ่นยนต์ & AI' : 'โครงการเรียนดี / พสวท. / โครงงานวิทยาศาสตร์', short_name: isEng ? 'นวัตกรรม & AI' : 'เรียนดี / พสวท.', kind: 'project', tag: 'โครงงาน · นวัตกรรม', desc: 'เน้นชิ้นงาน Prototype โครงงานวิจัย หรือรางวัลแข่งขันระดับภาค–ชาติ' },
+        { id: 'general', name: 'โครงการรับตรง Portfolio รอบ 1 (ทั่วไป)', short_name: 'Portfolio ทั่วไป', kind: 'general', tag: 'รอบ 1 ทั่วไป', desc: 'ยื่นแฟ้มผลงานผสมผสานระหว่างเกรด โครงงาน และกิจกรรมตรงสาย' }
+      ];
+    }
+    return [
+      { id: 'dekdee', name: 'โครงการเด็กดีมีที่เรียน', short_name: 'เด็กดีมีที่เรียน', kind: 'dekdee', tag: 'จิตอาสา · ผู้นำ', desc: 'เน้นจิตอาสา คุณธรรม ความเป็นผู้นำ และเกรดเฉลี่ยสะสม' },
+      { id: 'posn', name: 'โครงการโอลิมปิกวิชาการ / แข่งขันระดับชาติ', short_name: 'โอลิมปิก · แข่งขัน', kind: 'olympiad', tag: 'วิชาการระดับชาติ', desc: 'สำหรับผู้มีรางวัลแข่งขันวิชาการระดับภาค–ชาติ หรือค่าย สอวน.' },
+      { id: 'academic', name: 'โครงการเรียนดี / ผู้มีความสามารถพิเศษ', short_name: 'เรียนดี · วิชาการ', kind: 'academic', tag: 'เรียนดี · GPAX', desc: 'เน้นเกรดเฉลี่ยสะสมเด่นและผลงานตรงสาขาวิชา' },
+      { id: 'general', name: 'โครงการรับตรง Portfolio รอบ 1 (ทั่วไป)', short_name: 'Portfolio ทั่วไป', kind: 'general', tag: 'รอบ 1 ทั่วไป', desc: 'แฟ้มสะสมผลงานรอบ 1 ตามเกณฑ์มาตรฐานของคณะ' }
+    ];
+  }
+
+  function makeShortProjectName(fullName) {
+    const s = String(fullName || '').trim();
+    if (/เด็กดี/.test(s)) return 'เด็กดีมีที่เรียน';
+    if (/โอลิมปิก|สอวน/.test(s)) return 'โอลิมปิก (สอวน.)';
+    if (/mdx/i.test(s)) return 'วิชาการ (MDX)';
+    if (/md02|ชนบท/i.test(s)) return 'แพทย์ชนบท MD02';
+    if (/tbat/i.test(s)) return 'วิชาการ (TBAT)';
+    if (/ช้างเผือก|นวัตกรรม/.test(s)) return 'นวัตกรรม & AI';
+    const stripped = s.replace(/^โครงการ/, '').trim();
+    return stripped.length > 20 ? stripped.slice(0, 19) + '…' : stripped || 'โครงการหลัก';
+  }
+
+  function ensureFolderSubfolders(folder) {
+    if (!folder) return null;
+    if (!Array.isArray(folder.available_projects) || !folder.available_projects.length) {
+      folder.available_projects = folder.criteria?.available_projects || getDefaultProjectsClient(folder.faculty, folder.university);
+    }
+    if (!Array.isArray(folder.subfolders) || !folder.subfolders.length) {
+      const defProj = folder.project_name || folder.criteria?.project_name || folder.available_projects[0]?.name || 'โครงการ Portfolio รอบ 1';
+      const sub = {
+        id: 'sub-' + Date.now() + '-' + Math.floor(Math.random() * 999),
+        project_name: defProj,
+        short_name: makeShortProjectName(defProj),
+        criteria: folder.criteria || null,
+        docs_checked: folder.docs_checked || {},
+        sop_parts: folder.sop_parts || { p1: '', p2: '', p3: '', p4: '' },
+        sop_final: folder.sop_final || '',
+        items: Array.isArray(folder.items) ? folder.items : [],
+        template: folder.template || 'editorial',
+        palette: folder.palette || resolveFacultyTheme(folder.faculty).pal
+      };
+      folder.subfolders = [sub];
+      folder.active_subfolder_id = sub.id;
+      folder.project_name = sub.project_name;
+    }
+    let active = folder.subfolders.find((s) => s.id === folder.active_subfolder_id);
+    if (!active) {
+      active = folder.subfolders[0];
+      folder.active_subfolder_id = active.id;
+      applySubfolderToFolder(folder, active);
+    }
+    return active;
+  }
+
+  function syncActiveSubfolderFromFolder(folder) {
+    if (!folder || !Array.isArray(folder.subfolders) || !folder.subfolders.length) return;
+    const active = folder.subfolders.find((s) => s.id === folder.active_subfolder_id) || folder.subfolders[0];
+    if (!active) return;
+    active.criteria = folder.criteria;
+    active.docs_checked = folder.docs_checked || {};
+    active.sop_parts = folder.sop_parts || { p1: '', p2: '', p3: '', p4: '' };
+    active.sop_final = folder.sop_final || '';
+    active.items = Array.isArray(folder.items) ? folder.items : [];
+    active.template = folder.template || 'editorial';
+    active.palette = folder.palette || resolveFacultyTheme(folder.faculty).pal;
+    if (folder.project_name) active.project_name = folder.project_name;
+  }
+
+  function applySubfolderToFolder(folder, sub) {
+    if (!folder || !sub) return;
+    folder.active_subfolder_id = sub.id;
+    folder.project_name = sub.project_name;
+    folder.criteria = sub.criteria || null;
+    folder.docs_checked = sub.docs_checked || {};
+    folder.sop_parts = sub.sop_parts || { p1: '', p2: '', p3: '', p4: '' };
+    folder.sop_final = sub.sop_final || '';
+    folder.items = Array.isArray(sub.items) ? sub.items : [];
+    folder.template = sub.template || 'editorial';
+    folder.palette = sub.palette || resolveFacultyTheme(folder.faculty).pal;
+  }
+
+  function switchSubfolder(folder, subId) {
+    if (!folder) return;
+    syncActiveSubfolderFromFolder(folder);
+    const next = (folder.subfolders || []).find((s) => s.id === subId);
+    if (!next) return;
+    applySubfolderToFolder(folder, next);
+    mitoOut = '';
+    activeYearIdx = Math.max(0, ((folder.criteria?.history || []).length || 5) - 1);
+    syncCloud();
+    render();
+    if (!folder.criteria) lookupCriteriaForFolder(folder);
+  }
+
+  function calcSubfolderPct(sub) {
+    if (!sub) return 0;
+    const proxy = {
+      criteria: sub.criteria,
+      items: sub.items || [],
+      sop_final: sub.sop_final || '',
+      docs_checked: sub.docs_checked || {}
+    };
+    return calcFolderMetrics(proxy).pct;
+  }
 
   function calcAvgGpax() {
     const vals = (workspace.sharedProfile.gpax_terms || []).map((t) => parseFloat(t.gpax)).filter((n) => Number.isFinite(n) && n > 0 && n <= 4);
@@ -291,19 +472,25 @@
   }
 
   async function lookupCriteriaForFolder(folder) {
+    if (!folder) return;
+    ensureFolderSubfolders(folder);
     lookingUpCriteria = true;
     render();
     try {
       const res = await apiFetch('/api/eport/criteria/lookup', {
         method: 'POST',
-        body: JSON.stringify({ faculty: folder.faculty, university: folder.university })
+        body: JSON.stringify({ faculty: folder.faculty, university: folder.university, project_name: folder.project_name || '' })
       });
       if (res.criteria) {
         folder.criteria = res.criteria;
+        if (Array.isArray(res.projects) && res.projects.length) folder.available_projects = res.projects;
+        else if (Array.isArray(res.criteria.available_projects)) folder.available_projects = res.criteria.available_projects;
         folder.updated_at = new Date().toISOString();
+        syncActiveSubfolderFromFolder(folder);
         activeYearIdx = Math.max(0, (res.criteria.history || []).length - 1);
         syncCloud();
-        showToast(`น้อง Mito อัปเดตเกณฑ์ของ “${folder.faculty} · ${folder.university}” เรียบร้อยแล้ว`);
+        const pTag = folder.project_name ? ` · ${makeShortProjectName(folder.project_name)}` : '';
+        showToast(`น้อง Mito อัปเดตเกณฑ์ของ “${folder.faculty}${pTag}” เรียบร้อยแล้ว`);
       }
     } catch {
       showToast('โหลดเกณฑ์ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง', 'warn');
@@ -381,29 +568,160 @@
         <a class="ep-hdr-btn is-dark" href="../register/index.html?next=${encodeURIComponent('/eport/index.html')}">เข้าสู่ระบบ</a>`;
       return;
     }
-    const label = workspace.sharedProfile.nickname || authUser.email?.split('@')[0] || 'สมาชิก BioAre';
+    const label = resolveMemberDisplayName();
     userBar.innerHTML = `
       <a class="ep-hdr-link" href="../exam/index.html">คลังข้อสอบ</a>
       <a class="ep-hdr-link" href="../tcas/index.html">คำนวณ TCAS</a>
       <button type="button" class="ep-hdr-btn" id="epOpenPdpaBtn">${ICO.shield} PDPA</button>
-      <span class="ep-user-pill">${ICO.user} ${esc(label)}${isLocalDemoAuth ? ' (Local)' : ''}</span>
+      <span class="ep-user-pill" title="${esc(label)}">${ICO.user} <span>${esc(label)}${isLocalDemoAuth ? ' (Local)' : ''}</span></span>
       <button type="button" class="ep-hdr-btn" id="epLogoutBtn">ออก</button>`;
     userBar.querySelector('#epOpenPdpaBtn')?.addEventListener('click', () => { showPdpaModal = true; render(); });
     userBar.querySelector('#epLogoutBtn')?.addEventListener('click', async () => {
       if (!isLocalDemoAuth && sb()) try { await sb().auth.signOut(); } catch {}
-      authUser = null; accessToken = ''; isLocalDemoAuth = false; view = 'shelf'; activeFolderId = '';
+      authUser = null; accessToken = ''; isLocalDemoAuth = false; memberProfileCache = null; view = 'shelf'; activeFolderId = '';
       renderUserBar(); render();
     });
   }
 
-  // ---------------- Faculty-Specific "น้องต้องเก็บอะไรบ้าง?" Guide Engine ----------------
+  // ---------------- Faculty & Project-Specific "น้องต้องเก็บอะไรบ้าง?" Guide Engine ----------------
   function getCollectionGuide(folder) {
     const f = String(folder?.faculty || '');
     const u = String(folder?.university || '');
+    const pName = String(folder?.project_name || folder?.criteria?.project_name || '');
+    const pKind = String(folder?.criteria?.project_kind || '');
+    const isDekdee = pKind === 'dekdee' || /เด็กดี|จิตอาสา|คุณธรรม/.test(pName);
+    const isOlympiad = pKind === 'olympiad' || /โอลิมปิก|สอวน/.test(pName);
+    const isQuota = pKind === 'quota' || /ชนบท|md02|cpird|พื้นที่/.test(pName);
     const isDent = /ทันต|dent/i.test(f);
     const isPharm = /เภสัช|pharm/i.test(f);
     const isEng = /วิศว|คอม|ai|eng/i.test(f);
     const isMed = /แพทย|med/i.test(f) && !isDent && !/สัตว|เทคนิค|สหเวช/i.test(f);
+
+    if (isDekdee) {
+      return {
+        groups: [
+          {
+            title: '1. ผลงานความดี จิตอาสา & ผู้นำ (หัวใจโครงการเด็กดีฯ)',
+            badge: 'น้ำหนักสูงสุด',
+            items: [
+              { label: 'จิตอาสาโรงพยาบาล / ชุมชน / ผู้สูงอายุ (รวม ≥ 30 ชม.)', cat: 'volunteer', hours: 30 },
+              { label: 'บทบาทผู้นำ: ประธานชมรม / คณะกรรมการนักเรียน / สภานักเรียน', cat: 'leadership', hours: 20 },
+              { label: 'รางวัลเยาวชนดีเด่น / เด็กดีศรีโรงเรียน / คุณธรรมจริยธรรม', cat: 'certificate', hours: 10 }
+            ]
+          },
+          {
+            title: '2. เอกสารรับรอง & กิจกรรมเสริมตรงสายคณะ',
+            badge: 'ต้องมีในเล่ม',
+            items: [
+              { label: 'หนังสือรับรองความประพฤติและความดีจาก ผอ.โรงเรียน', cat: 'certificate', hours: 0 },
+              { label: `ค่ายวิชาชีพ${f.replace(/^คณะ/, '')} / Open House ${u.replace(/^มหาวิทยาลัย/, 'ม.')}`, cat: 'camp', hours: 12 },
+              { label: 'โครงงานหรือกิจกรรมติวเพื่อน / บำเพ็ญประโยชน์ต่อเนื่อง', cat: 'project', hours: 12 }
+            ]
+          }
+        ],
+        roadmap: {
+          m4: [
+            { step: 'ขั้นที่ 1 · เริ่มสะสมจิตอาสาจริง', text: 'เข้าร่วมชมรมจิตอาสา/กาชาด หรือช่วยงานชุมชนต่อเนื่อง ถ่ายภาพตอนลงมือทำทุกครั้ง' },
+            { step: 'ขั้นที่ 2 · รักษา GPAX & ความประพฤติ', text: `ประคองเกรดเฉลี่ยให้ถึง ≥ ${(folder?.criteria?.min_gpax || 3.5).toFixed(2)} และไม่มีประวัติผิดระเบียบโรงเรียน` },
+            { step: 'ขั้นที่ 3 · เก็บหลักฐานเป็นระบบ', text: 'จดวันที่ จำนวนชั่วโมง และชื่อผู้รับรองกิจกรรมทุกครั้งลงแฟ้มโครงการเด็กดีฯ นี้' }
+          ],
+          m5: [
+            { step: 'ขั้นที่ 1 · รับบทบาทผู้นำจริง', text: 'ลงสมัครกรรมการนักเรียน หัวหน้าชมรม หรือผู้จัดโครงการจิตอาสาเพื่อพิสูจน์ภาวะผู้นำ' },
+            { step: 'ขั้นที่ 2 · เก็บชั่วโมงให้ทะลุ 30 ชม.', text: 'เน้นงานจิตอาสาที่เชื่อมโยงกับวิชาชีพที่อยากเรียน เช่น ดูแลผู้ป่วยหรือช่วยชุมชน' },
+            { step: 'ขั้นที่ 3 · คว้ารางวัลคุณธรรม', text: 'ส่งประกวดเยาวชนดีเด่น / กิจกรรมพัฒนาผู้เรียนระดับโรงเรียน เขตพื้นที่ หรือจังหวัด' }
+          ],
+          m6: [
+            { step: 'ขั้นที่ 1 · ขอหนังสือรับรองความดี', text: 'ขอหนังสือรับรองความประพฤติจาก ผอ. และครูที่ปรึกษา + ปพ.1 ครบ 5 เทอม' },
+            { step: 'ขั้นที่ 2 · เขียน Reflection จากใจจริง', text: 'เล่าใน SOP ว่าจิตอาสาเปลี่ยนมุมมองชีวิตน้องอย่างไร และเชื่อมโยงสู่คณะนี้ยังไง' },
+            { step: 'ขั้นที่ 3 · จัดเล่ม A4 10 หน้าคมๆ', text: 'เรียงผลงานจิตอาสาเด่นสุดไว้หน้าแรก พร้อมภาพหลักฐานจริงและซ้อมตอบคำถามทัศนคติ' }
+          ]
+        }
+      };
+    }
+
+    if (isOlympiad) {
+      return {
+        groups: [
+          {
+            title: '1. เกียรติบัตรโอลิมปิกวิชาการ (หัวใจโครงการ สอวน.)',
+            badge: 'น้ำหนักสูงสุด',
+            items: [
+              { label: 'เกียรติบัตรผ่านค่าย 1–2 สอวน. (ชีววิทยา / เคมี / ฟิสิกส์ / คณิต)', cat: 'olympiad', hours: 60 },
+              { label: 'เกียรติบัตรผู้แทนศูนย์ สอวน. / เหรียญโอลิมปิกระดับชาติ (TBO/TChO)', cat: 'olympiad', hours: 40 },
+              { label: 'โครงงานวิจัยวิทยาศาสตร์ / การแข่งขันวิชาการระดับภาค–ชาติ', cat: 'project', hours: 25 }
+            ]
+          },
+          {
+            title: '2. กิจกรรมเสริมความเข้าใจวิชาชีพ',
+            badge: 'เสริมความโดดเด่น',
+            items: [
+              { label: `ค่ายวิชาชีพ${f.replace(/^คณะ/, '')} / Open House ${u.replace(/^มหาวิทยาลัย/, 'ม.')}`, cat: 'camp', hours: 10 },
+              { label: 'บทบาทติวเตอร์ช่วยติวเพื่อน / พี่เลี้ยงรุ่นน้อง สอวน.', cat: 'leadership', hours: 10 },
+              { label: 'จิตอาสาหรือกิจกรรมแล็บ/ห้องปฏิบัติการวิทยาศาสตร์', cat: 'volunteer', hours: 8 }
+            ]
+          }
+        ],
+        roadmap: {
+          m4: [
+            { step: 'ขั้นที่ 1 · ลุยสนามสอบ สอวน. รอบแรก', text: 'เก็บเนื้อหา ม.ปลาย ล่วงหน้า + ตะลุยข้อสอบเก่า สอวน. ในคลังข้อสอบ BioAre ให้แม่น' },
+            { step: 'ขั้นที่ 2 · เข้าค่าย 1 สอวน.', text: 'ฝึกทำแล็บจริง จดบันทึกสิ่งที่ได้เรียนรู้จากอาจารย์มหาวิทยาลัยในค่าย 1' },
+            { step: 'ขั้นที่ 3 · รักษาเกรดขั้นต่ำ', text: `ประคอง GPAX ให้เกิน ${(folder?.criteria?.min_gpax || 3.25).toFixed(2)} โดยเฉพาะวิชาวิทย์–คณิต` }
+          ],
+          m5: [
+            { step: 'ขั้นที่ 1 · ลุ้นค่าย 2 / ผู้แทนศูนย์', text: 'ปีสำคัญที่สุด! สอบให้ติดค่าย 2 หรือผู้แทนศูนย์ สอวน. เพื่อยื่นโควตาโอลิมปิกได้ทันที' },
+            { step: 'ขั้นที่ 2 · ปั้นโครงงานวิจัยเสริม', text: 'ทำโครงงานวิทยาศาสตร์ที่มีการทดลองจริง เก็บกราฟและบทคัดย่อใส่พอร์ต' },
+            { step: 'ขั้นที่ 3 · เก็บหลักฐานเกียรติบัตร', text: 'สแกนเกียรติบัตร สอวน. ตัวจริงคมชัดเก็บไว้ใน Google Drive พร้อมลิงก์เข้าแฟ้มนี้' }
+          ],
+          m6: [
+            { step: 'ขั้นที่ 1 · เช็กคุณสมบัติศูนย์ สอวน.', text: 'ตรวจประกาศรับสมัครว่ารับเฉพาะค่าย 2 หรือรับค่าย 1 ด้วย พร้อมเตรียมเอกสารตัวจริง' },
+            { step: 'ขั้นที่ 2 · เขียน SOP เชิงวิชาการ', text: 'เชื่อมโยงทักษะการแก้ปัญหาจากค่ายโอลิมปิกสู่เป้าหมายการเรียนและวิจัยในคณะ' },
+            { step: 'ขั้นที่ 3 · เตรียมตอบคำถามเจาะลึกวิชาการ', text: 'ซ้อมอธิบายแล็บและโครงงานที่เคยทำให้น้อง Mito ช่วยเก็งคำถามสัมภาษณ์' }
+          ]
+        }
+      };
+    }
+
+    if (isQuota) {
+      return {
+        groups: [
+          {
+            title: '1. หลักฐานโควตาพื้นที่ & จิตอาสาชุมชน',
+            badge: 'สำคัญมาก',
+            items: [
+              { label: 'จิตอาสาโรงพยาบาลชุมชน / รพ.สต. ในจังหวัดภูมิลำเนา', cat: 'volunteer', hours: 20 },
+              { label: 'ค่ายแพทย์ชนบท / สังเกตการณ์แพทย์ในท้องถิ่น', cat: 'camp', hours: 15 },
+              { label: 'โครงงานแก้ปัญหาสุขภาพหรือสิ่งแวดล้อมในชุมชน', cat: 'project', hours: 15 }
+            ]
+          },
+          {
+            title: '2. ผลงานวิชาการวิทย์–คณิต & เอกสารโควตา',
+            badge: 'ต้องเตรียมครบ',
+            items: [
+              { label: 'ผลการเรียนวิทย์–คณิตเด่น (GPAX ≥ 3.50) + ปพ.1', cat: 'academic', hours: 0 },
+              { label: 'แข่งขันวิชาการชีววิทยา / เคมี / สอวน. ระดับภาค', cat: 'olympiad', hours: 20 },
+              { label: 'เอกสารยืนยันภูมิลำเนาและโรงเรียนในเขตโควตา', cat: 'certificate', hours: 0 }
+            ]
+          }
+        ],
+        roadmap: {
+          m4: [
+            { step: 'ขั้นที่ 1 · ตรวจสิทธิ์เขตพื้นที่', text: 'ตรวจสอบเงื่อนไขทะเบียนบ้านและโรงเรียนในจังหวัดที่รับโควตาให้ชัดเจนตั้งแต่ ม.4' },
+            { step: 'ขั้นที่ 2 · ปูเกรดวิทย์–คณิตให้แน่น', text: 'เน้นชีววิทยา เคมี ฟิสิกส์ คณิต อังกฤษ ให้เกรดเฉลี่ยสะสมเกิน 3.50' },
+            { step: 'ขั้นที่ 3 · เริ่มจิตอาสาใกล้บ้าน', text: 'ช่วยงานสาธารณสุขชุมชน หรืออาสาโรงพยาบาลใกล้บ้านพร้อมถ่ายภาพเก็บไว้' }
+          ],
+          m5: [
+            { step: 'ขั้นที่ 1 · เข้าค่ายแพทย์/วิชาชีพ', text: 'สมัครค่ายอยากเป็นหมอในมหาวิทยาลัยเป้าหมายเพื่อเข้าใจระบบการเรียนแพทย์ชนบท' },
+            { step: 'ขั้นที่ 2 · ทำโครงงานเพื่อชุมชน', text: 'เลือกหัวข้อโครงงานที่ตอบโจทย์ปัญหาจริงในพื้นที่ เช่น โรคท้องถิ่น หรือสุขภาพผู้สูงอายุ' },
+            { step: 'ขั้นที่ 3 · สะสมผลงานวิชาการ', text: 'ลงแข่ง สอวน. หรือตอบปัญหาวิทยาศาสตร์ระดับภาคเพื่อเพิ่มน้ำหนักวิชาการ' }
+          ],
+          m6: [
+            { step: 'ขั้นที่ 1 · รวบรวมเอกสารโควตา', text: 'เตรียม ปพ.1 5 เทอม, สำเนาทะเบียนบ้านตามกำหนดเวลา และใบรับรองแพทย์' },
+            { step: 'ขั้นที่ 2 · เขียน SOP ใจรักชุมชน', text: 'สื่อสารความมุ่งมั่นที่จะกลับมาพัฒนาสาธารณสุขในท้องถิ่นอย่างจริงใจและเป็นรูปธรรม' },
+            { step: 'ขั้นที่ 3 · จัดเล่ม A4 & ซ้อม MMI', text: 'คัดผลงานเด่น 4–6 ชิ้น จัดเล่มไม่เกิน 10 หน้า และซ้อมสถานการณ์จริยธรรมแพทย์' }
+          ]
+        }
+      };
+    }
 
     const groups = [
       {
@@ -520,38 +838,58 @@
       </section>`;
   }
 
-  // ---------------- View 0.5: PDPA Consent Gate ----------------
+  // ---------------- View 0.5: Gorgeous BioAre PDPA Consent Gate ----------------
   function renderPdpaConsentScreen() {
     return `
       <section class="ep-pdpa-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-          <span class="ep-pill is-ok">${ICO.shield} พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล (PDPA พ.ศ. 2562)</span>
-          <small style="color:var(--ep-muted);font-weight:600">เวอร์ชัน ${PDPA_VERSION}</small>
-        </div>
-        <div>
-          <h1 style="margin:0 0 6px;font-family:var(--ep-fh);font-size:24px;color:var(--ep-ink)">นโยบายความเป็นส่วนตัวและความยินยอมการใช้ข้อมูล (PDPA)</h1>
-          <p style="margin:0;font-size:14px;color:var(--ep-muted);line-height:1.65">ก่อนเริ่มสร้างแฟ้มสะสมผลงานใน <b>BioAre ePort Prepare</b> กรุณาอ่านและยืนยันความยินยอมในการจัดเก็บข้อมูลส่วนบุคคลของคุณ</p>
-        </div>
-
-        <div class="ep-pdpa-list">
-          <div class="ep-pdpa-item"><strong>1. ข้อมูลที่เราจัดเก็บ</strong>ชื่อ–นามสกุล, โรงเรียน, เกรดเฉลี่ย (GPAX), ผลสอบภาษา, รายการผลงาน, เนื้อหา SOP และ <b>เฉพาะลิงก์ URL Google Drive</b> (ไม่เก็บไฟล์รูปภาพต้นฉบับไว้บนเซิร์ฟเวอร์)</div>
-          <div class="ep-pdpa-item"><strong>2. วัตถุประสงค์การใช้ข้อมูล</strong>เพื่อช่วยจัดทำ Portfolio ยื่น TCAS รอบ 1, ให้คำแนะนำผ่านน้อง Mito AI และส่งให้ติวเตอร์ BioAre ตรวจเมื่อคุณกดส่งเท่านั้น — <b>ไม่เผยแพร่แก่บุคคลภายนอกเด็ดขาด</b></div>
-          <div class="ep-pdpa-item"><strong>3. การประมวลผลร่วมกับน้อง Mito AI</strong>ส่งเฉพาะข้อความผลงาน เกรด และคณะเป้าหมายเพื่อช่วยเกลาคำ โดย<b>ไม่ส่งเบอร์โทรศัพท์ อีเมล หรือเลขบัตรประชาชน</b></div>
-          <div class="ep-pdpa-item"><strong>4. สิทธิ์ของเจ้าของข้อมูล (PDPA)</strong>สามารถเข้าถึง แก้ไข ดาวน์โหลดสำรองข้อมูล (JSON), ถอนความยินยอม หรือ <b>ลบข้อมูลแฟ้มทั้งหมดถาวร</b> ได้ด้วยตนเองทุกเมื่อผ่านปุ่ม PDPA ด้านบน</div>
+        <div class="ep-pdpa-hero">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span class="ep-pill is-ok">${ICO.shield} พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล (PDPA พ.ศ. 2562)</span>
+              <span class="ep-pill is-accent">เวอร์ชัน ${PDPA_VERSION}</span>
+            </div>
+            <h1>ข้อมูลพอร์ตของน้อง ปลอดภัยและเป็นส่วนตัว 100%</h1>
+            <p>ก่อนเริ่มสร้างแฟ้มสะสมผลงานใน <b>BioAre ePort Prepare (BETA)</b> น้อง Mito ขอแจ้งรายละเอียดการดูแลข้อมูลส่วนบุคคลอย่างโปร่งใสครับ</p>
+          </div>
+          <div class="ep-pdpa-mito">
+            <img src="../website/assets/welcome.webp" alt="น้อง Mito PDPA" />
+          </div>
         </div>
 
-        <div style="font-size:12.5px;color:var(--ep-ink-2);background:#f8f7fc;padding:11px 14px;border-radius:12px;border:1px solid var(--ep-line)">
-          <b>หมายเหตุสำหรับผู้เยาว์ (อายุต่ำกว่า 20 ปี):</b> แนะนำให้แจ้งผู้ปกครองรับทราบถึงการใช้งานระบบเพื่อเตรียมเอกสารสมัครเรียนต่อระดับอุดมศึกษา (TCAS)
-        </div>
+        <div class="ep-pdpa-body">
+          <div class="ep-pdpa-list">
+            <div class="ep-pdpa-item">
+              <span class="ep-pdpa-ico" style="--pi-bg:#f2edff;--pi-col:#6c4be0">${ICO.folder}</span>
+              <div><strong>1. ข้อมูลที่เราจัดเก็บ</strong>ชื่อ–นามสกุล, โรงเรียน, เกรด GPAX, ผลสอบ, รายการผลงาน, เนื้อหา SOP และ <b>เฉพาะลิงก์ URL Google Drive</b> (ไม่เก็บไฟล์ภาพต้นฉบับไว้บนเซิร์ฟเวอร์)</div>
+            </div>
+            <div class="ep-pdpa-item">
+              <span class="ep-pdpa-ico" style="--pi-bg:#eafbf3;--pi-col:#0d8a5a">${ICO.shield}</span>
+              <div><strong>2. ใช้เพื่อเตรียมพอร์ตเท่านั้น</strong>ใช้จัดทำ Portfolio ยื่น TCAS รอบ 1 และให้ติวเตอร์ BioAre ตรวจเมื่อน้องกดส่งเท่านั้น — <b>ไม่เปิดเผยหรือขายข้อมูลแก่บุคคลภายนอกเด็ดขาด</b></div>
+            </div>
+            <div class="ep-pdpa-item">
+              <span class="ep-pdpa-ico" style="--pi-bg:#e6f6fc;--pi-col:#0e7490">${ICO.sparkle}</span>
+              <div><strong>3. การช่วยเกลาคำด้วยน้อง Mito AI</strong>ส่งเฉพาะข้อความผลงาน เกรด และคณะ/โครงการเป้าหมายเพื่อช่วยเกลาคำ โดย<b>ไม่ส่งเบอร์โทร อีเมล หรือเลขบัตรประชาชน</b></div>
+            </div>
+            <div class="ep-pdpa-item">
+              <span class="ep-pdpa-ico" style="--pi-bg:#fff8e6;--pi-col:#b45309">${ICO.download}</span>
+              <div><strong>4. สิทธิ์เต็มของเจ้าของข้อมูล</strong>เข้าถึง แก้ไข ดาวน์โหลดสำเนา (JSON), ถอนความยินยอม หรือ <b>ลบข้อมูลแฟ้มทั้งหมดถาวร</b> ได้ด้วยตนเองทุกเมื่อผ่านปุ่ม PDPA ด้านบน</div>
+            </div>
+          </div>
 
-        <label class="ep-pdpa-check">
-          <input type="checkbox" id="epPdpaChk" />
-          <span>ข้าพเจ้าได้อ่าน เข้าใจ และยินยอมให้ BioAre Academy จัดเก็บและประมวลผลข้อมูลเพื่อการจัดทำแฟ้มสะสมผลงาน ePort Prepare ตามนโยบายคุ้มครองข้อมูลส่วนบุคคล (PDPA) ข้างต้น</span>
-        </label>
+          <div class="ep-pdpa-note">
+            <span style="color:var(--ep-accent);margin-top:1px">${ICO.shield}</span>
+            <span><b>หมายเหตุสำหรับผู้เยาว์ (อายุต่ำกว่า 20 ปี):</b> แนะนำให้แจ้งผู้ปกครองรับทราบถึงการใช้งานระบบเพื่อเตรียมเอกสารสมัครเรียนต่อระดับอุดมศึกษา (TCAS)</span>
+          </div>
 
-        <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap">
-          <a class="ep-btn" href="../index.html">ไม่ยินยอม (กลับหน้าหลัก)</a>
-          <button type="button" class="ep-btn is-primary" id="epAcceptPdpaBtn" disabled>${ICO.check} ยินยอมและเปิดสตูดิโอ ePort →</button>
+          <label class="ep-pdpa-check">
+            <input type="checkbox" id="epPdpaChk" />
+            <span>ข้าพเจ้าได้อ่าน เข้าใจ และยินยอมให้ BioAre Academy จัดเก็บและประมวลผลข้อมูลเพื่อการจัดทำแฟ้มสะสมผลงาน ePort Prepare ตามนโยบายคุ้มครองข้อมูลส่วนบุคคล (PDPA) ข้างต้น</span>
+          </label>
+
+          <div class="ep-pdpa-actions">
+            <a class="ep-btn" href="../index.html">ไม่ยินยอม (กลับหน้าหลัก)</a>
+            <button type="button" class="ep-btn is-primary" id="epAcceptPdpaBtn" disabled>${ICO.check} ยินยอมและเปิดสตูดิโอ ePort →</button>
+          </div>
         </div>
       </section>`;
   }
@@ -564,18 +902,24 @@
     return `
       <div class="ep-modal-bg no-print" id="epPdpaModalBg">
         <div class="ep-modal" role="dialog" aria-modal="true" aria-label="ศูนย์ความเป็นส่วนตัว PDPA">
-          <div style="display:flex;justify-content:space-between;align-items:center">
-            <strong style="font-family:var(--ep-fh);font-size:18px;display:flex;align-items:center;gap:7px">${ICO.shield} ศูนย์ความเป็นส่วนตัว &amp; สิทธิ์ตาม PDPA</strong>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+            <strong style="font-family:var(--ep-fh);font-size:17.5px;display:flex;align-items:center;gap:7px;color:var(--ep-ink)">${ICO.shield} ศูนย์ความเป็นส่วนตัว &amp; สิทธิ์ตาม PDPA</strong>
             <button type="button" class="ep-btn is-sm" id="epClosePdpaModal">ปิด</button>
           </div>
-          <div class="ep-toast is-info" style="font-size:13px">
-            คุณได้ให้ความยินยอมนโยบาย PDPA (${esc(workspace.pdpa?.version || PDPA_VERSION)}) เมื่อ <b>${esc(accDate)}</b> · รูปภาพทั้งหมดเก็บเป็นลิงก์ Google Drive ภายใต้สิทธิ์ของคุณเอง
+          <div class="ep-toast" style="font-size:13px;display:flex;align-items:center;gap:8px">
+            ${ICO.check} <span>ยืนยันนโยบาย PDPA (${esc(workspace.pdpa?.version || PDPA_VERSION)}) แล้วเมื่อ <b>${esc(accDate)}</b> · รูปภาพทั้งหมดอยู่ภายใต้สิทธิ์ Google Drive ของคุณเอง</span>
           </div>
           <div class="ep-pdpa-list">
-            <div class="ep-pdpa-item"><strong>ข้อมูลที่จัดเก็บ</strong>โปรไฟล์การศึกษา, แฟ้มคณะ (${(workspace.folders || []).length} แฟ้ม), รายการผลงาน และลิงก์ URL Google Drive</div>
-            <div class="ep-pdpa-item"><strong>การคุ้มครองสิทธิ์</strong>ไม่มีการเผยแพร่หรือขายข้อมูลต่อบุคคลที่สาม และสามารถส่งออกหรือลบข้อมูลถาวรได้ทันที</div>
+            <div class="ep-pdpa-item">
+              <span class="ep-pdpa-ico" style="--pi-bg:#f2edff;--pi-col:#6c4be0">${ICO.folder}</span>
+              <div><strong>ข้อมูลที่จัดเก็บในบัญชีนี้</strong>โปรไฟล์การศึกษา, แฟ้มคณะ (${(workspace.folders || []).length} แฟ้ม), โครงการย่อย, รายการผลงาน และลิงก์ URL Google Drive</div>
+            </div>
+            <div class="ep-pdpa-item">
+              <span class="ep-pdpa-ico" style="--pi-bg:#eafbf3;--pi-col:#0d8a5a">${ICO.shield}</span>
+              <div><strong>การคุ้มครองสิทธิ์ PDPA</strong>ไม่มีการเผยแพร่หรือขายข้อมูลต่อบุคคลที่สาม สามารถส่งออกสำเนาหรือลบข้อมูลถาวรได้ทันที</div>
+            </div>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;padding-top:10px;border-top:1px solid var(--ep-line)">
+          <div class="ep-pdpa-actions" style="padding-top:12px;border-top:1px solid var(--ep-line)">
             <button type="button" class="ep-btn is-sm" id="epExportPdpaJson">${ICO.download} ดาวน์โหลดข้อมูลของฉัน (JSON)</button>
             <button type="button" class="ep-btn is-sm is-danger" id="epRevokeDeletePdpa">${ICO.trash} ถอนความยินยอม &amp; ลบข้อมูลถาวร</button>
           </div>
@@ -583,13 +927,23 @@
       </div>`;
   }
 
-  // ---------------- View 1: Hardcover Folio Book Shelf ----------------
+  // ---------------- View 1: BioAre Pastel Cloud Banner + Hardcover Folio Shelf ----------------
   function renderShelf() {
     const folders = workspace.folders || [];
+    const totalSubfolders = folders.reduce((s, f) => s + (Array.isArray(f.subfolders) && f.subfolders.length ? f.subfolders.length : 1), 0);
+    const totalItems = folders.reduce((s, f) => {
+      if (Array.isArray(f.subfolders) && f.subfolders.length) {
+        return s + f.subfolders.reduce((ss, sub) => ss + (sub.items || []).length, 0);
+      }
+      return s + (f.items || []).length;
+    }, 0);
+
     const cardsHtml = folders
       .map((f) => {
+        ensureFolderSubfolders(f);
         const m = calcFolderMetrics(f);
         const th = resolveFacultyTheme(f.faculty);
+        const subs = f.subfolders || [];
         return `
         <article class="ep-folio" style="--f-pastel:${th.pastel};--f-ink:${th.ink};--f-deep:${th.deep};--f-accent:${th.accent}">
           <div class="ep-folio-cover">
@@ -607,8 +961,16 @@
             </div>
           </div>
           <div class="ep-folio-body">
+            ${
+              subs.length
+                ? `<div class="ep-folio-subs">
+                    ${subs.map((sb) => `<span class="ep-folio-sub-pill">${esc(sb.short_name || makeShortProjectName(sb.project_name))}</span>`).join('')}
+                  </div>`
+                : ''
+            }
             <div class="ep-folio-stats">
               <div class="ep-folio-nums">
+                <span><b>${subs.length}</b> โครงการ</span>
                 <span><b>${(f.items || []).length}</b> ผลงาน</span>
                 <span>เอกสาร <b>${m.docsDone}/${m.docsTotal || 4}</b></span>
               </div>
@@ -625,15 +987,38 @@
       .join('');
 
     return `
-      <section class="ep-shelf-head">
-        <div>
+      <section class="ep-shelf-banner">
+        <div class="ep-shelf-banner-copy">
           <span class="ep-eyebrow">${ICO.folder} MY PORTFOLIO STUDIO · BETA</span>
-          <h1>แฟ้มสะสมผลงานของฉัน (${folders.length})</h1>
-          <p>สร้างแฟ้มแยกตามคณะและมหาวิทยาลัยที่ตั้งเป้า น้อง Mito AI จะดึงเกณฑ์ 5 ปีและช่วยเก็บข้อมูลทีละส่วน</p>
+          <h1>แฟ้มสะสมผลงาน<span>ของฉัน (${folders.length})</span></h1>
+          <p>สตูดิโอเตรียมแฟ้มพอร์ต TCAS รอบ 1 แบบมีพี่เลี้ยงส่วนตัว — เลือกคณะและมหาลัยแล้วแยก <b>โฟลเดอร์ย่อยตามโครงการ</b> (เช่น เด็กดีมีที่เรียน / โอลิมปิก สอวน.) ให้น้อง Mito ช่วยวางแผนเกณฑ์เฉพาะโครงการได้เลย!</p>
+          <div class="ep-shelf-chips">
+            <span class="ep-shelf-chip">${ICO.folder} แยกแฟ้มตามคณะ &amp; โครงการ</span>
+            <span class="ep-shelf-chip">${ICO.sparkle} ดึงเกณฑ์ย้อนหลัง 5 ปี</span>
+            <span class="ep-shelf-chip">${ICO.book} จัดเล่ม A4 10 หน้า ครบจบ</span>
+          </div>
+          <div class="ep-shelf-actions">
+            <button type="button" class="ep-btn is-primary" id="epNewFolderBtn">${ICO.plus} สร้างแฟ้มคณะใหม่ →</button>
+            ${folders.length === 0 ? '<button type="button" class="ep-btn" id="epLoadSampleFolder">ลองสร้างแฟ้มตัวอย่าง</button>' : ''}
+          </div>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          ${folders.length === 0 ? '<button type="button" class="ep-btn" id="epLoadSampleFolder">ลองสร้างแฟ้มตัวอย่าง</button>' : ''}
-          <button type="button" class="ep-btn is-primary" id="epNewFolderBtn">${ICO.plus} สร้างแฟ้มคณะใหม่</button>
+        <div class="ep-shelf-visual">
+          <div class="ep-mito-bubble">น้อง Mito พร้อมช่วยเตรียมพอร์ตแล้วครับ! 💜</div>
+          <div class="ep-shelf-mito-wrap">
+            <img src="../website/assets/welcome.webp" alt="น้อง Mito BioAre ePort" />
+          </div>
+          ${
+            folders.length > 0
+              ? `<div class="ep-shelf-mini-stats">
+                  <span class="ep-shelf-mini-stat">${folders.length} แฟ้มคณะ</span>
+                  <span class="ep-shelf-mini-stat">${totalSubfolders} โครงการย่อย</span>
+                  <span class="ep-shelf-mini-stat">${totalItems} ผลงาน</span>
+                </div>`
+              : `<div class="ep-shelf-mini-stats">
+                  <span class="ep-shelf-mini-stat">TCAS รอบ 1 · Portfolio</span>
+                  <span class="ep-shelf-mini-stat">PDPA ปลอดภัย</span>
+                </div>`
+          }
         </div>
       </section>
 
@@ -642,7 +1027,7 @@
         <button type="button" class="ep-folio-new" id="epAddFolderTile">
           <span class="ep-folio-new-plus">${ICO.plus}</span>
           <strong style="font-size:15.5px">สร้างแฟ้มคณะใหม่</strong>
-          <small style="color:var(--ep-muted);font-weight:500;max-width:210px">เลือกคณะ + มหาลัย ให้น้อง Mito ดึงเกณฑ์รับสมัครช่วยทันที</small>
+          <small style="color:var(--ep-muted);font-weight:500;max-width:220px">เลือกคณะ + มหาลัย + โครงการรอบ 1 ให้น้อง Mito ดึงเกณฑ์รับสมัครช่วยวางแผนทันที</small>
         </button>
       </section>
     `;
@@ -652,6 +1037,8 @@
   function renderFolderView() {
     const folder = getActiveFolder();
     if (!folder) { view = 'shelf'; return renderShelf(); }
+    const activeSub = ensureFolderSubfolders(folder);
+    const subs = folder.subfolders || [];
     const m = calcFolderMetrics(folder);
     const th = resolveFacultyTheme(folder.faculty);
 
@@ -671,7 +1058,7 @@
             ${renderUniLogo(folder.university, 'is-lg')}
             <div>
               <h1>${esc(folder.name)}</h1>
-              <small>${esc(folder.faculty)} · ${esc(folder.university)}</small>
+              <small>${esc(folder.faculty)} · ${esc(folder.university)}${activeSub?.project_name ? ` · ${esc(activeSub.project_name)}` : ''}</small>
             </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -680,6 +1067,25 @@
               ${ICO.sparkle} ${lookingUpCriteria ? 'กำลังค้นหาเกณฑ์…' : 'อัปเดตเกณฑ์จาก Mito'}
             </button>
           </div>
+        </div>
+
+        <div class="ep-subbar">
+          <div class="ep-subbar-list">
+            <span class="ep-subbar-lbl">${ICO.folder} โฟลเดอร์โครงการย่อย (${subs.length}):</span>
+            ${subs
+              .map((s) => {
+                const isOn = s.id === folder.active_subfolder_id;
+                const spct = isOn ? m.pct : calcSubfolderPct(s);
+                return `
+                <button type="button" class="ep-sub-tab ${isOn ? 'is-active' : ''}" data-switch-sub="${esc(s.id)}" title="${esc(s.project_name)}">
+                  <span>${esc(s.short_name || makeShortProjectName(s.project_name))}</span>
+                  <span class="ep-sub-tab-pct">${spct}%</span>
+                  ${subs.length > 1 ? `<span class="ep-sub-del" data-del-sub="${esc(s.id)}" title="ลบโครงการย่อยนี้">×</span>` : ''}
+                </button>`;
+              })
+              .join('')}
+          </div>
+          <button type="button" class="ep-btn is-soft is-sm" id="epAddSubfolderBtn">${ICO.plus} เพิ่มโครงการย่อย (เช่น เด็กดี / โอลิมปิก)</button>
         </div>
 
         <nav class="ep-steps" aria-label="ลำดับขั้นตอนจัดทำพอร์ต">
@@ -727,8 +1133,8 @@
           <section class="ep-card">
             <div class="ep-card-head">
               <div>
-                <h2>เกณฑ์รับสมัคร · ${esc(folder.faculty)}</h2>
-                <p>${esc(folder.university)} · อัปเดตโดยน้อง Mito AI</p>
+                <h2>เกณฑ์รับสมัคร · ${esc(folder.project_name || folder.faculty)}</h2>
+                <p>${esc(folder.faculty)} · ${esc(folder.university)} · วิเคราะห์โดยน้อง Mito AI</p>
               </div>
               <span class="ep-pill is-ok">${ICO.check} ซิงก์เกณฑ์แล้ว</span>
             </div>
@@ -808,8 +1214,8 @@
             <section class="ep-card">
               <div class="ep-card-head">
                 <div>
-                  <h2>พี่เลี้ยงช่วยวางแผน: น้องต้องเก็บอะไรบ้าง? (${esc(folder.faculty)})</h2>
-                  <p>รายการผลงานที่กรรมการมองหามากที่สุดสำหรับแฟ้มนี้ — กด “+ เก็บเข้าแฟ้ม” เพื่อเริ่มบันทึกได้ทันที</p>
+                  <h2>พี่เลี้ยงช่วยวางแผน: น้องต้องเก็บอะไรบ้าง? (${esc(makeShortProjectName(folder.project_name || folder.faculty))})</h2>
+                  <p>เกณฑ์และผลงานที่กรรมการมองหามากที่สุดสำหรับ <b>${esc(folder.project_name || folder.faculty)}</b> — กด “+ เก็บ” เพื่อเริ่มบันทึกได้ทันที</p>
                 </div>
               </div>
 
@@ -1403,35 +1809,103 @@
   // ---------------- Modals ----------------
   function renderFolderModal() {
     if (!showFolderModal) return '';
-    const f = editingFolderMeta || { name: '', faculty: 'คณะแพทยศาสตร์', university: 'มหาวิทยาลัยขอนแก่น' };
+    const isEdit = Boolean(editingFolderMeta);
+    const fac = isEdit ? editingFolderMeta.faculty : modalDraftFaculty;
+    const uni = isEdit ? editingFolderMeta.university : modalDraftUni;
+    const nm = isEdit ? editingFolderMeta.name : modalDraftName;
+    const projSuggestions = getDefaultProjectsClient(fac, uni);
     return `
       <div class="ep-modal-bg no-print" id="epModalBg">
         <div class="ep-modal" role="dialog" aria-modal="true">
           <div style="display:flex;justify-content:space-between;align-items:center">
-            <strong style="font-family:var(--ep-fh);font-size:18px">${editingFolderMeta ? 'แก้ไขข้อมูลแฟ้มคณะ' : 'สร้างแฟ้มสะสมผลงานใหม่'}</strong>
+            <strong style="font-family:var(--ep-fh);font-size:18px">${isEdit ? 'แก้ไขข้อมูลแฟ้มคณะ' : 'สร้างแฟ้มสะสมผลงานใหม่'}</strong>
             <button type="button" class="ep-btn is-sm" id="epCloseModal">ปิด</button>
           </div>
-          <p style="margin:0;font-size:13.5px;color:var(--ep-muted)">ระบุคณะและมหาวิทยาลัยที่สนใจ น้อง Mito AI จะดึงเกณฑ์รับสมัครย้อนหลัง 5 ปีและรายการเอกสารมาเตรียมให้ทันที</p>
+          <p style="margin:0;font-size:13.2px;color:var(--ep-muted)">ระบุคณะ มหาวิทยาลัย และเลือกโครงการรอบ 1 ที่สนใจ — น้อง Mito จะสร้างโฟลเดอร์ย่อยและดึงเกณฑ์เฉพาะแต่ละโครงการมาช่วยวางแผนทันที</p>
           <div class="ep-field">
-            <label>เลือกคณะยอดนิยม (หรือพิมพ์ชื่อคณะเองด้านล่าง)</label>
+            <label>1. เลือกคณะยอดนิยม (หรือพิมพ์ชื่อคณะเองด้านล่าง)</label>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
-              ${FACULTY_PRESETS.map((qf) => `<button type="button" class="ep-tone-pill ${f.faculty === qf.name ? 'is-on' : ''}" data-pick-qfac="${esc(qf.name)}">${esc(qf.name)}</button>`).join('')}
+              ${FACULTY_PRESETS.map((qf) => `<button type="button" class="ep-tone-pill ${fac === qf.name ? 'is-on' : ''}" data-pick-qfac="${esc(qf.name)}">${esc(qf.name)}</button>`).join('')}
             </div>
           </div>
           <div class="ep-field">
-            <label>เลือกมหาวิทยาลัยเป้าหมาย (พร้อมตราประจำสถาบัน)</label>
+            <label>2. เลือกมหาวิทยาลัยเป้าหมาย (พร้อมตราประจำสถาบัน)</label>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
-              ${UNI_DIRECTORY.slice(0, 10).map((u) => `<button type="button" class="ep-tone-pill ep-uni-chip ${f.university === u.name ? 'is-on' : ''}" data-pick-quni="${esc(u.name)}">${renderUniLogo(u.name, 'is-sm')} ${esc(u.short)}</button>`).join('')}
+              ${UNI_DIRECTORY.slice(0, 10).map((u) => `<button type="button" class="ep-tone-pill ep-uni-chip ${uni === u.name ? 'is-on' : ''}" data-pick-quni="${esc(u.name)}">${renderUniLogo(u.name, 'is-sm')} ${esc(u.short)}</button>`).join('')}
             </div>
           </div>
           <div class="ep-grid2">
-            <div class="ep-field"><label>คณะ / สาขาที่สนใจ *</label><input class="ep-input" id="epFldFaculty" value="${esc(f.faculty)}" placeholder="เช่น คณะทันตแพทยศาสตร์" /></div>
-            <div class="ep-field"><label>มหาวิทยาลัยเป้าหมาย *</label><input class="ep-input" id="epFldUni" list="epUniList" value="${esc(f.university)}" placeholder="เช่น มหาวิทยาลัยขอนแก่น" /><datalist id="epUniList">${QUICK_UNIS.map((u) => `<option value="${esc(u)}"></option>`).join('')}</datalist></div>
+            <div class="ep-field"><label>คณะ / สาขาที่สนใจ *</label><input class="ep-input" id="epFldFaculty" value="${esc(fac)}" placeholder="เช่น คณะทันตแพทยศาสตร์" /></div>
+            <div class="ep-field"><label>มหาวิทยาลัยเป้าหมาย *</label><input class="ep-input" id="epFldUni" list="epUniList" value="${esc(uni)}" placeholder="เช่น มหาวิทยาลัยขอนแก่น" /><datalist id="epUniList">${QUICK_UNIS.map((u) => `<option value="${esc(u)}"></option>`).join('')}</datalist></div>
           </div>
-          <div class="ep-field"><label>ตั้งชื่อแฟ้มสะสมผลงาน *</label><input class="ep-input" id="epFldName" value="${esc(f.name)}" placeholder="เช่น แฟ้มทันตแพทยศาสตร์ · ม.ขอนแก่น" /></div>
-          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px">
+          ${
+            !isEdit
+              ? `<div class="ep-field">
+                  <label>3. โครงการรอบ 1 ที่น้อง Mito ดึงมาให้สำหรับคณะนี้ <span style="font-weight:500;color:var(--ep-muted)">(เลือกได้ 1 โครงการ หรือเลือกหลายโครงการเพื่อแยกโฟลเดอร์ย่อย!)</span></label>
+                  <div class="ep-proj-grid">
+                    ${projSuggestions
+                      .map((pr) => {
+                        const on = modalPickedProjects.includes(pr.name);
+                        return `
+                        <button type="button" class="ep-proj-card ${on ? 'is-on' : ''}" data-toggle-mproj="${esc(pr.name)}">
+                          <div class="ep-proj-card-top">
+                            <span class="ep-pill ${on ? 'is-accent' : ''}">${esc(pr.tag)}</span>
+                            <span style="font-size:12px;font-weight:800;color:${on ? 'var(--ep-accent)' : 'var(--ep-muted)'}">${on ? '✓ เลือกแล้ว' : '+ เลือก'}</span>
+                          </div>
+                          <strong>${esc(pr.name)}</strong>
+                          <small>${esc(pr.desc)}</small>
+                        </button>`;
+                      })
+                      .join('')}
+                  </div>
+                </div>`
+              : ''
+          }
+          <div class="ep-field"><label>ตั้งชื่อแฟ้มสะสมผลงาน *</label><input class="ep-input" id="epFldName" value="${esc(nm)}" placeholder="เช่น แฟ้มแพทยศาสตร์ · ม.ขอนแก่น" /></div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;flex-wrap:wrap">
             <button type="button" class="ep-btn" id="epCancelModal">ยกเลิก</button>
-            <button type="button" class="ep-btn is-accent" id="epSubmitFolderBtn">${ICO.sparkle} ${editingFolderMeta ? 'บันทึก & อัปเดตเกณฑ์จาก Mito' : 'สร้างแฟ้ม & ค้นหาเกณฑ์ทันที'}</button>
+            <button type="button" class="ep-btn is-accent" id="epSubmitFolderBtn">${ICO.sparkle} ${isEdit ? 'บันทึก & อัปเดตเกณฑ์จาก Mito' : `สร้างแฟ้ม${modalPickedProjects.length > 1 ? ` (${modalPickedProjects.length} โครงการย่อย)` : ''} & ค้นหาเกณฑ์`}</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function renderSubfolderModal(folder) {
+    if (!showSubfolderModal || !folder) return '';
+    const existingNames = new Set((folder.subfolders || []).map((s) => s.project_name));
+    const list = (Array.isArray(folder.available_projects) && folder.available_projects.length)
+      ? folder.available_projects
+      : getDefaultProjectsClient(folder.faculty, folder.university);
+    return `
+      <div class="ep-modal-bg no-print" id="epSubModalBg">
+        <div class="ep-modal" role="dialog" aria-modal="true" aria-label="เพิ่มโฟลเดอร์โครงการย่อย">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+            <strong style="font-family:var(--ep-fh);font-size:17.5px">เพิ่มโฟลเดอร์โครงการย่อย · ${esc(folder.faculty)}</strong>
+            <button type="button" class="ep-btn is-sm" id="epCloseSubModal">ปิด</button>
+          </div>
+          ${renderMitoStrip('น้อง Mito ดึงโครงการรอบ 1 ของคณะนี้มาให้แล้ว!', `แต่ละโครงการมีเกณฑ์ต่างกัน (เช่น เด็กดีมีที่เรียนเน้นจิตอาสา 30 ชม. ส่วนโอลิมปิกเน้น สอวน.) แยกเป็นโฟลเดอร์ย่อยเพื่อให้ Mito วางแผนแยกกันได้เลยครับ`)}
+          <div class="ep-proj-grid">
+            ${list
+              .map((pr) => {
+                const hasIt = existingNames.has(pr.name);
+                return `
+                <button type="button" class="ep-proj-card ${hasIt ? 'is-on' : ''}" data-add-sub-proj="${esc(pr.name)}" ${hasIt ? 'disabled' : ''}>
+                  <div class="ep-proj-card-top">
+                    <span class="ep-pill is-accent">${esc(pr.tag)}</span>
+                    <span style="font-size:12px;font-weight:800;color:${hasIt ? 'var(--ep-ok)' : 'var(--ep-accent)'}">${hasIt ? '✓ มีในแฟ้มแล้ว' : '+ สร้างโฟลเดอร์ย่อย'}</span>
+                  </div>
+                  <strong>${esc(pr.name)}</strong>
+                  <small>${esc(pr.desc)}</small>
+                </button>`;
+              })
+              .join('')}
+          </div>
+          <div class="ep-field" style="border-top:1px solid var(--ep-line);padding-top:12px">
+            <label>หรือพิมพ์ชื่อโครงการเฉพาะอื่นๆ เอง</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <input class="ep-input" id="epCustomSubProj" style="flex:1;min-width:180px" placeholder="เช่น โครงการช้างเผือก / โครงการรับตรงโรงเรียนสาธิต" />
+              <button type="button" class="ep-btn is-primary is-sm" id="epAddCustomSubBtn">${ICO.plus} สร้างโฟลเดอร์ย่อย</button>
+            </div>
           </div>
         </div>
       </div>`;
@@ -1541,6 +2015,7 @@
       ${toastMsg ? `<div class="ep-toast is-${toastTone} no-print">${esc(toastMsg)}</div>` : ''}
       ${view === 'shelf' ? renderShelf() : renderFolderView()}
       ${renderFolderModal()}
+      ${renderSubfolderModal(getActiveFolder())}
       ${renderItemModal()}
       ${renderPdpaModal()}
     `;
@@ -1602,7 +2077,7 @@
         method: 'POST',
         body: JSON.stringify({
           mode, lang, tone: mitoTone, variation: mitoVariation,
-          faculty_name: folder.faculty, university: folder.university,
+          faculty_name: folder.project_name ? `${folder.faculty} (${folder.project_name})` : folder.faculty, university: folder.university,
           p1: sp.p1, p2: sp.p2, p3: sp.p3, p4: sp.p4,
           avg_gpax: m.avgGpax, min_gpax: folder.criteria?.min_gpax || 3.5,
           total_hours: m.totalHours, item_count: (folder.items || []).length,
@@ -1650,15 +2125,25 @@
     });
 
     // Shelf
-    const openCreate = () => { editingFolderMeta = null; showFolderModal = true; render(); };
+    const openCreate = () => {
+      editingFolderMeta = null;
+      modalDraftFaculty = 'คณะแพทยศาสตร์';
+      modalDraftUni = 'มหาวิทยาลัยขอนแก่น';
+      modalDraftName = '';
+      const defP = getDefaultProjectsClient(modalDraftFaculty, modalDraftUni);
+      modalPickedProjects = defP[0] ? [defP[0].name] : [];
+      showFolderModal = true;
+      render();
+    };
     app.querySelector('#epNewFolderBtn')?.addEventListener('click', openCreate);
     app.querySelector('#epAddFolderTile')?.addEventListener('click', openCreate);
     app.querySelector('#epLoadSampleFolder')?.addEventListener('click', createSampleFolder);
     app.querySelectorAll('[data-open-folder]').forEach((b) => {
       b.onclick = () => {
         activeFolderId = b.dataset.openFolder; view = 'folder'; folderStep = 1; mitoOut = ''; activeYearIdx = 4;
-        render();
         const f = getActiveFolder();
+        if (f) ensureFolderSubfolders(f);
+        render();
         if (f && !f.criteria) lookupCriteriaForFolder(f);
       };
     });
@@ -1667,6 +2152,70 @@
     });
     app.querySelectorAll('[data-del-folder]').forEach((b) => {
       b.onclick = () => { if (!confirm('ลบแฟ้มสะสมผลงานนี้พร้อมผลงานด้านใน?')) return; workspace.folders = workspace.folders.filter((x) => x.id !== b.dataset.delFolder); syncCloud(); render(); };
+    });
+
+    // Sub-folder Switcher & Modal
+    app.querySelectorAll('[data-switch-sub]').forEach((b) => {
+      b.onclick = (ev) => {
+        if (ev.target.closest('[data-del-sub]')) return;
+        if (folderStep === 2) readStep2InputsIntoState();
+        if (folderStep === 4) readStep4SopIntoFolder(folder);
+        if (folder) switchSubfolder(folder, b.dataset.switchSub);
+      };
+    });
+    app.querySelectorAll('[data-del-sub]').forEach((b) => {
+      b.onclick = (ev) => {
+        ev.stopPropagation();
+        if (!folder || (folder.subfolders || []).length <= 1) return;
+        if (!confirm('ลบโฟลเดอร์โครงการย่อยนี้?')) return;
+        const delId = b.dataset.delSub;
+        folder.subfolders = folder.subfolders.filter((s) => s.id !== delId);
+        if (folder.active_subfolder_id === delId && folder.subfolders[0]) {
+          applySubfolderToFolder(folder, folder.subfolders[0]);
+        }
+        syncCloud();
+        render();
+      };
+    });
+    app.querySelector('#epAddSubfolderBtn')?.addEventListener('click', () => {
+      if (folderStep === 2) readStep2InputsIntoState();
+      if (folderStep === 4) readStep4SopIntoFolder(folder);
+      syncActiveSubfolderFromFolder(folder);
+      showSubfolderModal = true;
+      render();
+    });
+    const closeSubModal = () => { showSubfolderModal = false; render(); };
+    app.querySelector('#epCloseSubModal')?.addEventListener('click', closeSubModal);
+    app.querySelector('#epSubModalBg')?.addEventListener('click', (e) => { if (e.target.id === 'epSubModalBg') closeSubModal(); });
+    const createSubfolderNow = (projName) => {
+      const clean = String(projName || '').trim();
+      if (!folder || !clean) { showToast('กรุณาระบุชื่อโครงการย่อยครับ', 'warn'); return; }
+      syncActiveSubfolderFromFolder(folder);
+      const sub = {
+        id: 'sub-' + Date.now() + '-' + Math.floor(Math.random() * 999),
+        project_name: clean,
+        short_name: makeShortProjectName(clean),
+        criteria: null,
+        docs_checked: {},
+        sop_parts: { p1: '', p2: '', p3: '', p4: '' },
+        sop_final: '',
+        items: [],
+        template: folder.template || 'editorial',
+        palette: folder.palette || resolveFacultyTheme(folder.faculty).pal
+      };
+      folder.subfolders = folder.subfolders || [];
+      folder.subfolders.push(sub);
+      applySubfolderToFolder(folder, sub);
+      showSubfolderModal = false;
+      folderStep = 1;
+      syncCloud();
+      lookupCriteriaForFolder(folder);
+    };
+    app.querySelectorAll('[data-add-sub-proj]').forEach((b) => {
+      b.onclick = () => createSubfolderNow(b.dataset.addSubProj);
+    });
+    app.querySelector('#epAddCustomSubBtn')?.addEventListener('click', () => {
+      createSubfolderNow(app.querySelector('#epCustomSubProj')?.value || '');
     });
 
     // Folder header & Step 1 tabs
@@ -1779,28 +2328,62 @@
     app.querySelector('#epModalBg')?.addEventListener('click', (e) => { if (e.target.id === 'epModalBg') closeFModal(); });
     app.querySelectorAll('[data-pick-qfac]').forEach((b) => {
       b.onclick = () => {
-        const facInp = app.querySelector('#epFldFaculty');
-        const nameInp = app.querySelector('#epFldName');
-        const uniInp = app.querySelector('#epFldUni');
-        if (facInp) facInp.value = b.dataset.pickQfac;
-        if (nameInp && !nameInp.value.trim()) nameInp.value = `แฟ้ม${b.dataset.pickQfac.replace(/^คณะ/, '')} ${uniInp?.value ? '· ' + uniInp.value.replace(/^มหาวิทยาลัย/, 'ม.') : ''}`.trim();
-        app.querySelectorAll('[data-pick-qfac]').forEach((x) => x.classList.toggle('is-on', x === b));
+        const facVal = b.dataset.pickQfac;
+        const uniVal = app.querySelector('#epFldUni')?.value || modalDraftUni;
+        if (editingFolderMeta) {
+          const facInp = app.querySelector('#epFldFaculty');
+          const nameInp = app.querySelector('#epFldName');
+          if (facInp) facInp.value = facVal;
+          if (nameInp && !nameInp.value.trim()) nameInp.value = `แฟ้ม${facVal.replace(/^คณะ/, '')} · ${resolveUniversityMeta(uniVal).short}`;
+          app.querySelectorAll('[data-pick-qfac]').forEach((x) => x.classList.toggle('is-on', x === b));
+          return;
+        }
+        modalDraftFaculty = facVal;
+        modalDraftUni = uniVal;
+        modalDraftName = `แฟ้ม${facVal.replace(/^คณะ/, '')} · ${resolveUniversityMeta(uniVal).short}`;
+        const projs = getDefaultProjectsClient(modalDraftFaculty, modalDraftUni);
+        modalPickedProjects = projs[0] ? [projs[0].name] : [];
+        render();
       };
     });
     app.querySelectorAll('[data-pick-quni]').forEach((b) => {
       b.onclick = () => {
-        const uniInp = app.querySelector('#epFldUni');
-        const facInp = app.querySelector('#epFldFaculty');
-        const nameInp = app.querySelector('#epFldName');
-        if (uniInp) uniInp.value = b.dataset.pickQuni;
-        if (nameInp && facInp?.value) nameInp.value = `แฟ้ม${facInp.value.replace(/^คณะ/, '')} · ${resolveUniversityMeta(b.dataset.pickQuni).short}`;
-        app.querySelectorAll('[data-pick-quni]').forEach((x) => x.classList.toggle('is-on', x === b));
+        const uniVal = b.dataset.pickQuni;
+        const facVal = app.querySelector('#epFldFaculty')?.value || modalDraftFaculty;
+        if (editingFolderMeta) {
+          const uniInp = app.querySelector('#epFldUni');
+          const nameInp = app.querySelector('#epFldName');
+          if (uniInp) uniInp.value = uniVal;
+          if (nameInp && facVal) nameInp.value = `แฟ้ม${facVal.replace(/^คณะ/, '')} · ${resolveUniversityMeta(uniVal).short}`;
+          app.querySelectorAll('[data-pick-quni]').forEach((x) => x.classList.toggle('is-on', x === b));
+          return;
+        }
+        modalDraftFaculty = facVal;
+        modalDraftUni = uniVal;
+        modalDraftName = `แฟ้ม${facVal.replace(/^คณะ/, '')} · ${resolveUniversityMeta(uniVal).short}`;
+        const projs = getDefaultProjectsClient(modalDraftFaculty, modalDraftUni);
+        modalPickedProjects = projs[0] ? [projs[0].name] : [];
+        render();
+      };
+    });
+    app.querySelectorAll('[data-toggle-mproj]').forEach((b) => {
+      b.onclick = () => {
+        modalDraftFaculty = app.querySelector('#epFldFaculty')?.value || modalDraftFaculty;
+        modalDraftUni = app.querySelector('#epFldUni')?.value || modalDraftUni;
+        modalDraftName = app.querySelector('#epFldName')?.value || modalDraftName;
+        const nm = b.dataset.toggleMproj;
+        if (modalPickedProjects.includes(nm)) {
+          if (modalPickedProjects.length > 1) modalPickedProjects = modalPickedProjects.filter((x) => x !== nm);
+        } else {
+          modalPickedProjects = [...modalPickedProjects, nm];
+        }
+        render();
       };
     });
     app.querySelector('#epSubmitFolderBtn')?.addEventListener('click', () => {
       const fac = (app.querySelector('#epFldFaculty')?.value || '').trim();
       const uni = (app.querySelector('#epFldUni')?.value || '').trim();
-      const nm = (app.querySelector('#epFldName')?.value || '').trim() || `แฟ้ม${fac.replace(/^คณะ/, '')} · ${uni}`;
+      const nm = (app.querySelector('#epFldName')?.value || '').trim() || `แฟ้ม${fac.replace(/^คณะ/, '')} · ${resolveUniversityMeta(uni).short}`;
       if (!fac || !uni) { showToast('กรุณาระบุชื่อคณะและมหาวิทยาลัยเป้าหมายครับ', 'warn'); return; }
       const th = resolveFacultyTheme(fac);
       if (editingFolderMeta) {
@@ -1808,12 +2391,32 @@
         editingFolderMeta.faculty = fac;
         editingFolderMeta.university = uni;
         editingFolderMeta.palette = th.pal;
+        editingFolderMeta.available_projects = getDefaultProjectsClient(fac, uni);
         const target = editingFolderMeta;
         showFolderModal = false; editingFolderMeta = null;
         syncCloud(); lookupCriteriaForFolder(target);
       } else {
+        const avail = getDefaultProjectsClient(fac, uni);
+        const chosenNames = modalPickedProjects.length ? modalPickedProjects : [avail[0]?.name || 'โครงการ Portfolio รอบ 1'];
+        const subfolders = chosenNames.map((pname, idx) => ({
+          id: 'sub-' + (Date.now() + idx) + '-' + Math.floor(Math.random() * 999),
+          project_name: pname,
+          short_name: makeShortProjectName(pname),
+          criteria: null,
+          docs_checked: {},
+          sop_parts: { p1: '', p2: '', p3: '', p4: '' },
+          sop_final: '',
+          items: [],
+          template: 'editorial',
+          palette: th.pal
+        }));
+        const firstSub = subfolders[0];
         const nf = {
           id: 'fld-' + Date.now(), name: nm, faculty: fac, university: uni,
+          project_name: firstSub.project_name,
+          available_projects: avail,
+          subfolders,
+          active_subfolder_id: firstSub.id,
           template: 'editorial', palette: th.pal, criteria: null, docs_checked: {},
           sop_parts: { p1: '', p2: '', p3: '', p4: '' }, sop_final: '', items: [],
           updated_at: new Date().toISOString()
@@ -1883,6 +2486,25 @@
     });
   }
 
+  async function enrichMemberDisplayNameQuietly(client) {
+    if (!client || isLocalDemoAuth) return;
+    try {
+      const r1 = await client.rpc('bioare_student_sync30').then((x) => x, (error) => ({ error }));
+      const s1 = r1?.data?.student || r1?.data;
+      if (s1 && (s1.nickname || s1.full_name || s1.name)) {
+        memberProfileCache = { ...(memberProfileCache || {}), ...s1 };
+        renderUserBar();
+        return;
+      }
+      const r2 = await client.rpc('student_v11_bootstrap').then((x) => x, (error) => ({ error }));
+      const s2 = r2?.data?.student || r2?.data?.profile;
+      if (s2 && (s2.nickname || s2.full_name || s2.name)) {
+        memberProfileCache = { ...(memberProfileCache || {}), ...s2 };
+        renderUserBar();
+      }
+    } catch {}
+  }
+
   async function boot() {
     try {
       const client = sb();
@@ -1892,6 +2514,7 @@
           authUser = data.session.user;
           accessToken = data.session.access_token || '';
           loadLocal();
+          enrichMemberDisplayNameQuietly(client);
           try {
             const st = await apiFetch('/api/eport/state');
             if (st?.profile && Array.isArray(st.profile.folders)) {
