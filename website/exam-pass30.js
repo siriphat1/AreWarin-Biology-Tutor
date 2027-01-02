@@ -229,10 +229,13 @@
         cachedActiveCourseDetails = [];
         return [];
       }
+      const safeRpc = async (fn, args) => {
+        try { return args !== undefined ? await client.rpc(fn, args) : await client.rpc(fn); } catch { return { data: null }; }
+      };
       const detailsMap = new Map();
       const [vidRes, bootRes] = await Promise.all([
-        client.rpc('bioare_video_list27').catch(() => ({ data: null })),
-        client.rpc('student_v11_bootstrap').catch(() => ({ data: null }))
+        safeRpc('bioare_video_list27'),
+        safeRpc('student_v11_bootstrap')
       ]);
       // 1) Active Video Courses
       const vRows = Array.isArray(vidRes?.data) ? vidRes.data : vidRes?.data?.courses || vidRes?.data?.items || [];
