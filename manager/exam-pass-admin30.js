@@ -98,10 +98,14 @@
       grpMap.set(gid, cur);
     };
 
+    const safeRpc = async (fn, args) => {
+      try { return await sb.rpc(fn, args); } catch { return { data: null }; }
+    };
+
     const [repRes, grpRes, lineRes] = await Promise.all([
-      sb.rpc('bioare_replays_manage30', { p: { op: 'list' } }).catch(() => ({ data: null })),
-      sb.rpc('bioare_group_attendance_roster21', { p_day: today }).catch(() => ({ data: null })),
-      sb.rpc('bioare_line_roster35', { p_day: today }).catch(() => ({ data: null }))
+      safeRpc('bioare_replays_manage30', { p: { op: 'list' } }),
+      safeRpc('bioare_group_attendance_roster21', { p_day: today }),
+      safeRpc('bioare_line_roster35', { p_day: today })
     ]);
 
     // 1. Real Group Classes (with members & tutor!) from bioare_group_attendance_roster21
@@ -120,7 +124,7 @@
     // 2. Real Live Students (with courses & tutor!) from bioare_line_roster35 or bioare_time_students19
     let stuRows = Array.isArray(lineRes?.data?.students) ? lineRes.data.students : [];
     if (!stuRows.length) {
-      const fb19 = await sb.rpc('bioare_time_students19', { p_day: today }).catch(() => ({ data: null }));
+      const fb19 = await safeRpc('bioare_time_students19', { p_day: today });
       stuRows = Array.isArray(fb19?.data?.students) ? fb19.data.students : Array.isArray(fb19?.data) ? fb19.data : [];
     }
     stuRows.forEach((s) => addStudent(s));
