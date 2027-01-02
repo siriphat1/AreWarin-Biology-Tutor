@@ -61,13 +61,73 @@
     { name: 'มหาวิทยาลัยศิลปากร', short: 'ศิลปากร', logo: '../website/uni-logos/su.svg' }
   ];
 
-  const PROJECT_PRESETS = [
-    'โครงการเด็กดีมีที่เรียน',
-    'โครงการโอลิมปิกวิชาการ (สอวน.)',
-    'โครงการผู้มีความสามารถพิเศษทางวิชาการ (MDX / TBAT)',
-    'โครงการแพทย์เพื่อชาวชนบท (MD02 / CPIRD)',
-    'โครงการ Portfolio รอบ 1 (ทั่วไป)'
-  ];
+  function getMajorsClient(faculty, university) {
+    const f = String(faculty || '');
+    const u = String(university || '');
+    const isKKU = /ขอนแก่น|kku/i.test(u);
+    if (/ทันต|dent/i.test(f)) return ['สาขาวิชาทันตแพทยศาสตร์ (ท.บ.)'];
+    if (/สัตว|vet/i.test(f)) return ['สาขาวิชาสัตวแพทยศาสตร์ (สพ.บ.)'];
+    if (/เภสัช|pharm/i.test(f)) return ['สาขาวิชาบริบาลทางเภสัชกรรม', 'สาขาวิชาเภสัชกรรมอุตสาหการ'];
+    if (/พยาบาล|nurs/i.test(f)) return ['สาขาวิชาพยาบาลศาสตร์ (พย.บ.)'];
+    if (/สหเวช|เทคนิคการแพทย์|กายภาพ/i.test(f)) return ['สาขาวิชาเทคนิคการแพทย์', 'สาขาวิชากายภาพบำบัด', 'สาขาวิชารังสีเทคนิค'];
+    if (/วิศว|eng/i.test(f)) return ['สาขาวิชาวิศวกรรมคอมพิวเตอร์', 'สาขาวิชาวิศวกรรมไฟฟ้า', 'สาขาวิชาวิศวกรรมเครื่องกล', 'สาขาวิชาวิศวกรรมโยธา'];
+    if (/วิทยา|ชีวเคมี|sci/i.test(f)) return ['สาขาวิชาชีววิทยา', 'สาขาวิชาชีวเคมี / จุลชีววิทยา', 'สาขาวิชาวิทยาการคอมพิวเตอร์', 'สาขาวิชาเคมี'];
+    if (/แพทย|med/i.test(f)) {
+      const list = ['สาขาวิชาแพทยศาสตร์ (พ.บ.)', 'สาขาวิชาเวชนิทัศน์ (สื่อการแพทย์)', 'สาขาวิชารังสีเทคนิค'];
+      if (!isKKU) list.push('สาขาวิชาเทคโนโลยีการศึกษาแพทยศาสตร์');
+      return list;
+    }
+    return ['สาขาวิชาหลัก'];
+  }
+
+  function getFallbackProjectsClient(faculty, major, university) {
+    const f = String(faculty || '');
+    const mj = String(major || '');
+    const u = String(university || '');
+    const isKKU = /ขอนแก่น|kku/i.test(u);
+    const isCU = /จุฬา|chula/i.test(u);
+    const isDent = /ทันต|dent/i.test(f);
+    const isMedFac = /แพทย|med/i.test(f) && !isDent && !/สัตว|เทคนิค|สหเวช/i.test(f);
+    const isArtMed = /เวชนิทัศน์|สื่อการแพทย์|เทคโนโลยีการศึกษาแพทย/i.test(mj);
+    const isRadMed = /รังสีเทคนิค|กายภาพ|เทคนิคการแพทย์/i.test(mj);
+    const isPureMD = isMedFac && !isArtMed && !isRadMed;
+
+    if (isArtMed) {
+      return [
+        { name: 'โครงการเด็กดีมีที่เรียน', tag: 'จิตอาสา · ผู้นำ' },
+        { name: 'โครงการรับตรง Portfolio ศิลปะและการออกแบบสื่อการแพทย์', tag: 'พอร์ตศิลปะ' },
+        { name: 'โครงการความสามารถพิเศษด้านศิลปะและสื่อดิจิทัล', tag: 'ความสามารถพิเศษ' }
+      ];
+    }
+    if (isPureMD) {
+      if (isCU) {
+        return [
+          { name: 'โครงการรับสมัครคัดเลือกนักเรียนที่มีความถนัดทางภาษาอังกฤษและวิชาการ (TBAT + CU-AAT)', tag: 'วิชาการ · ภาษา' },
+          { name: 'โครงการโอลิมปิกวิชาการ (สอวน.)', tag: 'โอลิมปิก สอวน.' },
+          { name: 'โครงการความสามารถพิเศษทางภาษาอังกฤษและวิจัยทางการแพทย์', tag: 'ภาษาอังกฤษ' }
+        ];
+      }
+      return [
+        { name: isKKU ? 'โครงการผู้มีความสามารถพิเศษทางวิชาการ (MDX)' : 'โครงการผู้มีความสามารถพิเศษทางวิชาการ (รอบ 1)', tag: 'วิชาการ · ภาษา' },
+        { name: 'โครงการความสามารถพิเศษทางภาษาอังกฤษ (IELTS / นานาชาติ)', tag: 'ภาษาอังกฤษ' },
+        { name: 'โครงการโอลิมปิกวิชาการ (สอวน.)', tag: 'โอลิมปิก สอวน.' },
+        { name: isKKU ? 'โครงการแพทย์เพื่อชาวชนบท (MD02 / CPIRD)' : 'โครงการผลิตแพทย์เพิ่มเพื่อชาวชนบท (CPIRD)', tag: 'โควตาพื้นที่' }
+      ];
+    }
+    if (isDent) {
+      return [
+        { name: isKKU ? 'โครงการผู้มีความสามารถพิเศษทางวิชาการ (DTX / ภาษาอังกฤษ)' : 'โครงการความสามารถพิเศษทางวิชาการและภาษาอังกฤษ', tag: 'วิชาการ · ภาษา' },
+        { name: 'โครงการโอลิมปิกวิชาการ (สอวน.)', tag: 'โอลิมปิก สอวน.' },
+        { name: 'โครงการทันตแพทย์เพื่อชุมชน / โควตาพื้นที่', tag: 'โควตาพื้นที่' }
+      ];
+    }
+    return [
+      { name: 'โครงการเด็กดีมีที่เรียน', tag: 'จิตอาสา · ผู้นำ' },
+      { name: 'โครงการโอลิมปิกวิชาการ (สอวน.)', tag: 'โอลิมปิก สอวน.' },
+      { name: 'โครงการผู้มีความสามารถพิเศษทางวิชาการ / เรียนดี', tag: 'วิชาการ' },
+      { name: 'โครงการ Portfolio รอบ 1 (ทั่วไป)', tag: 'Portfolio' }
+    ];
+  }
 
   const MODES = [
     { key: 'warmup', title: '🤝 อุ่นเครื่องพี่เลี้ยง', desc: 'บรรยากาศเป็นกันเอง เหมาะเริ่มซ้อมจับทางคำถาม' },
@@ -110,8 +170,9 @@
 
   let cfg = {
     faculty: 'คณะแพทยศาสตร์',
+    major: 'สาขาวิชาแพทยศาสตร์ (พ.บ.)',
     university: 'มหาวิทยาลัยขอนแก่น',
-    project_name: 'โครงการโอลิมปิกวิชาการ (สอวน.)',
+    project_name: 'โครงการผู้มีความสามารถพิเศษทางวิชาการ (MDX)',
     mode: 'mmi',
     interviewerStyle: 'friendly', // 'friendly' | 'serious'
     voiceRate: 1.0,
@@ -119,6 +180,11 @@
     gpax: '',
     items: []
   };
+
+  let liveProjects = getFallbackProjectsClient(cfg.faculty, cfg.major, cfg.university);
+  let loadingProjects = false;
+  let projectsSourceNote = '';
+  let projectsLookupSeq = 0;
 
   let questions = [];
   let sourcesSummary = '';
@@ -412,6 +478,7 @@
             id: f.id,
             name: f.name || `${f.faculty} · ${f.university}`,
             faculty: f.faculty || 'คณะแพทยศาสตร์',
+            major: f.major || getMajorsClient(f.faculty || 'คณะแพทยศาสตร์', f.university || 'มหาวิทยาลัยขอนแก่น')[0],
             university: f.university || 'มหาวิทยาลัยขอนแก่น',
             project_name: activeSub?.project_name || f.project_name || '',
             nickname: p.nickname || p.full_name_th || '',
@@ -424,12 +491,43 @@
     eportFolders = found;
   }
 
+  async function fetchLiveProjectsForInterview(faculty, major, university, forceRefresh = false) {
+    const seq = ++projectsLookupSeq;
+    liveProjects = getFallbackProjectsClient(faculty, major, university);
+    if (!liveProjects.some((p) => p.name === cfg.project_name) && !cfg.project_name) {
+      cfg.project_name = liveProjects[0]?.name || '';
+    }
+    loadingProjects = true;
+    projectsSourceNote = '';
+    render();
+    try {
+      const res = await apiFetch('/api/eport/projects/lookup', {
+        method: 'POST',
+        body: JSON.stringify({ faculty, major, university, force_refresh: forceRefresh })
+      });
+      if (seq !== projectsLookupSeq) return;
+      if (Array.isArray(res.projects) && res.projects.length) {
+        liveProjects = res.projects;
+        projectsSourceNote = res.source_note || '';
+        if (!liveProjects.some((p) => p.name === cfg.project_name)) {
+          cfg.project_name = liveProjects[0]?.name || cfg.project_name;
+        }
+      }
+    } catch {} finally {
+      if (seq === projectsLookupSeq) {
+        loadingProjects = false;
+        render();
+      }
+    }
+  }
+
   function applyEportFolder(folderObj) {
     if (!folderObj) return;
     linkedEportId = folderObj.id;
     cfg.faculty = folderObj.faculty;
+    cfg.major = folderObj.major || getMajorsClient(folderObj.faculty, folderObj.university)[0] || '';
     cfg.university = folderObj.university;
-    cfg.project_name = folderObj.project_name || cfg.project_name;
+    cfg.project_name = folderObj.project_name || getFallbackProjectsClient(cfg.faculty, cfg.major, cfg.university)[0]?.name || '';
     if (folderObj.nickname) cfg.nickname = folderObj.nickname;
     if (folderObj.gpax) cfg.gpax = folderObj.gpax;
     cfg.items = Array.isArray(folderObj.items) ? folderObj.items : [];
@@ -446,6 +544,7 @@
         method: 'POST',
         body: JSON.stringify({
           faculty: cfg.faculty,
+          major: cfg.major,
           university: cfg.university,
           project_name: cfg.project_name,
           mode: cfg.mode,
@@ -463,7 +562,7 @@
       qIdx = 0;
       activeTab = 'studio';
       if (questions[0]) resetTimerForQuestion(questions[0]);
-      showToast(forceRefresh ? 'ดึงแนวคำถามสัมภาษณ์ชุดใหม่จากหลายแหล่งเรียบร้อยแล้วครับ!' : `เตรียมห้องซ้อม ${cfg.faculty} (${questions.length} คำถาม) พร้อมแล้ว!`);
+      showToast(forceRefresh ? 'ดึงแนวคำถามสัมภาษณ์ชุดใหม่จากหลายแหล่งเรียบร้อยแล้วครับ!' : `เตรียมห้องซ้อม ${cfg.faculty}${cfg.major ? ` · ${cfg.major}` : ''} (${questions.length} คำถาม) พร้อมแล้ว!`);
     } catch (err) {
       showToast('ดึงแนวคำถามไม่สำเร็จ: ' + err.message, 'err');
     } finally {
@@ -484,6 +583,7 @@
           action: 'hint',
           question: q.question,
           faculty: cfg.faculty,
+          major: cfg.major,
           university: cfg.university,
           project_name: cfg.project_name,
           mode: cfg.mode,
@@ -527,6 +627,7 @@
           question: q.question,
           answer: ans,
           faculty: cfg.faculty,
+          major: cfg.major,
           university: cfg.university,
           project_name: cfg.project_name,
           mode: cfg.mode,
@@ -570,6 +671,7 @@
           question: q.question,
           answer: ans,
           faculty: cfg.faculty,
+          major: cfg.major,
           university: cfg.university,
           project_name: cfg.project_name,
           mode: cfg.mode,
@@ -705,7 +807,7 @@
 
         <div class="iv-grid2">
           <div class="iv-field">
-            <label>คณะ / สาขา (พิมพ์แก้ไขเองได้)</label>
+            <label>คณะ (พิมพ์แก้ไขเองได้)</label>
             <input class="iv-input" id="ivFacInp" value="${esc(cfg.faculty)}" placeholder="เช่น คณะแพทยศาสตร์" />
           </div>
           <div class="iv-field">
@@ -715,15 +817,27 @@
         </div>
 
         <div class="iv-field">
-          <label>3. โครงการที่ยื่นสมัคร (เกณฑ์คำถามต่างกันในแต่ละโครงการ!)</label>
+          <label>3. เลือกสาขาวิชาภายในคณะ (แต่ละสาขาเปิดรับคนละโครงการกัน!)</label>
           <div class="iv-pick-row" style="margin-bottom:4px">
-            ${PROJECT_PRESETS.map((p) => `<button type="button" class="iv-pick-btn ${cfg.project_name === p ? 'is-on' : ''}" data-pick-proj="${esc(p)}">${esc(p)}</button>`).join('')}
+            ${getMajorsClient(cfg.faculty, cfg.university).map((mj) => `<button type="button" class="iv-pick-btn ${cfg.major === mj ? 'is-on' : ''}" data-pick-major="${esc(mj)}">${esc(mj)}</button>`).join('')}
           </div>
-          <input class="iv-input" id="ivProjInp" value="${esc(cfg.project_name)}" placeholder="เช่น โครงการเด็กดีมีที่เรียน หรือ โครงการโอลิมปิก สอวน." />
+          <input class="iv-input" id="ivMajorInp" value="${esc(cfg.major)}" placeholder="เช่น สาขาวิชาแพทยศาสตร์ (พ.บ.) หรือ สาขาวิชาเวชนิทัศน์" />
         </div>
 
         <div class="iv-field">
-          <label>4. เลือกรูปแบบห้องสัมภาษณ์ &amp; บุคลิกกรรมการ</label>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <label style="margin:0">4. โครงการรอบ 1 ที่เปิดรับจริงของสาขานี้ ${loadingProjects ? '<span style="color:var(--iv-accent)">(กำลังดึงข้อมูลจริง…)</span>' : ''}</label>
+            <button type="button" class="iv-btn is-soft is-sm" id="ivRefreshProjBtn" ${loadingProjects ? 'disabled' : ''}>${ICO.refresh} ดึงโครงการล่าสุด</button>
+          </div>
+          <div class="iv-pick-row" style="margin-bottom:4px">
+            ${(liveProjects.length ? liveProjects : getFallbackProjectsClient(cfg.faculty, cfg.major, cfg.university)).map((p) => `<button type="button" class="iv-pick-btn ${cfg.project_name === p.name ? 'is-on' : ''}" data-pick-proj="${esc(p.name)}">${esc(p.name)}</button>`).join('')}
+          </div>
+          <input class="iv-input" id="ivProjInp" value="${esc(cfg.project_name)}" placeholder="เลือกจากด้านบนหรือพิมพ์ชื่อโครงการเองได้" />
+          ${projectsSourceNote ? `<small style="color:var(--iv-muted);font-size:11.8px">📡 ${esc(projectsSourceNote)}</small>` : ''}
+        </div>
+
+        <div class="iv-field">
+          <label>5. เลือกรูปแบบห้องสัมภาษณ์ &amp; บุคลิกกรรมการ</label>
           <div class="iv-grid4">
             ${MODES.map((m) => `
               <button type="button" class="iv-mode-card ${cfg.mode === m.key ? 'is-on' : ''}" data-pick-mode="${m.key}">
@@ -781,7 +895,7 @@
       <div class="iv-room-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <button type="button" class="iv-btn is-sm" id="ivBackToSetupBtn">← เปลี่ยนคณะ</button>
-          <span class="iv-pill is-accent">${esc(cfg.faculty)} · ${esc(cfg.university.replace(/^มหาวิทยาลัย/, 'ม.'))}</span>
+          <span class="iv-pill is-accent">${esc(cfg.faculty)}${cfg.major ? ` · ${esc(cfg.major)}` : ''} · ${esc(cfg.university.replace(/^มหาวิทยาลัย/, 'ม.'))}</span>
           ${cfg.project_name ? `<span class="iv-pill">${esc(cfg.project_name)}</span>` : ''}
         </div>
         <button type="button" class="iv-btn is-soft is-sm" id="ivRefreshBankBtn" ${loadingQuestions ? 'disabled' : ''}>
@@ -1059,10 +1173,12 @@
 
   function syncSetupInputs() {
     const f = app.querySelector('#ivFacInp')?.value;
+    const mj = app.querySelector('#ivMajorInp')?.value;
     const u = app.querySelector('#ivUniInp')?.value;
     const pr = app.querySelector('#ivProjInp')?.value;
     const hl = app.querySelector('#ivQuickHighlight')?.value;
     if (f !== undefined) cfg.faculty = f.trim() || cfg.faculty;
+    if (mj !== undefined) cfg.major = mj.trim();
     if (u !== undefined) cfg.university = u.trim() || cfg.university;
     if (pr !== undefined) cfg.project_name = pr.trim();
     if (hl !== undefined && hl.trim()) {
@@ -1087,15 +1203,43 @@
         const found = eportFolders.find((x) => x.id === b.dataset.pickEport);
         if (found) {
           applyEportFolder(found);
+          fetchLiveProjectsForInterview(cfg.faculty, cfg.major, cfg.university, false);
           showToast(`ดึงข้อมูลแฟ้ม “${found.name}” (${found.items.length} ผลงานจริง) เข้าห้องซ้อมแล้ว!`);
         }
       };
     });
     app.querySelectorAll('[data-pick-fac]').forEach((b) => {
-      b.onclick = () => { syncSetupInputs(); cfg.faculty = b.dataset.pickFac; linkedEportId = ''; render(); };
+      b.onclick = () => {
+        syncSetupInputs();
+        cfg.faculty = b.dataset.pickFac;
+        cfg.major = getMajorsClient(cfg.faculty, cfg.university)[0] || '';
+        cfg.project_name = getFallbackProjectsClient(cfg.faculty, cfg.major, cfg.university)[0]?.name || '';
+        linkedEportId = '';
+        fetchLiveProjectsForInterview(cfg.faculty, cfg.major, cfg.university, false);
+      };
     });
     app.querySelectorAll('[data-pick-uni]').forEach((b) => {
-      b.onclick = () => { syncSetupInputs(); cfg.university = b.dataset.pickUni; linkedEportId = ''; render(); };
+      b.onclick = () => {
+        syncSetupInputs();
+        cfg.university = b.dataset.pickUni;
+        const mjs = getMajorsClient(cfg.faculty, cfg.university);
+        if (!mjs.includes(cfg.major)) cfg.major = mjs[0] || '';
+        cfg.project_name = getFallbackProjectsClient(cfg.faculty, cfg.major, cfg.university)[0]?.name || '';
+        linkedEportId = '';
+        fetchLiveProjectsForInterview(cfg.faculty, cfg.major, cfg.university, false);
+      };
+    });
+    app.querySelectorAll('[data-pick-major]').forEach((b) => {
+      b.onclick = () => {
+        syncSetupInputs();
+        cfg.major = b.dataset.pickMajor;
+        cfg.project_name = getFallbackProjectsClient(cfg.faculty, cfg.major, cfg.university)[0]?.name || '';
+        fetchLiveProjectsForInterview(cfg.faculty, cfg.major, cfg.university, false);
+      };
+    });
+    app.querySelector('#ivRefreshProjBtn')?.addEventListener('click', () => {
+      syncSetupInputs();
+      fetchLiveProjectsForInterview(cfg.faculty, cfg.major, cfg.university, true);
     });
     app.querySelectorAll('[data-pick-proj]').forEach((b) => {
       b.onclick = () => { syncSetupInputs(); cfg.project_name = b.dataset.pickProj; render(); };
@@ -1230,10 +1374,14 @@
       applyEportFolder(eportFolders[0]);
     }
     if (qs.get('faculty')) cfg.faculty = qs.get('faculty');
+    if (qs.get('major')) cfg.major = qs.get('major');
     if (qs.get('university')) cfg.university = qs.get('university');
     if (qs.get('project')) cfg.project_name = qs.get('project');
+    if (!cfg.major) cfg.major = getMajorsClient(cfg.faculty, cfg.university)[0] || '';
+    liveProjects = getFallbackProjectsClient(cfg.faculty, cfg.major, cfg.university);
 
     render();
+    fetchLiveProjectsForInterview(cfg.faculty, cfg.major, cfg.university, false);
 
     // Non-blocking Exam Pass + Quota sync
     withTimeout(window.BioExamPass30?.fetchStatus?.().catch(() => null), 4000).then(async (st) => {

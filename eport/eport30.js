@@ -199,9 +199,14 @@
   let showPdpaModal = false;
   let editingFolderMeta = null;
   let modalDraftFaculty = 'คณะแพทยศาสตร์';
+  let modalDraftMajor = 'สาขาวิชาแพทยศาสตร์ (พ.บ.)';
   let modalDraftUni = 'มหาวิทยาลัยขอนแก่น';
   let modalDraftName = '';
   let modalPickedProjects = [];
+  let modalLiveProjects = [];
+  let modalProjectsSourceNote = '';
+  let modalProjectsBusy = false;
+  let modalProjectsKey = '';
   let editingItem = null;
   let lookingUpCriteria = false;
 
@@ -295,61 +300,206 @@
     return 'สมาชิก BioAre';
   }
 
-  function getDefaultProjectsClient(faculty, university) {
-    const low = `${faculty || ''} ${university || ''}`.toLowerCase();
-    const isKku = /ขอนแก่น|kku/.test(low);
-    const isCu = /จุฬา|chula/.test(low);
-    const isMed = /แพทย|med/.test(low) && !/ทันต|สัตว|เทคนิค|สหเวช/.test(low);
+  function getDefaultMajorsClient(faculty, university) {
+    const f = String(faculty || 'คณะแพทยศาสตร์').trim();
+    const u = String(university || '').trim();
+    const low = `${f} ${u}`.toLowerCase();
     const isDent = /ทันต|dent/.test(low);
+    const isVet = /สัตว|vet/.test(low);
     const isPharm = /เภสัช|pharm/.test(low);
-    const isEng = /วิศว|คอม|ai|eng/.test(low);
-    const isSci = /วิทย์|ชีว|เคมี|ฟิสิกส์|sci/.test(low);
+    const isNurse = /พยาบาล|nurs/.test(low);
+    const isAllied = /สหเวช|เทคนิคการแพทย์|กายภาพ|รังสี/.test(low);
+    const isMed = /แพทย|med/.test(low) && !isDent && !isVet && !isAllied;
+    const isEng = /วิศว|eng/.test(low);
+    const isSci = /วิทยาศาสตร|ชีวเคมี|ชีววิทยา|sci/.test(low);
 
     if (isMed) {
+      const isKku = /ขอนแก่น|kku/.test(low);
+      const isMu = /มหิดล|ศิริราช|รามา/.test(low);
+      return [
+        { id: 'md', name: 'สาขาวิชาแพทยศาสตร์ (พ.บ.)', tag: 'หลักสูตรแพทยศาสตรบัณฑิต' },
+        { id: 'med_illus', name: isMu ? 'สาขาวิชาเทคโนโลยีการศึกษาแพทยศาสตร์' : 'สาขาวิชาเวชนิทัศน์ (สื่อการแพทย์)', tag: isKku ? 'เปิดรับเด็กดีฯ · ศิลปะการแพทย์' : 'ศิลปะ & สื่อการแพทย์' },
+        { id: 'rad_tech', name: 'สาขาวิชารังสีเทคนิค / วิทยาศาสตร์การแพทย์', tag: 'วิทย์สุขภาพในคณะแพทย์' }
+      ];
+    }
+    if (isDent) return [{ id: 'dds', name: 'สาขาวิชาทันตแพทยศาสตร์ (ท.บ.)', tag: 'หลักสูตรทันตแพทยศาสตรบัณฑิต' }];
+    if (isPharm) {
+      return [
+        { id: 'pharm_care', name: 'สาขาวิชาการบริบาลทางเภสัชกรรม', tag: 'คลินิก · โรงพยาบาล' },
+        { id: 'pharm_sci', name: 'สาขาวิชาเภสัชกรรมอุตสาหการ / วิทยาศาสตร์เภสัชกรรม', tag: 'วิจัยและพัฒนาสูตรยา' }
+      ];
+    }
+    if (isVet) return [{ id: 'dvm', name: 'สาขาวิชาสัตวแพทยศาสตร์ (สพ.บ.)', tag: 'หลักสูตรสัตวแพทยศาสตรบัณฑิต' }];
+    if (isNurse) return [{ id: 'nurse', name: 'สาขาวิชาพยาบาลศาสตร์ (พย.บ.)', tag: 'หลักสูตรพยาบาลศาสตรบัณฑิต' }];
+    if (isAllied) {
+      return [
+        { id: 'mt', name: 'สาขาวิชาเทคนิคการแพทย์', tag: 'ห้องปฏิบัติการคลินิก' },
+        { id: 'pt', name: 'สาขาวิชากายภาพบำบัด', tag: 'ฟื้นฟูสมรรถภาพ' },
+        { id: 'rt', name: 'สาขาวิชารังสีเทคนิค', tag: 'รังสีวินิจฉัย' }
+      ];
+    }
+    if (isEng) {
+      return [
+        { id: 'ce', name: 'สาขาวิชาวิศวกรรมคอมพิวเตอร์ / AI', tag: 'โค้ดดิ้ง · โครงงาน AI' },
+        { id: 'che', name: 'สาขาวิชาวิศวกรรมเคมี', tag: 'เคมี · สอวน.' },
+        { id: 'ee', name: 'สาขาวิชาวิศวกรรมไฟฟ้า / อิเล็กทรอนิกส์', tag: 'หุ่นยนต์ · IoT' },
+        { id: 'me', name: 'สาขาวิชาวิศวกรรมเครื่องกล / โยธา', tag: 'ออกแบบ · นวัตกรรม' }
+      ];
+    }
+    if (isSci) {
+      return [
+        { id: 'bio', name: 'สาขาวิชาชีววิทยา / ชีวเคมี / จุลชีววิทยา', tag: 'พสวท. · สอวน. · เด็กดีฯ' },
+        { id: 'chem', name: 'สาขาวิชาเคมี', tag: 'พสวท. · สอวน.' },
+        { id: 'cs', name: 'สาขาวิชาวิทยาการคอมพิวเตอร์ / AI', tag: 'โอลิมปิกคอมฯ · โครงงาน' }
+      ];
+    }
+    return [{ id: 'main', name: `สาขาวิชาหลัก (${f})`, tag: 'หลักสูตรปกติ' }];
+  }
+
+  function getDefaultProjectsClient(faculty, major, university) {
+    const f = String(faculty || 'คณะแพทยศาสตร์').trim();
+    const u = String(university || '').trim();
+    const defMaj = getDefaultMajorsClient(f, u)[0]?.name || '';
+    const mj = String(major || defMaj).trim();
+    const low = `${f} ${u}`.toLowerCase();
+    const mjLow = mj.toLowerCase();
+    const isKku = /ขอนแก่น|kku/.test(low);
+    const isCu = /จุฬา|chula/.test(low);
+    const isDent = /ทันต|dent/.test(low);
+    const isVet = /สัตว|vet/.test(low);
+    const isPharm = /เภสัช|pharm/.test(low);
+    const isAllied = /สหเวช|เทคนิคการแพทย์|กายภาพ/.test(low);
+    const isMedFac = /แพทย|med/.test(low) && !isDent && !isVet && !isAllied;
+    const isMedIllus = /เวชนิทัศน์|เวชิทัศน์|เทคโนโลยีการศึกษาแพทย|สื่อการแพทย์|illustration/.test(mjLow);
+    const isRadTech = /รังสีเทคนิค|วิทยาศาสตร์การแพทย์/.test(mjLow);
+    const isMD = isMedFac && !isMedIllus && !isRadTech;
+    const isEng = /วิศว|eng/.test(low);
+    const isSci = /วิทยาศาสตร|ชีวเคมี|ชีววิทยา|sci/.test(low);
+
+    if (isMedIllus) {
+      return [
+        { id: 'dekdee', name: 'โครงการเด็กดีมีที่เรียน', short_name: 'เด็กดีมีที่เรียน', kind: 'dekdee', tag: 'จิตอาสา · ผู้นำ', desc: 'เปิดรับเฉพาะสาขาเวชนิทัศน์ เน้นคุณธรรม จิตอาสา ผู้นำ และผลงานศิลปะ–สื่อการแพทย์' },
+        { id: 'med_art', name: 'โครงการ Portfolio ศิลปะและการออกแบบสื่อการแพทย์', short_name: 'Portfolio เวชนิทัศน์', kind: 'art_med', tag: 'วาดเส้น · ศิลปะการแพทย์', desc: 'เน้นแฟ้มผลงานวาดเส้นกายวิภาค (Anatomy Drawing), กราฟิก/3D และการสื่อสารวิทยาศาสตร์' },
+        { id: 'talent_art', name: 'โครงการผู้มีความสามารถพิเศษด้านศิลปะและสื่อดิจิทัล', short_name: 'ความสามารถพิเศษศิลปะ', kind: 'art_med', tag: 'รางวัลศิลปะ · สื่อ', desc: 'สำหรับผู้มีรางวัลประกวดวาดภาพ ออกแบบสื่อ อินโฟกราฟิก หรือภาพถ่ายวิทยาศาสตร์' }
+      ];
+    }
+    if (isRadTech) {
+      return [
+        { id: 'dekdee', name: 'โครงการเด็กดีมีที่เรียน', short_name: 'เด็กดีมีที่เรียน', kind: 'dekdee', tag: 'จิตอาสา · ผู้นำ', desc: 'เน้นความประพฤติดี จิตอาสาเพื่อสังคม และเกรดเฉลี่ยวิทย์–คณิตตามเกณฑ์' },
+        { id: 'academic', name: 'โครงการ Portfolio เรียนดีวิทย์–สุขภาพ', short_name: 'เรียนดีวิทย์–สุขภาพ', kind: 'academic', tag: 'วิทย์–คณิต · โครงงาน', desc: 'เน้นเกรดเฉลี่ยวิทย์–คณิต ฟิสิกส์–ชีวะ และโครงงานหรือค่ายสายวิทยาศาสตร์สุขภาพ' },
+        { id: 'posn', name: 'โครงการโอลิมปิกวิชาการ / โครงงานวิทยาศาสตร์', short_name: 'สอวน. · โครงงาน', kind: 'olympiad', tag: 'วิชาการระดับภาค–ชาติ', desc: 'สำหรับผู้มีผลงาน สอวน. หรือโครงงานวิทยาศาสตร์ระดับภูมิภาค–ชาติ' }
+      ];
+    }
+    if (isMD) {
       if (isKku) {
         return [
-          { id: 'mdx', name: 'โครงการผู้มีความสามารถพิเศษทางวิชาการ (MDX)', short_name: 'วิชาการ (MDX)', kind: 'academic', tag: 'วิชาการ · ภาษา', desc: 'เน้นเกรดวิทย์–คณิต ผลสอบภาษาอังกฤษ และผลงานวิจัย/วิชาการเด่น' },
-          { id: 'posn', name: 'โครงการโอลิมปิกวิชาการ (สอวน.)', short_name: 'โอลิมปิก (สอวน.)', kind: 'olympiad', tag: 'โอลิมปิก สอวน.', desc: 'สำหรับผู้ผ่านค่าย 1–2 / ผู้แทนศูนย์ สอวน. ชีวะ เคมี ฟิสิกส์ คณิต' },
-          { id: 'dekdee', name: 'โครงการเด็กดีมีที่เรียน', short_name: 'เด็กดีมีที่เรียน', kind: 'dekdee', tag: 'จิตอาสา · ผู้นำ', desc: 'เน้นคุณธรรม จิตอาสาเพื่อสังคม ผู้นำนักเรียน และเกรดเฉลี่ยสะสมดี' },
-          { id: 'cpird', name: 'โครงการแพทย์เพื่อชาวชนบท (MD02 / CPIRD)', short_name: 'แพทย์ชนบท MD02', kind: 'quota', tag: 'โควตาพื้นที่', desc: 'โควตาภูมิลำเนาภาคอีสาน เน้นจิตอาสาชุมชนและความมุ่งมั่นกลับพัฒนาพื้นที่' }
+          { id: 'mdx', name: 'โครงการผู้มีความสามารถพิเศษทางวิชาการ (MDX)', short_name: 'วิชาการ (MDX)', kind: 'academic', tag: 'วิชาการ · ทั่วประเทศ', desc: 'โครงการรับตรงทั่วประเทศของแพทย์ มข. เน้นเกรดวิทย์–คณิต คะแนนภาษาอังกฤษ และผลงานวิจัยเด่น' },
+          { id: 'md_eng', name: 'โครงการผู้มีความสามารถพิเศษทางภาษาอังกฤษ / นานาชาติ', short_name: 'ภาษาอังกฤษ (IELTS)', kind: 'english_track', tag: 'IELTS ≥ 6.5–7.0', desc: 'เน้นผลสอบภาษาอังกฤษมาตรฐานสูง (IELTS / TOEFL) ร่วมกับ GPAX และโครงงานวิจัยทางการแพทย์' },
+          { id: 'posn', name: 'โครงการโอลิมปิกวิชาการ (สอวน.)', short_name: 'โอลิมปิก (สอวน.)', kind: 'olympiad', tag: 'โอลิมปิก สอวน.', desc: 'เฉพาะผู้ผ่านค่าย สอวน. ชีววิทยา เคมี ฟิสิกส์ หรือคณิตศาสตร์ ตามประกาศคณะแพทยศาสตร์ มข.' },
+          { id: 'cpird', name: 'โครงการแพทย์เพื่อชาวชนบท (MD02 / CPIRD)', short_name: 'แพทย์ชนบท MD02', kind: 'quota', tag: 'โควตา 20 จ.อีสาน', desc: 'โควตาภูมิลำเนาภาคอีสาน เน้นเกรดวิทย์–คณิต จิตอาสาชุมชน และความมุ่งมั่นพัฒนาพื้นที่' }
+        ];
+      }
+      if (isCu) {
+        return [
+          { id: 'cu_tbat', name: 'โครงการรับตรงความสามารถพิเศษทางวิชาการ (TBAT + CU-AAT)', short_name: 'วิชาการ (TBAT)', kind: 'academic', tag: 'TBAT · CU-AAT', desc: 'ใช้คะแนน TBAT + CU-AAT + IELTS ≥ 7.0 พร้อมแฟ้มผลงานวิจัยและกิจกรรมแพทย์ตรงสาย' },
+          { id: 'md_eng', name: 'โครงการผู้มีความสามารถพิเศษทางภาษาอังกฤษ / วิจัยนานาชาติ', short_name: 'ภาษาอังกฤษ & วิจัย', kind: 'english_track', tag: 'IELTS ≥ 7.0 · วิจัย', desc: 'เน้นภาษาอังกฤษระดับสูง (IELTS/TOEFL) ร่วมกับผลงานวิจัยหรือประกวดระดับนานาชาติ' },
+          { id: 'posn', name: 'โครงการโอลิมปิกวิชาการ (สอวน. / สสวท.)', short_name: 'โอลิมปิก (สอวน.)', kind: 'olympiad', tag: 'ผู้แทนศูนย์ · สสวท.', desc: 'สำหรับผู้ผ่านค่าย สอวน./สสวท. ชีวะ เคมี ฟิสิกส์ คณิต พร้อมแฟ้มวิชาการเข้มข้น' }
         ];
       }
       return [
-        { id: 'posn', name: 'โครงการโอลิมปิกวิชาการ (สอวน. / IJSO)', short_name: 'โอลิมปิก (สอวน.)', kind: 'olympiad', tag: 'โอลิมปิก สอวน.', desc: 'เกียรติบัตร สอวน. ค่าย 2 / ผู้แทนศูนย์ / เหรียญระดับชาติ' },
-        { id: 'academic', name: isCu ? 'โครงการรับตรงความสามารถพิเศษ (TBAT / วิชาการ)' : 'โครงการความสามารถพิเศษทางวิชาการ & ภาษาอังกฤษ', short_name: isCu ? 'วิชาการ (TBAT)' : 'วิชาการ & ภาษา', kind: 'academic', tag: 'วิชาการ · ภาษา', desc: isCu ? 'ใช้คะแนน TBAT + CU-AAT + IELTS พร้อมแฟ้มผลงานวิจัยตรงสาย' : 'เน้น IELTS ≥ 6.5–7.0 + โครงงานวิจัย/วิชาการ + ค่ายแพทย์' },
-        { id: 'dekdee', name: 'โครงการเด็กดีมีที่เรียน / จิตอาสาและผู้นำ', short_name: 'เด็กดีมีที่เรียน', kind: 'dekdee', tag: 'จิตอาสา · ผู้นำ', desc: 'เน้นจิตอาสาต่อเนื่อง ≥ 30 ชม. ผู้นำนักเรียน และคุณธรรมจริยธรรม' },
-        { id: 'science_sch', name: 'โครงการโครงงานวิทยาศาสตร์ / โรงเรียนวิทยาศาสตร์', short_name: 'โครงงานวิทย์', kind: 'project', tag: 'โครงงาน · วิจัย', desc: 'เน้นโครงงานวิทยาศาสตร์ระดับภาค–ชาติ และการนำเสนอเชิงวิชาการ' }
+        { id: 'md_eng', name: 'โครงการผู้มีความสามารถพิเศษทางวิชาการ & ภาษาอังกฤษ', short_name: 'วิชาการ & ภาษาอังกฤษ', kind: 'english_track', tag: 'IELTS · GPAX ≥ 3.50', desc: 'เน้นคะแนน IELTS ≥ 6.5–7.0 / TOEFL + เกรดวิทย์–คณิตเด่น + โครงงานวิจัย/ค่ายแพทย์' },
+        { id: 'posn', name: 'โครงการโอลิมปิกวิชาการ (สอวน. / สสวท.)', short_name: 'โอลิมปิก (สอวน.)', kind: 'olympiad', tag: 'โอลิมปิก สอวน.', desc: 'สำหรับผู้ผ่านค่าย สอวน. ค่าย 2 / ผู้แทนศูนย์ / เหรียญโอลิมปิกระดับชาติ' },
+        { id: 'cpird', name: 'โครงการผลิตแพทย์เพื่อชาวชนบท (CPIRD / ODOD)', short_name: 'แพทย์ชนบท CPIRD', kind: 'quota', tag: 'โควตาพื้นที่', desc: 'โควตาภูมิลำเนาและโรงเรียนในเขตจังหวัดที่กำหนด พร้อมหลักฐานความเข้าใจบริบทสาธารณสุขชุมชน' }
       ];
     }
-    if (isDent || isPharm) {
+    if (isDent) {
       return [
-        { id: 'posn', name: 'โครงการโอลิมปิกวิชาการ (สอวน.)', short_name: 'โอลิมปิก (สอวน.)', kind: 'olympiad', tag: 'โอลิมปิก สอวน.', desc: 'สำหรับนักเรียนค่าย สอวน. ชีววิทยา / เคมี พร้อมโครงงานตรงสาย' },
-        { id: 'dekdee', name: 'โครงการเด็กดีมีที่เรียน', short_name: 'เด็กดีมีที่เรียน', kind: 'dekdee', tag: 'จิตอาสา · ผู้นำ', desc: 'เน้นกิจกรรมจิตอาสาเพื่อสังคม ผู้นำนักเรียน และหนังสือรับรองความประพฤติ' },
-        { id: 'academic', name: isDent ? 'โครงการผู้มีความสามารถพิเศษทางวิชาการและหัตถการ' : 'โครงการเรียนดี / ความสามารถพิเศษทางเภสัชศาสตร์', short_name: 'เรียนดี · วิชาการ', kind: 'academic', tag: 'เรียนดี · วิชาการ', desc: isDent ? 'เน้นเกรดวิทย์–คณิต ผลสอบภาษา และหลักฐานทักษะความประณีต' : 'เน้นเกรดเคมี–ชีวะ โครงงานสมุนไพร/ยา และค่ายวิชาชีพ' },
-        { id: 'general', name: 'โครงการรับตรง Portfolio รอบ 1 (ทั่วไป)', short_name: 'Portfolio ทั่วไป', kind: 'general', tag: 'รอบ 1 ทั่วไป', desc: 'เปิดกว้างรวมทั้งผลงานวิชาการ ค่ายวิชาชีพ และกิจกรรมสร้างสรรค์' }
+        { id: 'dtx', name: isKku ? 'โครงการผู้มีความสามารถพิเศษทางวิชาการ (DTX / ภาษาอังกฤษ)' : 'โครงการผู้มีความสามารถพิเศษทางวิชาการ & ภาษาอังกฤษ', short_name: isKku ? 'วิชาการ (DTX)' : 'วิชาการ & ภาษา', kind: 'english_track', tag: 'วิชาการ · IELTS', desc: 'เน้น GPAX วิทย์–คณิต คะแนนภาษาอังกฤษ (IELTS/CU-TEP) และหลักฐานทักษะหัตถการความประณีต' },
+        { id: 'posn', name: 'โครงการโอลิมปิกวิชาการ (สอวน.)', short_name: 'โอลิมปิก (สอวน.)', kind: 'olympiad', tag: 'โอลิมปิก สอวน.', desc: 'สำหรับนักเรียนค่าย สอวน. ชีววิทยา / เคมี พร้อมโครงงานหรือผลงานความละเอียดอ่อน' },
+        { id: 'dent_quota', name: 'โครงการทันตแพทย์เพื่อชุมชน / เรียนดีรอบ 1', short_name: 'เรียนดี · โควตา', kind: 'quota', tag: 'เรียนดี · พื้นที่', desc: 'เน้นเกรดวิทย์–คณิตสูง ค่ายทันตแพทย์ และจิตอาสาดูแลสุขภาพช่องปากในชุมชน' }
+      ];
+    }
+    if (isPharm) {
+      return [
+        { id: 'pharm_acad', name: 'โครงการเรียนดี / ความสามารถพิเศษทางเภสัชศาสตร์', short_name: 'เรียนดี · วิชาการ', kind: 'academic', tag: 'เคมี–ชีวะเด่น', desc: 'เน้นเกรดเคมี–ชีวะ ผลงานโครงงานสมุนไพร/ยา ค่ายเภสัช และคะแนนภาษาอังกฤษ' },
+        { id: 'posn', name: 'โครงการโอลิมปิกวิชาการ (สอวน. เคมี / ชีวะ)', short_name: 'โอลิมปิก (สอวน.)', kind: 'olympiad', tag: 'โอลิมปิก สอวน.', desc: 'สำหรับผู้ผ่านค่าย สอวน. เคมี หรือ ชีววิทยา พร้อมโครงงานวิทยาศาสตร์ตรงสาย' },
+        { id: 'dekdee', name: 'โครงการเด็กดีมีที่เรียน / โควตาจิตอาสา (เฉพาะสถาบันที่เปิด)', short_name: 'เด็กดีมีที่เรียน', kind: 'dekdee', tag: 'จิตอาสา · ผู้นำ', desc: 'เน้นจิตอาสาเพื่อสังคม ผู้นำนักเรียน หนังสือรับรองความดี และเกรดวิทย์–คณิต' }
       ];
     }
     if (isEng || isSci) {
       return [
         { id: 'posn', name: 'โครงการโอลิมปิกวิชาการ (สอวน.)', short_name: 'โอลิมปิก (สอวน.)', kind: 'olympiad', tag: 'โอลิมปิก สอวน.', desc: 'ค่าย สอวน. คณิต ฟิสิกส์ คอมพิวเตอร์ ชีวะ หรือเคมี' },
-        { id: 'dekdee', name: 'โครงการเด็กดีมีที่เรียน', short_name: 'เด็กดีมีที่เรียน', kind: 'dekdee', tag: 'จิตอาสา · ผู้นำ', desc: 'เน้นจิตอาสา บทบาทผู้นำชมรม และกิจกรรมสร้างประโยชน์แก่โรงเรียน/ชุมชน' },
-        { id: 'innov', name: isEng ? 'โครงการช้างเผือก / นวัตกรรม หุ่นยนต์ & AI' : 'โครงการเรียนดี / พสวท. / โครงงานวิทยาศาสตร์', short_name: isEng ? 'นวัตกรรม & AI' : 'เรียนดี / พสวท.', kind: 'project', tag: 'โครงงาน · นวัตกรรม', desc: 'เน้นชิ้นงาน Prototype โครงงานวิจัย หรือรางวัลแข่งขันระดับภาค–ชาติ' },
-        { id: 'general', name: 'โครงการรับตรง Portfolio รอบ 1 (ทั่วไป)', short_name: 'Portfolio ทั่วไป', kind: 'general', tag: 'รอบ 1 ทั่วไป', desc: 'ยื่นแฟ้มผลงานผสมผสานระหว่างเกรด โครงงาน และกิจกรรมตรงสาย' }
+        { id: 'innov', name: isEng ? 'โครงการช้างเผือก / นวัตกรรม หุ่นยนต์ & AI' : 'โครงการ พสวท. / เรียนดีโครงงานวิทยาศาสตร์', short_name: isEng ? 'นวัตกรรม & AI' : 'พสวท. / โครงงาน', kind: 'project', tag: 'โครงงาน · นวัตกรรม', desc: 'เน้นชิ้นงาน Prototype โครงงานวิจัย หรือรางวัลแข่งขันระดับภาค–ชาติ' },
+        { id: 'dekdee', name: 'โครงการเด็กดีมีที่เรียน', short_name: 'เด็กดีมีที่เรียน', kind: 'dekdee', tag: 'จิตอาสา · ผู้นำ', desc: 'เน้นจิตอาสา บทบาทผู้นำชมรม คุณธรรม และเกรดเฉลี่ยสะสมตามเกณฑ์สาขา' },
+        { id: 'general', name: 'โครงการรับตรง Portfolio รอบ 1 (ทั่วไป)', short_name: 'Portfolio ทั่วไป', kind: 'general', tag: 'รอบ 1 ทั่วไป', desc: 'ยื่นแฟ้มผลงานผสมผสานระหว่างเกรด โครงงาน และกิจกรรมตรงสาขาวิชา' }
       ];
     }
     return [
       { id: 'dekdee', name: 'โครงการเด็กดีมีที่เรียน', short_name: 'เด็กดีมีที่เรียน', kind: 'dekdee', tag: 'จิตอาสา · ผู้นำ', desc: 'เน้นจิตอาสา คุณธรรม ความเป็นผู้นำ และเกรดเฉลี่ยสะสม' },
-      { id: 'posn', name: 'โครงการโอลิมปิกวิชาการ / แข่งขันระดับชาติ', short_name: 'โอลิมปิก · แข่งขัน', kind: 'olympiad', tag: 'วิชาการระดับชาติ', desc: 'สำหรับผู้มีรางวัลแข่งขันวิชาการระดับภาค–ชาติ หรือค่าย สอวน.' },
-      { id: 'academic', name: 'โครงการเรียนดี / ผู้มีความสามารถพิเศษ', short_name: 'เรียนดี · วิชาการ', kind: 'academic', tag: 'เรียนดี · GPAX', desc: 'เน้นเกรดเฉลี่ยสะสมเด่นและผลงานตรงสาขาวิชา' },
-      { id: 'general', name: 'โครงการรับตรง Portfolio รอบ 1 (ทั่วไป)', short_name: 'Portfolio ทั่วไป', kind: 'general', tag: 'รอบ 1 ทั่วไป', desc: 'แฟ้มสะสมผลงานรอบ 1 ตามเกณฑ์มาตรฐานของคณะ' }
+      { id: 'academic', name: 'โครงการเรียนดี / ผู้มีความสามารถพิเศษประจำสาขา', short_name: 'เรียนดี · วิชาการ', kind: 'academic', tag: 'เรียนดี · GPAX', desc: 'เน้นเกรดเฉลี่ยสะสมเด่นและผลงานหรือค่ายตรงสาขาวิชา' },
+      { id: 'posn', name: 'โครงการโอลิมปิกวิชาการ / แข่งขันระดับภาค–ชาติ', short_name: 'สอวน. · แข่งขัน', kind: 'olympiad', tag: 'วิชาการระดับชาติ', desc: 'สำหรับผู้มีรางวัลแข่งขันวิชาการระดับภาค–ชาติ หรือค่าย สอวน.' }
     ];
+  }
+
+  async function fetchLiveProjectsForModal(faculty, major, university, forceRefresh = false) {
+    const key = `${faculty}|${major}|${university}`.toLowerCase();
+    modalProjectsKey = key;
+    modalLiveProjects = getDefaultProjectsClient(faculty, major, university);
+    modalProjectsSourceNote = '';
+    modalProjectsBusy = true;
+    render();
+    try {
+      const res = await apiFetch('/api/eport/projects/lookup', {
+        method: 'POST',
+        body: JSON.stringify({ faculty, major, university, force_refresh: forceRefresh })
+      });
+      if (modalProjectsKey !== key) return; // stale request
+      if (Array.isArray(res.projects) && res.projects.length) {
+        modalLiveProjects = res.projects;
+        modalProjectsSourceNote = res.source_note || '';
+        const validNames = new Set(res.projects.map((p) => p.name));
+        modalPickedProjects = modalPickedProjects.filter((n) => validNames.has(n));
+        if (!modalPickedProjects.length) modalPickedProjects = [res.projects[0].name];
+      }
+    } catch {
+      // keep accurate major-specific local fallback
+    } finally {
+      if (modalProjectsKey === key) {
+        modalProjectsBusy = false;
+        render();
+      }
+    }
+  }
+
+  async function refreshSubfolderProjectsForFolder(folder, forceRefresh = false) {
+    if (!folder) return;
+    modalProjectsBusy = true;
+    render();
+    try {
+      const mj = folder.major || getDefaultMajorsClient(folder.faculty, folder.university)[0]?.name || '';
+      const res = await apiFetch('/api/eport/projects/lookup', {
+        method: 'POST',
+        body: JSON.stringify({ faculty: folder.faculty, major: mj, university: folder.university, force_refresh: forceRefresh })
+      });
+      if (Array.isArray(res.projects) && res.projects.length) {
+        folder.available_projects = res.projects;
+        folder.projects_source_note = res.source_note || '';
+        syncCloud();
+      }
+    } catch {} finally {
+      modalProjectsBusy = false;
+      render();
+    }
   }
 
   function makeShortProjectName(fullName) {
     const s = String(fullName || '').trim();
     if (/เด็กดี/.test(s)) return 'เด็กดีมีที่เรียน';
     if (/โอลิมปิก|สอวน/.test(s)) return 'โอลิมปิก (สอวน.)';
+    if (/ภาษาอังกฤษ|ielts|นานาชาติ/i.test(s)) return 'ภาษาอังกฤษ (IELTS)';
+    if (/เวชนิทัศน์|ศิลปะ/.test(s)) return 'ศิลปะเวชนิทัศน์';
     if (/mdx/i.test(s)) return 'วิชาการ (MDX)';
+    if (/dtx/i.test(s)) return 'วิชาการ (DTX)';
     if (/md02|ชนบท/i.test(s)) return 'แพทย์ชนบท MD02';
     if (/tbat/i.test(s)) return 'วิชาการ (TBAT)';
     if (/ช้างเผือก|นวัตกรรม/.test(s)) return 'นวัตกรรม & AI';
@@ -359,8 +509,11 @@
 
   function ensureFolderSubfolders(folder) {
     if (!folder) return null;
+    if (!folder.major) {
+      folder.major = getDefaultMajorsClient(folder.faculty, folder.university)[0]?.name || '';
+    }
     if (!Array.isArray(folder.available_projects) || !folder.available_projects.length) {
-      folder.available_projects = folder.criteria?.available_projects || getDefaultProjectsClient(folder.faculty, folder.university);
+      folder.available_projects = folder.criteria?.available_projects || getDefaultProjectsClient(folder.faculty, folder.major, folder.university);
     }
     if (!Array.isArray(folder.subfolders) || !folder.subfolders.length) {
       const defProj = folder.project_name || folder.criteria?.project_name || folder.available_projects[0]?.name || 'โครงการ Portfolio รอบ 1';
@@ -479,7 +632,7 @@
     try {
       const res = await apiFetch('/api/eport/criteria/lookup', {
         method: 'POST',
-        body: JSON.stringify({ faculty: folder.faculty, university: folder.university, project_name: folder.project_name || '' })
+        body: JSON.stringify({ faculty: folder.faculty, major: folder.major || '', university: folder.university, project_name: folder.project_name || '' })
       });
       if (res.criteria) {
         folder.criteria = res.criteria;
@@ -506,6 +659,7 @@
       id: 'fld-' + Date.now(),
       name: 'แฟ้มแพทยศาสตร์ · ม.ขอนแก่น',
       faculty: 'คณะแพทยศาสตร์',
+      major: 'สาขาวิชาแพทยศาสตร์ (พ.บ.)',
       university: 'มหาวิทยาลัยขอนแก่น',
       template: 'editorial',
       palette: t.pal,
@@ -587,16 +741,103 @@
   // ---------------- Faculty & Project-Specific "น้องต้องเก็บอะไรบ้าง?" Guide Engine ----------------
   function getCollectionGuide(folder) {
     const f = String(folder?.faculty || '');
+    const mj = String(folder?.major || '');
     const u = String(folder?.university || '');
     const pName = String(folder?.project_name || folder?.criteria?.project_name || '');
     const pKind = String(folder?.criteria?.project_kind || '');
+    const isArtMed = /เวชนิทัศน์|สื่อการแพทย์|medical illustration/i.test(`${mj} ${f} ${pName}`);
+    const isEnglishTrack = /ภาษาอังกฤษ|ielts|นานาชาติ|english|inter/i.test(pName) && !/mdx/i.test(pName);
     const isDekdee = pKind === 'dekdee' || /เด็กดี|จิตอาสา|คุณธรรม/.test(pName);
     const isOlympiad = pKind === 'olympiad' || /โอลิมปิก|สอวน/.test(pName);
     const isQuota = pKind === 'quota' || /ชนบท|md02|cpird|พื้นที่/.test(pName);
     const isDent = /ทันต|dent/i.test(f);
     const isPharm = /เภสัช|pharm/i.test(f);
     const isEng = /วิศว|คอม|ai|eng/i.test(f);
-    const isMed = /แพทย|med/i.test(f) && !isDent && !/สัตว|เทคนิค|สหเวช/i.test(f);
+    const isMed = /แพทย|med/i.test(f) && !isDent && !isArtMed && !/สัตว|เทคนิค|สหเวช/i.test(f);
+
+    if (isArtMed && !isDekdee) {
+      return {
+        groups: [
+          {
+            title: '1. แฟ้มผลงานศิลปะ & สื่อการแพทย์ (หัวใจสาขาเวชนิทัศน์)',
+            badge: 'น้ำหนักสูงสุด',
+            items: [
+              { label: 'ภาพวาด Drawing / สีน้ำ / Digital Painting กายวิภาคหรือชีววิทยา (5–10 ชิ้น)', cat: 'project', hours: 30 },
+              { label: 'ผลงาน Infographic / สื่อวิดีโอ / 3D / ภาพถ่ายเพื่อการสื่อสารความรู้', cat: 'academic', hours: 20 },
+              { label: 'เกียรติบัตรประกวดวาดภาพ ออกแบบสื่อ หรือศิลปหัตถกรรมระดับเขต–ชาติ', cat: 'certificate', hours: 15 }
+            ]
+          },
+          {
+            title: '2. กิจกรรมเสริมทักษะสื่อสารวิทยาศาสตร์ & จิตอาสา',
+            badge: 'เสริมความโดดเด่น',
+            items: [
+              { label: `Open House / ค่ายแนะแนวเวชนิทัศน์ ${u.replace(/^มหาวิทยาลัย/, 'ม.')}`, cat: 'camp', hours: 10 },
+              { label: 'ทำสื่อประชาสัมพันธ์ / โปสเตอร์ / ถ่ายภาพกิจกรรมโรงเรียนหรือชุมชน', cat: 'leadership', hours: 15 },
+              { label: 'จิตอาสาช่วยงานสื่อหรือดูแลผู้ป่วย/ชุมชน', cat: 'volunteer', hours: 12 }
+            ]
+          }
+        ],
+        roadmap: {
+          m4: [
+            { step: 'ขั้นที่ 1 · ฝึกพื้นฐาน Drawing & กายวิภาค', text: 'ฝึกวาดหุ่นนิ่ง แสงเงา โครงสร้างพืช–สัตว์ และเก็บงานต้นฉบับความละเอียดสูงไว้ใน Google Drive' },
+            { step: 'ขั้นที่ 2 · ลองเครื่องมือดิจิทัล', text: 'หัดใช้ Procreate / Illustrator / Photoshop / Blender ออกแบบสื่ออธิบายความรู้ชีววิทยาง่ายๆ' },
+            { step: 'ขั้นที่ 3 · รักษาเกรดขั้นต่ำ', text: `ประคอง GPAX ให้เกิน ${(folder?.criteria?.min_gpax || 2.75).toFixed(2)} และเก็บผลงานส่งประกวดศิลปหัตถกรรม` }
+          ],
+          m5: [
+            { step: 'ขั้นที่ 1 · ปั้นผลงานชุด Medical Art', text: 'สร้างซีรีส์ภาพวาดหรือ Infographic อธิบายอวัยวะ/โรคที่ซับซ้อนให้คนทั่วไปเข้าใจได้ใน 1 หน้า' },
+            { step: 'ขั้นที่ 2 · รับงานสื่อในโรงเรียน', text: 'ช่วยออกแบบโปสเตอร์ ถ่ายภาพ หรือตัดต่อวิดีโอกิจกรรมโรงเรียนเพื่อเป็นหลักฐานประสบการณ์จริง' },
+            { step: 'ขั้นที่ 3 · เข้าค่าย/Open House เวชนิทัศน์', text: 'ไปดูงานจริงที่สาขาเวชนิทัศน์ คณะแพทยศาสตร์ เพื่อเข้าใจงานผลิตสื่อการแพทย์และเก็บแรงบันดาลใจ' }
+          ],
+          m6: [
+            { step: 'ขั้นที่ 1 · คัดงานเด็ด 8–10 ชิ้น', text: 'เลือกงานที่โชว์ความหลากหลายครบทั้ง Drawing มือ, Digital Art, การถ่ายภาพ และสื่ออธิบายวิทยาศาสตร์' },
+            { step: 'ขั้นที่ 2 · เขียนคำอธิบายแนวคิดงาน', text: 'อธิบายโจทย์ กระบวนการคิด และเทคนิคที่ใช้ในแต่ละชิ้นงานให้กรรมการเห็นทักษะสื่อสารชัดเจน' },
+            { step: 'ขั้นที่ 3 · ซ้อมสอบปฏิบัติ & สัมภาษณ์', text: 'ฝึกวาดภาพภายใต้เวลาจำกัด และเตรียมพอร์ตตัวจริง/ไฟล์พร้อมเล่าที่มาของงานชิ้นโปรด' }
+          ]
+        }
+      };
+    }
+
+    if (isEnglishTrack) {
+      return {
+        groups: [
+          {
+            title: '1. ผลสอบภาษาอังกฤษ & วิชาการสากล (หัวใจโครงการภาษาอังกฤษ)',
+            badge: 'น้ำหนักสูงสุด',
+            items: [
+              { label: 'ผลสอบ IELTS Academic ≥ 7.0 หรือ TOEFL iBT ≥ 95 / CU-TEP', cat: 'academic', hours: 0 },
+              { label: 'ผลสอบวิชาการมาตรฐานสากล (BMAT / UCAT / MCAT / SAT / TBAT)', cat: 'academic', hours: 20 },
+              { label: 'โครงงานวิจัยหรือบทความวิทยาศาสตร์ภาษาอังกฤษ / นำเสนองานสากล', cat: 'project', hours: 25 }
+            ]
+          },
+          {
+            title: '2. ประสบการณ์สังเกตการณ์คลินิก & ความเป็นผู้นำ',
+            badge: 'เสริมความโดดเด่น',
+            items: [
+              { label: 'สังเกตการณ์แพทย์ (Doctor Shadowing) / จิตอาสาโรงพยาบาล', cat: 'volunteer', hours: 20 },
+              { label: 'แข่งขันวิชาการภาษาอังกฤษ (MUN / Debate / Science Pitching)', cat: 'leadership', hours: 15 },
+              { label: 'ค่ายโอลิมปิก สอวน. หรือค่ายแล็บวิจัยมหาวิทยาลัย', cat: 'olympiad', hours: 30 }
+            ]
+          }
+        ],
+        roadmap: {
+          m4: [
+            { step: 'ขั้นที่ 1 · วางแผนสอบ IELTS/TOEFL', text: 'เริ่มฝึก Reading & Writing เชิงวิชาการ และประคอง GPAX วิทย์–คณิต–อังกฤษ ให้เกิน 3.50' },
+            { step: 'ขั้นที่ 2 · เก็บกิจกรรมภาษาอังกฤษ', text: 'ลงแข่งโต้วาที/นำเสนอโครงงานภาษาอังกฤษ หรือเข้าค่ายวิชาการนานาชาติ' },
+            { step: 'ขั้นที่ 3 · ปูพื้นฐานชีววิทยาและเคมี', text: 'ฝึกทำโจทย์ชีวะภาษาอังกฤษและข้อสอบ สอวน. เพื่อสร้างความแข็งแกร่งทางวิชาการ' }
+          ],
+          m5: [
+            { step: 'ขั้นที่ 1 · สอบเก็บคะแนน IELTS ให้ทะลุเกณฑ์', text: 'สอบจริงใน ม.5 เพื่อให้มีเวลาแก้ตัวและคะแนนยังมีอายุครบ 2 ปีตอนยื่น TCAS รอบ 1' },
+            { step: 'ขั้นที่ 2 · ทำโครงงานวิจัยหรือ Shadowing', text: 'เก็บชั่วโมงสังเกตการณ์แพทย์/จิตอาสา รพ. พร้อมเขียน Reflection เป็นภาษาอังกฤษ' },
+            { step: 'ขั้นที่ 3 · เตรียมผลสอบเสริม (UCAT/SAT/TBAT)', text: 'เช็กประกาศรับสมัครล่าสุดว่าโครงการกำหนดยื่นคะแนนวิชาการสากลตัวใดเพิ่มบ้าง' }
+          ],
+          m6: [
+            { step: 'ขั้นที่ 1 · ตรวจอายุผลสอบภาษาอังกฤษ', text: 'ยืนยันใบคะแนน IELTS/TOEFL ตัวจริงยังไม่หมดอายุและตรงตาม Band ขั้นต่ำทุกพาร์ต' },
+            { step: 'ขั้นที่ 2 · เขียน Personal Statement / SOP', text: 'สื่อสารแรงบันดาลใจทางการแพทย์และมุมมองระดับสากลอย่างชัดเจน ไม่ท่องจำ' },
+            { step: 'ขั้นที่ 3 · ซ้อม English MMI & Interview', text: 'สลับไปโหมด English Interview ใน BioAre Interview Studio เพื่อซ้อมฟัง-พูดจริง!' }
+          ]
+        }
+      };
+    }
 
     if (isDekdee) {
       return {
@@ -958,7 +1199,7 @@
             </div>
             <div>
               <h3>${esc(f.name)}</h3>
-              <small>${esc(f.faculty)} · ${esc(f.university)}</small>
+              <small>${esc(f.faculty)}${f.major ? ` · ${esc(f.major)}` : ''} · ${esc(f.university)}</small>
             </div>
           </div>
           <div class="ep-folio-body">
@@ -1059,12 +1300,12 @@
             ${renderUniLogo(folder.university, 'is-lg')}
             <div>
               <h1>${esc(folder.name)}</h1>
-              <small>${esc(folder.faculty)} · ${esc(folder.university)}${activeSub?.project_name ? ` · ${esc(activeSub.project_name)}` : ''}</small>
+              <small>${esc(folder.faculty)}${folder.major ? ` · ${esc(folder.major)}` : ''} · ${esc(folder.university)}${activeSub?.project_name ? ` · ${esc(activeSub.project_name)}` : ''}</small>
             </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <a class="ep-btn is-primary is-sm" href="../interview/index.html?folder=${encodeURIComponent(folder.id)}&amp;autostart=1">🎙️ ซ้อมสัมภาษณ์จากแฟ้มนี้</a>
-            <button type="button" class="ep-btn is-sm" id="epEditCurrentFolder">${ICO.edit} แก้คณะ / มหาลัย</button>
+            <a class="ep-btn is-primary is-sm" href="../interview/index.html?folder=${encodeURIComponent(folder.id)}&amp;major=${encodeURIComponent(folder.major || '')}&amp;autostart=1">🎙️ ซ้อมสัมภาษณ์จากแฟ้มนี้</a>
+            <button type="button" class="ep-btn is-sm" id="epEditCurrentFolder">${ICO.edit} แก้คณะ / สาขา</button>
             <button type="button" class="ep-btn is-soft is-sm" id="epRefreshFolderCriteria" ${lookingUpCriteria ? 'disabled' : ''}>
               ${ICO.sparkle} ${lookingUpCriteria ? 'กำลังค้นหาเกณฑ์…' : 'อัปเดตเกณฑ์จาก Mito'}
             </button>
@@ -1087,7 +1328,7 @@
               })
               .join('')}
           </div>
-          <button type="button" class="ep-btn is-soft is-sm" id="epAddSubfolderBtn">${ICO.plus} เพิ่มโครงการย่อย (เช่น เด็กดี / โอลิมปิก)</button>
+          <button type="button" class="ep-btn is-soft is-sm" id="epAddSubfolderBtn">${ICO.plus} เพิ่มโครงการย่อยของสาขานี้</button>
         </div>
 
         <nav class="ep-steps" aria-label="ลำดับขั้นตอนจัดทำพอร์ต">
@@ -1814,16 +2055,18 @@
     const isEdit = Boolean(editingFolderMeta);
     const fac = isEdit ? editingFolderMeta.faculty : modalDraftFaculty;
     const uni = isEdit ? editingFolderMeta.university : modalDraftUni;
+    const majorsList = getDefaultMajorsClient(fac, uni);
+    const maj = isEdit ? (editingFolderMeta.major || majorsList[0]?.name || '') : modalDraftMajor;
     const nm = isEdit ? editingFolderMeta.name : modalDraftName;
-    const projSuggestions = getDefaultProjectsClient(fac, uni);
+    const projSuggestions = modalLiveProjects.length ? modalLiveProjects : getDefaultProjectsClient(fac, maj, uni);
     return `
       <div class="ep-modal-bg no-print" id="epModalBg">
         <div class="ep-modal" role="dialog" aria-modal="true">
           <div style="display:flex;justify-content:space-between;align-items:center">
-            <strong style="font-family:var(--ep-fh);font-size:18px">${isEdit ? 'แก้ไขข้อมูลแฟ้มคณะ' : 'สร้างแฟ้มสะสมผลงานใหม่'}</strong>
+            <strong style="font-family:var(--ep-fh);font-size:18px">${isEdit ? 'แก้ไขข้อมูลแฟ้มคณะ / สาขา' : 'สร้างแฟ้มสะสมผลงานใหม่'}</strong>
             <button type="button" class="ep-btn is-sm" id="epCloseModal">ปิด</button>
           </div>
-          <p style="margin:0;font-size:13.2px;color:var(--ep-muted)">ระบุคณะ มหาวิทยาลัย และเลือกโครงการรอบ 1 ที่สนใจ — น้อง Mito จะสร้างโฟลเดอร์ย่อยและดึงเกณฑ์เฉพาะแต่ละโครงการมาช่วยวางแผนทันที</p>
+          <p style="margin:0;font-size:13.2px;color:var(--ep-muted)">ระบุ <b>คณะ + มหาวิทยาลัย + สาขาวิชา</b> เพื่อให้น้อง Mito ดึงรายชื่อโครงการรอบ 1 ที่เปิดรับจริงเฉพาะสาขานั้น (ไม่ปนกันระหว่างสาขาในคณะเดียวกัน!)</p>
           <div class="ep-field">
             <label>1. เลือกคณะยอดนิยม (หรือพิมพ์ชื่อคณะเองด้านล่าง)</label>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
@@ -1836,14 +2079,28 @@
               ${UNI_DIRECTORY.slice(0, 10).map((u) => `<button type="button" class="ep-tone-pill ep-uni-chip ${uni === u.name ? 'is-on' : ''}" data-pick-quni="${esc(u.name)}">${renderUniLogo(u.name, 'is-sm')} ${esc(u.short)}</button>`).join('')}
             </div>
           </div>
+          <div class="ep-field">
+            <label>3. เลือกสาขาวิชา / หลักสูตรในคณะนี้ <span style="font-weight:500;color:var(--ep-muted)">(แต่ละสาขาเปิดรับโครงการต่างกัน!)</span></label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              ${majorsList.map((mj) => `<button type="button" class="ep-tone-pill ${maj === mj.name ? 'is-on' : ''}" data-pick-qmaj="${esc(mj.name)}">${esc(mj.name)}</button>`).join('')}
+            </div>
+          </div>
           <div class="ep-grid2">
-            <div class="ep-field"><label>คณะ / สาขาที่สนใจ *</label><input class="ep-input" id="epFldFaculty" value="${esc(fac)}" placeholder="เช่น คณะทันตแพทยศาสตร์" /></div>
+            <div class="ep-field"><label>คณะ *</label><input class="ep-input" id="epFldFaculty" value="${esc(fac)}" placeholder="เช่น คณะแพทยศาสตร์" /></div>
+            <div class="ep-field"><label>สาขาวิชา / หลักสูตร *</label><input class="ep-input" id="epFldMajor" value="${esc(maj)}" placeholder="เช่น สาขาวิชาแพทยศาสตร์ (พ.บ.) หรือ สาขาวิชาเวชนิทัศน์" /></div>
+          </div>
+          <div class="ep-grid2">
             <div class="ep-field"><label>มหาวิทยาลัยเป้าหมาย *</label><input class="ep-input" id="epFldUni" list="epUniList" value="${esc(uni)}" placeholder="เช่น มหาวิทยาลัยขอนแก่น" /><datalist id="epUniList">${QUICK_UNIS.map((u) => `<option value="${esc(u)}"></option>`).join('')}</datalist></div>
+            <div class="ep-field"><label>ตั้งชื่อแฟ้มสะสมผลงาน *</label><input class="ep-input" id="epFldName" value="${esc(nm)}" placeholder="เช่น แฟ้มเวชนิทัศน์ · ม.ขอนแก่น" /></div>
           </div>
           ${
             !isEdit
               ? `<div class="ep-field">
-                  <label>3. โครงการรอบ 1 ที่น้อง Mito ดึงมาให้สำหรับคณะนี้ <span style="font-weight:500;color:var(--ep-muted)">(เลือกได้ 1 โครงการ หรือเลือกหลายโครงการเพื่อแยกโฟลเดอร์ย่อย!)</span></label>
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                    <label>4. โครงการรอบ 1 ที่เปิดรับจริงสำหรับ “${esc(maj || fac)}” <span style="font-weight:500;color:var(--ep-muted)">(เลือกได้ 1 หรือหลายโครงการเพื่อแยกโฟลเดอร์ย่อย)</span></label>
+                    <button type="button" class="ep-btn is-soft is-sm" id="epSyncLiveProjectsBtn" ${modalProjectsBusy ? 'disabled' : ''}>${ICO.refresh} ${modalProjectsBusy ? 'กำลังค้นหาประกาศล่าสุด…' : 'ดึงโครงการล่าสุด'}</button>
+                  </div>
+                  ${modalProjectsSourceNote ? `<small style="color:var(--ep-ok);font-weight:600">✓ ${esc(modalProjectsSourceNote)}</small>` : ''}
                   <div class="ep-proj-grid">
                     ${projSuggestions
                       .map((pr) => {
@@ -1863,7 +2120,6 @@
                 </div>`
               : ''
           }
-          <div class="ep-field"><label>ตั้งชื่อแฟ้มสะสมผลงาน *</label><input class="ep-input" id="epFldName" value="${esc(nm)}" placeholder="เช่น แฟ้มแพทยศาสตร์ · ม.ขอนแก่น" /></div>
           <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;flex-wrap:wrap">
             <button type="button" class="ep-btn" id="epCancelModal">ยกเลิก</button>
             <button type="button" class="ep-btn is-accent" id="epSubmitFolderBtn">${ICO.sparkle} ${isEdit ? 'บันทึก & อัปเดตเกณฑ์จาก Mito' : `สร้างแฟ้ม${modalPickedProjects.length > 1 ? ` (${modalPickedProjects.length} โครงการย่อย)` : ''} & ค้นหาเกณฑ์`}</button>
@@ -1875,17 +2131,18 @@
   function renderSubfolderModal(folder) {
     if (!showSubfolderModal || !folder) return '';
     const existingNames = new Set((folder.subfolders || []).map((s) => s.project_name));
+    const mj = folder.major || getDefaultMajorsClient(folder.faculty, folder.university)[0]?.name || '';
     const list = (Array.isArray(folder.available_projects) && folder.available_projects.length)
       ? folder.available_projects
-      : getDefaultProjectsClient(folder.faculty, folder.university);
+      : getDefaultProjectsClient(folder.faculty, mj, folder.university);
     return `
       <div class="ep-modal-bg no-print" id="epSubModalBg">
         <div class="ep-modal" role="dialog" aria-modal="true" aria-label="เพิ่มโฟลเดอร์โครงการย่อย">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-            <strong style="font-family:var(--ep-fh);font-size:17.5px">เพิ่มโฟลเดอร์โครงการย่อย · ${esc(folder.faculty)}</strong>
+            <strong style="font-family:var(--ep-fh);font-size:17.5px">เพิ่มโครงการย่อย · ${esc(mj || folder.faculty)}</strong>
             <button type="button" class="ep-btn is-sm" id="epCloseSubModal">ปิด</button>
           </div>
-          ${renderMitoStrip('น้อง Mito ดึงโครงการรอบ 1 ของคณะนี้มาให้แล้ว!', `แต่ละโครงการมีเกณฑ์ต่างกัน (เช่น เด็กดีมีที่เรียนเน้นจิตอาสา 30 ชม. ส่วนโอลิมปิกเน้น สอวน.) แยกเป็นโฟลเดอร์ย่อยเพื่อให้ Mito วางแผนแยกกันได้เลยครับ`)}
+          ${renderMitoStrip('โครงการรอบ 1 เฉพาะสาขา ' + (mj || folder.faculty), folder.projects_source_note || 'น้อง Mito คัดกรองเฉพาะโครงการที่เปิดรับสำหรับสาขานี้ (ไม่ปนกับสาขาอื่นในคณะเดียวกัน) แยกโฟลเดอร์ย่อยเพื่อให้ Mito ช่วยวางแผนเกณฑ์แยกกันได้ครับ', `<button type="button" class="ep-btn is-soft is-sm" id="epRefreshSubProjectsBtn" ${modalProjectsBusy ? 'disabled' : ''}>${ICO.refresh} ${modalProjectsBusy ? 'กำลังเช็ก…' : 'ดึงโครงการล่าสุด'}</button>`)}
           <div class="ep-proj-grid">
             ${list
               .map((pr) => {
@@ -2135,11 +2392,14 @@
       editingFolderMeta = null;
       modalDraftFaculty = 'คณะแพทยศาสตร์';
       modalDraftUni = 'มหาวิทยาลัยขอนแก่น';
+      const defMaj = getDefaultMajorsClient(modalDraftFaculty, modalDraftUni);
+      modalDraftMajor = defMaj[0]?.name || '';
       modalDraftName = '';
-      const defP = getDefaultProjectsClient(modalDraftFaculty, modalDraftUni);
+      const defP = getDefaultProjectsClient(modalDraftFaculty, modalDraftMajor, modalDraftUni);
+      modalLiveProjects = defP;
       modalPickedProjects = defP[0] ? [defP[0].name] : [];
       showFolderModal = true;
-      render();
+      fetchLiveProjectsForModal(modalDraftFaculty, modalDraftMajor, modalDraftUni, false);
     };
     app.querySelector('#epNewFolderBtn')?.addEventListener('click', openCreate);
     app.querySelector('#epAddFolderTile')?.addEventListener('click', openCreate);
@@ -2188,8 +2448,9 @@
       if (folderStep === 4) readStep4SopIntoFolder(folder);
       syncActiveSubfolderFromFolder(folder);
       showSubfolderModal = true;
-      render();
+      refreshSubfolderProjectsForFolder(folder, false);
     });
+    app.querySelector('#epRefreshSubProjectsBtn')?.addEventListener('click', () => refreshSubfolderProjectsForFolder(folder, true));
     const closeSubModal = () => { showSubfolderModal = false; render(); };
     app.querySelector('#epCloseSubModal')?.addEventListener('click', closeSubModal);
     app.querySelector('#epSubModalBg')?.addEventListener('click', (e) => { if (e.target.id === 'epSubModalBg') closeSubModal(); });
@@ -2336,41 +2597,82 @@
       b.onclick = () => {
         const facVal = b.dataset.pickQfac;
         const uniVal = app.querySelector('#epFldUni')?.value || modalDraftUni;
+        const majors = getDefaultMajorsClient(facVal, uniVal);
+        const firstMaj = majors[0]?.name || '';
         if (editingFolderMeta) {
           const facInp = app.querySelector('#epFldFaculty');
+          const majInp = app.querySelector('#epFldMajor');
           const nameInp = app.querySelector('#epFldName');
           if (facInp) facInp.value = facVal;
+          if (majInp) majInp.value = firstMaj;
           if (nameInp && !nameInp.value.trim()) nameInp.value = `แฟ้ม${facVal.replace(/^คณะ/, '')} · ${resolveUniversityMeta(uniVal).short}`;
-          app.querySelectorAll('[data-pick-qfac]').forEach((x) => x.classList.toggle('is-on', x === b));
+          editingFolderMeta.faculty = facVal;
+          editingFolderMeta.major = firstMaj;
+          render();
           return;
         }
         modalDraftFaculty = facVal;
         modalDraftUni = uniVal;
+        modalDraftMajor = firstMaj;
         modalDraftName = `แฟ้ม${facVal.replace(/^คณะ/, '')} · ${resolveUniversityMeta(uniVal).short}`;
-        const projs = getDefaultProjectsClient(modalDraftFaculty, modalDraftUni);
+        const projs = getDefaultProjectsClient(modalDraftFaculty, modalDraftMajor, modalDraftUni);
         modalPickedProjects = projs[0] ? [projs[0].name] : [];
-        render();
+        fetchLiveProjectsForModal(modalDraftFaculty, modalDraftMajor, modalDraftUni, false);
       };
     });
     app.querySelectorAll('[data-pick-quni]').forEach((b) => {
       b.onclick = () => {
         const uniVal = b.dataset.pickQuni;
         const facVal = app.querySelector('#epFldFaculty')?.value || modalDraftFaculty;
+        const majors = getDefaultMajorsClient(facVal, uniVal);
+        const curMaj = app.querySelector('#epFldMajor')?.value || modalDraftMajor;
+        const nextMaj = majors.some((m) => m.name === curMaj) ? curMaj : (majors[0]?.name || curMaj);
         if (editingFolderMeta) {
           const uniInp = app.querySelector('#epFldUni');
           const nameInp = app.querySelector('#epFldName');
           if (uniInp) uniInp.value = uniVal;
           if (nameInp && facVal) nameInp.value = `แฟ้ม${facVal.replace(/^คณะ/, '')} · ${resolveUniversityMeta(uniVal).short}`;
-          app.querySelectorAll('[data-pick-quni]').forEach((x) => x.classList.toggle('is-on', x === b));
+          editingFolderMeta.university = uniVal;
+          render();
           return;
         }
         modalDraftFaculty = facVal;
         modalDraftUni = uniVal;
+        modalDraftMajor = nextMaj;
         modalDraftName = `แฟ้ม${facVal.replace(/^คณะ/, '')} · ${resolveUniversityMeta(uniVal).short}`;
-        const projs = getDefaultProjectsClient(modalDraftFaculty, modalDraftUni);
+        const projs = getDefaultProjectsClient(modalDraftFaculty, modalDraftMajor, modalDraftUni);
         modalPickedProjects = projs[0] ? [projs[0].name] : [];
-        render();
+        fetchLiveProjectsForModal(modalDraftFaculty, modalDraftMajor, modalDraftUni, false);
       };
+    });
+    app.querySelectorAll('[data-pick-qmaj]').forEach((b) => {
+      b.onclick = () => {
+        const majVal = b.dataset.pickQmaj;
+        const facVal = app.querySelector('#epFldFaculty')?.value || modalDraftFaculty;
+        const uniVal = app.querySelector('#epFldUni')?.value || modalDraftUni;
+        const shortMaj = majVal.replace(/^สาขาวิชา/, '').replace(/\s*\([^)]*\)/g, '').trim();
+        if (editingFolderMeta) {
+          editingFolderMeta.major = majVal;
+          const majInp = app.querySelector('#epFldMajor');
+          if (majInp) majInp.value = majVal;
+          render();
+          return;
+        }
+        modalDraftFaculty = facVal;
+        modalDraftUni = uniVal;
+        modalDraftMajor = majVal;
+        modalDraftName = `แฟ้ม${shortMaj || facVal.replace(/^คณะ/, '')} · ${resolveUniversityMeta(uniVal).short}`;
+        const projs = getDefaultProjectsClient(modalDraftFaculty, modalDraftMajor, modalDraftUni);
+        modalPickedProjects = projs[0] ? [projs[0].name] : [];
+        fetchLiveProjectsForModal(modalDraftFaculty, modalDraftMajor, modalDraftUni, false);
+      };
+    });
+    app.querySelector('#epSyncLiveProjectsBtn')?.addEventListener('click', () => {
+      modalDraftFaculty = (app.querySelector('#epFldFaculty')?.value || modalDraftFaculty).trim();
+      modalDraftMajor = (app.querySelector('#epFldMajor')?.value || modalDraftMajor).trim();
+      modalDraftUni = (app.querySelector('#epFldUni')?.value || modalDraftUni).trim();
+      modalDraftName = (app.querySelector('#epFldName')?.value || modalDraftName).trim();
+      fetchLiveProjectsForModal(modalDraftFaculty, modalDraftMajor, modalDraftUni, true);
     });
     app.querySelectorAll('[data-toggle-mproj]').forEach((b) => {
       b.onclick = () => {
@@ -2403,21 +2705,24 @@
     });
     app.querySelector('#epSubmitFolderBtn')?.addEventListener('click', () => {
       const fac = (app.querySelector('#epFldFaculty')?.value || '').trim();
+      const maj = (app.querySelector('#epFldMajor')?.value || '').trim() || getDefaultMajorsClient(fac, app.querySelector('#epFldUni')?.value || '')[0]?.name || '';
       const uni = (app.querySelector('#epFldUni')?.value || '').trim();
-      const nm = (app.querySelector('#epFldName')?.value || '').trim() || `แฟ้ม${fac.replace(/^คณะ/, '')} · ${resolveUniversityMeta(uni).short}`;
+      const shortMaj = maj.replace(/^สาขาวิชา/, '').replace(/\s*\([^)]*\)/g, '').trim();
+      const nm = (app.querySelector('#epFldName')?.value || '').trim() || `แฟ้ม${shortMaj || fac.replace(/^คณะ/, '')} · ${resolveUniversityMeta(uni).short}`;
       if (!fac || !uni) { showToast('กรุณาระบุชื่อคณะและมหาวิทยาลัยเป้าหมายครับ', 'warn'); return; }
       const th = resolveFacultyTheme(fac);
       if (editingFolderMeta) {
         editingFolderMeta.name = nm;
         editingFolderMeta.faculty = fac;
+        editingFolderMeta.major = maj;
         editingFolderMeta.university = uni;
         editingFolderMeta.palette = th.pal;
-        editingFolderMeta.available_projects = getDefaultProjectsClient(fac, uni);
+        editingFolderMeta.available_projects = getDefaultProjectsClient(fac, maj, uni);
         const target = editingFolderMeta;
         showFolderModal = false; editingFolderMeta = null;
         syncCloud(); lookupCriteriaForFolder(target);
       } else {
-        const avail = getDefaultProjectsClient(fac, uni);
+        const avail = modalLiveProjects.length ? modalLiveProjects : getDefaultProjectsClient(fac, maj, uni);
         const chosenNames = modalPickedProjects.length ? modalPickedProjects : [avail[0]?.name || 'โครงการ Portfolio รอบ 1'];
         const subfolders = chosenNames.map((pname, idx) => ({
           id: 'sub-' + (Date.now() + idx) + '-' + Math.floor(Math.random() * 999),
@@ -2433,9 +2738,10 @@
         }));
         const firstSub = subfolders[0];
         const nf = {
-          id: 'fld-' + Date.now(), name: nm, faculty: fac, university: uni,
+          id: 'fld-' + Date.now(), name: nm, faculty: fac, major: maj, university: uni,
           project_name: firstSub.project_name,
           available_projects: avail,
+          projects_source_note: modalProjectsSourceNote || '',
           subfolders,
           active_subfolder_id: firstSub.id,
           template: 'editorial', palette: th.pal, criteria: null, docs_checked: {},
