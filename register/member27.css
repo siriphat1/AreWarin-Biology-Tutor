@@ -348,3 +348,123 @@ dialog.ref30-share-dlg::backdrop{background:rgba(27,21,52,.48);backdrop-filter:b
 @media screen and (max-width:360px){
   body.signed #hub #reminders button{font-size:11.5px!important;padding:0 8px!important;gap:4px!important}
 }
+
+/* Dream University Logo + Faculty Goal Pill & Picker Modal (v30.138) */
+body.signed #hello .dg30-goal-pill{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  gap:9px!important;padding:6px 14px 6px 8px!important;border-radius:999px!important;
+  background:linear-gradient(135deg,#f3eeff 0%,#eef5ff 100%)!important;
+  border:1.5px solid #dfd6fb!important;color:#3d2485!important;
+  max-width:100%;min-height:44px!important;cursor:pointer;
+  transition:border-color .15s ease,box-shadow .15s ease,transform .15s ease;
+}
+body.signed #hello .dg30-goal-pill:hover{
+  border-color:#b8a3f5!important;
+  box-shadow:0 8px 18px -12px rgba(88,56,198,.42)!important;
+}
+.dg30-uni-emblem{
+  width:28px;height:28px;border-radius:50%;flex:none;
+  display:inline-grid;place-items:center;overflow:hidden;
+  background:#ffffff;border:1px solid #e4dcf8;padding:3px;
+  box-shadow:0 3px 8px -4px rgba(64,40,148,.28);
+}
+.dg30-uni-emblem img{width:100%;height:100%;object-fit:contain;display:block}
+.dg30-uni-emblem.is-sm{width:24px;height:24px;padding:2px}
+.dg30-uni-emblem.is-lg{width:46px;height:46px;padding:5px;border-radius:14px}
+.dg30-uni-mono{font:800 9.5px/1 'Anuphan',sans-serif;color:#5b3ec0}
+.dg30-pill-txt{display:inline-flex;align-items:baseline;gap:6px;min-width:0;flex-wrap:wrap;justify-content:center}
+.dg30-pill-txt b{font:750 13.5px/1.25 'Anuphan',sans-serif;color:#2f1d6b;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dg30-pill-txt small{font:700 11.5px/1.15 'Anuphan',sans-serif;color:#6244c6;background:rgba(255,255,255,.88);padding:2px 8px;border-radius:999px;border:1px solid #e6defb;white-space:nowrap}
+.dg30-pill-edit{font-size:11.5px;color:#7a63cc;flex:none}
+
+dialog.dg30-dlg{
+  width:min(540px,calc(100vw - 20px))!important;
+  max-width:540px!important;
+  max-height:min(90dvh,780px)!important;
+  padding:0!important;margin:auto!important;
+  border:1.5px solid #e4dcf9!important;border-radius:26px!important;
+  background:#ffffff!important;color:#22174a!important;
+  box-shadow:0 28px 68px -20px rgba(34,20,88,.45)!important;
+  overflow:hidden!important;
+}
+dialog.dg30-dlg::backdrop{background:rgba(22,16,48,.52);backdrop-filter:blur(5px)}
+.dg30-in{display:flex;flex-direction:column;max-height:min(90dvh,780px);font-family:'IBM Plex Sans Thai','Anuphan',sans-serif}
+.dg30-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:16px 18px 14px;border-bottom:1px solid #efeafb;
+  background:linear-gradient(135deg,#faf8ff 0%,#f3f7ff 100%);flex:none;
+}
+.dg30-head-l{display:flex;align-items:center;gap:11px;min-width:0}
+.dg30-head-l img{width:44px;height:44px;object-fit:contain;flex:none}
+.dg30-head-l h3{margin:0;font:800 16px/1.25 'Anuphan',sans-serif;color:#22164a}
+.dg30-head-l small{display:block;font-size:12px;color:#685e8c;margin-top:2px;line-height:1.35}
+.dg30-x{
+  width:34px;height:34px;border-radius:50%;border:1px solid #e5ddf9;
+  background:#ffffff;color:#5a4d86;font-size:20px;line-height:1;cursor:pointer;flex:none;
+}
+.dg30-body{padding:16px 18px;overflow-y:auto;display:grid;gap:15px}
+.dg30-preview{
+  display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;
+  background:linear-gradient(135deg,#f6f2ff 0%,#eff7ff 100%);
+  border:1.5px solid #dfd5fa;
+}
+.dg30-prev-kicker{display:block;font:750 10.5px/1.2 'Anuphan',sans-serif;color:#6848cc;letter-spacing:.03em}
+.dg30-preview strong{display:block;font:800 15px/1.3 'Anuphan',sans-serif;color:#22154b;margin-top:2px}
+.dg30-preview small{display:block;font-size:12px;color:#665c8c;margin-top:1px}
+.dg30-sync-tag{
+  flex:none;padding:4px 9px;border-radius:999px;background:#ecfdf5;
+  border:1px solid #a7f3d0;color:#065f46;font:750 11px/1.15 'Anuphan',sans-serif;white-space:nowrap;
+}
+.dg30-sec{display:grid;gap:8px}
+.dg30-lbl{font:750 13px/1.3 'Anuphan',sans-serif;color:#332660}
+.dg30-uni-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:7px;
+}
+.dg30-uni-btn{
+  display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:13px;
+  border:1.5px solid #e7e0fa;background:#faf9ff;color:#3a2c6b;
+  font:700 12px/1.2 'Anuphan',sans-serif;cursor:pointer;text-align:left;
+  transition:border-color .14s ease,background .14s ease;
+}
+.dg30-uni-btn:hover{border-color:#c2b0f5;background:#ffffff}
+.dg30-uni-btn.is-on{
+  background:#f1ecff;border-color:#6946d4;color:#381ea0;
+  box-shadow:0 0 0 2px rgba(105,70,212,.14);
+}
+.dg30-uni-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dg30-fac-chips{display:flex;flex-wrap:wrap;gap:6px}
+.dg30-fac-chip{
+  padding:7px 11px;border-radius:999px;border:1.5px solid #e6defa;
+  background:#faf9ff;color:#443678;font:700 12px/1.2 'Anuphan',sans-serif;cursor:pointer;
+}
+.dg30-fac-chip.is-on{
+  background:linear-gradient(125deg,#7c52f4,#5936c7);border-color:transparent;color:#ffffff;
+}
+.dg30-inp{
+  width:100%;box-sizing:border-box;padding:10px 13px;border-radius:13px;
+  border:1.5px solid #e0d8f7;background:#ffffff;color:#22174a;
+  font:500 14px/1.3 'IBM Plex Sans Thai',sans-serif;
+}
+.dg30-inp:focus{outline:3px solid rgba(124,82,244,.16);border-color:#7c52f4}
+.dg30-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:13px 18px 15px;border-top:1px solid #efeafb;background:#fcfbff;flex:none;
+}
+.dg30-foot-l{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dg30-link-btn{
+  padding:8px 11px;border-radius:11px;border:1px solid #e4dcf9;background:#ffffff;
+  color:#5538bf;font:700 12px/1.2 'Anuphan',sans-serif;text-decoration:none;cursor:pointer;
+}
+.dg30-save-btn{
+  padding:10px 20px;border-radius:13px;border:0;
+  background:linear-gradient(125deg,#7c52f4,#5936c7);color:#ffffff;
+  font:800 13.5px/1.2 'Anuphan',sans-serif;cursor:pointer;
+  box-shadow:0 10px 20px -12px rgba(89,54,199,.78);
+}
+.dg30-save-btn:disabled{opacity:.6;cursor:wait}
+@media (max-width:520px){
+  .dg30-uni-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .dg30-foot{flex-direction:column-reverse;align-items:stretch}
+  .dg30-save-btn{width:100%;padding:12px}
+  .dg30-foot-l{justify-content:center}
+}

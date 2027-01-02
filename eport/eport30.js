@@ -18,6 +18,7 @@
     String(window.BIOARE_EXAM_API || window.BIOARE_CONFIG?.EXAM_API_URL || 'https://bioare-exam-api.arewarin-biology.workers.dev').replace(/\/+$/, '');
   const sb = () => window.AreWarinAPI?.sb || null;
   const LOCAL_KEY_PREFIX = 'bioare_eport_folders_v30106_';
+  const DREAM_GOAL_LOCAL_PREFIX = 'bioare_dream_goal_v1_';
   const PDPA_VERSION = '2026-v1';
 
   // Crisp Lucide-style inline SVG icons
@@ -185,6 +186,8 @@
   let accessToken = '';
   let isLocalDemoAuth = false;
   let memberProfileCache = null;
+  let dreamGoal = null;
+  let goalSyncDismissed = false;
   let view = 'shelf';
   let activeFolderId = '';
   let folderStep = 1;
@@ -1169,6 +1172,91 @@
       </div>`;
   }
 
+  function loadDreamGoalFromProfile() {
+    if (!authUser) return null;
+    const meta = authUser.user_metadata?.bioare_dream_goal;
+    let loc = null;
+    try {
+      loc = JSON.parse(localStorage.getItem(DREAM_GOAL_LOCAL_PREFIX + authUser.id) || 'null');
+    } catch {}
+    if (meta && (meta.faculty || meta.university)) {
+      const mTs = Date.parse(meta.updated_at || '') || 0;
+      const lTs = Date.parse(loc?.updated_at || '') || 0;
+      dreamGoal = loc && lTs > mTs ? loc : meta;
+    } else if (loc && (loc.faculty || loc.university)) {
+      dreamGoal = loc;
+    } else if (authUser.user_metadata?.dream_faculty || authUser.user_metadata?.dream_university) {
+      dreamGoal = {
+        faculty: authUser.user_metadata.dream_faculty || '',
+        university: authUser.user_metadata.dream_university || '',
+        major: ''
+      };
+    }
+    return dreamGoal;
+  }
+
+  async function syncDreamGoalToProfile({ university, faculty, major }) {
+    if (!authUser) return;
+    const uMeta = resolveUniversityMeta(university);
+    const label = [faculty, uMeta?.short || university].filter(Boolean).join(' · ');
+    const clean = {
+      university: String(university || '').trim(),
+      university_short: uMeta?.short || '',
+      faculty: String(faculty || '').trim(),
+      major: String(major || '').trim(),
+      label,
+      updated_at: new Date().toISOString(),
+      source: 'eport'
+    };
+    dreamGoal = clean;
+    try { localStorage.setItem(DREAM_GOAL_LOCAL_PREFIX + authUser.id, JSON.stringify(clean)); } catch {}
+    if (isLocalDemoAuth) return;
+    const client = sb();
+    if (!client) return;
+    try {
+      await Promise.all([
+        client.auth?.updateUser?.({
+          data: {
+            bioare_dream_goal: clean,
+            dream_faculty: clean.faculty,
+            dream_university: clean.university
+          }
+        }).catch(() => {}),
+        client.rpc?.('bioare_plan16', { p_goal: clean.label || null, p_exams: null }).then(() => {}, () => {})
+      ]);
+    } catch {}
+  }
+
+  function renderGoalCheckinCard(folders) {
+    if (!dreamGoal || (!dreamGoal.faculty && !dreamGoal.university) || goalSyncDismissed) return '';
+    const uName = dreamGoal.university || '';
+    const uMeta = uName ? resolveUniversityMeta(uName) : null;
+    const fName = dreamGoal.faculty || '';
+    const matched = (folders || []).find((f) => {
+      const fOk = !fName || String(f.faculty || '').toLowerCase().includes(fName.replace(/^คณะ/, '').toLowerCase());
+      const uOk = !uName || (uMeta && resolveUniversityMeta(f.university)?.abbr === uMeta.abbr);
+      return fOk && uOk;
+    });
+    const labelTxt = [fName, uName].filter(Boolean).join(' · ');
+    return `
+      <section class="ep-goal-sync">
+        <div class="ep-goal-sync-l">
+          ${uName ? renderUniLogo(uName, 'is-lg') : '<span class="ep-uni-emblem is-lg"><span class="ep-uni-mono">🎯</span></span>'}
+          <div style="min-width:0;flex:1">
+            <span class="ep-goal-sync-kicker">🔗 เชื่อมจากเป้าหมายหน้าโปรไฟล์สมาชิก</span>
+            <strong>น้องยังอยากเข้า “${esc(labelTxt)}” อยู่ไหมครับ?</strong>
+            <small>${matched ? 'มีแฟ้มสำหรับเป้าหมายนี้อยู่แล้ว กดเปิดลุยต่อได้เลย หรือหากเปลี่ยนคณะ/มหาลัย ระบบจะซิงก์กลับไปหน้าสมาชิกให้อัตโนมัติ' : 'ถ้ายังอยากเข้าคณะนี้ กดสร้างแฟ้มได้ทันที หรือถ้าเปลี่ยนใจ กดเปลี่ยนเป้าหมายแล้วหน้าโปรไฟล์สมาชิกจะอัปเดตตามทันทีครับ'}</small>
+          </div>
+        </div>
+        <div class="ep-goal-sync-acts">
+          ${matched
+            ? `<button type="button" class="ep-btn is-primary is-sm" data-open-folder="${esc(matched.id)}">📂 เปิดแฟ้มนี้เลย →</button>`
+            : `<button type="button" class="ep-btn is-primary is-sm" id="epGoalConfirmCreateBtn">${ICO.sparkle} ใช่เลย! สร้างแฟ้มคณะนี้</button>`}
+          <button type="button" class="ep-btn is-sm" id="epGoalChangeBtn">🔄 เปลี่ยนคณะ / มหาลัย</button>
+        </div>
+      </section>`;
+  }
+
   // ---------------- View 1: BioAre Pastel Cloud Banner + Hardcover Folio Shelf ----------------
   function renderShelf() {
     const folders = workspace.folders || [];
@@ -1263,6 +1351,8 @@
           }
         </div>
       </section>
+
+      ${renderGoalCheckinCard(folders)}
 
       <section class="ep-folio-grid">
         ${cardsHtml}
@@ -2120,6 +2210,10 @@
                 </div>`
               : ''
           }
+          <label class="ep-sync-goal-chk">
+            <input type="checkbox" id="epSyncGoalChk" checked />
+            <span>🔗 อัปเดตเป็น “คณะ &amp; มหาลัยเป้าหมาย” บนหน้าโปรไฟล์สมาชิกด้วย (โลโก้มหาลัยจะเปลี่ยนตามอัตโนมัติ)</span>
+          </label>
           <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;flex-wrap:wrap">
             <button type="button" class="ep-btn" id="epCancelModal">ยกเลิก</button>
             <button type="button" class="ep-btn is-accent" id="epSubmitFolderBtn">${ICO.sparkle} ${isEdit ? 'บันทึก & อัปเดตเกณฑ์จาก Mito' : `สร้างแฟ้ม${modalPickedProjects.length > 1 ? ` (${modalPickedProjects.length} โครงการย่อย)` : ''} & ค้นหาเกณฑ์`}</button>
@@ -2388,21 +2482,25 @@
     });
 
     // Shelf
-    const openCreate = () => {
+    const openCreate = (preset = null) => {
       editingFolderMeta = null;
-      modalDraftFaculty = 'คณะแพทยศาสตร์';
-      modalDraftUni = 'มหาวิทยาลัยขอนแก่น';
+      const srcFac = preset?.faculty || dreamGoal?.faculty || 'คณะแพทยศาสตร์';
+      const srcUni = preset?.university || dreamGoal?.university || 'มหาวิทยาลัยขอนแก่น';
+      modalDraftFaculty = srcFac;
+      modalDraftUni = srcUni;
       const defMaj = getDefaultMajorsClient(modalDraftFaculty, modalDraftUni);
-      modalDraftMajor = defMaj[0]?.name || '';
-      modalDraftName = '';
+      modalDraftMajor = preset?.major || dreamGoal?.major || defMaj[0]?.name || '';
+      modalDraftName = preset?.faculty ? `แฟ้ม${srcFac.replace(/^คณะ/, '')} · ${resolveUniversityMeta(srcUni).short}` : '';
       const defP = getDefaultProjectsClient(modalDraftFaculty, modalDraftMajor, modalDraftUni);
       modalLiveProjects = defP;
       modalPickedProjects = defP[0] ? [defP[0].name] : [];
       showFolderModal = true;
       fetchLiveProjectsForModal(modalDraftFaculty, modalDraftMajor, modalDraftUni, false);
     };
-    app.querySelector('#epNewFolderBtn')?.addEventListener('click', openCreate);
-    app.querySelector('#epAddFolderTile')?.addEventListener('click', openCreate);
+    app.querySelector('#epNewFolderBtn')?.addEventListener('click', () => openCreate());
+    app.querySelector('#epAddFolderTile')?.addEventListener('click', () => openCreate());
+    app.querySelector('#epGoalConfirmCreateBtn')?.addEventListener('click', () => openCreate(dreamGoal));
+    app.querySelector('#epGoalChangeBtn')?.addEventListener('click', () => openCreate({ faculty: '', university: '' }));
     app.querySelector('#epLoadSampleFolder')?.addEventListener('click', createSampleFolder);
     app.querySelectorAll('[data-open-folder]').forEach((b) => {
       b.onclick = () => {
@@ -2710,6 +2808,10 @@
       const shortMaj = maj.replace(/^สาขาวิชา/, '').replace(/\s*\([^)]*\)/g, '').trim();
       const nm = (app.querySelector('#epFldName')?.value || '').trim() || `แฟ้ม${shortMaj || fac.replace(/^คณะ/, '')} · ${resolveUniversityMeta(uni).short}`;
       if (!fac || !uni) { showToast('กรุณาระบุชื่อคณะและมหาวิทยาลัยเป้าหมายครับ', 'warn'); return; }
+      const shouldSyncProfileGoal = app.querySelector('#epSyncGoalChk')?.checked !== false;
+      if (shouldSyncProfileGoal) {
+        syncDreamGoalToProfile({ university: uni, faculty: fac, major: maj });
+      }
       const th = resolveFacultyTheme(fac);
       if (editingFolderMeta) {
         editingFolderMeta.name = nm;
@@ -2841,6 +2943,7 @@
           authUser = data.session.user;
           accessToken = data.session.access_token || '';
           loadLocal();
+          loadDreamGoalFromProfile();
           enrichMemberDisplayNameQuietly(client);
           try {
             const st = await apiFetch('/api/eport/state');
