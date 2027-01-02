@@ -473,14 +473,14 @@ window.BioClub=(()=>{
       return;
     }
     const calendar=async()=>{
-      for(const [key,extract] of [['student_v19_schedule',x=>x?.v16_schedule??x],['student_v16_bootstrap',x=>x?.v16_schedule],['bioare_calendar30',x=>x]]){
-        try{
-          const {data,error}=await ctx.db.rpc(key);
-          const items=extract(data);
-          if(!error&&Array.isArray(items)&&(items.length||key==='bioare_calendar30'))return items;
-        }catch{}
-      }
-      return null;
+      const [c30,c19]=await Promise.all([
+        Promise.resolve(ctx.db.rpc('bioare_calendar30')).catch(()=>({error:true})),
+        Promise.resolve(ctx.db.rpc('student_v19_schedule')).catch(()=>({error:true}))
+      ]);
+      const list30=!c30?.error&&Array.isArray(c30?.data)?c30.data:null;
+      const list19=!c19?.error&&Array.isArray(c19?.data)?c19.data:(!c19?.error&&Array.isArray(c19?.data?.v16_schedule)?c19.data.v16_schedule:null);
+      if(!list30&&!list19)return null;
+      return [...(list30||[]),...(list19||[])];
     };
     const [extra,cal,holRes]=await Promise.allSettled([
       ctx.db.rpc('student_v24_services_bootstrap'),

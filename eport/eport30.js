@@ -1655,22 +1655,28 @@
       const client = sb();
       if (client && !isLocalDemoAuth) {
         const applyStudent = (stu) => {
-          if (!stu || typeof stu !== 'object') return;
-          if (stu.full_name || stu.name) { p.full_name_th = String(stu.full_name || stu.name); pulled = true; }
-          if (stu.nickname) { p.nickname = String(stu.nickname); pulled = true; }
-          if (stu.school) { p.school = String(stu.school); pulled = true; }
-          if (stu.phone) { p.phone = String(stu.phone); pulled = true; }
-          if (stu.email) { p.email = String(stu.email); pulled = true; }
-          if (stu.grade_level || stu.grade) { p.grade_level = String(stu.grade_level || stu.grade); pulled = true; }
+          if (!stu || typeof stu !== 'object') return false;
+          let hit = false;
+          if (stu.full_name || stu.display_name || stu.name) { p.full_name_th = String(stu.full_name || stu.display_name || stu.name); pulled = true; hit = true; }
+          if (stu.nickname) { p.nickname = String(stu.nickname); pulled = true; hit = true; }
+          if (stu.school) { p.school = String(stu.school); pulled = true; hit = true; }
+          if (stu.phone) { p.phone = String(stu.phone); pulled = true; hit = true; }
+          if (stu.email) { p.email = String(stu.email); pulled = true; hit = true; }
+          if (stu.grade_level || stu.grade) { p.grade_level = String(stu.grade_level || stu.grade); pulled = true; hit = true; }
+          return hit;
         };
+        let linkedStu = false;
         try {
           const { data } = await client.rpc('bioare_student_sync30');
-          applyStudent(data?.student || data);
+          const stu = data?.student || (data?.id ? data : null);
+          if (stu) { linkedStu = true; applyStudent(stu); }
         } catch {}
-        try {
-          const { data } = await client.rpc('student_v11_bootstrap');
-          applyStudent(data?.student || data?.profile);
-        } catch {}
+        if (linkedStu) {
+          try {
+            const { data } = await client.rpc('student_v11_bootstrap');
+            applyStudent(data?.student || data?.profile);
+          } catch {}
+        }
       }
 
       if (isLocalDemoAuth && !p.full_name_th) {
@@ -2918,17 +2924,10 @@
   async function enrichMemberDisplayNameQuietly(client) {
     if (!client || isLocalDemoAuth) return;
     try {
-      const r1 = await client.rpc('bioare_student_sync30').then((x) => x, (error) => ({ error }));
-      const s1 = r1?.data?.student || r1?.data;
-      if (s1 && (s1.nickname || s1.full_name || s1.name)) {
-        memberProfileCache = { ...(memberProfileCache || {}), ...s1 };
-        renderUserBar();
-        return;
-      }
-      const r2 = await client.rpc('student_v11_bootstrap').then((x) => x, (error) => ({ error }));
-      const s2 = r2?.data?.student || r2?.data?.profile;
-      if (s2 && (s2.nickname || s2.full_name || s2.name)) {
-        memberProfileCache = { ...(memberProfileCache || {}), ...s2 };
+      const r1 = await Promise.resolve(client.rpc('bioare_student_sync30')).catch((error) => ({ error }));
+      const s1 = r1?.data?.student || (r1?.data?.id ? r1.data : null);
+      if (s1 && (s1.nickname || s1.full_name || s1.display_name || s1.name)) {
+        memberProfileCache = { ...(memberProfileCache || {}), ...s1, full_name: s1.full_name || s1.display_name || s1.name || '' };
         renderUserBar();
       }
     } catch {}

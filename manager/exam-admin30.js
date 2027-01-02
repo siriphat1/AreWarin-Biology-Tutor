@@ -299,7 +299,7 @@
   async function loadBackupState() {
     const [cfRes, sbRes] = await Promise.all([
       examFetch('/api/exam/admin/backup/status').catch((e) => ({ error: e.message })),
-      sb().rpc('bioare_db_health30').then((r) => r.data).catch(() => null)
+      Promise.resolve(sb().rpc('bioare_db_health30')).then((r) => r?.data || null).catch(() => null)
     ]);
     backupData = cfRes;
     sbHealth = sbRes;
