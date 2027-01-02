@@ -1,11 +1,10 @@
 /* ============================================================================
-   BioAre ePort Prepare — TCAS Round 1 Portfolio Studio (v30.102)
-   5-in-1 Studio:
-   1. Readiness Dashboard (Faculty Presets, Gap Analysis, GPAX Trend, Expiry Alerts)
-   2. Evidence Vault (7 TCAS Categories, STAR Reflection, Mito AI Coach, BioAre Auto-Sync)
-   3. Academics & Test Scores (GPAX 5 Terms, IELTS/TBAT/POSN 2-Yr Expiry, Mandatory Docs)
-   4. SOP & Essay Studio (4-Paragraph Framework + Mito AI Drafter)
-   5. Smart 10-Page Portfolio Composer (Multi-Faculty Books, QR Codes, A4 PDF Export, Tutor Review)
+   BioAre ePort Prepare v30.108 — Editorial Atelier Edition
+   - Mandatory BioAre Login + Full Thai PDPA Consent & Privacy Rights Center
+   - Hardcover Folio Book Shelf (1 Folder = 1 Target Faculty + University)
+   - Auto Criteria Lookup by น้อง Mito AI + Interactive 5-Year Tabs (TCAS66–70)
+   - Google Drive Image Links ONLY + Regenerate ("สร้างคำใหม่") on Every AI Draft
+   - 4 Magazine-Grade A4 Templates & 10-Page TCAS PDF Export
    ============================================================================ */
 (() => {
   'use strict';
@@ -15,204 +14,230 @@
 
   const app = document.getElementById('epApp');
   const userBar = document.getElementById('epUserBar');
-  const apiBase = () => String(window.BIOARE_EXAM_API || window.BIOARE_CONFIG?.EXAM_API_URL || 'https://bioare-exam-api.arewarin-biology.workers.dev').replace(/\/+$/, '');
+  const apiBase = () =>
+    String(window.BIOARE_EXAM_API || window.BIOARE_CONFIG?.EXAM_API_URL || 'https://bioare-exam-api.arewarin-biology.workers.dev').replace(/\/+$/, '');
   const sb = () => window.AreWarinAPI?.sb || null;
-  const LOCAL_STORE_KEY = 'bioare_eport_prepare_v1';
+  const LOCAL_KEY_PREFIX = 'bioare_eport_folders_v30106_';
+  const PDPA_VERSION = '2026-v1';
 
-  const FACULTIES = {
-    medical: {
-      key: 'medical',
-      icon: '🩺',
-      name: 'แพทยศาสตร์',
-      sub: 'จุฬาฯ · ศิริราช · รามาฯ · มข. · มช.',
-      minGpax: 3.5,
-      minVolunteerHours: 20,
-      needEnglish: true,
-      englishHint: 'IELTS Academic 6.5–7.0+ หรือ TOEFL iBT / CU-TEP / CMU-TEGS (อายุไม่เกิน 2 ปี)',
-      academicHint: 'TBAT + CU-AAT (จุฬาฯ) หรือ โควตา สอวน. / โครงงานวิจัยสายวิทยาศาสตร์สุขภาพ',
-      defaultTheme: 'medical',
-      docs: ['ปพ.1 (4–5 เทอม)', 'ใบรับรองแพทย์ + ตรวจตาบอดสี', 'Recommendation Letter (ครู)', 'Statement of Purpose (SOP)', 'ผลสอบภาษาอังกฤษ (IELTS/TOEFL)']
-    },
-    dental: {
-      key: 'dental',
-      icon: '🦷',
-      name: 'ทันตแพทยศาสตร์',
-      sub: 'จุฬาฯ · มหิดล · มข. · มช. · มธ.',
-      minGpax: 3.5,
-      minVolunteerHours: 15,
-      needEnglish: true,
-      englishHint: 'IELTS 6.0–6.5+ หรือ TOEFL / CU-TEP (อายุไม่เกิน 2 ปี)',
-      academicHint: 'ผลงานหัตถการ/ศิลปะละเอียด, สอวน., โครงงานวิทยาศาสตร์สุขภาพ, ค่ายทันตะ',
-      defaultTheme: 'medical',
-      docs: ['ปพ.1 (4–5 เทอม)', 'ใบรับรองแพทย์ + ตรวจตาบอดสี', 'Recommendation Letter', 'Statement of Purpose (SOP)', 'ผลสอบภาษาอังกฤษ']
-    },
-    pharmacy: {
-      key: 'pharmacy',
-      icon: '💊',
-      name: 'เภสัชศาสตร์',
-      sub: 'จุฬาฯ · มหิดล · มข. · ม.อุบลฯ · มช.',
-      minGpax: 3.25,
-      minVolunteerHours: 12,
-      needEnglish: true,
-      englishHint: 'IELTS 5.5–6.0+ หรือคะแนนภาษาตามเกณฑ์มหาวิทยาลัย',
-      academicHint: 'เกรดเคมี–ชีวะเด่น, ค่ายเภสัช/MOOC, โครงงานสมุนไพร/เคมี/ชีววิทยา, สอวน.',
-      defaultTheme: 'pharmacy',
-      docs: ['ปพ.1 (4–5 เทอม)', 'ใบรับรองแพทย์ + ตรวจตาบอดสี', 'Statement of Purpose (SOP)', 'เกียรติบัตรวิชาการเคมี–ชีวะ']
-    },
-    vet: {
-      key: 'vet',
-      icon: '🐾',
-      name: 'สัตวแพทยศาสตร์',
-      sub: 'จุฬาฯ · เกษตร · มหิดล · มข. · มช.',
-      minGpax: 3.25,
-      minVolunteerHours: 15,
-      needEnglish: false,
-      englishHint: 'หากมีผลสอบ IELTS / CU-TEP จะช่วยเพิ่มน้ำหนักพอร์ต',
-      academicHint: 'กิจกรรมจิตอาสาดูแลสัตว์/คลินิก, โครงงานชีววิทยา, ค่ายสัตวแพทย์',
-      defaultTheme: 'pharmacy',
-      docs: ['ปพ.1 (4–5 เทอม)', 'หลักฐานจิตอาสา/ค่ายสัตวแพทย์', 'Statement of Purpose (SOP)']
-    },
-    science: {
-      key: 'science',
-      icon: '🧬',
-      name: 'วิทยาศาสตร์ / ชีวเคมี',
-      sub: 'ชีววิทยา · เคมี · ฟิสิกส์ · เทคโนโลยีชีวภาพ',
-      minGpax: 3.0,
-      minVolunteerHours: 6,
-      needEnglish: false,
-      englishHint: 'เกรดภาษาอังกฤษดี หรือผลสอบภาษาเสริม',
-      academicHint: 'โควตา สอวน. ค่าย 1–2, โครงงานวิทยาศาสตร์/ห้องปฏิบัติการ, แข่งขันทักษะวิทย์',
-      defaultTheme: 'science',
-      docs: ['ปพ.1 (5 เทอม)', 'บทคัดย่อโครงงานวิทยาศาสตร์', 'เกียรติบัตร สอวน. / แข่งขันวิชาการ']
-    },
-    engineering: {
-      key: 'engineering',
-      icon: '⚙️',
-      name: 'วิศวกรรมศาสตร์',
-      sub: 'จุฬาฯ · มข. · มจธ. · สจล. · เกษตร',
-      minGpax: 3.0,
-      minVolunteerHours: 6,
-      needEnglish: false,
-      englishHint: 'TOEFL/IELTS (สำหรับภาคอินเตอร์)',
-      academicHint: 'สอวน. ค่าย 1–2 (ฟิสิกส์/คณิต/เคมี/คอมฯ), โครงงานนวัตกรรม/Prototype, หุ่นยนต์/โค้ดดิ้ง',
-      defaultTheme: 'engineering',
-      docs: ['ปพ.1 (5 เทอม)', 'เอกสาร/ภาพ Prototype โครงงาน', 'เกียรติบัตร สอวน. / แข่งขันนวัตกรรม']
-    },
-    allied: {
-      key: 'allied',
-      icon: '🧪',
-      name: 'สหเวชฯ / เทคนิคการแพทย์ / พยาบาล',
-      sub: 'เทคนิคการแพทย์ · กายภาพ · รังสี · พยาบาล',
-      minGpax: 3.0,
-      minVolunteerHours: 12,
-      needEnglish: false,
-      englishHint: 'คะแนนภาษาอังกฤษเสริมความโดดเด่น',
-      academicHint: 'ค่ายวิชาชีพสายสุขภาพ, จิตอาสาโรงพยาบาล/ชุมชน, โครงงานชีวะ–สุขภาพ',
-      defaultTheme: 'bioare',
-      docs: ['ปพ.1 (4–5 เทอม)', 'ใบรับรองแพทย์', 'หลักฐานจิตอาสา', 'Statement of Purpose (SOP)']
-    },
-    custom: {
-      key: 'custom',
-      icon: '✨',
-      name: 'คณะอื่น ๆ (กำหนดเอง)',
-      sub: 'ปรับเกณฑ์และหัวข้อได้อิสระ',
-      minGpax: 3.0,
-      minVolunteerHours: 10,
-      needEnglish: false,
-      englishHint: 'เช็กตามระเบียบการคณะเป้าหมาย',
-      academicHint: 'ผลงานที่ตรงสายและแสดง Passion + Reflection ชัดเจน',
-      defaultTheme: 'bioare',
-      docs: ['ปพ.1 (4–5 เทอม)', 'สำเนาบัตรประชาชน', 'Statement of Purpose (SOP)']
-    }
+  // Crisp Lucide-style inline SVG icons
+  const svg = (d, cls = '') => `<svg class="ep-ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const ICO = {
+    folder: svg('<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/>'),
+    sparkle: svg('<path d="M12 3l1.9 5.3L19 10.2l-5.1 1.9L12 17.5l-1.9-5.4L5 10.2l5.1-1.9L12 3Z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/>'),
+    cloud: svg('<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>'),
+    book: svg('<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>'),
+    shield: svg('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/>'),
+    edit: svg('<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>'),
+    trash: svg('<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>'),
+    plus: svg('<path d="M12 5v14"/><path d="M5 12h14"/>', 'is-lg'),
+    refresh: svg('<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>'),
+    copy: svg('<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>'),
+    check: svg('<path d="M20 6 9 17l-5-5"/>'),
+    print: svg('<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/>'),
+    back: svg('<path d="m15 18-6-6 6-6"/>'),
+    user: svg('<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'),
+    download: svg('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>')
   };
 
+  const SILHOUETTE_SVG = `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="40" r="21"/><path d="M22 108c4-24 20-36 38-36s34 12 38 36"/><path d="M44 74l16 14 16-14"/></svg>`;
+
+  // Authentic BioAre Dreamy Pastel Watercolor Themes + 3D Science Artwork per Faculty
+  const FACULTY_PRESETS = [
+    { name: 'คณะทันตแพทยศาสตร์', rx: /ทันต|dent/i, code: 'DENTISTRY', pastel: 'linear-gradient(135deg, #e7f0ff 0%, #f1e9ff 100%)', ink: '#253270', deep: '#4661d6', accent: '#5a52db', art: '../website/assets/exam.webp', pal: 'science' },
+    { name: 'คณะสัตวแพทยศาสตร์', rx: /สัตว|vet/i, code: 'VETERINARY', pastel: 'linear-gradient(135deg, #e4faf4 0%, #efeaff 100%)', ink: '#175249', deep: '#0f9480', accent: '#109983', art: '../website/assets/dna.webp', pal: 'pharmacy' },
+    { name: 'คณะสหเวชศาสตร์ / เทคนิคการแพทย์', rx: /สหเวช|เทคนิคการแพทย์|allied/i, code: 'ALLIED HEALTH', pastel: 'linear-gradient(135deg, #f1e8ff 0%, #ffeef8 100%)', ink: '#432578', deep: '#7c4dff', accent: '#7c4dff', art: '../website/assets/dna.webp', pal: 'bioare' },
+    { name: 'คณะแพทยศาสตร์', rx: /แพทย|med/i, code: 'MEDICINE', pastel: 'linear-gradient(135deg, #e4f6fc 0%, #efe8ff 100%)', ink: '#1b4965', deep: '#177e9e', accent: '#5d50d6', art: '../website/assets/dna.webp', pal: 'medical' },
+    { name: 'คณะเภสัชศาสตร์', rx: /เภสัช|pharm/i, code: 'PHARMACY', pastel: 'linear-gradient(135deg, #e6fbf2 0%, #f2ebff 100%)', ink: '#145847', deep: '#0f9171', accent: '#109675', art: '../website/assets/course.webp', pal: 'pharmacy' },
+    { name: 'คณะวิศวกรรมศาสตร์', rx: /วิศว|คอม|ai|eng/i, code: 'ENGINEERING', pastel: 'linear-gradient(135deg, #fff1e8 0%, #f3ecff 100%)', ink: '#78341c', deep: '#d96b38', accent: '#c95a2b', art: '../website/assets/books.webp', pal: 'engineering' },
+    { name: 'คณะวิทยาศาสตร์ / ชีวเคมี', rx: /วิทย์|ชีว|เคมี|ฟิสิกส์|sci/i, code: 'SCIENCE', pastel: 'linear-gradient(135deg, #f2e8ff 0%, #e9f4ff 100%)', ink: '#3a2578', deep: '#7a52ec', accent: '#6d4ae0', art: '../website/assets/welcome.webp', pal: 'bioare' },
+    { name: 'คณะพยาบาลศาสตร์', rx: /พยาบาล|nurs/i, code: 'NURSING', pastel: 'linear-gradient(135deg, #ffedf6 0%, #f1eaff 100%)', ink: '#75204d', deep: '#c94c87', accent: '#b83d78', art: '../website/assets/course.webp', pal: 'medical' }
+  ];
+
+  function resolveFacultyTheme(facultyName) {
+    const s = String(facultyName || '');
+    return FACULTY_PRESETS.find((p) => p.rx.test(s)) || { name: s, code: 'PORTFOLIO', pastel: 'linear-gradient(135deg, #f2e8ff 0%, #e8f3ff 100%)', ink: '#2f2356', deep: '#7a52ec', accent: '#6c4be0', art: '../website/assets/books.webp', pal: 'bioare' };
+  }
+
+  const UNI_DIRECTORY = [
+    { name: 'มหาวิทยาลัยขอนแก่น', short: 'มข.', abbr: 'KKU', rx: /ขอนแก่น|kku/i, logo: '../website/uni-logos/kku.svg' },
+    { name: 'จุฬาลงกรณ์มหาวิทยาลัย', short: 'จุฬาฯ', abbr: 'CU', rx: /จุฬา|chula|\bcu\b/i, logo: '../website/uni-logos/cu.svg' },
+    { name: 'มหาวิทยาลัยมหิดล (ศิริราช)', short: 'มหิดล ศิริราช', abbr: 'MU', rx: /มหิดล|ศิริราช|รามา|mahidol/i, logo: '../website/uni-logos/mu.svg' },
+    { name: 'มหาวิทยาลัยเชียงใหม่', short: 'มช.', abbr: 'CMU', rx: /เชียงใหม่|cmu/i, logo: '../website/uni-logos/cmu.svg' },
+    { name: 'มหาวิทยาลัยธรรมศาสตร์', short: 'มธ.', abbr: 'TU', rx: /ธรรมศาสตร์|thammasat|\btu\b/i, logo: '../website/uni-logos/tu.svg' },
+    { name: 'มหาวิทยาลัยเกษตรศาสตร์', short: 'มก.', abbr: 'KU', rx: /เกษตร|kasetsart|\bku\b/i, logo: '../website/uni-logos/ku.png' },
+    { name: 'มหาวิทยาลัยศรีนครินทรวิโรฒ', short: 'มศว', abbr: 'SWU', rx: /ศรีนครินทร|มศว|swu/i, logo: '../website/uni-logos/swu.svg' },
+    { name: 'สจล. (ลาดกระบัง)', short: 'สจล.', abbr: 'KMITL', rx: /ลาดกระบัง|สจล|kmitl/i, logo: '../website/uni-logos/kmitl.svg' },
+    { name: 'มจธ. (บางมด)', short: 'มจธ.', abbr: 'KMUTT', rx: /บางมด|มจธ|ธนบุรี|kmutt/i, logo: '' },
+    { name: 'มจพ. (พระนครเหนือ)', short: 'มจพ.', abbr: 'KMUTNB', rx: /พระนครเหนือ|มจพ|kmutnb/i, logo: '../website/uni-logos/kmutnb.png' },
+    { name: 'มหาวิทยาลัยสงขลานครินทร์', short: 'ม.อ.', abbr: 'PSU', rx: /สงขลา|ม\.อ\.|psu/i, logo: '../website/uni-logos/psu.svg' },
+    { name: 'มหาวิทยาลัยนเรศวร', short: 'มน.', abbr: 'NU', rx: /นเรศวร|มน\.|naresuan/i, logo: '../website/uni-logos/nu.png' },
+    { name: 'มหาวิทยาลัยศิลปากร', short: 'ศิลปากร', abbr: 'SU', rx: /ศิลปากร|silpakorn/i, logo: '../website/uni-logos/su.svg' },
+    { name: 'มหาวิทยาลัยมหาสารคาม', short: 'มมส.', abbr: 'MSU', rx: /สารคาม|มมส|msu/i, logo: '../website/uni-logos/msu.svg' }
+  ];
+
+  function resolveUniversityMeta(uniName) {
+    const s = String(uniName || '').trim();
+    const found = UNI_DIRECTORY.find((u) => u.rx.test(s));
+    if (found) return found;
+    const abbr = s.replace(/^มหาวิทยาลัย/, '').slice(0, 3) || 'UNI';
+    return { name: s, short: s, abbr, logo: '' };
+  }
+
+  function renderUniLogo(uniName, sizeCls = '') {
+    const u = resolveUniversityMeta(uniName);
+    if (u.logo) {
+      return `<span class="ep-uni-emblem ${sizeCls}" title="${esc(uniName || u.name)}"><img src="${esc(u.logo)}" alt="${esc(u.short)}" onerror="this.parentNode.innerHTML='<span class=ep-uni-mono>${esc(u.abbr)}</span>'" /></span>`;
+    }
+    return `<span class="ep-uni-emblem ${sizeCls}" title="${esc(uniName || u.name)}"><span class="ep-uni-mono">${esc(u.abbr)}</span></span>`;
+  }
+
+  const QUICK_UNIS = UNI_DIRECTORY.map((u) => u.name);
+
   const CATEGORIES = {
-    olympiad: { label: 'สอวน. / โอลิมปิกวิชาการ', icon: '🏅' },
-    academic: { label: 'การแข่งขันวิชาการ', icon: '🏆' },
-    project: { label: 'โครงงานวิทย์ / นวัตกรรม', icon: '🔬' },
-    camp: { label: 'ค่ายวิชาชีพ / Shadowing / MOOC', icon: '🏥' },
-    volunteer: { label: 'จิตอาสาเพื่อสังคม', icon: '💚' },
-    leadership: { label: 'ภาวะผู้นำ / กิจกรรมโรงเรียน', icon: '🌟' },
-    certificate: { label: 'เกียรติบัตรคัดสรร', icon: '📜' }
+    olympiad: 'สอวน. / โอลิมปิกวิชาการ',
+    academic: 'การแข่งขันวิชาการ',
+    project: 'โครงงานวิทย์ / นวัตกรรม',
+    camp: 'ค่ายวิชาชีพ / Shadowing',
+    volunteer: 'จิตอาสาเพื่อสังคม',
+    leadership: 'ภาวะผู้นำ / กิจกรรมโรงเรียน',
+    certificate: 'เกียรติบัตรคัดสรร'
   };
 
   const LEVELS = {
-    international: { label: 'ระดับนานาชาติ', weight: 6, cls: 'is-gold' },
-    national: { label: 'ระดับชาติ', weight: 5, cls: 'is-gold' },
-    regional: { label: 'ระดับภาค', weight: 4, cls: 'is-ok' },
-    province: { label: 'ระดับจังหวัด / เขต', weight: 3, cls: 'is-ok' },
-    district: { label: 'ระดับอำเภอ / กลุ่มโรงเรียน', weight: 2, cls: '' },
-    school: { label: 'ระดับโรงเรียน', weight: 1, cls: '' }
+    international: 'ระดับนานาชาติ',
+    national: 'ระดับชาติ',
+    regional: 'ระดับภาค',
+    province: 'ระดับจังหวัด / เขต',
+    school: 'ระดับโรงเรียน'
   };
 
-  const DEFAULT_TERMS = [
-    { term: 'ม.4 เทอม 1', gpax: '', sci: '', math: '', eng: '' },
-    { term: 'ม.4 เทอม 2', gpax: '', sci: '', math: '', eng: '' },
-    { term: 'ม.5 เทอม 1', gpax: '', sci: '', math: '', eng: '' },
-    { term: 'ม.5 เทอม 2', gpax: '', sci: '', math: '', eng: '' },
-    { term: 'ม.6 เทอม 1', gpax: '', sci: '', math: '', eng: '' }
+  const COVER_TEMPLATES = [
+    { key: 'editorial', name: 'Editorial Arch' },
+    { key: 'split', name: 'Split Luxe' },
+    { key: 'swiss', name: 'Minimal Swiss' },
+    { key: 'aurora', name: 'BioAre Aurora' }
   ];
 
-  // App State
+  const PALETTES = [
+    { key: 'bioare', name: 'BioAre ม่วงลึก' },
+    { key: 'medical', name: 'แพทย์ น้ำเงิน-เขียว' },
+    { key: 'pharmacy', name: 'เภสัช เขียวมรกต' },
+    { key: 'science', name: 'ทันตะ/วิทย์ น้ำเงิน' },
+    { key: 'engineering', name: 'วิศวะ แดงอิฐ' }
+  ];
+
+  const DEFAULT_EDU = [
+    { stage: 'ประถมศึกษา', school: '', grad_year: '', gpax: '' },
+    { stage: 'มัธยมศึกษาตอนต้น (ม.1–ม.3)', school: '', grad_year: '', gpax: '' },
+    { stage: 'มัธยมศึกษาตอนปลาย (ม.4–ม.6)', school: '', grad_year: '2569', gpax: '' }
+  ];
+
+  const BUDDHIST_YEARS = ['2570', '2569', '2568', '2567', '2566', '2565', '2564'];
+
+  const DEFAULT_TERMS = [
+    { term: 'ม.4 เทอม 1', gpax: '' },
+    { term: 'ม.4 เทอม 2', gpax: '' },
+    { term: 'ม.5 เทอม 1', gpax: '' },
+    { term: 'ม.5 เทอม 2', gpax: '' },
+    { term: 'ม.6 เทอม 1', gpax: '' }
+  ];
+
+  // ---------------- Google Drive Image Link Helper (STRICTLY Google Drive) ----------------
+  function extractDriveFileId(raw) {
+    const s = String(raw || '').trim();
+    if (!s || !/(drive\.google\.com|docs\.google\.com|lh3\.googleusercontent\.com)/i.test(s)) return '';
+    let m = s.match(/\/file\/d\/([a-zA-Z0-9_-]{15,})/);
+    if (m) return m[1];
+    m = s.match(/\/d\/([a-zA-Z0-9_-]{15,})/);
+    if (m) return m[1];
+    m = s.match(/[?&]id=([a-zA-Z0-9_-]{15,})/);
+    return m ? m[1] : '';
+  }
+  function isValidDriveLink(raw) {
+    const s = String(raw || '').trim();
+    return !s || Boolean(extractDriveFileId(s));
+  }
+  function renderDriveImg(raw, alt = 'ภาพหลักฐานจาก Google Drive', cls = '') {
+    const id = extractDriveFileId(raw);
+    if (!id) return '';
+    const u1 = `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w1000`;
+    const u2 = `https://lh3.googleusercontent.com/d/${encodeURIComponent(id)}=w1000`;
+    return `<img class="${esc(cls)}" src="${esc(u1)}" alt="${esc(alt)}" referrerpolicy="no-referrer" loading="lazy" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${esc(u2)}';}" />`;
+  }
+
+  function renderRingSvg(pct, large = false) {
+    const r = 19;
+    const c = 2 * Math.PI * r;
+    const off = c - (Math.min(100, Math.max(0, pct)) / 100) * c;
+    return `
+      <div class="ep-ring ${large ? 'is-lg' : ''}">
+        <svg viewBox="0 0 46 46" aria-hidden="true">
+          <circle class="ep-ring-bg" cx="23" cy="23" r="${r}"/>
+          <circle class="ep-ring-fg" cx="23" cy="23" r="${r}" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>
+        </svg>
+        <span class="ep-ring-txt">${pct}%</span>
+      </div>`;
+  }
+
+  // ---------------- App State ----------------
   let authUser = null;
   let accessToken = '';
-  let isStaff = false;
-  let activeTab = 'dashboard'; // 'dashboard' | 'vault' | 'academics' | 'sop' | 'composer' | 'tutor'
+  let isLocalDemoAuth = false;
+  let view = 'shelf';
+  let activeFolderId = '';
+  let folderStep = 1;
+  let activeYearIdx = 4; // default TCAS70 (latest)
+  let guideGrade = 'm5'; // 'm4' | 'm5' | 'm6'
+  let vaultSubTab = 'academics'; // 'academics' | 'activities' | 'certificates'
+  let syncingMember = false;
   let toastMsg = '';
   let toastTone = 'ok';
-  let vaultCatFilter = '';
-  let editingItem = null; // null | object
-  let activeBookId = '';
-  let composerPreview = false;
-  let tutorBooks = [];
-  let reviewingBook = null;
-  let bioareStats = { exam_attempts: 0, exam_avg_pct: 0, exam_best_pct: 0 };
+  let showFolderModal = false;
+  let showPdpaModal = false;
+  let editingFolderMeta = null;
+  let editingItem = null;
+  let lookingUpCriteria = false;
 
-  let state = {
-    profile: {
-      full_name_th: '',
-      full_name_en: '',
-      nickname: '',
-      school: '',
-      grade_level: 'ม.5',
-      study_plan: 'วิทย์–คณิต',
-      phone: '',
-      email: '',
-      avatar_url: '',
-      faculty_key: 'medical',
-      target_university: 'มหาวิทยาลัยขอนแก่น',
-      target_faculty_custom: '',
-      skills: ['การทดลองชีววิทยา', 'การวิเคราะห์ข้อมูล', 'การสื่อสารและทำงานเป็นทีม'],
+  let mitoTone = 'warm';
+  let mitoOut = '';
+  let mitoLastMode = '';
+  let mitoLastLang = 'th';
+  let mitoVariation = 0;
+  let mitoBusy = false;
+  let itemAiVariation = 0;
+  let itemAiBusy = false;
+  let itemAiLastText = '';
+
+  let workspace = {
+    pdpa: { accepted: false, version: '', accepted_at: '' },
+    sharedProfile: {
+      full_name_th: '', full_name_en: '', nickname: '', school: '',
+      grade_level: 'ม.5', study_plan: 'วิทย์–คณิต', grad_year_be: '2569',
+      phone: '', email: '', avatar_drive_url: '',
+      education: JSON.parse(JSON.stringify(DEFAULT_EDU)),
       gpax_terms: JSON.parse(JSON.stringify(DEFAULT_TERMS)),
-      test_scores: [],
-      docs_checked: {},
-      sop_parts: { p1: '', p2: '', p3: '', p4: '' },
-      sop_final: ''
+      test_scores: []
     },
-    items: [],
-    books: []
+    folders: []
   };
 
   function showToast(msg, tone = 'ok') {
     toastMsg = msg;
     toastTone = tone;
     render();
-    setTimeout(() => {
-      if (toastMsg === msg) { toastMsg = ''; render(); }
-    }, 4500);
+    setTimeout(() => { if (toastMsg === msg) { toastMsg = ''; render(); } }, 4400);
   }
-
-  function saveLocal() {
-    try { localStorage.setItem(LOCAL_STORE_KEY, JSON.stringify(state)); } catch {}
-  }
-
+  function storageKey() { return LOCAL_KEY_PREFIX + (authUser?.id || 'guest'); }
+  function saveLocal() { if (authUser) try { localStorage.setItem(storageKey(), JSON.stringify(workspace)); } catch {} }
   function loadLocal() {
+    if (!authUser) return;
     try {
-      const raw = JSON.parse(localStorage.getItem(LOCAL_STORE_KEY) || 'null');
+      const raw = JSON.parse(localStorage.getItem(storageKey()) || 'null');
       if (raw && typeof raw === 'object') {
-        if (raw.profile) state.profile = { ...state.profile, ...raw.profile };
-        if (Array.isArray(raw.items)) state.items = raw.items;
-        if (Array.isArray(raw.books)) state.books = raw.books;
+        if (raw.pdpa) workspace.pdpa = { ...workspace.pdpa, ...raw.pdpa };
+        if (raw.sharedProfile) workspace.sharedProfile = { ...workspace.sharedProfile, ...raw.sharedProfile };
+        if (Array.isArray(raw.folders)) workspace.folders = raw.folders;
       }
     } catch {}
   }
@@ -226,1594 +251,1659 @@
     return data;
   }
 
-  async function syncProfileCloud() {
+  async function syncCloud() {
     saveLocal();
-    if (!authUser) return;
-    try { await apiFetch('/api/eport/profile', { method: 'POST', body: JSON.stringify({ profile: state.profile }) }); } catch {}
+    if (!authUser || isLocalDemoAuth) return;
+    try { await apiFetch('/api/eport/profile', { method: 'POST', body: JSON.stringify({ profile: workspace }) }); } catch {}
   }
 
-  async function saveItemCloud(item) {
-    const idx = state.items.findIndex((x) => x.id === item.id);
-    if (idx >= 0) state.items[idx] = item; else state.items.unshift(item);
-    saveLocal();
-    if (!authUser) return;
-    try { await apiFetch('/api/eport/items', { method: 'POST', body: JSON.stringify(item) }); } catch {}
+  function getActiveFolder() { return workspace.folders.find((f) => f.id === activeFolderId) || null; }
+
+  function calcAvgGpax() {
+    const vals = (workspace.sharedProfile.gpax_terms || []).map((t) => parseFloat(t.gpax)).filter((n) => Number.isFinite(n) && n > 0 && n <= 4);
+    return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
   }
 
-  async function deleteItemCloud(id) {
-    state.items = state.items.filter((x) => x.id !== id);
-    saveLocal();
-    if (!authUser) return;
-    try { await apiFetch(`/api/eport/items?id=${encodeURIComponent(id)}`, { method: 'DELETE' }); } catch {}
-  }
-
-  async function saveBookCloud(book, submitForReview = false) {
-    const payload = { ...book, submit_for_review: submitForReview, user_name: state.profile.full_name_th || state.profile.nickname || authUser?.email || 'นักเรียน BioAre' };
-    if (submitForReview) payload.review_status = 'submitted';
-    const idx = state.books.findIndex((x) => x.id === payload.id);
-    if (idx >= 0) state.books[idx] = payload; else state.books.unshift(payload);
-    saveLocal();
-    if (!authUser) return;
-    try { await apiFetch('/api/eport/books', { method: 'POST', body: JSON.stringify(payload) }); } catch {}
-  }
-
-  async function deleteBookCloud(id) {
-    state.books = state.books.filter((x) => x.id !== id);
-    saveLocal();
-    if (!authUser) return;
-    try { await apiFetch(`/api/eport/books?id=${encodeURIComponent(id)}`, { method: 'DELETE' }); } catch {}
-  }
-
-  function compressImageFile(file, maxW = 900) {
-    return new Promise((resolve, reject) => {
-      const r = new FileReader();
-      r.onerror = () => reject(new Error('อ่านไฟล์รูปไม่สำเร็จ'));
-      r.onload = () => {
-        const img = new Image();
-        img.onerror = () => reject(new Error('ไฟล์รูปไม่ถูกต้อง'));
-        img.onload = () => {
-          const sc = img.width > maxW ? maxW / img.width : 1;
-          const cv = document.createElement('canvas');
-          cv.width = Math.max(1, Math.round(img.width * sc));
-          cv.height = Math.max(1, Math.round(img.height * sc));
-          cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-          resolve(cv.toDataURL('image/jpeg', 0.78));
-        };
-        img.src = r.result;
-      };
-      r.readAsDataURL(file);
-    });
-  }
-
-  // ================= ANALYTICS & READINESS ENGINE =================
-  function calcMetrics() {
-    const p = state.profile;
-    const fac = FACULTIES[p.faculty_key] || FACULTIES.medical;
-    const terms = Array.isArray(p.gpax_terms) ? p.gpax_terms : DEFAULT_TERMS;
-    const validGpax = terms.map((t) => parseFloat(t.gpax)).filter((n) => Number.isFinite(n) && n > 0 && n <= 4);
-    const avgGpax = validGpax.length ? Math.round((validGpax.reduce((a, b) => a + b, 0) / validGpax.length) * 100) / 100 : 0;
-
-    const totalHours = state.items.reduce((s, it) => s + (Number(it.hours) || 0), 0);
-    const academicCnt = state.items.filter((x) => ['olympiad', 'academic', 'project'].includes(x.category)).length;
-    const campVolCnt = state.items.filter((x) => ['camp', 'volunteer', 'leadership'].includes(x.category)).length;
-    const reflectedCnt = state.items.filter((x) => String(x.reflection || '').trim().length >= 25).length;
-
-    const nowMs = Date.now();
-    const engTests = (p.test_scores || []).filter((t) => /ielts|toefl|cu-tep|cmu-tegs|mu-elt|tu-get|sat/i.test(t.test || ''));
-    const validEng = engTests.some((t) => {
-      if (!t.expires_at) return true;
-      return Date.parse(t.expires_at) > nowMs;
-    });
-    const expiringTests = (p.test_scores || []).filter((t) => {
-      if (!t.expires_at) return false;
-      const dLeft = Math.ceil((Date.parse(t.expires_at) - nowMs) / 86400000);
-      return dLeft <= 120;
-    });
+  function calcFolderMetrics(folder) {
+    const p = workspace.sharedProfile;
+    const c = folder.criteria || { min_gpax: 3.5, min_hours: 15, need_english: true, docs: [] };
+    const items = folder.items || [];
+    const avgGpax = calcAvgGpax();
+    const totalHours = items.reduce((s, it) => s + (Number(it.hours) || 0), 0);
+    const reflectedCnt = items.filter((it) => String(it.reflection || '').trim().length >= 20).length;
+    const hasEng = (p.test_scores || []).some((t) => /ielts|toefl|cu-tep|tu-get|sat|kept/i.test(t.test || '') && String(t.score || '').trim());
+    const hasSop = String(folder.sop_final || '').trim().length >= 80;
+    const docsList = Array.isArray(c.docs) ? c.docs : [];
+    const docsDone = docsList.filter((d) => folder.docs_checked?.[d]).length;
 
     const checks = [
-      {
-        id: 'profile',
-        label: 'ข้อมูลส่วนตัว & โรงเรียนครบถ้วน',
-        done: Boolean(p.full_name_th && p.school),
-        hint: p.full_name_th && p.school ? `${p.full_name_th} · ${p.school}` : 'กรอกชื่อ–นามสกุลและโรงเรียนให้ตรงกับ ปพ.1',
-        go: 'academics'
-      },
-      {
-        id: 'gpax',
-        label: `GPAX สะสมผ่านเกณฑ์ขั้นต่ำ (${fac.minGpax.toFixed(2)})`,
-        done: avgGpax >= fac.minGpax,
-        hint: avgGpax ? `เฉลี่ยปัจจุบัน ${avgGpax.toFixed(2)} (${validGpax.length} เทอม)` : 'ยังไม่ได้บันทึกเกรดรายเทอม',
-        go: 'academics'
-      },
-      {
-        id: 'academic',
-        label: 'ผลงานวิชาการ / สอวน. / โครงงานอย่างน้อย 2 ชิ้น',
-        done: academicCnt >= 2,
-        hint: `บันทึกแล้ว ${academicCnt} ชิ้น (${fac.academicHint})`,
-        go: 'vault'
-      },
-      {
-        id: 'camp_vol',
-        label: `ค่ายวิชาชีพ / จิตอาสา (${fac.minVolunteerHours} ชม.ขึ้นไป)`,
-        done: campVolCnt >= 1 && totalHours >= fac.minVolunteerHours,
-        hint: `กิจกรรม ${campVolCnt} รายการ · สะสม ${totalHours} ชั่วโมง`,
-        go: 'vault'
-      },
-      {
-        id: 'english',
-        label: fac.needEnglish ? 'ผลสอบภาษาอังกฤษยังไม่หมดอายุ (สำคัญมาก!)' : 'ผลสอบภาษา / คะแนนสอบเสริม (แนะนำ)',
-        done: fac.needEnglish ? validEng : (p.test_scores || []).length > 0,
-        hint: validEng ? `มีผลสอบภาษาที่ใช้งานได้ ${engTests.length} รายการ` : fac.englishHint,
-        go: 'academics'
-      },
-      {
-        id: 'reflection',
-        label: 'เขียน Reflection (สิ่งที่ได้เรียนรู้) ครบอย่างน้อย 3 ผลงาน',
-        done: reflectedCnt >= 3,
-        hint: `เขียน Reflection แล้ว ${reflectedCnt}/${state.items.length} ผลงาน (จุดตัดสินคะแนนกรรมการ)`,
-        go: 'vault'
-      },
-      {
-        id: 'sop',
-        label: 'ร่าง Statement of Purpose (SOP) ตรงคณะเป้าหมาย',
-        done: String(p.sop_final || '').trim().length >= 160,
-        hint: String(p.sop_final || '').trim().length >= 160 ? `เรียบร้อยแล้ว (${String(p.sop_final).trim().length} ตัวอักษร)` : 'ใช้สตูดิโอ SOP + น้อง Mito AI ช่วยร่างได้ใน 1 คลิก',
-        go: 'sop'
-      }
+      { label: 'ข้อมูลส่วนตัว & โรงเรียน', done: Boolean(p.full_name_th && p.school), step: 2 },
+      { label: `GPAX ผ่านเกณฑ์ (≥ ${Number(c.min_gpax || 3.5).toFixed(2)})`, done: avgGpax >= Number(c.min_gpax || 3.5), step: 2 },
+      { label: 'เก็บผลงานอย่างน้อย 3 ชิ้น', done: items.length >= 3, step: 3 },
+      { label: `กิจกรรม / จิตอาสา ≥ ${Number(c.min_hours || 15)} ชม.`, done: totalHours >= Number(c.min_hours || 15), step: 3 },
+      { label: 'เขียน Reflection ≥ 2 ชิ้น', done: reflectedCnt >= 2, step: 3 },
+      { label: 'ร่าง SOP ประจำแฟ้ม', done: hasSop, step: 4 }
     ];
-
-    const doneCnt = checks.filter((c) => c.done).length;
-    const readinessPct = Math.round((doneCnt / checks.length) * 100);
-    return { fac, avgGpax, validGpaxCount: validGpax.length, totalHours, academicCnt, campVolCnt, reflectedCnt, expiringTests, checks, readinessPct };
+    if (c.need_english) checks.splice(2, 0, { label: 'บันทึกผลสอบภาษาอังกฤษ', done: hasEng, step: 2 });
+    const doneCnt = checks.filter((x) => x.done).length;
+    const pct = Math.round((doneCnt / checks.length) * 100);
+    return { avgGpax, totalHours, reflectedCnt, hasEng, hasSop, docsDone, docsTotal: docsList.length, checks, doneCnt, pct };
   }
 
-  function loadSamplePortfolio() {
-    state.profile = {
-      ...state.profile,
-      full_name_th: 'นายธนกฤต วงศ์วิทยาศาสตร์',
-      full_name_en: 'Thanakrit Wongwitthayasat',
-      nickname: 'ต้นกล้า',
-      school: 'โรงเรียนแก่นนครวิทยาลัย',
-      grade_level: 'ม.6',
-      study_plan: 'วิทย์–คณิต (ห้องเรียนพิเศษ พสวท.)',
-      phone: '089-123-4567',
-      email: authUser?.email || 'tonkla.bioare@example.com',
-      faculty_key: 'medical',
-      target_university: 'มหาวิทยาลัยขอนแก่น',
-      skills: ['ปฏิบัติการชีววิทยาและกล้องจุลทรรศน์', 'การวิเคราะห์ข้อมูลวิจัย', 'การสื่อสารภาษาอังกฤษ (IELTS 7.0)', 'ภาวะผู้นำและจิตอาสา'],
-      gpax_terms: [
-        { term: 'ม.4 เทอม 1', gpax: '3.82', sci: '3.90', math: '3.75', eng: '4.00' },
-        { term: 'ม.4 เทอม 2', gpax: '3.88', sci: '4.00', math: '3.85', eng: '4.00' },
-        { term: 'ม.5 เทอม 1', gpax: '3.91', sci: '4.00', math: '3.90', eng: '4.00' },
-        { term: 'ม.5 เทอม 2', gpax: '3.95', sci: '4.00', math: '3.95', eng: '4.00' },
-        { term: 'ม.6 เทอม 1', gpax: '3.96', sci: '4.00', math: '4.00', eng: '4.00' }
-      ],
-      test_scores: [
-        { id: 'ts1', test: 'IELTS Academic', score: 'Overall 7.0 (L 7.5 / R 7.5 / W 6.5 / S 6.5)', test_date: '2026-08-15', expires_at: '2028-08-15' },
-        { id: 'ts2', test: 'สอวน. ชีววิทยา', score: 'ผ่านการอบรมค่าย 2 ศูนย์ ม.ขอนแก่น', test_date: '2026-03-20', expires_at: '' },
-        { id: 'ts3', test: 'TBAT (CU-ATC)', score: 'Biology 92% · Chemistry 86% · Physics 81%', test_date: '2026-10-05', expires_at: '2028-10-05' }
-      ],
-      docs_checked: { 'ปพ.1 (4–5 เทอม)': true, 'Statement of Purpose (SOP)': true, 'ผลสอบภาษาอังกฤษ (IELTS/TOEFL)': true },
+  async function lookupCriteriaForFolder(folder) {
+    lookingUpCriteria = true;
+    render();
+    try {
+      const res = await apiFetch('/api/eport/criteria/lookup', {
+        method: 'POST',
+        body: JSON.stringify({ faculty: folder.faculty, university: folder.university })
+      });
+      if (res.criteria) {
+        folder.criteria = res.criteria;
+        folder.updated_at = new Date().toISOString();
+        activeYearIdx = Math.max(0, (res.criteria.history || []).length - 1);
+        syncCloud();
+        showToast(`น้อง Mito อัปเดตเกณฑ์ของ “${folder.faculty} · ${folder.university}” เรียบร้อยแล้ว`);
+      }
+    } catch {
+      showToast('โหลดเกณฑ์ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง', 'warn');
+    } finally {
+      lookingUpCriteria = false;
+      render();
+    }
+  }
+
+  function createSampleFolder() {
+    const t = resolveFacultyTheme('คณะแพทยศาสตร์');
+    const f = {
+      id: 'fld-' + Date.now(),
+      name: 'แฟ้มแพทยศาสตร์ · ม.ขอนแก่น',
+      faculty: 'คณะแพทยศาสตร์',
+      university: 'มหาวิทยาลัยขอนแก่น',
+      template: 'editorial',
+      palette: t.pal,
+      criteria: null,
+      docs_checked: { 'ปพ.1 (4–5 เทอม)': true },
       sop_parts: {
-        p1: 'แรงบันดาลใจในการศึกษาต่อคณะแพทยศาสตร์เริ่มต้นจากการดูแลคุณตาที่ป่วยเป็นโรคเบาหวานเรื้อรัง ทำให้ตั้งคำถามถึงกลไกระดับเซลล์และการสื่อสารกับผู้ป่วยด้วยความเข้าใจ',
-        p2: 'ข้าพเจ้ามุ่งมั่นพัฒนาตนเองทั้งในห้องเรียนจนได้ GPAX 3.90 ผ่านการอบรม สอวน. ชีววิทยา ค่าย 2 ทำโครงงานสารสกัดสมุนไพรต้านอนุมูลอิสระ และเก็บชั่วโมงจิตอาสาแผนกผู้ป่วยนอกกว่า 28 ชั่วโมง',
-        p3: 'คณะแพทยศาสตร์ มหาวิทยาลัยขอนแก่น มีจุดเด่นด้านการเรียนรู้คู่การลงพื้นที่ดูแลชุมชนภาคอีสานและการทำวิจัยทางการแพทย์ที่สอดคล้องกับเป้าหมายของข้าพเจ้า',
-        p4: 'ข้าพเจ้าตั้งใจเติบโตเป็นแพทย์ที่ไม่เพียงรักษาโรคด้วยหลักฐานทางวิทยาศาสตร์ แต่ยังดูแลคุณภาพชีวิตของผู้ป่วยและครอบครัวอย่างยั่งยืน'
+        p1: 'แรงบันดาลใจจากการสังเกตการทำงานของทีมแพทย์ในโรงพยาบาลชุมชนใกล้บ้านที่ดูแลผู้ป่วยด้วยความใส่ใจ',
+        p2: 'เข้าค่าย สอวน. ชีววิทยา ทำโครงงานสารสกัดสมุนไพรต้านเชื้อแบคทีเรีย และเป็นจิตอาสาโรงพยาบาลกว่า 24 ชั่วโมง',
+        p3: 'คณะแพทยศาสตร์ มหาวิทยาลัยขอนแก่น โดดเด่นทั้งการเรียนการสอนเชิงคลินิกและการดูแลสุขภาพชุมชนภาคอีสาน',
+        p4: 'ตั้งใจเป็นแพทย์ที่เชี่ยวชาญด้านเวชศาสตร์ครอบครัวและนำความรู้ชีววิทยามาดูแลผู้ป่วยอย่างยั่งยืน'
       },
-      sop_final: 'แรงบันดาลใจในการศึกษาต่อคณะแพทยศาสตร์ของข้าพเจ้าเริ่มต้นจากการดูแลคุณตาที่ป่วยเป็นโรคเบาหวานเรื้อรัง ทำให้ข้าพเจ้าเกิดความสงสัยในกลไกชีวเคมีระดับเซลล์ ควบคู่กับการได้เห็นพลังของการสื่อสารที่อบอุ่นระหว่างแพทย์และผู้ป่วย\n\nตลอดช่วงมัธยมศึกษาตอนปลาย ข้าพเจ้าได้พิสูจน์ความตั้งใจผ่านการรักษาวินัยการเรียนอย่างต่อเนื่อง (GPAX 3.90) ผ่านการคัดเลือกเข้าอบรมค่าย สอวน. ชีววิทยา ค่าย 2 ทำโครงงานวิทยาศาสตร์ด้านสารต้านอนุมูลอิสระจากพืชสมุนไพรท้องถิ่น และเข้าร่วมเป็นอาสาสมัครช่วยงานแผนกผู้ป่วยนอกโรงพยาบาลรวมกว่า 28 ชั่วโมง\n\nด้วยเหตุนี้ ข้าพเจ้าจึงมุ่งมั่นสมัครเข้าศึกษาต่อในคณะแพทยศาสตร์ มหาวิทยาลัยขอนแก่น ซึ่งโดดเด่นทั้งด้านความเป็นเลิศทางวิชาการและการผลิตแพทย์เพื่อชุมชนอย่างแท้จริง ข้าพเจ้าหวังเป็นอย่างยิ่งว่าจะได้นำความรู้และหัวใจแห่งการเรียนรู้ไปพัฒนาศักยภาพเพื่อสร้างประโยชน์แก่ผู้ป่วยและสังคมไทยอย่างยั่งยืน'
+      sop_final: '',
+      items: [
+        {
+          id: 'it-' + (Date.now() + 1), category: 'olympiad',
+          title: 'ผ่านการคัดเลือกเข้าค่าย 1 สอวน. วิชาชีววิทยา ศูนย์ มข.',
+          organizer: 'มูลนิธิ สอวน. · มหาวิทยาลัยขอนแก่น', event_date: '2026-10-15',
+          level: 'regional', hours: 60, role: 'นักเรียนผู้เข้าอบรมค่าย 1',
+          reflection: 'การเรียนแล็บจริงทำให้เข้าใจความเชื่อมโยงระหว่างโครงสร้างระดับเซลล์กับการทำงานของระบบอวัยวะ และฝึกวินัยในการคิดเชิงวิทยาศาสตร์',
+          drive_url: '', selected: true
+        },
+        {
+          id: 'it-' + (Date.now() + 2), category: 'volunteer',
+          title: 'จิตอาสาช่วยอำนวยความสะดวกผู้ป่วยนอกและผู้สูงอายุ',
+          organizer: 'โรงพยาบาลศรีนครินทร์ ขอนแก่น', event_date: '2026-08-20',
+          level: 'province', hours: 24, role: 'อาสาสมัครต้อนรับและช่วยนำทางผู้ป่วย',
+          reflection: 'ได้เรียนรู้ว่าการรักษาที่ดีเริ่มจากการรับฟังด้วยหัวใจและสื่อสารอย่างอ่อนโยน ซึ่งเป็นหัวใจของวิชาชีพแพทย์',
+          drive_url: '', selected: true
+        }
+      ],
+      updated_at: new Date().toISOString()
     };
-    state.items = [
+    if (!workspace.sharedProfile.full_name_th) {
+      workspace.sharedProfile.full_name_th = 'นางสาวอารยา วิทยาการดี';
+      workspace.sharedProfile.full_name_en = 'Araya Wittayakandee';
+      workspace.sharedProfile.nickname = 'มิลิน';
+      workspace.sharedProfile.school = 'โรงเรียนขอนแก่นวิทยายน';
+      workspace.sharedProfile.gpax_terms = [
+        { term: 'ม.4 เทอม 1', gpax: '3.88' }, { term: 'ม.4 เทอม 2', gpax: '3.92' },
+        { term: 'ม.5 เทอม 1', gpax: '3.95' }, { term: 'ม.5 เทอม 2', gpax: '3.94' },
+        { term: 'ม.6 เทอม 1', gpax: '3.96' }
+      ];
+      workspace.sharedProfile.test_scores = [{ test: 'IELTS Academic', score: '7.0' }];
+    }
+    workspace.folders.unshift(f);
+    activeFolderId = f.id;
+    view = 'folder';
+    folderStep = 1;
+    syncCloud();
+    lookupCriteriaForFolder(f);
+  }
+
+  // ---------------- Header User Bar ----------------
+  function renderUserBar() {
+    if (!userBar) return;
+    if (!authUser) {
+      userBar.innerHTML = `
+        <a class="ep-hdr-link" href="../exam/index.html">คลังข้อสอบ</a>
+        <a class="ep-hdr-link" href="../tcas/index.html">คำนวณ TCAS</a>
+        <a class="ep-hdr-btn is-dark" href="../register/index.html?next=${encodeURIComponent('/eport/index.html')}">เข้าสู่ระบบ</a>`;
+      return;
+    }
+    const label = workspace.sharedProfile.nickname || authUser.email?.split('@')[0] || 'สมาชิก BioAre';
+    userBar.innerHTML = `
+      <a class="ep-hdr-link" href="../exam/index.html">คลังข้อสอบ</a>
+      <a class="ep-hdr-link" href="../tcas/index.html">คำนวณ TCAS</a>
+      <button type="button" class="ep-hdr-btn" id="epOpenPdpaBtn">${ICO.shield} PDPA</button>
+      <span class="ep-user-pill">${ICO.user} ${esc(label)}${isLocalDemoAuth ? ' (Local)' : ''}</span>
+      <button type="button" class="ep-hdr-btn" id="epLogoutBtn">ออก</button>`;
+    userBar.querySelector('#epOpenPdpaBtn')?.addEventListener('click', () => { showPdpaModal = true; render(); });
+    userBar.querySelector('#epLogoutBtn')?.addEventListener('click', async () => {
+      if (!isLocalDemoAuth && sb()) try { await sb().auth.signOut(); } catch {}
+      authUser = null; accessToken = ''; isLocalDemoAuth = false; view = 'shelf'; activeFolderId = '';
+      renderUserBar(); render();
+    });
+  }
+
+  // ---------------- Faculty-Specific "น้องต้องเก็บอะไรบ้าง?" Guide Engine ----------------
+  function getCollectionGuide(folder) {
+    const f = String(folder?.faculty || '');
+    const u = String(folder?.university || '');
+    const isDent = /ทันต|dent/i.test(f);
+    const isPharm = /เภสัช|pharm/i.test(f);
+    const isEng = /วิศว|คอม|ai|eng/i.test(f);
+    const isMed = /แพทย|med/i.test(f) && !isDent && !/สัตว|เทคนิค|สหเวช/i.test(f);
+
+    const groups = [
       {
-        id: 'smp-1',
-        category: 'olympiad',
-        title: 'ผ่านการอบรมโครงการโอลิมปิกวิชาการ สอวน. สาขาชีววิทยา ค่าย 2',
-        organizer: 'มูลนิธิ สอวน. ศูนย์มหาวิทยาลัยขอนแก่น',
-        event_date: '2026-03-20',
-        level: 'regional',
-        hours: 90,
-        role: 'นักเรียนผู้แทนค่าย 2 สาขาชีววิทยา',
-        action_taken: 'ฝึกปฏิบัติการผ่าตัดศึกษาสรีรวิทยา กล้องจุลทรรศน์ อณูชีววิทยา และการวิเคราะห์โจทย์เชิงลึกตลอด 2 สัปดาห์',
-        reflection: 'การอบรมค่าย 2 ฝึกให้ข้าพเจ้าคิดวิเคราะห์กลไกทางชีววิทยาอย่างเป็นเหตุเป็นผล ไม่ท่องจำ และเรียนรู้การทำงานร่วมกับเพื่อนที่มีเป้าหมายเดียวกัน ซึ่งเป็นรากฐานสำคัญต่อการเรียนแพทย์',
-        image_data_url: '',
-        evidence_link: 'https://bioare.online/exam/'
+        title: '1. ผลงานวิชาการที่กรรมการให้คะแนนสูง',
+        badge: 'น้ำหนักสูงสุด',
+        items: isDent
+          ? [
+              { label: 'สอวน. ชีววิทยา / เคมี (ค่าย 1–2)', cat: 'olympiad', hours: 40 },
+              { label: 'โครงงานวิทยาศาสตร์ / สุขภาพช่องปาก', cat: 'project', hours: 20 },
+              { label: 'ผลงานศิลปะประณีต / งานปั้น / หัตถการ', cat: 'academic', hours: 10 }
+            ]
+          : isPharm
+            ? [
+                { label: 'สอวน. เคมี / ชีววิทยา (ค่าย 1–2)', cat: 'olympiad', hours: 40 },
+                { label: 'โครงงานสมุนไพร / สารสกัด / วิทยาศาสตร์', cat: 'project', hours: 20 },
+                { label: 'แข่งขันตอบปัญหาเคมี–ชีวะ หรือ MOOC เภสัช', cat: 'academic', hours: 12 }
+              ]
+            : isEng
+              ? [
+                  { label: 'สอวน. ฟิสิกส์ / คณิต / คอมพิวเตอร์', cat: 'olympiad', hours: 40 },
+                  { label: 'โครงงานสิ่งประดิษฐ์ / Prototype / โค้ดดิ้ง', cat: 'project', hours: 25 },
+                  { label: 'แข่งขันหุ่นยนต์ / Hackathon / นวัตกรรม', cat: 'academic', hours: 15 }
+                ]
+              : [
+                  { label: 'สอวน. ชีววิทยา / เคมี / ฟิสิกส์ (ค่าย 1–2)', cat: 'olympiad', hours: 40 },
+                  { label: 'โครงงานวิจัยวิทยาศาสตร์ / การแพทย์ระดับภาค–ชาติ', cat: 'project', hours: 25 },
+                  { label: 'แข่งขันตอบปัญหาวิทยาศาสตร์ / การแพทย์', cat: 'academic', hours: 12 }
+                ]
       },
       {
-        id: 'smp-2',
-        category: 'project',
-        title: 'รางวัลเหรียญทอง โครงงานการศึกษาฤทธิ์ต้านอนุมูลอิสระของสารสกัดใบหม่อนต่อเซลล์จำลอง',
-        organizer: 'งานสัปดาห์วิทยาศาสตร์แห่งชาติ ส่วนภูมิภาค มข.',
-        event_date: '2026-08-18',
-        level: 'national',
-        hours: 60,
-        role: 'หัวหน้าคณะผู้จัดทำโครงงาน',
-        action_taken: 'ออกแบบการทดลองควบคุมตัวแปร ทดสอบวิธี DPPH Assay วิเคราะห์ข้อมูลสถิติ และนำเสนอผลงานต่อคณะกรรมการ',
-        reflection: 'ได้เรียนรู้กระบวนการวิจัยทางวิทยาศาสตร์ตั้งแต่การตั้งสมมติฐาน การแก้ปัญหาเมื่อผลการทดลองคลาดเคลื่อน และการสื่อสารข้อมูลเชิงลึกให้เข้าใจง่าย',
-        image_data_url: '',
-        evidence_link: 'https://bioare.online/'
-      },
-      {
-        id: 'smp-3',
-        category: 'volunteer',
-        title: 'อาสาสมัครเยาวชนดูแลผู้ป่วยนอกและจัดระเบียบห้องยา',
-        organizer: 'โรงพยาบาลศรีนครินทร์ คณะแพทยศาสตร์ มข.',
-        event_date: '2026-07-12',
-        level: 'province',
-        hours: 28,
-        role: 'อาสาสมัครประสานงานผู้ป่วยสูงอายุ',
-        action_taken: 'ช่วยนำทางผู้ป่วยสูงอายุ อ่านฉลากยาเบื้องต้น ประสานคิวตรวจ และสังเกตการณ์การทำงานของสหวิชาชีพทางการแพทย์',
-        reflection: 'ทำให้ข้าพเจ้าเข้าใจว่างานการแพทย์ไม่ได้มีเพียงความรู้ทางวิชาการ แต่ต้องอาศัยความเห็นอกเห็นใจ ความอดทน และการรับฟังผู้ป่วยอย่างแท้จริง',
-        image_data_url: '',
-        evidence_link: ''
-      },
-      {
-        id: 'smp-4',
-        category: 'camp',
-        title: 'ค่ายอยากเป็นหมอ KKU Med Camp ครั้งที่ 22 & Job Shadowing',
-        organizer: 'สโมสรนักศึกษาคณะแพทยศาสตร์ มหาวิทยาลัยขอนแก่น',
-        event_date: '2026-05-04',
-        level: 'regional',
-        hours: 24,
-        role: 'ผู้เข้าร่วมกิจกรรมฐานหัตถการและจำลองสถานการณ์ผู้ป่วย',
-        action_taken: 'ฝึกการซักประวัติเบื้องต้น การทำแผลจำลอง และร่วมเสวนากับรุ่นพี่นักศึกษาแพทย์เรื่องการบริหารเวลา',
-        reflection: 'ช่วยยืนยันความชัดเจนในเส้นทางวิชาชีพแพทย์ ทำให้เห็นภาพจริงของความรับผิดชอบและชีวิตการเรียนในชั้นพรีคลินิกและคลินิก',
-        image_data_url: '',
-        evidence_link: ''
+        title: '2. ค่ายวิชาชีพ & จิตอาสา (ตรงสายจริง)',
+        badge: 'พิสูจน์ตัวตน',
+        items: isDent
+          ? [
+              { label: 'ค่ายอยากเป็นหมอฟัน / Open House ทันตแพทย์', cat: 'camp', hours: 12 },
+              { label: 'จิตอาสาดูแลสุขภาพชุมชน / โรงพยาบาล', cat: 'volunteer', hours: 15 },
+              { label: 'สังเกตการณ์คลินิกทันตกรรม (Shadowing)', cat: 'camp', hours: 8 }
+            ]
+          : isPharm
+            ? [
+                { label: 'ค่ายเภสัชศาสตร์ / Open House เภสัช', cat: 'camp', hours: 12 },
+                { label: 'จิตอาสาร้านยา / โรงพยาบาล / ชุมชน', cat: 'volunteer', hours: 15 },
+                { label: 'อบรมออนไลน์ MOOC ด้านเภสัชกรรมและยา', cat: 'certificate', hours: 6 }
+              ]
+            : isEng
+              ? [
+                  { label: 'ค่ายวิศวกรรมศาสตร์ / Open House มหาลัยเป้าหมาย', cat: 'camp', hours: 12 },
+                  { label: 'จิตอาสาพัฒนาชุมชนด้วยเทคโนโลยี / ติวเพื่อน', cat: 'volunteer', hours: 10 },
+                  { label: 'บทบาทผู้นำชมรมวิทย์–คอม / กิจกรรมโรงเรียน', cat: 'leadership', hours: 12 }
+                ]
+              : [
+                  { label: `ค่ายวิชาชีพ${f.replace(/^คณะ/, '')} / Open House ${u.replace(/^มหาวิทยาลัย/, 'ม.')}`, cat: 'camp', hours: 12 },
+                  { label: 'จิตอาสาโรงพยาบาล / ดูแลผู้ป่วยหรือผู้สูงอายุ', cat: 'volunteer', hours: 20 },
+                  { label: 'สังเกตการณ์แพทย์ (Doctor Shadowing) / กาชาด', cat: 'camp', hours: 10 }
+                ]
       }
     ];
-    state.books = [
-      {
-        id: 'bk-sample-med',
-        name: 'พอร์ตยื่นแพทย์ มข. (รอบ 1 โควตา/MDX)',
-        faculty_key: 'medical',
-        university: 'มหาวิทยาลัยขอนแก่น',
-        faculty_name: 'คณะแพทยศาสตร์',
-        theme: 'medical',
-        cover_subtitle: 'TCAS Round 1 · Portfolio',
-        selected_item_ids: ['smp-1', 'smp-2', 'smp-3', 'smp-4'],
-        sop_text: state.profile.sop_final,
-        options: { show_gpax: true, show_scores: true, show_bioare_badge: true },
-        review_status: 'draft'
-      }
-    ];
-    activeBookId = 'bk-sample-med';
-    saveLocal();
-    if (authUser) {
-      syncProfileCloud();
-      state.items.forEach((it) => saveItemCloud(it));
-      state.books.forEach((bk) => saveBookCloud(bk, false));
-    }
-    showToast('✓ โหลดตัวอย่างพอร์ตแพทย์เรียบร้อยแล้ว! ลองกดสลับดูแท็บ “จัดเล่ม 10 หน้า & PDF” ได้เลยครับ');
-  }
 
-  function importBioAreAchievement() {
-    const id = 'bioare-sync-' + Date.now();
-    const att = bioareStats.exam_attempts || 0;
-    const avg = bioareStats.exam_avg_pct || 0;
-    const best = bioareStats.exam_best_pct || 0;
-    const item = {
-      id,
-      category: 'certificate',
-      title: `ฝึกฝนและทดสอบคลังข้อสอบวิชาการ BioAre Exam Studio${best ? ` (คะแนนสูงสุด ${best}%)` : ''}`,
-      organizer: 'สถาบันกวดวิชา BioAre Academy',
-      event_date: new Date().toISOString().slice(0, 10),
-      level: 'school',
-      hours: Math.max(10, att * 2),
-      role: 'ผู้เรียนและผู้เข้าทดสอบมาตรฐาน A-Level / สอวน.',
-      action_taken: `ฝึกทำข้อสอบจับเวลาและวิเคราะห์จุดอ่อนรายบทอย่างสม่ำเสมอ${att ? ` รวม ${att} รอบ คะแนนเฉลี่ย ${avg}%` : ''}`,
-      reflection: 'การฝึกทำข้อสอบจับเวลาพร้อมทบทวนเฉลยอย่างเป็นระบบช่วยพัฒนาความแม่นยำในการวิเคราะห์โจทย์ชีววิทยาและบริหารเวลาภายใต้แรงกดดันได้ดีขึ้น',
-      image_data_url: '',
-      evidence_link: 'https://bioare.online/exam/'
+    const roadmap = {
+      m4: [
+        { step: 'ขั้นที่ 1 · ปูเกรดวิทย์–คณิต', text: `ประคอง GPAX ม.4 ให้เกิน ${(folder?.criteria?.min_gpax || 3.5).toFixed(2)} โดยเฉพาะชีวะ เคมี คณิต และอังกฤษ` },
+        { step: 'ขั้นที่ 2 · ลองสนาม & ค้นหาตัวตน', text: `สมัครสอบ สอวน. รอบแรก + ไป Open House ${u} เพื่อเก็บภาพจริงลง Google Drive` },
+        { step: 'ขั้นที่ 3 · สร้างโฟลเดอร์ Drive', text: 'ตั้งโฟลเดอร์ใน Google Drive แยก ม.4 / ม.5 / ม.6 เก็บภาพตอนลงมือทำทุกกิจกรรม' }
+      ],
+      m5: [
+        { step: 'ขั้นที่ 1 · ปีทองล่าผลงานหลัก', text: isEng ? 'เข้าค่าย สอวน. + ปั้นชิ้นงาน Prototype/โครงงานส่งประกวดระดับภาค–ชาติ' : 'เข้าค่าย สอวน. ค่าย 1–2 + ทำโครงงานวิทย์จริงที่อธิบายสมมติฐานได้' },
+        { step: 'ขั้นที่ 2 · เก็บคะแนนภาษาอังกฤษ', text: isMed || isDent ? 'เตรียมสอบ IELTS / TOEFL / CU-TEP (เก็บผลสอบได้ 2 ปี ทันใช้รอบ 1 พอดี)' : 'เตรียมสอบภาษาอังกฤษเสริมความโดดเด่น หรือเก็บเกียรติบัตร MOOC ตรงสาย' },
+        { step: 'ขั้นที่ 3 · เก็บจิตอาสาต่อเนื่อง', text: `สะสมชั่วโมงจิตอาสาให้เกิน ${folder?.criteria?.min_hours || 15} ชม. พร้อมจดสิ่งที่ได้เรียนรู้ไว้เขียน Reflection` }
+      ],
+      m6: [
+        { step: 'ขั้นที่ 1 · ปิดเอกสารบังคับ', text: 'ขอ ปพ.1 ครบ 5 เทอม + ใบรับรองแพทย์/ตรวจตาบอดสี + Recommendation Letter จากครู' },
+        { step: 'ขั้นที่ 2 · คัด 4–6 ชิ้นคมที่สุด', text: 'เลือกเฉพาะผลงานตรงสาย 4–6 ชิ้น ให้น้อง Mito ช่วยเกลา Reflection และร่าง SOP 4 ย่อหน้า' },
+        { step: 'ขั้นที่ 3 · จัดเล่ม 10 หน้า & ซ้อม MMI', text: 'จัดหน้าปก A4 ส่งออก PDF ≤ 10 MB และกดให้น้อง Mito เก็งคำถามสัมภาษณ์ MMI ซ้อมพูดจริง' }
+      ]
     };
-    saveItemCloud(item);
-    showToast('⚡ ดึงสถิติการฝึกฝนจาก BioAre เข้าคลังหลักฐานเรียบร้อยแล้ว!');
+
+    return { groups, roadmap };
   }
 
-  // ================= 10-PAGE QUOTA CALCULATOR =================
-  function estimateBookPages(book) {
-    const selected = (book.selected_item_ids || []).map((id) => state.items.find((x) => x.id === id)).filter(Boolean);
-    const acad = selected.filter((x) => ['olympiad', 'academic', 'project'].includes(x.category));
-    const act = selected.filter((x) => ['camp', 'volunteer', 'leadership'].includes(x.category));
-    const certs = selected.filter((x) => x.category === 'certificate');
-    const pages = [];
-    // Content pages (Cover does NOT count toward TCAS 10-page content limit!)
-    pages.push({ type: 'profile', title: 'Profile & Education (ประวัติส่วนตัวและผลการเรียน)' });
-    if (String(book.sop_text || state.profile.sop_final || '').trim()) {
-      pages.push({ type: 'sop', title: 'Statement of Purpose (เหตุผลในการสมัคร)' });
-    }
-    // Group achievements 2 per page for crisp readability
-    for (let i = 0; i < acad.length; i += 2) {
-      pages.push({ type: 'items', group: 'Academic Achievements & Projects', subtitle: 'ผลงานทางวิชาการ สอวน. และโครงงาน', items: acad.slice(i, i + 2) });
-    }
-    for (let i = 0; i < act.length; i += 2) {
-      pages.push({ type: 'items', group: 'Activities, Camps & Volunteering', subtitle: 'กิจกรรม ค่ายวิชาชีพ และจิตอาสา', items: act.slice(i, i + 2) });
-    }
-    for (let i = 0; i < certs.length; i += 2) {
-      pages.push({ type: 'items', group: 'Selected Certificates', subtitle: 'เกียรติบัตรคัดสรร', items: certs.slice(i, i + 2) });
-    }
-    return pages;
+  // ---------------- View 0: Dreamy BioAre Centered Welcome Stage ----------------
+  function renderLoginGate() {
+    const loginHref = `../register/index.html?next=${encodeURIComponent('/eport/index.html')}`;
+    const isLocal = Boolean(window.BIOARE_LOCAL_MODE || location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+    return `
+      <section class="ep-stage">
+        <div class="ep-stage-mito"><img src="../website/assets/welcome.webp" alt="น้อง Mito BioAre" /></div>
+        <span class="ep-eyebrow">${ICO.shield} BioAre ePort Prepare · BETA · คุ้มครองตาม PDPA</span>
+        <h1>สร้างแฟ้มพอร์ต TCAS รอบ 1 <span>แบบมีพี่เลี้ยงส่วนตัว</span></h1>
+        <p class="ep-stage-sub">แยกแฟ้มตามคณะและมหาวิทยาลัยที่อยากเข้า น้อง Mito ช่วยบอกเลยว่าต้องเก็บอะไรบ้าง ดึงเกณฑ์ย้อนหลัง 5 ปี เกลา SOP และจัดเล่ม A4 10 หน้าครบจบในที่เดียว</p>
+
+        <div class="ep-stage-ctas">
+          <a class="ep-btn is-primary" href="${loginHref}">เข้าสู่ระบบ / สมัครสมาชิก BioAre →</a>
+          ${isLocal ? '<button type="button" class="ep-btn" id="epLocalDemoLogin">ทดสอบเข้าใช้งาน (Localhost)</button>' : ''}
+        </div>
+        <small style="color:var(--ep-muted);font-size:12px">เข้าสู่ระบบแล้วระบบจะพากลับมาที่หน้าแฟ้มของคุณอัตโนมัติ · คุ้มครองความเป็นส่วนตัวตาม PDPA</small>
+
+        <div class="ep-stage-cards">
+          <div class="ep-stage-card">
+            <span class="ep-stage-card-ico" style="--sc-bg:#f2edff;--sc-col:#6c4be0">${ICO.folder}</span>
+            <strong>แยกแฟ้มตามคณะ + เกณฑ์ 5 ปี</strong>
+            <small>ตั้งชื่อคณะและมหาลัย น้อง Mito ดึงเกณฑ์ย้อนหลัง TCAS66–70 และเอกสารบังคับมาช่วยทันที</small>
+          </div>
+          <div class="ep-stage-card">
+            <span class="ep-stage-card-ico" style="--sc-bg:#e6f6fc;--sc-col:#0e7490">${ICO.sparkle}</span>
+            <strong>ไกด์บอกว่า “ต้องเก็บอะไรบ้าง?”</strong>
+            <small>แนะนำผลงาน ค่าย จิตอาสา และแผน ม.4–ม.6 เฉพาะคณะ พร้อมปุ่มสร้างคำใหม่สำหรับ SOP</small>
+          </div>
+          <div class="ep-stage-card">
+            <span class="ep-stage-card-ico" style="--sc-bg:#eafbf3;--sc-col:#0d8a5a">${ICO.book}</span>
+            <strong>จัดเล่มพอร์ต A4 10 หน้า &amp; PDPA</strong>
+            <small>จัดวางประวัติการศึกษา กิจกรรม เกียรติบัตร และ SOP อย่างเป็นระเบียบ พร้อมพิมพ์ส่งรอบ 1 ได้ทันที</small>
+          </div>
+        </div>
+      </section>`;
   }
 
-  // ================= RENDER SECTIONS =================
-  function renderDashboard(m) {
-    const p = state.profile;
-    const facCards = Object.values(FACULTIES)
-      .map(
-        (f) => `
-        <button type="button" class="ep-fac-btn ${p.faculty_key === f.key ? 'is-on' : ''}" data-ep-fac="${f.key}">
-          <strong>${f.icon} ${esc(f.name)}</strong>
-          <small>${esc(f.sub)}</small>
-        </button>`
-      )
-      .join('');
+  // ---------------- View 0.5: PDPA Consent Gate ----------------
+  function renderPdpaConsentScreen() {
+    return `
+      <section class="ep-pdpa-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <span class="ep-pill is-ok">${ICO.shield} พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล (PDPA พ.ศ. 2562)</span>
+          <small style="color:var(--ep-muted);font-weight:600">เวอร์ชัน ${PDPA_VERSION}</small>
+        </div>
+        <div>
+          <h1 style="margin:0 0 6px;font-family:var(--ep-fh);font-size:24px;color:var(--ep-ink)">นโยบายความเป็นส่วนตัวและความยินยอมการใช้ข้อมูล (PDPA)</h1>
+          <p style="margin:0;font-size:14px;color:var(--ep-muted);line-height:1.65">ก่อนเริ่มสร้างแฟ้มสะสมผลงานใน <b>BioAre ePort Prepare</b> กรุณาอ่านและยืนยันความยินยอมในการจัดเก็บข้อมูลส่วนบุคคลของคุณ</p>
+        </div>
 
-    const expAlert = m.expiringTests.length
-      ? `<div class="ep-toast is-err">⚠️ แจ้งเตือนผลสอบใกล้หมดอายุ / หมดอายุแล้ว: ${m.expiringTests.map((t) => `${esc(t.test)} (หมดอายุ ${esc(t.expires_at)})`).join(', ')}</div>`
-      : '';
+        <div class="ep-pdpa-list">
+          <div class="ep-pdpa-item"><strong>1. ข้อมูลที่เราจัดเก็บ</strong>ชื่อ–นามสกุล, โรงเรียน, เกรดเฉลี่ย (GPAX), ผลสอบภาษา, รายการผลงาน, เนื้อหา SOP และ <b>เฉพาะลิงก์ URL Google Drive</b> (ไม่เก็บไฟล์รูปภาพต้นฉบับไว้บนเซิร์ฟเวอร์)</div>
+          <div class="ep-pdpa-item"><strong>2. วัตถุประสงค์การใช้ข้อมูล</strong>เพื่อช่วยจัดทำ Portfolio ยื่น TCAS รอบ 1, ให้คำแนะนำผ่านน้อง Mito AI และส่งให้ติวเตอร์ BioAre ตรวจเมื่อคุณกดส่งเท่านั้น — <b>ไม่เผยแพร่แก่บุคคลภายนอกเด็ดขาด</b></div>
+          <div class="ep-pdpa-item"><strong>3. การประมวลผลร่วมกับน้อง Mito AI</strong>ส่งเฉพาะข้อความผลงาน เกรด และคณะเป้าหมายเพื่อช่วยเกลาคำ โดย<b>ไม่ส่งเบอร์โทรศัพท์ อีเมล หรือเลขบัตรประชาชน</b></div>
+          <div class="ep-pdpa-item"><strong>4. สิทธิ์ของเจ้าของข้อมูล (PDPA)</strong>สามารถเข้าถึง แก้ไข ดาวน์โหลดสำรองข้อมูล (JSON), ถอนความยินยอม หรือ <b>ลบข้อมูลแฟ้มทั้งหมดถาวร</b> ได้ด้วยตนเองทุกเมื่อผ่านปุ่ม PDPA ด้านบน</div>
+        </div>
 
-    const gBars = (p.gpax_terms || DEFAULT_TERMS)
-      .map((t) => {
-        const val = parseFloat(t.gpax);
-        const pct = Number.isFinite(val) && val > 0 ? Math.min(100, Math.round((val / 4) * 100)) : 0;
+        <div style="font-size:12.5px;color:var(--ep-ink-2);background:#f8f7fc;padding:11px 14px;border-radius:12px;border:1px solid var(--ep-line)">
+          <b>หมายเหตุสำหรับผู้เยาว์ (อายุต่ำกว่า 20 ปี):</b> แนะนำให้แจ้งผู้ปกครองรับทราบถึงการใช้งานระบบเพื่อเตรียมเอกสารสมัครเรียนต่อระดับอุดมศึกษา (TCAS)
+        </div>
+
+        <label class="ep-pdpa-check">
+          <input type="checkbox" id="epPdpaChk" />
+          <span>ข้าพเจ้าได้อ่าน เข้าใจ และยินยอมให้ BioAre Academy จัดเก็บและประมวลผลข้อมูลเพื่อการจัดทำแฟ้มสะสมผลงาน ePort Prepare ตามนโยบายคุ้มครองข้อมูลส่วนบุคคล (PDPA) ข้างต้น</span>
+        </label>
+
+        <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap">
+          <a class="ep-btn" href="../index.html">ไม่ยินยอม (กลับหน้าหลัก)</a>
+          <button type="button" class="ep-btn is-primary" id="epAcceptPdpaBtn" disabled>${ICO.check} ยินยอมและเปิดสตูดิโอ ePort →</button>
+        </div>
+      </section>`;
+  }
+
+  function renderPdpaModal() {
+    if (!showPdpaModal) return '';
+    const accDate = workspace.pdpa?.accepted_at
+      ? new Date(workspace.pdpa.accepted_at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })
+      : '-';
+    return `
+      <div class="ep-modal-bg no-print" id="epPdpaModalBg">
+        <div class="ep-modal" role="dialog" aria-modal="true" aria-label="ศูนย์ความเป็นส่วนตัว PDPA">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong style="font-family:var(--ep-fh);font-size:18px;display:flex;align-items:center;gap:7px">${ICO.shield} ศูนย์ความเป็นส่วนตัว &amp; สิทธิ์ตาม PDPA</strong>
+            <button type="button" class="ep-btn is-sm" id="epClosePdpaModal">ปิด</button>
+          </div>
+          <div class="ep-toast is-info" style="font-size:13px">
+            คุณได้ให้ความยินยอมนโยบาย PDPA (${esc(workspace.pdpa?.version || PDPA_VERSION)}) เมื่อ <b>${esc(accDate)}</b> · รูปภาพทั้งหมดเก็บเป็นลิงก์ Google Drive ภายใต้สิทธิ์ของคุณเอง
+          </div>
+          <div class="ep-pdpa-list">
+            <div class="ep-pdpa-item"><strong>ข้อมูลที่จัดเก็บ</strong>โปรไฟล์การศึกษา, แฟ้มคณะ (${(workspace.folders || []).length} แฟ้ม), รายการผลงาน และลิงก์ URL Google Drive</div>
+            <div class="ep-pdpa-item"><strong>การคุ้มครองสิทธิ์</strong>ไม่มีการเผยแพร่หรือขายข้อมูลต่อบุคคลที่สาม และสามารถส่งออกหรือลบข้อมูลถาวรได้ทันที</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;padding-top:10px;border-top:1px solid var(--ep-line)">
+            <button type="button" class="ep-btn is-sm" id="epExportPdpaJson">${ICO.download} ดาวน์โหลดข้อมูลของฉัน (JSON)</button>
+            <button type="button" class="ep-btn is-sm is-danger" id="epRevokeDeletePdpa">${ICO.trash} ถอนความยินยอม &amp; ลบข้อมูลถาวร</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  // ---------------- View 1: Hardcover Folio Book Shelf ----------------
+  function renderShelf() {
+    const folders = workspace.folders || [];
+    const cardsHtml = folders
+      .map((f) => {
+        const m = calcFolderMetrics(f);
+        const th = resolveFacultyTheme(f.faculty);
         return `
-          <div class="ep-gbar-col">
-            <span class="ep-gbar-val">${Number.isFinite(val) && val > 0 ? val.toFixed(2) : '–'}</span>
-            <div class="ep-gbar-track"><div class="ep-gbar-fill" style="height:${pct}%"></div></div>
-            <span class="ep-gbar-lbl">${esc(t.term.replace(' เทอม ', '/'))}</span>
-          </div>`;
+        <article class="ep-folio" style="--f-pastel:${th.pastel};--f-ink:${th.ink};--f-deep:${th.deep};--f-accent:${th.accent}">
+          <div class="ep-folio-cover">
+            <img class="ep-folio-art" src="${esc(th.art)}" alt="" aria-hidden="true" />
+            <div class="ep-folio-cover-top">
+              <div style="display:flex;align-items:center;gap:8px">
+                ${renderUniLogo(f.university)}
+                <span class="ep-folio-tag">${esc(th.code)}</span>
+              </div>
+              <span style="font-size:11px;font-weight:700;color:${th.accent}">${f.criteria ? '✓ ซิงก์เกณฑ์แล้ว' : 'รอหาเกณฑ์'}</span>
+            </div>
+            <div>
+              <h3>${esc(f.name)}</h3>
+              <small>${esc(f.faculty)} · ${esc(f.university)}</small>
+            </div>
+          </div>
+          <div class="ep-folio-body">
+            <div class="ep-folio-stats">
+              <div class="ep-folio-nums">
+                <span><b>${(f.items || []).length}</b> ผลงาน</span>
+                <span>เอกสาร <b>${m.docsDone}/${m.docsTotal || 4}</b></span>
+              </div>
+              ${renderRingSvg(m.pct, false)}
+            </div>
+            <div class="ep-folio-foot">
+              <button type="button" class="ep-btn is-primary is-sm" style="flex:1" data-open-folder="${esc(f.id)}">เปิดแฟ้มนี้ →</button>
+              <button type="button" class="ep-icon-btn" data-edit-folder="${esc(f.id)}" title="แก้ชื่อคณะ/มหาลัย">${ICO.edit}</button>
+              <button type="button" class="ep-icon-btn is-del" data-del-folder="${esc(f.id)}" title="ลบแฟ้ม">${ICO.trash}</button>
+            </div>
+          </div>
+        </article>`;
       })
       .join('');
 
     return `
-      ${expAlert}
-      <div class="ep-grid4">
-        <div class="ep-kpi is-accent">
-          <span>ความพร้อมยื่นพอร์ต</span>
-          <strong>${m.readinessPct}%</strong>
-          <small>คณะเป้าหมาย: ${esc(m.fac.name)}</small>
+      <section class="ep-shelf-head">
+        <div>
+          <span class="ep-eyebrow">${ICO.folder} MY PORTFOLIO STUDIO · BETA</span>
+          <h1>แฟ้มสะสมผลงานของฉัน (${folders.length})</h1>
+          <p>สร้างแฟ้มแยกตามคณะและมหาวิทยาลัยที่ตั้งเป้า น้อง Mito AI จะดึงเกณฑ์ 5 ปีและช่วยเก็บข้อมูลทีละส่วน</p>
         </div>
-        <div class="ep-kpi ${m.avgGpax >= m.fac.minGpax ? 'is-ok' : ''}">
-          <span>GPAX สะสมเฉลี่ย</span>
-          <strong>${m.avgGpax ? m.avgGpax.toFixed(2) : '–'}</strong>
-          <small>เกณฑ์แนะนำ ≥ ${m.fac.minGpax.toFixed(2)}</small>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          ${folders.length === 0 ? '<button type="button" class="ep-btn" id="epLoadSampleFolder">ลองสร้างแฟ้มตัวอย่าง</button>' : ''}
+          <button type="button" class="ep-btn is-primary" id="epNewFolderBtn">${ICO.plus} สร้างแฟ้มคณะใหม่</button>
         </div>
-        <div class="ep-kpi">
-          <span>ผลงานในคลัง</span>
-          <strong>${state.items.length} ชิ้น</strong>
-          <small>เขียน Reflection แล้ว ${m.reflectedCnt} ชิ้น</small>
-        </div>
-        <div class="ep-kpi ${m.totalHours >= m.fac.minVolunteerHours ? 'is-ok' : ''}">
-          <span>ชั่วโมงกิจกรรม / จิตอาสา</span>
-          <strong>${m.totalHours} ชม.</strong>
-          <small>เกณฑ์แนะนำ ≥ ${m.fac.minVolunteerHours} ชม.</small>
-        </div>
-      </div>
-
-      <section class="ep-card">
-        <div class="ep-card-head">
-          <div>
-            <h2>🎯 เลือกคณะเป้าหมาย (ระบบคำนวณเกณฑ์ TCAS รอบ 1 ให้อัตโนมัติ)</h2>
-            <small>เปลี่ยนสายคณะได้ทุกเมื่อ ระบบจะปรับ Checklist เกรด ผลสอบภาษา และเอกสารบังคับให้ตรงคณะทันที</small>
-          </div>
-          ${!state.items.length ? '<button type="button" class="ep-btn is-primary" id="epLoadSample">✨ โหลดตัวอย่างพอร์ตแพทย์ (ลองเล่นทันที)</button>' : '<button type="button" class="ep-btn" id="epSyncBioAre">⚡ ดึงผลงานจาก BioAre</button>'}
-        </div>
-        <div class="ep-fac-grid">${facCards}</div>
       </section>
 
-      <div class="ep-grid2">
-        <section class="ep-card">
-          <div class="ep-card-head">
-            <div>
-              <h3>✅ Checklist ความพร้อมสาย${esc(m.fac.name)}</h3>
-              <small>ตรวจเช็กจุดที่ครบแล้วและสิ่งที่ควรเติมก่อนถึงวันยื่นพอร์ต</small>
-            </div>
-            <span class="ep-pill ${m.readinessPct >= 80 ? 'is-ok' : 'is-warn'}">${m.checks.filter((c) => c.done).length}/${m.checks.length} ข้อ</span>
-          </div>
-          <div class="ep-check-list">
-            ${m.checks
-              .map(
-                (c) => `
-              <div class="ep-check-row ${c.done ? 'is-done' : ''}">
-                <div class="ep-check-l">
-                  <span class="ep-check-ic">${c.done ? '✓' : '!'}</span>
-                  <div>
-                    <strong>${esc(c.label)}</strong>
-                    <small>${esc(c.hint)}</small>
-                  </div>
-                </div>
-                ${!c.done ? `<button type="button" class="ep-btn is-sm" data-ep-go="${c.go}">เติมข้อมูล →</button>` : '<span class="ep-pill is-ok">ครบ</span>'}
-              </div>`
-              )
-              .join('')}
-          </div>
-        </section>
-
-        <div style="display:grid;gap:16px;align-content:start">
-          <section class="ep-card">
-            <div class="ep-card-head">
-              <div>
-                <h3>📈 พัฒนาการเกรดเฉลี่ย (GPAX 5 เทอม)</h3>
-                <small>กรรมการชอบเห็นแนวโน้มเกรดที่สม่ำเสมอหรือพัฒนาสูงขึ้น</small>
-              </div>
-              <button type="button" class="ep-btn is-sm" data-ep-go="academics">แก้เกรด →</button>
-            </div>
-            <div class="ep-gpax-bars">${gBars}</div>
-          </section>
-
-          <section class="ep-card">
-            <div class="ep-card-head">
-              <div>
-                <h3>📑 เอกสารบังคับสาย${esc(m.fac.name)}</h3>
-                <small>ติ๊กเช็กเอกสารที่เตรียมพร้อมแล้ว</small>
-              </div>
-            </div>
-            <div style="display:grid;gap:7px">
-              ${m.fac.docs
-                .map((d) => {
-                  const chk = Boolean(p.docs_checked?.[d]);
-                  return `<label class="ep-pick-row ${chk ? 'is-on' : ''}">
-                    <input type="checkbox" data-ep-doc="${esc(d)}" ${chk ? 'checked' : ''} />
-                    <span style="font-size:13px;font-weight:600">${esc(d)}</span>
-                  </label>`;
-                })
-                .join('')}
-            </div>
-          </section>
-        </div>
-      </div>
+      <section class="ep-folio-grid">
+        ${cardsHtml}
+        <button type="button" class="ep-folio-new" id="epAddFolderTile">
+          <span class="ep-folio-new-plus">${ICO.plus}</span>
+          <strong style="font-size:15.5px">สร้างแฟ้มคณะใหม่</strong>
+          <small style="color:var(--ep-muted);font-weight:500;max-width:210px">เลือกคณะ + มหาลัย ให้น้อง Mito ดึงเกณฑ์รับสมัครช่วยทันที</small>
+        </button>
+      </section>
     `;
   }
 
-  function renderVault(m) {
-    if (editingItem) {
-      const it = editingItem;
-      return `
-        <section class="ep-card">
-          <div class="ep-card-head">
-            <div>
-              <h2>${it.id && state.items.some((x) => x.id === it.id) ? '✏️ แก้ไขผลงานในคลัง' : '➕ เพิ่มผลงาน / เกียรติบัตร / กิจกรรมใหม่'}</h2>
-              <small>เก็บรวมหลักฐานภาพ + ลิงก์ QR Code + เขียน Reflection แบบ STAR ให้น้อง Mito AI ช่วยเกลาได้ทันที</small>
-            </div>
-            <button type="button" class="ep-btn" id="epItemCancel">← กลับคลังหลักฐาน</button>
-          </div>
+  // ---------------- View 2: Inside Folder Studio Workspace ----------------
+  function renderFolderView() {
+    const folder = getActiveFolder();
+    if (!folder) { view = 'shelf'; return renderShelf(); }
+    const m = calcFolderMetrics(folder);
+    const th = resolveFacultyTheme(folder.faculty);
 
-          <form class="ep-form" id="epItemForm">
-            <div class="ep-grid2">
-              <label class="ep-field">หมวดหมู่ผลงาน *
-                <select id="epItCat">
-                  ${Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}" ${it.category === k ? 'selected' : ''}>${v.icon} ${esc(v.label)}</option>`).join('')}
-                </select>
-              </label>
-              <label class="ep-field">ระดับผลงาน / รางวัล
-                <select id="epItLvl">
-                  ${Object.entries(LEVELS).map(([k, v]) => `<option value="${k}" ${it.level === k ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}
-                </select>
-              </label>
-            </div>
-
-            <label class="ep-field">ชื่อผลงาน / รางวัล / กิจกรรม *
-              <input id="epItTitle" value="${esc(it.title || '')}" placeholder="เช่น ผ่านการอบรม สอวน. ชีววิทยา ค่าย 2 หรือ อาสาสมัครโรงพยาบาล" required />
-            </label>
-
-            <div class="ep-grid3">
-              <label class="ep-field">หน่วยงานผู้จัด
-                <input id="epItOrg" value="${esc(it.organizer || '')}" placeholder="เช่น มูลนิธิ สอวน. / คณะแพทยศาสตร์ มข." />
-              </label>
-              <label class="ep-field">วันที่ได้รับ / เข้าร่วม
-                <input id="epItDate" type="date" value="${esc(it.event_date || '')}" />
-              </label>
-              <label class="ep-field">จำนวนชั่วโมงกิจกรรม (ถ้ามี)
-                <input id="epItHours" type="number" min="0" step="0.5" value="${Number(it.hours || 0)}" />
-              </label>
-            </div>
-
-            <div class="ep-star-box">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-                <strong style="font-size:14px;color:#351f8c">✨ โค้ชเขียน Reflection แบบ STAR (จุดตัดสินคะแนนกรรมการ!)</strong>
-                <button type="button" class="ep-btn is-ai is-sm" id="epAiPolishItem">🤖 ให้น้อง Mito AI เกลาภาษาพอร์ต</button>
-              </div>
-              <label class="ep-field">บทบาทหน้าที่ของฉัน (Role)
-                <input id="epItRole" value="${esc(it.role || '')}" placeholder="เช่น หัวหน้าโครงงาน / อาสาสมัครประสานงานผู้ป่วย / ตัวแทนศูนย์" />
-              </label>
-              <label class="ep-field">สิ่งที่ลงมือทำ / ปัญหาที่แก้ไข (Action)
-                <textarea id="epItAction" rows="2" placeholder="เล่าสั้นๆ ว่าเราลงมือทำอะไรบ้าง หรือแก้ปัญหาอะไรในกิจกรรมนี้">${esc(it.action_taken || '')}</textarea>
-              </label>
-              <label class="ep-field">สิ่งที่ได้เรียนรู้และเชื่อมโยงกับคณะเป้าหมาย (Reflection)
-                <textarea id="epItRef" rows="3" placeholder="ได้ทักษะหรือมุมมองอะไรที่ทำให้เราพร้อมเรียนคณะ${esc(m.fac.name)}">${esc(it.reflection || '')}</textarea>
-              </label>
-            </div>
-
-            <div class="ep-grid2">
-              <label class="ep-field">รูปภาพเกียรติบัตร / ภาพกิจกรรม (บีบอัดอัตโนมัติไม่ให้ PDF ใหญ่เกิน)
-                <input type="file" id="epItImgFile" accept="image/*" />
-                ${it.image_data_url ? `<img src="${it.image_data_url}" style="margin-top:8px;max-height:130px;border-radius:10px;border:1px solid #dfd6f7" alt="ภาพหลักฐาน" />` : '<small style="font-weight:500;color:#736a96">รองรับ JPG/PNG (บีบอัดขนาดอัตโนมัติ)</small>'}
-              </label>
-              <label class="ep-field">ลิงก์ผลงานเสริม (YouTube / Google Drive / Prototype → สร้าง QR Code อัตโนมัติ)
-                <input id="epItLink" type="url" value="${esc(it.evidence_link || '')}" placeholder="https://drive.google.com/... หรือ https://youtu.be/..." />
-                <small style="font-weight:500;color:#736a96">เมื่อนำไปจัดเล่ม 10 หน้า ระบบจะแปลงลิงก์นี้เป็น QR Code ให้กรรมการสแกนได้ทันที</small>
-              </label>
-            </div>
-
-            <div style="display:flex;gap:10px;flex-wrap:wrap">
-              <button type="submit" class="ep-btn is-primary">💾 บันทึกลงคลังหลักฐาน</button>
-              <button type="button" class="ep-btn" id="epItemCancel2">ยกเลิก</button>
-            </div>
-          </form>
-        </section>`;
-    }
-
-    const filtered = state.items
-      .filter((x) => !vaultCatFilter || x.category === vaultCatFilter)
-      .sort((a, b) => (LEVELS[b.level]?.weight || 0) - (LEVELS[a.level]?.weight || 0));
+    const steps = [
+      { n: 1, title: 'เกณฑ์ & 5 ปี', done: Boolean(folder.criteria) },
+      { n: 2, title: 'ข้อมูล & เกรด', done: Boolean(workspace.sharedProfile.full_name_th && m.avgGpax) },
+      { n: 3, title: 'เก็บผลงาน', done: (folder.items || []).length >= 3 },
+      { n: 4, title: 'เขียน SOP', done: m.hasSop },
+      { n: 5, title: 'จัดเล่ม A4', done: false }
+    ];
 
     return `
-      <section class="ep-card">
-        <div class="ep-card-head">
-          <div>
-            <h2>🗂️ คลังเก็บหลักฐานและผลงาน (${state.items.length} ชิ้น)</h2>
-            <small>เก็บครบทุกอย่างตลอด ม.4–ม.6 เรียงตามระดับรางวัลอัตโนมัติ แล้วค่อยเลือกหยิบเฉพาะชิ้นที่ตรงคณะไปจัดเล่ม 10 หน้า</small>
+      <section class="ep-fbar no-print" style="--f-deep:${th.deep};--f-accent:${th.accent}">
+        <div class="ep-fbar-top">
+          <div class="ep-fbar-left">
+            <button type="button" class="ep-btn is-sm" id="epBackShelf">${ICO.back} แฟ้มทั้งหมด</button>
+            ${renderUniLogo(folder.university, 'is-lg')}
+            <div>
+              <h1>${esc(folder.name)}</h1>
+              <small>${esc(folder.faculty)} · ${esc(folder.university)}</small>
+            </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button type="button" class="ep-btn" id="epSyncBioAre2">⚡ ดึงผลงาน BioAre</button>
-            <button type="button" class="ep-btn is-primary" id="epAddItemBtn">+ เพิ่มผลงานใหม่</button>
+            <button type="button" class="ep-btn is-sm" id="epEditCurrentFolder">${ICO.edit} แก้คณะ / มหาลัย</button>
+            <button type="button" class="ep-btn is-soft is-sm" id="epRefreshFolderCriteria" ${lookingUpCriteria ? 'disabled' : ''}>
+              ${ICO.sparkle} ${lookingUpCriteria ? 'กำลังค้นหาเกณฑ์…' : 'อัปเดตเกณฑ์จาก Mito'}
+            </button>
           </div>
         </div>
 
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button type="button" class="ep-btn is-sm ${!vaultCatFilter ? 'is-primary' : ''}" data-ep-vcat="">ทั้งหมด (${state.items.length})</button>
-          ${Object.entries(CATEGORIES)
-            .map(([k, v]) => {
-              const cnt = state.items.filter((x) => x.category === k).length;
-              return `<button type="button" class="ep-btn is-sm ${vaultCatFilter === k ? 'is-primary' : ''}" data-ep-vcat="${k}">${v.icon} ${esc(v.label)} (${cnt})</button>`;
-            })
-            .join('')}
-        </div>
-
-        ${
-          filtered.length
-            ? `<div class="ep-vault-grid">${filtered
-                .map((it) => {
-                  const cat = CATEGORIES[it.category] || CATEGORIES.academic;
-                  const lvl = LEVELS[it.level] || LEVELS.school;
-                  return `
-                  <article class="ep-vitem">
-                    <div class="ep-vitem-img">
-                      ${it.image_data_url ? `<img src="${it.image_data_url}" alt="${esc(it.title)}" />` : `<span class="ep-vitem-ph">${cat.icon}</span>`}
-                      <span class="ep-pill ep-vitem-cat">${cat.icon} ${esc(cat.label)}</span>
-                      <span class="ep-pill ${lvl.cls} ep-vitem-lvl">${esc(lvl.label)}</span>
-                    </div>
-                    <div class="ep-vitem-body">
-                      <strong>${esc(it.title)}</strong>
-                      <div class="ep-vitem-meta">${esc([it.organizer, it.event_date, it.hours ? it.hours + ' ชม.' : ''].filter(Boolean).join(' · ') || 'ยังไม่ระบุหน่วยงาน')}</div>
-                      ${it.reflection ? `<div class="ep-vitem-ref">“${esc(it.reflection.slice(0, 150))}${it.reflection.length > 150 ? '…' : ''}”</div>` : '<div style="font-size:12px;color:#b45309">⚠️ ยังไม่ได้เขียน Reflection (แนะนำให้เพิ่มเพื่อคะแนนกรรมการ)</div>'}
-                    </div>
-                    <div class="ep-vitem-foot">
-                      <span style="font-size:11.5px;color:#655b8a">${it.evidence_link ? '🔗 มีลิงก์สร้าง QR' : ''}</span>
-                      <div style="display:flex;gap:6px">
-                        <button type="button" class="ep-btn is-sm" data-ep-edit-it="${esc(it.id)}">✏️ แก้ไข</button>
-                        <button type="button" class="ep-btn is-sm is-danger" data-ep-del-it="${esc(it.id)}">ลบ</button>
-                      </div>
-                    </div>
-                  </article>`;
-                })
-                .join('')}</div>`
-            : `<div style="text-align:center;padding:34px 16px;color:#6a608f">ยังไม่มีผลงานในหมวดนี้ — กดปุ่ม <b>“+ เพิ่มผลงานใหม่”</b> หรือกด <button type="button" class="ep-btn is-sm" id="epLoadSample2">✨ โหลดตัวอย่างพอร์ตแพทย์</button> ได้เลยครับ</div>`
-        }
-      </section>
-    `;
-  }
-
-  function renderAcademics(m) {
-    const p = state.profile;
-    const nowMs = Date.now();
-    const scores = Array.isArray(p.test_scores) ? p.test_scores : [];
-
-    return `
-      <section class="ep-card">
-        <div class="ep-card-head">
-          <div>
-            <h2>👤 ข้อมูลส่วนตัวสำหรับหน้าปกและ Profile พอร์ต</h2>
-            <small>กรอกครั้งเดียว ระบบดึงไปใส่ทุกเล่มพอร์ตที่สร้างแยกตามคณะให้อัตโนมัติ</small>
-          </div>
-          <button type="button" class="ep-btn is-primary" id="epSaveProfBtn">💾 บันทึกข้อมูลทั้งหมด</button>
-        </div>
-
-        <div class="ep-grid3">
-          <label class="ep-field">ชื่อ–นามสกุล (ภาษาไทย) *
-            <input id="epPNameTh" value="${esc(p.full_name_th || '')}" placeholder="เช่น นายธนกฤต วงศ์วิทยาศาสตร์" />
-          </label>
-          <label class="ep-field">ชื่อ–นามสกุล (ภาษาอังกฤษ)
-            <input id="epPNameEn" value="${esc(p.full_name_en || '')}" placeholder="เช่น Thanakrit Wongwitthayasat" />
-          </label>
-          <label class="ep-field">ชื่อเล่น
-            <input id="epPNick" value="${esc(p.nickname || '')}" placeholder="เช่น ต้นกล้า" />
-          </label>
-        </div>
-
-        <div class="ep-grid3">
-          <label class="ep-field">โรงเรียน *
-            <input id="epPSchool" value="${esc(p.school || '')}" placeholder="เช่น โรงเรียนแก่นนครวิทยาลัย" />
-          </label>
-          <label class="ep-field">ระดับชั้น / แผนการเรียน
-            <input id="epPPlan" value="${esc(p.study_plan || '')}" placeholder="เช่น ม.6 · วิทย์–คณิต" />
-          </label>
-          <label class="ep-field">มหาวิทยาลัยเป้าหมายหลัก
-            <input id="epPUni" value="${esc(p.target_university || '')}" placeholder="เช่น มหาวิทยาลัยขอนแก่น / จุฬาลงกรณ์มหาวิทยาลัย" />
-          </label>
-        </div>
-
-        <div class="ep-grid3">
-          <label class="ep-field">เบอร์โทรศัพท์ติดต่อ
-            <input id="epPPhone" value="${esc(p.phone || '')}" placeholder="08x-xxx-xxxx" />
-          </label>
-          <label class="ep-field">อีเมลติดต่อ
-            <input id="epPEmail" value="${esc(p.email || '')}" placeholder="name@email.com" />
-          </label>
-          <label class="ep-field">รูปถ่ายหน้าปกพอร์ต (ชุดนักเรียน/สุภาพ)
-            <input type="file" id="epPAvatarFile" accept="image/*" />
-          </label>
-        </div>
-
-        <label class="ep-field">ทักษะเด่นที่ตรงคณะ (คั่นด้วยเครื่องหมายจุลภาค ,)
-          <input id="epPSkills" value="${esc((p.skills || []).join(', '))}" placeholder="เช่น ปฏิบัติการชีววิทยา, วิเคราะห์ข้อมูลวิจัย, IELTS 7.0, ภาวะผู้นำ" />
-        </label>
-      </section>
-
-      <section class="ep-card">
-        <div class="ep-card-head">
-          <div>
-            <h3>📊 บันทึกเกรดเฉลี่ยรายเทอม (GPAX &amp; กลุ่มสาระวิทย์–คณิต–อังกฤษ)</h3>
-            <small>เฉลี่ยสะสมปัจจุบัน: <b style="color:#4f2ec2">${m.avgGpax ? m.avgGpax.toFixed(2) : 'ยังไม่มีข้อมูล'}</b> · เกณฑ์แนะนำสาย${esc(m.fac.name)} ≥ ${m.fac.minGpax.toFixed(2)}</small>
-          </div>
-          <button type="button" class="ep-btn is-primary is-sm" id="epSaveGpaxBtn">💾 บันทึกเกรด</button>
-        </div>
-        <div class="ep-tbl-wrap">
-          <table class="ep-tbl">
-            <thead><tr><th>ภาคเรียน</th><th>GPAX รวม</th><th>วิทยาศาสตร์</th><th>คณิตศาสตร์</th><th>ภาษาอังกฤษ</th></tr></thead>
-            <tbody>
-              ${(p.gpax_terms || DEFAULT_TERMS)
-                .map(
-                  (t, idx) => `
-                <tr>
-                  <td><b>${esc(t.term)}</b></td>
-                  <td><input data-gpax-i="${idx}" data-gpax-k="gpax" value="${esc(t.gpax || '')}" placeholder="3.85" /></td>
-                  <td><input data-gpax-i="${idx}" data-gpax-k="sci" value="${esc(t.sci || '')}" placeholder="4.00" /></td>
-                  <td><input data-gpax-i="${idx}" data-gpax-k="math" value="${esc(t.math || '')}" placeholder="3.80" /></td>
-                  <td><input data-gpax-i="${idx}" data-gpax-k="eng" value="${esc(t.eng || '')}" placeholder="4.00" /></td>
-                </tr>`
-                )
-                .join('')}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section class="ep-card">
-        <div class="ep-card-head">
-          <div>
-            <h3>🌐 คะแนนสอบภาษาอังกฤษ &amp; คะแนนวิชาการ (IELTS / TOEFL / TBAT / สอวน.)</h3>
-            <small>ระบบคำนวณวันหมดอายุ 2 ปีให้อัตโนมัติสำหรับผลสอบภาษาอังกฤษและ TBAT</small>
-          </div>
-        </div>
-
-        <div class="ep-grid4" style="align-items:end">
-          <label class="ep-field">ชื่อการสอบ
-            <input id="epTsName" list="epTsPresets" placeholder="เช่น IELTS Academic, TBAT, สอวน." />
-            <datalist id="epTsPresets">
-              <option value="IELTS Academic"></option><option value="TOEFL iBT"></option><option value="CU-TEP"></option>
-              <option value="CMU-TEGS"></option><option value="TBAT (CU-ATC)"></option><option value="CU-AAT"></option>
-              <option value="UCAT"></option><option value="สอวน. ชีววิทยา"></option><option value="สอวน. เคมี"></option><option value="สอวน. ฟิสิกส์"></option>
-            </datalist>
-          </label>
-          <label class="ep-field">คะแนน / ผลการสอบ
-            <input id="epTsScore" placeholder="เช่น Overall 6.5 หรือ ผ่านค่าย 2" />
-          </label>
-          <label class="ep-field">วันที่สอบ (ระบบบวกอายุ 2 ปีให้)
-            <input id="epTsDate" type="date" />
-          </label>
-          <button type="button" class="ep-btn is-primary" id="epAddScoreBtn">+ เพิ่มผลสอบ</button>
-        </div>
-
-        ${
-          scores.length
-            ? `<div class="ep-tbl-wrap"><table class="ep-tbl">
-                <thead><tr><th>การสอบ</th><th>คะแนน / ผลลัพธ์</th><th>วันที่สอบ</th><th>สถานะอายุผลสอบ</th><th>จัดการ</th></tr></thead>
-                <tbody>${scores
-                  .map((s) => {
-                    let badge = '<span class="ep-pill is-ok">ไม่มีวันหมดอายุ</span>';
-                    if (s.expires_at) {
-                      const dLeft = Math.ceil((Date.parse(s.expires_at) - nowMs) / 86400000);
-                      badge = dLeft <= 0
-                        ? `<span class="ep-pill is-err">หมดอายุแล้ว (${esc(s.expires_at)})</span>`
-                        : dLeft <= 120
-                        ? `<span class="ep-pill is-warn">เหลือ ${dLeft} วัน (${esc(s.expires_at)})</span>`
-                        : `<span class="ep-pill is-ok">ใช้ได้ถึง ${esc(s.expires_at)}</span>`;
-                    }
-                    return `<tr>
-                      <td><b>${esc(s.test)}</b></td>
-                      <td>${esc(s.score)}</td>
-                      <td>${esc(s.test_date || '–')}</td>
-                      <td>${badge}</td>
-                      <td><button type="button" class="ep-btn is-sm is-danger" data-ep-del-ts="${esc(s.id)}">ลบ</button></td>
-                    </tr>`;
-                  })
-                  .join('')}</tbody>
-              </table></div>`
-            : '<div style="font-size:13px;color:#736a96;padding:10px 0">ยังไม่มีผลสอบในระบบ — เพิ่มผลสอบ IELTS, TBAT หรือ สอวน. เพื่ออัปเดตความพร้อมได้เลยครับ</div>'
-        }
-      </section>
-    `;
-  }
-
-  function renderSopStudio(m) {
-    const p = state.profile;
-    const sp = p.sop_parts || { p1: '', p2: '', p3: '', p4: '' };
-    const finalTxt = String(p.sop_final || '');
-    return `
-      <div class="ep-grid2">
-        <section class="ep-card">
-          <div class="ep-card-head">
-            <div>
-              <h2>✍️ โครงสร้าง SOP 4 ย่อหน้ามาตรฐาน TCAS</h2>
-              <small>กรอกประเด็นสั้นๆ แล้วให้น้อง Mito AI เรียบเรียงเป็น Statement of Purpose ระดับมืออาชีพให้ทันที</small>
-            </div>
-          </div>
-          <div class="ep-form">
-            <label class="ep-field">ย่อหน้า 1: จุดเริ่มต้นและแรงบันดาลใจ (Why this field?)
-              <textarea id="epSop1" rows="3" placeholder="เหตุการณ์หรือประสบการณ์อะไรที่จุดประกายให้อยากเรียนสาย${esc(m.fac.name)}">${esc(sp.p1 || '')}</textarea>
-            </label>
-            <label class="ep-field">ย่อหน้า 2: การลงมือพิสูจน์ความตั้งใจ (What have you done?)
-              <textarea id="epSop2" rows="3" placeholder="เคยเรียน ทำโครงงาน เข้าค่าย หรือทำจิตอาสาอะไรเพื่อพิสูจน์ตัวเอง">${esc(sp.p2 || '')}</textarea>
-            </label>
-            <label class="ep-field">ย่อหน้า 3: ทำไมต้องคณะและมหาวิทยาลัยนี้ (Why this university?)
-              <textarea id="epSop3" rows="3" placeholder="จุดเด่นของหลักสูตร ${esc(p.target_university || 'มหาวิทยาลัยเป้าหมาย')} ที่ตรงกับตัวเรา">${esc(sp.p3 || '')}</textarea>
-            </label>
-            <label class="ep-field">ย่อหน้า 4: เป้าหมายในอนาคตหลังเรียนจบ (Future Impact)
-              <textarea id="epSop4" rows="3" placeholder="อยากนำความรู้ไปสร้างประโยชน์ต่อผู้ป่วย วงการวิทยาศาสตร์ หรือสังคมอย่างไร">${esc(sp.p4 || '')}</textarea>
-            </label>
-            <button type="button" class="ep-btn is-ai" id="epAiDraftSop">🤖 ให้น้อง Mito AI ร่าง SOP จากข้อมูล + ผลงานในคลัง</button>
-          </div>
-        </section>
-
-        <section class="ep-card">
-          <div class="ep-card-head">
-            <div>
-              <h3>📄 ฉบับสมบูรณ์สำหรับลงเล่มพอร์ต</h3>
-              <small>ความยาวแนะนำ 220–350 คำ (อ่านจบสบายตาใน 1 หน้า A4) · ปัจจุบัน ${finalTxt.trim().length} ตัวอักษร</small>
-            </div>
-            <button type="button" class="ep-btn is-primary is-sm" id="epSaveSopBtn">💾 บันทึก SOP</button>
-          </div>
-          <label class="ep-field" style="flex:1">
-            <textarea id="epSopFinal" rows="16" placeholder="กดปุ่ม “ให้น้อง Mito AI ร่าง SOP” ด้านซ้าย หรือพิมพ์เรียงความของคุณที่นี่โดยตรง…">${esc(finalTxt)}</textarea>
-          </label>
-          <div class="ep-toast is-info">💡 เคล็ดลับกรรมการ: หลีกเลี่ยงคำกว้างๆ อย่าง “อยากช่วยเหลือสังคม” อย่างเดียว ให้ใส่รายละเอียดประสบการณ์จริงจากคลังผลงานของคุณลงไปด้วยครับ</div>
-        </section>
-      </div>
-    `;
-  }
-
-  function renderA4PortfolioPreview(book, profile, itemsList) {
-    const p = profile || state.profile;
-    const allItems = itemsList || state.items;
-    const fac = FACULTIES[book.faculty_key] || FACULTIES.medical;
-    const selected = (book.selected_item_ids || []).map((id) => allItems.find((x) => x.id === id)).filter(Boolean);
-    const acad = selected.filter((x) => ['olympiad', 'academic', 'project'].includes(x.category));
-    const act = selected.filter((x) => ['camp', 'volunteer', 'leadership'].includes(x.category));
-    const certs = selected.filter((x) => x.category === 'certificate');
-    const thCls = `theme-${book.theme || fac.defaultTheme || 'bioare'}`;
-
-    const terms = Array.isArray(p.gpax_terms) ? p.gpax_terms : [];
-    const validGpax = terms.map((t) => parseFloat(t.gpax)).filter((n) => Number.isFinite(n) && n > 0 && n <= 4);
-    const avgGpax = validGpax.length ? (validGpax.reduce((a, b) => a + b, 0) / validGpax.length).toFixed(2) : '–';
-    const sopText = String(book.sop_text || p.sop_final || '').trim();
-
-    const contentPages = [];
-    // Page 1: Profile & Academics
-    contentPages.push(`
-      <div class="ep-a4-hdr">
-        <div><span>PROFILE &amp; EDUCATION</span><h2>ประวัติส่วนตัวและผลการเรียน</h2></div>
-        <strong style="color:var(--th-1);font-size:13px">${esc(book.faculty_name || fac.name)}</strong>
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
-        <div class="ep-a4-box">
-          <strong style="color:var(--th-1);display:block;margin-bottom:8px">ข้อมูลผู้สมัคร</strong>
-          <div style="font-size:13.5px;line-height:1.75">
-            <div><b>ชื่อ–นามสกุล:</b> ${esc(p.full_name_th || 'ยังไม่ระบุ')}</div>
-            ${p.full_name_en ? `<div><b>Name:</b> ${esc(p.full_name_en)}</div>` : ''}
-            <div><b>โรงเรียน:</b> ${esc(p.school || '–')}</div>
-            <div><b>แผนการเรียน:</b> ${esc(p.study_plan || '–')}</div>
-            <div><b>ติดต่อ:</b> ${esc([p.phone, p.email].filter(Boolean).join(' · ') || '–')}</div>
-          </div>
-        </div>
-        <div class="ep-a4-box">
-          <strong style="color:var(--th-1);display:block;margin-bottom:8px">ทักษะและความถนัดเด่น</strong>
-          <div style="display:flex;flex-wrap:wrap;gap:6px">
-            ${(p.skills || []).map((sk) => `<span style="padding:4px 10px;border-radius:999px;background:#fff;border:1px solid var(--th-line);font-size:12px;font-weight:600;color:var(--th-1)">✦ ${esc(sk)}</span>`).join('')}
-          </div>
-        </div>
-      </div>
-      ${
-        book.options?.show_gpax !== false
-          ? `<div class="ep-a4-box" style="background:#fff">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-                <strong style="color:var(--th-1)">ผลการเรียนสะสม (GPAX เฉลี่ย: ${avgGpax})</strong>
-              </div>
-              <table class="ep-tbl" style="font-size:12.5px">
-                <thead><tr><th>ภาคเรียน</th><th>GPAX</th><th>วิทย์</th><th>คณิต</th><th>อังกฤษ</th></tr></thead>
-                <tbody>${terms
-                  .filter((t) => t.gpax || t.sci || t.math || t.eng)
-                  .map((t) => `<tr><td><b>${esc(t.term)}</b></td><td><b>${esc(t.gpax || '–')}</b></td><td>${esc(t.sci || '–')}</td><td>${esc(t.math || '–')}</td><td>${esc(t.eng || '–')}</td></tr>`)
-                  .join('')}</tbody>
-              </table>
-            </div>`
-          : ''
-      }
-      ${
-        book.options?.show_scores !== false && (p.test_scores || []).length
-          ? `<div class="ep-a4-box">
-              <strong style="color:var(--th-1);display:block;margin-bottom:8px">ผลสอบวัดระดับและคะแนนวิชาการ</strong>
-              <div style="display:grid;gap:6px;font-size:13px">
-                ${(p.test_scores || []).map((s) => `<div>• <b>${esc(s.test)}:</b> ${esc(s.score)}${s.test_date ? ` <small style="color:#6b618e">(${esc(s.test_date)})</small>` : ''}</div>`).join('')}
-              </div>
-            </div>`
-          : ''
-      }
-    `);
-
-    // Page 2: Statement of Purpose
-    if (sopText) {
-      contentPages.push(`
-        <div class="ep-a4-hdr">
-          <div><span>STATEMENT OF PURPOSE</span><h2>เหตุผลและแรงบันดาลใจในการสมัคร</h2></div>
-          <strong style="color:var(--th-1);font-size:13px">${esc(book.university || p.target_university || '')}</strong>
-        </div>
-        <div class="ep-a4-box" style="background:#fff;padding:24px 26px;flex:1">
-          <div class="ep-a4-sop">${esc(sopText)}</div>
-          <div style="margin-top:28px;text-align:right;font-weight:700;color:var(--th-1)">
-            ${esc(p.full_name_th || '')}<br>
-            <small style="font-weight:500;color:#6c628d">${esc(p.school || '')}</small>
-          </div>
-        </div>
-      `);
-    }
-
-    const pushItemPages = (list, engHead, thHead) => {
-      for (let i = 0; i < list.length; i += 2) {
-        const chunk = list.slice(i, i + 2);
-        contentPages.push(`
-          <div class="ep-a4-hdr">
-            <div><span>${engHead}</span><h2>${thHead}</h2></div>
-            <strong style="color:var(--th-1);font-size:12.5px">${i + 1}–${i + chunk.length} / ${list.length}</strong>
-          </div>
-          <div style="display:grid;gap:16px">
-            ${chunk
-              .map((it) => {
-                const lvl = LEVELS[it.level] || LEVELS.school;
-                const cat = CATEGORIES[it.category] || CATEGORIES.academic;
-                return `
-                <div class="ep-a4-item ${it.image_data_url ? '' : 'is-noimg'}">
-                  ${it.image_data_url ? `<img class="ep-a4-item-img" src="${it.image_data_url}" alt="${esc(it.title)}" />` : ''}
-                  <div>
-                    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:5px">
-                      <span class="ep-pill">${cat.icon} ${esc(cat.label)}</span>
-                      <span class="ep-pill ${lvl.cls}">${esc(lvl.label)}</span>
-                      ${it.hours ? `<span class="ep-pill is-ok">${it.hours} ชม.</span>` : ''}
-                    </div>
-                    <strong style="font-size:15.5px;color:var(--th-1);display:block;line-height:1.35">${esc(it.title)}</strong>
-                    <div style="font-size:12px;color:#675e8a;margin:3px 0 8px">${esc([it.organizer, it.event_date, it.role ? 'บทบาท: ' + it.role : ''].filter(Boolean).join(' · '))}</div>
-                    ${it.action_taken ? `<div style="font-size:13px;line-height:1.55;margin-bottom:6px"><b>สิ่งที่ลงมือทำ:</b> ${esc(it.action_taken)}</div>` : ''}
-                    ${it.reflection ? `<div style="font-size:13px;line-height:1.55;padding:9px 11px;border-radius:10px;background:var(--th-soft);border-left:3px solid var(--th-1)"><b>สิ่งที่ได้เรียนรู้ (Reflection):</b> ${esc(it.reflection)}</div>` : ''}
-                    ${it.evidence_link ? `<div class="ep-a4-qr-mini" data-qr-url="${esc(it.evidence_link)}"><canvas></canvas><div><b>สแกนดูหลักฐานเพิ่มเติม</b><br><span style="word-break:break-all;color:#6b618e">${esc(it.evidence_link.slice(0, 48))}</span></div></div>` : ''}
-                  </div>
-                </div>`;
-              })
-              .join('')}
-          </div>
-        `);
-      }
-    };
-
-    pushItemPages(acad, 'ACADEMIC ACHIEVEMENTS', 'ผลงานทางวิชาการ สอวน. และโครงงาน');
-    pushItemPages(act, 'ACTIVITIES & VOLUNTEERING', 'กิจกรรม ค่ายวิชาชีพ และจิตอาสา');
-    pushItemPages(certs, 'SELECTED CERTIFICATES', 'เกียรติบัตรคัดสรร');
-
-    const totalContent = contentPages.length;
-    const coverHtml = `
-      <section class="ep-a4 ep-a4-cover ${thCls}">
-        <div class="ep-a4-cov-top">
-          <div>
-            <div style="font-size:12px;letter-spacing:0.14em;opacity:.85;font-weight:700">TCAS ROUND 1 · OFFICIAL SUBMISSION</div>
-            <strong style="font-size:18px">${esc(book.faculty_name || fac.name)}</strong>
-          </div>
-          <span style="padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.18);font-size:12px;font-weight:700">${esc(book.university || p.target_university || 'Thailand University')}</span>
-        </div>
-        <div class="ep-a4-cov-mid">
-          <h1>PORTFOLIO</h1>
-          ${p.avatar_url ? `<img class="ep-a4-cov-photo" src="${esc(p.avatar_url)}" alt="รูปผู้สมัคร" />` : `<div class="ep-a4-cov-photo" style="display:grid;place-items:center;font-size:54px">🎓</div>`}
-          <div>
-            <h2>${esc(p.full_name_th || 'ชื่อ–นามสกุลผู้สมัคร')}</h2>
-            ${p.full_name_en ? `<p style="font-weight:600;color:var(--th-2)">${esc(p.full_name_en)}</p>` : ''}
-            <p>${esc(p.school || 'โรงเรียน')} · ${esc(p.study_plan || 'มัธยมศึกษาตอนปลาย')}</p>
-          </div>
-        </div>
-        <div class="ep-a4-cov-bot">
-          <div>
-            <small style="display:block;font-size:11.5px;color:#6c628d">ยื่นสมัครเข้าศึกษาต่อ</small>
-            <strong style="font-size:16px;color:var(--th-1)">${esc(book.faculty_name || fac.name)} · ${esc(book.university || p.target_university || '')}</strong>
-          </div>
-          ${book.options?.show_bioare_badge !== false ? '<span style="font-size:11px;color:#736a96;font-weight:700">Prepared with BioAre ePort</span>' : ''}
-        </div>
-      </section>
-    `;
-
-    const pagesHtml = contentPages
-      .map(
-        (inner, i) => `
-      <section class="ep-a4 ${thCls}">
-        ${inner}
-        <div class="ep-a4-pnum">
-          <span>${esc(p.full_name_th || 'Portfolio')} · ${esc(book.faculty_name || fac.name)}</span>
-          <span>หน้าเนื้อหา ${i + 1} / ${totalContent} (ไม่รวมปก)</span>
-        </div>
-      </section>`
-      )
-      .join('');
-
-    return `<div class="ep-a4-stack">${coverHtml}${pagesHtml}</div>`;
-  }
-
-  function renderComposer(m) {
-    if (!state.books.length) {
-      const defBook = {
-        id: 'bk-' + Date.now(),
-        name: `พอร์ตยื่น${m.fac.name} (รอบ 1)`,
-        faculty_key: m.fac.key,
-        university: state.profile.target_university || '',
-        faculty_name: `คณะ${m.fac.name}`,
-        theme: m.fac.defaultTheme || 'bioare',
-        selected_item_ids: state.items.slice(0, 6).map((x) => x.id),
-        sop_text: state.profile.sop_final || '',
-        options: { show_gpax: true, show_scores: true, show_bioare_badge: true },
-        review_status: 'draft'
-      };
-      state.books.push(defBook);
-      activeBookId = defBook.id;
-    }
-    const book = state.books.find((b) => b.id === activeBookId) || state.books[0];
-    activeBookId = book.id;
-    const estPages = estimateBookPages(book);
-    const overLimit = estPages.length > 10;
-
-    return `
-      <section class="ep-card no-print">
-        <div class="ep-card-head">
-          <div>
-            <h2>📖 จัดเล่มพอร์ตแยกตามคณะ (คุมโควตา 10 หน้า TCAS อัตโนมัติ)</h2>
-            <small>จากคลังหลักฐานเดียว สร้างพอร์ตหลายเวอร์ชันได้ เช่น เล่มแพทย์ 1 เล่ม + เล่มเภสัช 1 เล่ม ไม่หว่านแห</small>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button type="button" class="ep-btn" id="epNewBookBtn">+ สร้างเล่มใหม่สำหรับอีกคณะ</button>
-            <button type="button" class="ep-btn is-primary" id="epPrintPdfBtn">🖨️ ส่งออก PDF (A4 พร้อมยื่น)</button>
-          </div>
-        </div>
-
-        <div style="display:flex;gap:7px;flex-wrap:wrap">
-          ${state.books
+        <nav class="ep-steps" aria-label="ลำดับขั้นตอนจัดทำพอร์ต">
+          ${steps
             .map(
-              (b) => `
-            <button type="button" class="ep-btn is-sm ${b.id === book.id ? 'is-primary' : ''}" data-ep-bk="${esc(b.id)}">
-              📘 ${esc(b.name)} ${b.review_status === 'reviewed' ? '· ✓ ตรวจแล้ว' : b.review_status === 'submitted' ? '· ⏳ รอตรวจ' : ''}
+              (s) => `
+            <button type="button" class="ep-step-btn ${folderStep === s.n ? 'is-active' : s.done ? 'is-done' : ''}" data-fstep="${s.n}">
+              <span class="ep-step-n">${s.done && folderStep !== s.n ? '✓' : s.n}</span>
+              <strong>${esc(s.title)}</strong>
             </button>`
             )
             .join('')}
-        </div>
-
-        <div class="ep-quota-bar ${overLimit ? 'is-over' : ''}">
-          <div>
-            <strong style="font-size:15px;color:${overLimit ? '#be123c' : '#065f46'}">
-              ${overLimit ? `⚠️ เกินโควตา TCAS! (${estPages.length} / 10 หน้าเนื้อหา)` : `✓ ผ่านเกณฑ์ความยาว TCAS (${estPages.length} / 10 หน้าเนื้อหา · ไม่รวมหน้าปก)`}
-            </strong>
-            <small style="display:block;color:#574f7d">คัดเลือกเฉพาะผลงานที่ตรงกับ ${esc(book.faculty_name || m.fac.name)} ประมาณ 4–8 ชิ้นจะได้เล่มที่คมและอ่านง่ายที่สุด</small>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button type="button" class="ep-btn is-ok is-sm" id="epSubmitTutorBtn">👩‍🏫 ส่งให้ติวเตอร์ BioAre ตรวจพอร์ต</button>
-            <button type="button" class="ep-btn is-sm" id="epTogglePrevBtn">${composerPreview ? '⚙️ กลับไปตั้งค่าเล่ม' : '👁️ ดูพรีวิว A4 เต็มเล่ม'}</button>
-          </div>
-        </div>
-
-        ${
-          book.review_status === 'reviewed' && book.tutor_feedback
-            ? `<div class="ep-toast" style="background:#f3efff;border-color:#d4c4fb;color:#2b196d">
-                <b>👩‍🏫 ความเห็นจากติวเตอร์ (${esc(book.tutor_name || 'ติวเตอร์ BioAre')}${book.tutor_score ? ` · คะแนนความพร้อม ${book.tutor_score}/100` : ''}):</b><br>
-                <span style="white-space:pre-line">${esc(book.tutor_feedback)}</span>
-              </div>`
-            : book.review_status === 'submitted'
-            ? '<div class="ep-toast is-info">⏳ ส่งเล่มพอร์ตให้ทีมติวเตอร์ BioAre ตรวจสอบแล้ว สามารถดูผลคอมเมนต์ได้ที่นี่เมื่อตรวจเสร็จครับ</div>'
-            : ''
-        }
-
-        ${
-          !composerPreview
-            ? `<div class="ep-grid2">
-                <div class="ep-form">
-                  <label class="ep-field">ชื่อเล่มพอร์ต
-                    <input id="epBkName" value="${esc(book.name || '')}" />
-                  </label>
-                  <div class="ep-grid2">
-                    <label class="ep-field">คณะที่ยื่น (แสดงบนปก)
-                      <input id="epBkFac" value="${esc(book.faculty_name || '')}" placeholder="เช่น คณะแพทยศาสตร์" />
-                    </label>
-                    <label class="ep-field">มหาวิทยาลัยที่ยื่น (แสดงบนปก)
-                      <input id="epBkUni" value="${esc(book.university || '')}" placeholder="เช่น มหาวิทยาลัยขอนแก่น" />
-                    </label>
-                  </div>
-                  <label class="ep-field">ธีมสีเล่มพอร์ต A4
-                    <select id="epBkTheme">
-                      <option value="bioare" ${book.theme === 'bioare' ? 'selected' : ''}>💜 BioAre Academic Violet</option>
-                      <option value="medical" ${book.theme === 'medical' ? 'selected' : ''}>🩺 Medical Navy Blue</option>
-                      <option value="pharmacy" ${book.theme === 'pharmacy' ? 'selected' : ''}>💊 Pharmacy Emerald Green</option>
-                      <option value="science" ${book.theme === 'science' ? 'selected' : ''}>🧬 Science Teal</option>
-                      <option value="engineering" ${book.theme === 'engineering' ? 'selected' : ''}>⚙️ Engineering Slate</option>
-                    </select>
-                  </label>
-                  <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:13px;font-weight:600">
-                    <label><input type="checkbox" id="epBkShowGpax" ${book.options?.show_gpax !== false ? 'checked' : ''} /> แสดงตาราง GPAX</label>
-                    <label><input type="checkbox" id="epBkShowScores" ${book.options?.show_scores !== false ? 'checked' : ''} /> แสดงผลสอบภาษา/วิชาการ</label>
-                    <label><input type="checkbox" id="epBkShowBadge" ${book.options?.show_bioare_badge !== false ? 'checked' : ''} /> ป้าย BioAre ePort</label>
-                  </div>
-                  <div style="display:flex;gap:8px;flex-wrap:wrap">
-                    <button type="button" class="ep-btn is-primary" id="epSaveBookBtn">💾 บันทึกการตั้งค่าเล่ม</button>
-                    ${state.books.length > 1 ? '<button type="button" class="ep-btn is-danger" id="epDelBookBtn">ลบเล่มนี้</button>' : ''}
-                  </div>
-                </div>
-
-                <div style="display:grid;gap:8px;align-content:start">
-                  <strong style="font-size:13.5px;color:#351f8c">ติ๊กเลือกผลงานที่จะใส่ในเล่มนี้ (${(book.selected_item_ids || []).length}/${state.items.length} ชิ้น):</strong>
-                  <div style="display:grid;gap:7px;max-height:300px;overflow-y:auto;padding-right:4px">
-                    ${
-                      state.items.length
-                        ? state.items
-                            .map((it) => {
-                              const on = (book.selected_item_ids || []).includes(it.id);
-                              const cat = CATEGORIES[it.category] || CATEGORIES.academic;
-                              const lvl = LEVELS[it.level] || LEVELS.school;
-                              return `<label class="ep-pick-row ${on ? 'is-on' : ''}">
-                                <input type="checkbox" data-ep-bk-it="${esc(it.id)}" ${on ? 'checked' : ''} />
-                                <div style="min-width:0;flex:1">
-                                  <strong style="font-size:13px;display:block">${cat.icon} ${esc(it.title)}</strong>
-                                  <small style="font-size:11.5px;color:#6c628d">${esc(lvl.label)}${it.reflection ? ' · มี Reflection ✓' : ''}</small>
-                                </div>
-                              </label>`;
-                            })
-                            .join('')
-                        : '<div style="font-size:13px;color:#736a96">ยังไม่มีผลงานในคลัง — ไปเพิ่มในแท็บ “คลังเก็บหลักฐาน” ก่อนครับ</div>'
-                    }
-                  </div>
-                </div>
-              </div>`
-            : ''
-        }
+        </nav>
       </section>
 
-      ${renderA4PortfolioPreview(book)}
+      ${
+        folderStep === 1 ? renderStep1Criteria(folder, m)
+        : folderStep === 2 ? renderStep2Profile(folder, m)
+        : folderStep === 3 ? renderStep3Evidence(folder, m)
+        : folderStep === 4 ? renderStep4SopMito(folder, m)
+        : renderStep5Book(folder, m)
+      }
     `;
   }
 
-  function renderTutorReviewTab() {
-    if (reviewingBook) {
-      const b = reviewingBook;
+  // Step 1: Bento 2-Column Layout + Interactive 5-Year Tabs (NO skinny wrapped table!)
+  function renderStep1Criteria(folder, m) {
+    const c = folder.criteria;
+    if (!c) {
       return `
-        <section class="ep-card no-print">
-          <div class="ep-card-head">
-            <div>
-              <h2>👩‍🏫 ตรวจพอร์ตของ ${esc(b.user_name || b.profile?.full_name_th || 'นักเรียน')} — ${esc(b.name)}</h2>
-              <small>คณะเป้าหมาย: ${esc(b.faculty_name || '')} · ${esc(b.university || '')}</small>
-            </div>
-            <button type="button" class="ep-btn" id="epTutBack">← กลับรายการรอตรวจ</button>
-          </div>
-          <div class="ep-grid2">
-            <label class="ep-field">คะแนนความพร้อมพอร์ต (0–100)
-              <input id="epTutScore" type="number" min="0" max="100" value="${Number(b.tutor_score || 85)}" />
-            </label>
-            <label class="ep-field">ชื่อติวเตอร์ผู้ตรวจ
-              <input id="epTutName" value="${esc(b.tutor_name || authUser?.user_metadata?.nickname || 'ครูพี่อาร์')}" />
-            </label>
-          </div>
-          <label class="ep-field">คำแนะนำและจุดที่ควรปรับปรุงก่อนยื่นจริง
-            <textarea id="epTutFb" rows="4" placeholder="เช่น โครงสร้าง 10 หน้าชัดเจนมาก แนะนำเพิ่ม Reflection ตรงกิจกรรมจิตอาสาอีก 1 ประโยคให้เชื่อมกับคณะแพทย์…">${esc(b.tutor_feedback || '')}</textarea>
-          </label>
-          <button type="button" class="ep-btn is-primary" id="epTutSaveFb" style="width:fit-content">✓ ส่งผลการตรวจพอร์ตให้นักเรียน</button>
-        </section>
-        ${renderA4PortfolioPreview(b, b.profile, b.items)}
-      `;
+        <section class="ep-card" style="text-align:center;padding:42px 20px">
+          <strong style="font-family:var(--ep-fh);font-size:18px">น้อง Mito พร้อมค้นหาเกณฑ์ของ ${esc(folder.faculty)} · ${esc(folder.university)}</strong>
+          <p style="color:var(--ep-muted);margin:0">ดึงเกณฑ์รับสมัครย้อนหลัง 5 ปี (TCAS66–TCAS70), เอกสารบังคับ และคำแนะนำเฉพาะคณะนี้</p>
+          <div><button type="button" class="ep-btn is-accent" id="epLookupNowBtn" ${lookingUpCriteria ? 'disabled' : ''}>${ICO.sparkle} ${lookingUpCriteria ? 'กำลังค้นหาเกณฑ์…' : 'ให้น้อง Mito ค้นหาเกณฑ์ให้แฟ้มนี้ทันที'}</button></div>
+        </section>`;
     }
+
+    const hist = Array.isArray(c.history) && c.history.length ? c.history : [];
+    const safeIdx = Math.min(Math.max(0, activeYearIdx), Math.max(0, hist.length - 1));
+    const selYr = hist[safeIdx] || {};
+
     return `
+      <div class="ep-bento">
+        <div style="display:flex;flex-direction:column;gap:18px">
+          <section class="ep-card">
+            <div class="ep-card-head">
+              <div>
+                <h2>เกณฑ์รับสมัคร · ${esc(folder.faculty)}</h2>
+                <p>${esc(folder.university)} · อัปเดตโดยน้อง Mito AI</p>
+              </div>
+              <span class="ep-pill is-ok">${ICO.check} ซิงก์เกณฑ์แล้ว</span>
+            </div>
+
+            <div class="ep-brief">
+              <img src="../website/assets/welcome.webp" alt="น้อง Mito" />
+              <div>
+                <strong style="font-family:var(--ep-fh);font-size:13.8px;color:var(--ep-ink)">คำแนะนำเฉพาะคณะจากน้อง Mito</strong>
+                <div style="font-size:13.2px;color:var(--ep-ink-2);line-height:1.68;margin-top:3px">${esc(c.committee_tips)}</div>
+              </div>
+            </div>
+
+            <div class="ep-stat-strip">
+              <div class="ep-stat-cell ${m.avgGpax >= Number(c.min_gpax || 3.5) ? 'is-ok' : ''}">
+                <span>เกณฑ์ GPAX ขั้นต่ำ</span>
+                <strong>≥ ${Number(c.min_gpax || 3.5).toFixed(2)}</strong>
+                <small>ของน้อง: ${m.avgGpax ? m.avgGpax.toFixed(2) : 'ยังไม่กรอก'}</small>
+              </div>
+              <div class="ep-stat-cell ${m.hasEng || !c.need_english ? 'is-ok' : ''}">
+                <span>ภาษาอังกฤษ</span>
+                <strong>${c.need_english ? 'จำเป็นต้องยื่น' : 'เสริมความเด่น'}</strong>
+                <small>${esc(c.english_hint)}</small>
+              </div>
+              <div class="ep-stat-cell ${m.totalHours >= Number(c.min_hours || 15) ? 'is-ok' : ''}">
+                <span>กิจกรรม / จิตอาสา</span>
+                <strong>≥ ${Number(c.min_hours || 15)} ชั่วโมง</strong>
+                <small>สะสมแล้ว ${m.totalHours} ชม.</small>
+              </div>
+              <div class="ep-stat-cell">
+                <span>โครงสร้างเล่มพอร์ต</span>
+                <strong>ไม่เกิน 10 หน้า A4</strong>
+                <small>PDF ≤ 10 MB · มาตรฐาน TCAS รอบ 1</small>
+              </div>
+            </div>
+          </section>
+
+          <section class="ep-card">
+            <div class="ep-card-head">
+              <div>
+                <h2>วิวัฒนาการเกณฑ์ย้อนหลัง 5 ปี (TCAS66 – TCAS70)</h2>
+                <p>คลิกเลือกปีที่ต้องการเพื่อดูรายละเอียดเกณฑ์และจุดเน้นของปีนั้นๆ</p>
+              </div>
+            </div>
+
+            <div class="ep-yr-tabs" role="tablist">
+              ${hist
+                .map(
+                  (h, i) => `
+                <button type="button" class="ep-yr-tab ${i === safeIdx ? 'is-active' : ''}" data-yr-idx="${i}">
+                  <span>${esc(h.year)}</span>
+                  <small>${i === hist.length - 1 ? 'ล่าสุด' : esc(h.gpax)}</small>
+                </button>`
+                )
+                .join('')}
+            </div>
+
+            <div class="ep-yr-detail">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                <strong style="font-family:var(--ep-fh);font-size:16px;color:var(--ep-ink)">สรุปเกณฑ์ปี ${esc(selYr.year || 'TCAS70')}</strong>
+                ${safeIdx === hist.length - 1 ? '<span class="ep-pill is-accent">เกณฑ์ปีล่าสุด</span>' : ''}
+              </div>
+              <div class="ep-yr-kv">
+                <div><small>GPAX ขั้นต่ำ</small><b>${esc(selYr.gpax || '-')}</b></div>
+                <div><small>ภาษาอังกฤษ</small><b>${esc(selYr.english || '-')}</b></div>
+                <div><small>ข้อสอบ / ผลงานเด่น</small><b>${esc(selYr.exam || '-')}</b></div>
+              </div>
+              <div style="padding:11px 14px;border-radius:12px;background:#f8f6ff;font-size:13.2px;color:var(--ep-ink-2);line-height:1.6">
+                <b style="color:var(--ep-accent)">จุดเน้นปี ${esc(selYr.year)}:</b> ${esc(selYr.highlight || '')}
+              </div>
+            </div>
+          </section>
+
+          ${(() => {
+            const guide = getCollectionGuide(folder);
+            const curTitles = (folder.items || []).map((x) => `${x.title} ${x.category}`).join(' ').toLowerCase();
+            return `
+            <section class="ep-card">
+              <div class="ep-card-head">
+                <div>
+                  <h2>พี่เลี้ยงช่วยวางแผน: น้องต้องเก็บอะไรบ้าง? (${esc(folder.faculty)})</h2>
+                  <p>รายการผลงานที่กรรมการมองหามากที่สุดสำหรับแฟ้มนี้ — กด “+ เก็บเข้าแฟ้ม” เพื่อเริ่มบันทึกได้ทันที</p>
+                </div>
+              </div>
+
+              <div class="ep-guide-grid">
+                ${guide.groups
+                  .map(
+                    (g) => `
+                  <div class="ep-guide-box">
+                    <div class="ep-guide-head">
+                      <strong>${esc(g.title)}</strong>
+                      <span class="ep-pill is-accent">${esc(g.badge)}</span>
+                    </div>
+                    <div class="ep-guide-items">
+                      ${g.items
+                        .map((gi) => {
+                          const hasSimilar = curTitles.includes(gi.cat) && (folder.items || []).length > 0;
+                          return `
+                          <div class="ep-guide-row ${hasSimilar ? 'is-got' : ''}">
+                            <span>${hasSimilar ? '✓ ' : ''}${esc(gi.label)}</span>
+                            <button type="button" class="ep-btn is-soft is-sm" data-quick-collect="${esc(gi.label)}" data-quick-cat="${esc(gi.cat)}" data-quick-hrs="${gi.hours}">+ เก็บ</button>
+                          </div>`;
+                        })
+                        .join('')}
+                    </div>
+                  </div>`
+                  )
+                  .join('')}
+              </div>
+
+              <div style="border-top:1px solid var(--ep-line);padding-top:14px;display:flex;flex-direction:column;gap:10px">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+                  <strong style="font-family:var(--ep-fh);font-size:14.5px;color:var(--ep-ink)">แผนเก็บผลงานตามระดับชั้นของน้อง</strong>
+                  <div class="ep-grade-tabs" style="min-width:210px">
+                    <button type="button" class="ep-grade-tab ${guideGrade === 'm4' ? 'is-active' : ''}" data-ggrade="m4">ม.4</button>
+                    <button type="button" class="ep-grade-tab ${guideGrade === 'm5' ? 'is-active' : ''}" data-ggrade="m5">ม.5</button>
+                    <button type="button" class="ep-grade-tab ${guideGrade === 'm6' ? 'is-active' : ''}" data-ggrade="m6">ม.6</button>
+                  </div>
+                </div>
+                <div class="ep-road-list">
+                  ${(guide.roadmap[guideGrade] || guide.roadmap.m5)
+                    .map((rs) => `<div class="ep-road-step"><b>${esc(rs.step)}</b>${esc(rs.text)}</div>`)
+                    .join('')}
+                </div>
+              </div>
+            </section>`;
+          })()}
+        </div>
+
+        <aside class="ep-card">
+          <div style="display:flex;align-items:center;gap:16px;padding-bottom:14px;border-bottom:1px solid var(--ep-line)">
+            ${renderRingSvg(m.pct, true)}
+            <div>
+              <strong style="display:block;font-family:var(--ep-fh);font-size:16px;color:var(--ep-ink)">ความพร้อมของแฟ้มนี้</strong>
+              <small style="color:var(--ep-muted)">ทำครบแล้ว ${m.doneCnt} จาก ${m.checks.length} รายการ</small>
+            </div>
+          </div>
+
+          <div class="ep-chk-list">
+            ${m.checks
+              .map(
+                (ck) => `
+              <button type="button" class="ep-chk-row ${ck.done ? 'is-done' : ''}" data-fstep="${ck.step}">
+                <span style="display:flex;align-items:center;gap:9px">
+                  <span class="ep-chk-dot">${ck.done ? '✓' : ''}</span>
+                  <span>${esc(ck.label)}</span>
+                </span>
+                <span style="font-size:12px;opacity:.65">${ck.done ? 'ครบ' : 'ไปทำ →'}</span>
+              </button>`
+              )
+              .join('')}
+          </div>
+
+          <button type="button" class="ep-btn is-primary" style="width:100%" data-fstep="2">เริ่มขั้นที่ 2: ข้อมูล &amp; เกรด →</button>
+        </aside>
+      </div>
+    `;
+  }
+
+  function renderMitoStrip(title, text, actionHtml = '') {
+    return `
+      <div class="ep-mito-strip no-print">
+        <img src="../website/assets/welcome.webp" alt="น้อง Mito" />
+        <div>
+          <strong>${esc(title)}</strong>
+          <p>${esc(text)}</p>
+        </div>
+        ${actionHtml ? `<div>${actionHtml}</div>` : '<div></div>'}
+      </div>`;
+  }
+
+  async function pullProfileFromBioAreMember() {
+    syncingMember = true;
+    render();
+    try {
+      const p = workspace.sharedProfile;
+      let pulled = false;
+      const meta = authUser?.user_metadata || {};
+      if (meta.full_name || meta.name) { p.full_name_th = p.full_name_th || String(meta.full_name || meta.name); pulled = true; }
+      if (meta.nickname) { p.nickname = p.nickname || String(meta.nickname); pulled = true; }
+      if (meta.school) { p.school = p.school || String(meta.school); pulled = true; }
+      if (meta.phone) { p.phone = p.phone || String(meta.phone); pulled = true; }
+      if (authUser?.email && !p.email) { p.email = authUser.email; pulled = true; }
+
+      const client = sb();
+      if (client && !isLocalDemoAuth) {
+        const applyStudent = (stu) => {
+          if (!stu || typeof stu !== 'object') return;
+          if (stu.full_name || stu.name) { p.full_name_th = String(stu.full_name || stu.name); pulled = true; }
+          if (stu.nickname) { p.nickname = String(stu.nickname); pulled = true; }
+          if (stu.school) { p.school = String(stu.school); pulled = true; }
+          if (stu.phone) { p.phone = String(stu.phone); pulled = true; }
+          if (stu.email) { p.email = String(stu.email); pulled = true; }
+          if (stu.grade_level || stu.grade) { p.grade_level = String(stu.grade_level || stu.grade); pulled = true; }
+        };
+        try {
+          const { data } = await client.rpc('bioare_student_sync30');
+          applyStudent(data?.student || data);
+        } catch {}
+        try {
+          const { data } = await client.rpc('student_v11_bootstrap');
+          applyStudent(data?.student || data?.profile);
+        } catch {}
+      }
+
+      if (isLocalDemoAuth && !p.full_name_th) {
+        p.full_name_th = 'นางสาวอารยา วิทยาการดี';
+        p.full_name_en = 'Araya Wittayakandee';
+        p.nickname = 'มิลิน';
+        p.school = 'โรงเรียนขอนแก่นวิทยายน';
+        p.study_plan = 'ม.6 · วิทย์–คณิต';
+        p.grad_year_be = '2569';
+        p.email = authUser?.email || 'student@bioare.online';
+        p.phone = '089-xxx-xxxx';
+        pulled = true;
+      }
+
+      if (p.school) {
+        p.education = Array.isArray(p.education) && p.education.length === 3 ? p.education : JSON.parse(JSON.stringify(DEFAULT_EDU));
+        if (!p.education[2].school) p.education[2].school = p.school;
+        if (!p.education[2].grad_year && p.grad_year_be) p.education[2].grad_year = p.grad_year_be;
+      }
+
+      syncCloud();
+      showToast(pulled ? 'ดึงข้อมูลจากบัญชีสมาชิก BioAre มาเติมให้เรียบร้อยแล้วครับ!' : 'เชื่อมต่อบัญชีสมาชิกแล้ว (ไม่พบข้อมูลเพิ่มเติม สามารถกรอกด้านล่างได้เลย)', pulled ? 'ok' : 'info');
+    } finally {
+      syncingMember = false;
+      render();
+    }
+  }
+
+  // Step 2: Shared Profile + Member Sync + Education Timeline + Grades + Docs + Tests
+  function renderStep2Profile(folder, m) {
+    const p = workspace.sharedProfile;
+    if (!Array.isArray(p.education) || p.education.length !== 3) {
+      p.education = JSON.parse(JSON.stringify(DEFAULT_EDU));
+      if (p.school) p.education[2].school = p.school;
+    }
+    const docs = folder.criteria?.docs || ['ปพ.1 (4–5 เทอม)', 'Statement of Purpose (SOP)', 'สำเนาบัตรประชาชน'];
+    const gBars = (p.gpax_terms || DEFAULT_TERMS)
+      .map((t) => {
+        const val = parseFloat(t.gpax);
+        const pct = Number.isFinite(val) && val > 0 ? Math.min(100, Math.round((val / 4) * 100)) : 0;
+        return `<div class="ep-gbar-col"><span class="ep-gbar-val">${Number.isFinite(val) && val > 0 ? val.toFixed(2) : '–'}</span><div class="ep-gbar-track"><div class="ep-gbar-fill" style="height:${pct}%"></div></div><span class="ep-gbar-lbl">${esc(t.term.replace(' เทอม ', '/'))}</span></div>`;
+      })
+      .join('');
+    const avHtml = p.avatar_drive_url && extractDriveFileId(p.avatar_drive_url)
+      ? renderDriveImg(p.avatar_drive_url, p.full_name_th || 'รูปโปรไฟล์')
+      : `<div style="color:var(--ep-accent);opacity:.45">${ICO.user}</div>`;
+
+    return `
+      ${renderMitoStrip(
+        'น้อง Mito พี่เลี้ยงข้อมูลส่วนตัว & ประวัติการศึกษา',
+        'กด “ดึงข้อมูลจากระบบสมาชิก” เพื่อเติมชื่อและโรงเรียนอัตโนมัติได้เลย จากนั้นเพิ่มประวัติโรงเรียนที่จบ + ปี พ.ศ. ให้ตรงกับ ปพ.1 นะครับ!',
+        `<button type="button" class="ep-btn is-soft is-sm" id="epPullMemberBtn" ${syncingMember ? 'disabled' : ''}>${ICO.download} ${syncingMember ? 'กำลังดึงข้อมูล…' : 'ดึงข้อมูลจากระบบสมาชิก'}</button>`
+      )}
+
+      <section class="ep-card">
+        <div class="ep-id-card">
+          <div class="ep-id-avatar">${avHtml}</div>
+          <div>
+            <div style="font-family:var(--ep-fh);font-size:18px;font-weight:800;color:var(--ep-ink)">${esc(p.full_name_th || 'ยังไม่ได้กรอกชื่อ–นามสกุล')}</div>
+            <div style="font-size:13px;color:var(--ep-muted)">${esc(p.full_name_en || 'Applicant Full Name')} ${p.nickname ? `· น้อง${esc(p.nickname)}` : ''}</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+              <span class="ep-pill is-accent">${esc(p.school || 'ยังไม่ได้ระบุโรงเรียน')}</span>
+              <span class="ep-pill">จบ พ.ศ. ${esc(p.grad_year_be || '2569')}</span>
+              <span class="ep-pill is-ok">GPAX ${m.avgGpax ? m.avgGpax.toFixed(2) : '–'}</span>
+            </div>
+          </div>
+          <button type="button" class="ep-btn is-primary is-sm" id="epSaveProfileBtn">${ICO.check} บันทึกข้อมูล</button>
+        </div>
+
+        <div class="ep-grid2">
+          <div class="ep-field"><label>ชื่อ–นามสกุล (ภาษาไทย)</label><input class="ep-input" id="epNameTh" value="${esc(p.full_name_th)}" placeholder="เช่น นางสาวอารยา วิทยาการดี" /></div>
+          <div class="ep-field"><label>Full Name (English)</label><input class="ep-input" id="epNameEn" value="${esc(p.full_name_en)}" placeholder="e.g. Araya Wittayakandee" /></div>
+          <div class="ep-field"><label>ชื่อเล่น</label><input class="ep-input" id="epNick" value="${esc(p.nickname)}" placeholder="เช่น มิลิน" /></div>
+          <div class="ep-field"><label>โรงเรียนปัจจุบัน (ม.ปลาย)</label><input class="ep-input" id="epSchool" value="${esc(p.school)}" placeholder="เช่น โรงเรียนขอนแก่นวิทยายน" /></div>
+          <div class="ep-field"><label>ระดับชั้น / แผนการเรียน</label><input class="ep-input" id="epPlan" value="${esc(p.study_plan)}" placeholder="เช่น ม.6 · วิทย์–คณิต" /></div>
+          <div class="ep-field"><label>ปี พ.ศ. ที่คาดว่าจะจบ ม.6</label>
+            <select class="ep-select" id="epGradYear">
+              ${BUDDHIST_YEARS.map((yr) => `<option value="${yr}" ${(p.grad_year_be || '2569') === yr ? 'selected' : ''}>พ.ศ. ${yr}</option>`).join('')}
+            </select>
+          </div>
+          <div class="ep-field"><label>อีเมลติดต่อ</label><input class="ep-input" id="epEmail" value="${esc(p.email)}" placeholder="student@email.com" /></div>
+          <div class="ep-field"><label>เบอร์โทรศัพท์</label><input class="ep-input" id="epPhone" value="${esc(p.phone)}" placeholder="08x-xxx-xxxx" /></div>
+        </div>
+
+        <div class="ep-gdrive-box">
+          <label style="font-family:var(--ep-fh);font-size:13.2px;font-weight:800;color:var(--ep-ink);display:flex;align-items:center;gap:6px">${ICO.cloud} ลิงก์รูปถ่ายหน้าปกจาก Google Drive เท่านั้น</label>
+          <input type="url" class="ep-input" id="epAvatarDrive" value="${esc(p.avatar_drive_url || '')}" placeholder="https://drive.google.com/file/d/.../view?usp=sharing" />
+          <small style="color:var(--ep-muted)">ตั้งค่าแชร์ไฟล์ใน Google Drive เป็น <b>“ทุกคนที่มีลิงก์ (ผู้มีสิทธิ์อ่าน)”</b> แล้ววางลิงก์ที่นี่</small>
+          ${
+            p.avatar_drive_url && extractDriveFileId(p.avatar_drive_url)
+              ? `<div class="ep-gdrive-prev">${renderDriveImg(p.avatar_drive_url, 'รูปหน้าปก')}<div><strong style="font-size:13px;color:var(--ep-ok)">เชื่อมลิงก์ Google Drive สำเร็จ</strong><div style="font-size:12px;color:var(--ep-muted)">File ID: ${esc(extractDriveFileId(p.avatar_drive_url))}</div></div></div>`
+              : ''
+          }
+        </div>
+      </section>
+
       <section class="ep-card">
         <div class="ep-card-head">
           <div>
-            <h2>👩‍🏫 คิวตรวจพอร์ตนักเรียน BioAre (${tutorBooks.length} เล่ม)</h2>
-            <small>เปิดดูเล่มพอร์ต A4 จริงของนักเรียน ให้คะแนนความพร้อม และคอมเมนต์คำแนะนำได้โดยตรง</small>
+            <h2>ประวัติการศึกษา (Education Timeline · ประถม – ม.ปลาย)</h2>
+            <p>กรอกชื่อโรงเรียนที่จบ ปี พ.ศ. ที่สำเร็จการศึกษา และเกรดเฉลี่ยในแต่ละช่วงชั้น เพื่อนำไปแสดงในหน้าประวัติของเล่มพอร์ต A4</p>
           </div>
-          <button type="button" class="ep-btn is-sm" id="epTutReload">↻ รีเฟรชคิว</button>
         </div>
-        ${
-          tutorBooks.length
-            ? `<div style="display:grid;gap:10px">${tutorBooks
-                .map(
-                  (b) => `
-                <div class="ep-check-row ${b.review_status === 'reviewed' ? 'is-done' : ''}">
-                  <div class="ep-check-l">
-                    <span class="ep-check-ic">${b.review_status === 'reviewed' ? '✓' : '📋'}</span>
-                    <div>
-                      <strong>${esc(b.user_name || b.profile?.full_name_th || 'นักเรียน')} · ${esc(b.name)}</strong>
-                      <small>${esc(b.faculty_name || '')} ${esc(b.university || '')} · ${(b.selected_item_ids || []).length} ผลงาน ${b.tutor_score ? `· คะแนน ${b.tutor_score}/100` : ''}</small>
+        <div class="ep-edu-grid">
+          ${p.education
+            .map(
+              (ed, idx) => `
+            <div class="ep-edu-card">
+              <span class="ep-edu-badge">${esc(ed.stage)}</span>
+              <div class="ep-field">
+                <label>ชื่อโรงเรียน</label>
+                <input class="ep-input" data-edu-school="${idx}" value="${esc(ed.school || '')}" placeholder="ชื่อโรงเรียน..." />
+              </div>
+              <div class="ep-grid2">
+                <div class="ep-field">
+                  <label>ปี พ.ศ. ที่จบ</label>
+                  <input class="ep-input" data-edu-year="${idx}" value="${esc(ed.grad_year || '')}" placeholder="เช่น ${idx === 0 ? '2563' : idx === 1 ? '2566' : '2569'}" />
+                </div>
+                <div class="ep-field">
+                  <label>GPAX</label>
+                  <input class="ep-input" data-edu-gpax="${idx}" value="${esc(ed.gpax || '')}" placeholder="3.90" />
+                </div>
+              </div>
+            </div>`
+            )
+            .join('')}
+        </div>
+      </section>
+
+      <div class="ep-grid2">
+        <section class="ep-card">
+          <div class="ep-card-head">
+            <div><h2>เกรดเฉลี่ย 5 เทอม (GPAX ม.ปลาย)</h2><p>เฉลี่ยสะสมปัจจุบัน: <b style="color:var(--ep-accent)">${m.avgGpax ? m.avgGpax.toFixed(2) : '–'}</b></p></div>
+          </div>
+          <div class="ep-gbars">${gBars}</div>
+          <div class="ep-grid2">
+            ${(p.gpax_terms || DEFAULT_TERMS).map((t, idx) => `<div class="ep-field"><label>${esc(t.term)}</label><input type="number" step="0.01" min="0" max="4" class="ep-input" data-term-idx="${idx}" value="${esc(t.gpax)}" placeholder="0.00" /></div>`).join('')}
+          </div>
+        </section>
+
+        <section class="ep-card">
+          <div class="ep-card-head">
+            <div><h2>เอกสารบังคับ &amp; ผลสอบภาษา</h2><p>ติ๊กเช็กเอกสารที่เตรียมพร้อมแล้วสำหรับแฟ้มนี้</p></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:7px">
+            ${docs.map((d) => `<label style="display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:11px;background:#faf9fd;border:1px solid var(--ep-line);cursor:pointer;font-size:13.2px;font-weight:600"><input type="checkbox" style="accent-color:var(--ep-accent)" data-doc-chk="${esc(d)}" ${folder.docs_checked?.[d] ? 'checked' : ''} /><span>${esc(d)}</span></label>`).join('')}
+          </div>
+          <div style="border-top:1px solid var(--ep-line);padding-top:12px">
+            <strong style="display:block;font-size:13px;margin-bottom:8px">ผลสอบภาษา / วิชาการ (IELTS, TOEFL, TBAT, CU-TEP)</strong>
+            ${(p.test_scores || []).map((ts, i) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 11px;border-radius:10px;background:#f8f6ff;margin-bottom:6px;font-size:13px"><span><b>${esc(ts.test)}</b> · คะแนน <b>${esc(ts.score)}</b></span><button type="button" class="ep-btn is-sm is-danger" data-del-test="${i}">ลบ</button></div>`).join('')}
+            <div style="display:grid;grid-template-columns:1fr 88px auto;gap:7px;margin-top:6px">
+              <input class="ep-input" id="epTestName" placeholder="เช่น IELTS Academic" />
+              <input class="ep-input" id="epTestScore" placeholder="7.0" />
+              <button type="button" class="ep-btn is-sm is-primary" id="epAddTestBtn">เพิ่ม</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;gap:10px">
+        <button type="button" class="ep-btn" data-fstep="1">← เกณฑ์ 5 ปี</button>
+        <button type="button" class="ep-btn is-primary" data-fstep="3">ขั้นที่ 3: กิจกรรม &amp; เกียรติบัตร →</button>
+      </div>
+    `;
+  }
+
+  // Step 3: Split Studio — ผลงานวิชาการ / กิจกรรม & จิตอาสา (Activities) / คลังเกียรติบัตร (Certificates)
+  function renderStep3Evidence(folder, m) {
+    const allItems = folder.items || [];
+    const acadItems = allItems.filter((it) => ['olympiad', 'academic', 'project'].includes(it.category));
+    const actItems = allItems.filter((it) => ['camp', 'volunteer', 'leadership'].includes(it.category));
+    const certItems = allItems.filter((it) => it.category === 'certificate');
+    const visible = vaultSubTab === 'activities' ? actItems : vaultSubTab === 'certificates' ? certItems : acadItems;
+
+    const addLabel = vaultSubTab === 'activities' ? 'เพิ่มกิจกรรม / จิตอาสา' : vaultSubTab === 'certificates' ? 'เพิ่มเกียรติบัตร (Certificate)' : 'เพิ่มผลงานวิชาการ / โครงงาน';
+    const mitoTip = vaultSubTab === 'certificates'
+      ? 'เกียรติบัตรควรใส่ปี พ.ศ. หน่วยงานผู้ออก และวางลิงก์ภาพจาก Google Drive ให้คมชัด กรรมการจะดูเกียรติบัตรที่ตรงสายคณะเป็นหลักครับ!'
+      : vaultSubTab === 'activities'
+        ? 'กิจกรรมค่ายและจิตอาสาควรระบุจำนวนชั่วโมง บทบาทที่ลงมือทำจริง และให้ไมโทช่วยเกลา Reflection ให้เห็นตัวตนของน้องครับ!'
+        : 'คัดผลงานวิชาการ สอวน. และโครงงานที่เด่นที่สุด 3–5 ชิ้น พร้อมภาพตอนลงมือทำจริงจาก Google Drive ครับ!';
+
+    const gridHtml = visible.length
+      ? `<div class="ep-item-grid">
+          ${visible
+            .map((it) => {
+              const catLabel = CATEGORIES[it.category] || 'ผลงาน';
+              const yrTag = it.year_be ? `พ.ศ. ${it.year_be}` : (it.event_date ? it.event_date.slice(0, 4) : '');
+              const imgHtml = it.drive_url && extractDriveFileId(it.drive_url)
+                ? renderDriveImg(it.drive_url, it.title)
+                : `<div style="text-align:center;color:var(--ep-muted);font-size:12.5px;padding:16px">${ICO.cloud}<div style="margin-top:4px">วางลิงก์ภาพจาก Google Drive</div></div>`;
+
+              if (vaultSubTab === 'certificates') {
+                return `
+                <article class="ep-cert-card">
+                  <div class="ep-cert-frame">${imgHtml}</div>
+                  <div style="padding:4px 4px 2px;display:flex;flex-direction:column;gap:5px;flex:1">
+                    <div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap">
+                      <span class="ep-pill is-accent">${esc(LEVELS[it.level] || 'ระดับโรงเรียน')}</span>
+                      ${yrTag ? `<span class="ep-pill">${esc(yrTag)}</span>` : ''}
+                    </div>
+                    <strong style="font-family:var(--ep-fh);font-size:15px;color:var(--ep-ink)">${esc(it.title)}</strong>
+                    <small style="color:var(--ep-muted)">${esc(it.organizer || 'ไม่ระบุหน่วยงานผู้ออก')}${it.cert_code ? ` · เลขที่ ${esc(it.cert_code)}` : ''}</small>
+                    <div style="display:flex;gap:7px;margin-top:auto;padding-top:6px">
+                      <button type="button" class="ep-btn is-sm" style="flex:1" data-edit-item="${esc(it.id)}">${ICO.edit} แก้ไข / แนบภาพ Drive</button>
+                      <button type="button" class="ep-icon-btn is-del" data-del-item="${esc(it.id)}" title="ลบ">${ICO.trash}</button>
                     </div>
                   </div>
-                  <button type="button" class="ep-btn is-primary is-sm" data-ep-open-rev="${esc(b.id)}">👁️ เปิดตรวจพอร์ต →</button>
-                </div>`
-                )
-                .join('')}</div>`
-            : '<div style="text-align:center;padding:28px;color:#736a96">ยังไม่มีเล่มพอร์ตที่ส่งเข้ามาตรวจ — ลองกดปุ่ม “👩‍🏫 ส่งให้ติวเตอร์ BioAre ตรวจพอร์ต” ในแท็บจัดเล่ม 10 หน้า เพื่อทดสอบได้เลยครับ!</div>'
-        }
+                </article>`;
+              }
+
+              return `
+              <article class="ep-item-card">
+                <div class="ep-item-thumb">${imgHtml}</div>
+                <div class="ep-item-body">
+                  <div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap">
+                    <span class="ep-pill is-accent">${esc(catLabel)}</span>
+                    <span class="ep-pill">${esc(LEVELS[it.level] || 'ระดับโรงเรียน')}${yrTag ? ` · ${esc(yrTag)}` : ''}${it.hours ? ` · ${it.hours} ชม.` : ''}</span>
+                  </div>
+                  <h3>${esc(it.title)}</h3>
+                  <small style="color:var(--ep-muted)">${esc(it.organizer || 'ไม่ระบุหน่วยงาน')}${it.role ? ` · บทบาท: ${esc(it.role)}` : ''}</small>
+                  ${it.reflection ? `<p style="margin:2px 0 0;font-size:13px;color:var(--ep-ink-2);line-height:1.58">${esc(it.reflection)}</p>` : '<small style="color:var(--ep-warn)">ยังไม่ได้เขียน Reflection — กดแก้ไขให้น้อง Mito ช่วยเกลาได้</small>'}
+                  <div style="display:flex;gap:7px;margin-top:auto;padding-top:8px">
+                    <button type="button" class="ep-btn is-sm" style="flex:1" data-edit-item="${esc(it.id)}">${ICO.edit} แก้ไข / น้อง Mito เกลาคำ</button>
+                    <button type="button" class="ep-icon-btn is-del" data-del-item="${esc(it.id)}" title="ลบ">${ICO.trash}</button>
+                  </div>
+                </div>
+              </article>`;
+            })
+            .join('')}
+        </div>`
+      : `<div style="text-align:center;padding:38px 18px;color:var(--ep-muted);background:#faf9fd;border-radius:16px;border:1.5px dashed var(--ep-line)">
+          ยังไม่มีรายการในหมวดนี้ — กดปุ่ม <b>“${esc(addLabel)}”</b> ด้านบนเพื่อเริ่มบันทึกได้เลยครับ
+        </div>`;
+
+    return `
+      ${renderMitoStrip('น้อง Mito พี่เลี้ยงคลังกิจกรรม & เกียรติบัตร', mitoTip, `<button type="button" class="ep-btn is-primary is-sm" id="epAddItemBtn">${ICO.plus} ${esc(addLabel)}</button>`)}
+
+      <section class="ep-card">
+        <div class="ep-subtabs" role="tablist">
+          <button type="button" class="ep-subtab ${vaultSubTab === 'academics' ? 'is-active' : ''}" data-vtab="academics">
+            ผลงานวิชาการ &amp; โครงงาน <span class="ep-subtab-cnt">${acadItems.length}</span>
+          </button>
+          <button type="button" class="ep-subtab ${vaultSubTab === 'activities' ? 'is-active' : ''}" data-vtab="activities">
+            กิจกรรม &amp; จิตอาสา <span class="ep-subtab-cnt">${actItems.length}</span>
+          </button>
+          <button type="button" class="ep-subtab ${vaultSubTab === 'certificates' ? 'is-active' : ''}" data-vtab="certificates">
+            คลังเกียรติบัตร (Certificates) <span class="ep-subtab-cnt">${certItems.length}</span>
+          </button>
+        </div>
+
+        ${gridHtml}
+
+        <div style="display:flex;justify-content:space-between;gap:10px;padding-top:6px">
+          <button type="button" class="ep-btn" data-fstep="2">← ข้อมูล &amp; การศึกษา</button>
+          <button type="button" class="ep-btn is-primary" data-fstep="4">ขั้นที่ 4: เขียน SOP &amp; น้อง Mito →</button>
+        </div>
       </section>
     `;
   }
 
-  function hydratePreviewQrCodes() {
-    if (!window.BioExamPass30?.drawQrToCanvas) return;
-    app.querySelectorAll('[data-qr-url]').forEach((box) => {
-      const url = box.getAttribute('data-qr-url');
-      const cv = box.querySelector('canvas');
-      if (url && cv) {
-        try { window.BioExamPass30.drawQrToCanvas(cv, url); } catch {}
-      }
-    });
+  // Step 4: SOP Writer + น้อง Mito AI with Regenerate ("สร้างคำใหม่")
+  function renderStep4SopMito(folder) {
+    const sp = folder.sop_parts || { p1: '', p2: '', p3: '', p4: '' };
+    const tones = [
+      { key: 'warm', label: 'จริงใจ อบอุ่น' },
+      { key: 'academic', label: 'วิชาการคมชัด' },
+      { key: 'story', label: 'เล่าเรื่องน่าประทับใจ' }
+    ];
+
+    return `
+      ${renderMitoStrip('น้อง Mito โค้ชเขียน SOP & ซ้อมสัมภาษณ์ MMI', 'เขียนไอเดียสั้นๆ เป็นข้อๆ ได้เลยครับ เดี๋ยวไมโทช่วยเรียบเรียงเป็น SOP ภาษาไทย/อังกฤษให้สละสลวย และกด “สร้างคำใหม่” ได้จนกว่าจะถูกใจ!')}
+
+      <section class="ep-card">
+        <div class="ep-card-head">
+          <div>
+            <h2>เขียน Statement of Purpose (SOP) · ${esc(folder.faculty)}</h2>
+            <p>กรอกไอเดียสั้นๆ 4 หัวข้อ แล้วให้น้อง Mito ช่วยเรียบเรียง พร้อมกด <b>“สร้างคำใหม่”</b> ได้จนกว่าจะได้สำนวนที่ถูกใจ</p>
+          </div>
+        </div>
+
+        <div class="ep-grid2">
+          <div class="ep-field"><label>1) แรงบันดาลใจ</label><textarea class="ep-textarea" id="epSopP1" placeholder="จุดเริ่มต้นที่ทำให้สนใจคณะนี้...">${esc(sp.p1)}</textarea></div>
+          <div class="ep-field"><label>2) การลงมือพิสูจน์ตัวเอง</label><textarea class="ep-textarea" id="epSopP2" placeholder="ผลงาน ค่าย โครงงาน หรือจิตอาสาที่ทำจริง...">${esc(sp.p2)}</textarea></div>
+          <div class="ep-field"><label>3) ทำไมต้อง ${esc(folder.faculty)} · ${esc(folder.university)}</label><textarea class="ep-textarea" id="epSopP3" placeholder="จุดเด่นของหลักสูตรหรือสถาบันที่ประทับใจ...">${esc(sp.p3)}</textarea></div>
+          <div class="ep-field"><label>4) เป้าหมายในอนาคต</label><textarea class="ep-textarea" id="epSopP4" placeholder="อยากนำความรู้ไปต่อยอดเพื่อสังคมอย่างไร...">${esc(sp.p4)}</textarea></div>
+        </div>
+
+        <div class="ep-mito-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <strong style="font-family:var(--ep-fh);font-size:15px;color:var(--ep-ink);display:flex;align-items:center;gap:7px">${ICO.sparkle} น้อง Mito AI · โค้ชเขียน SOP &amp; เก็งสัมภาษณ์</strong>
+            <div class="ep-tone-row">
+              <span style="font-size:12px;font-weight:700;color:var(--ep-muted)">โทนภาษา:</span>
+              ${tones.map((t) => `<button type="button" class="ep-tone-pill ${mitoTone === t.key ? 'is-on' : ''}" data-tone="${t.key}">${t.label}</button>`).join('')}
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="ep-btn is-accent is-sm" data-mito-cmd="sop_th" ${mitoBusy ? 'disabled' : ''}>${ICO.sparkle} ร่าง SOP ภาษาไทย</button>
+            <button type="button" class="ep-btn is-sm" data-mito-cmd="sop_en" ${mitoBusy ? 'disabled' : ''}>ร่าง English SOP</button>
+            <button type="button" class="ep-btn is-sm" data-mito-cmd="audit" ${mitoBusy ? 'disabled' : ''}>วิเคราะห์จุดแข็ง-จุดอ่อนแฟ้มนี้</button>
+            <button type="button" class="ep-btn is-sm" data-mito-cmd="interview" ${mitoBusy ? 'disabled' : ''}>เก็งคำถามสัมภาษณ์ MMI</button>
+          </div>
+
+          ${
+            mitoOut
+              ? `<div class="ep-mito-out">${esc(mitoOut)}</div>
+                 <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                   <button type="button" class="ep-btn is-soft is-sm" id="epMitoRegenBtn" ${mitoBusy ? 'disabled' : ''}>${ICO.refresh} สร้างคำใหม่ (เวอร์ชันถัดไป)</button>
+                   ${mitoLastMode === 'sop' ? `<button type="button" class="ep-btn is-primary is-sm" id="epMitoUseSopBtn">${ICO.check} นำไปใช้เป็น SOP ฉบับจริง</button>` : ''}
+                   <button type="button" class="ep-btn is-sm" id="epMitoCopyBtn">${ICO.copy} คัดลอก</button>
+                 </div>`
+              : ''
+          }
+        </div>
+
+        <div class="ep-field">
+          <label>SOP ฉบับจริงที่จะนำไปจัดหน้าในเล่มพอร์ต A4</label>
+          <textarea class="ep-textarea" id="epSopFinal" style="min-height:165px" placeholder="กดให้น้อง Mito ช่วยร่างด้านบน หรือพิมพ์ SOP ฉบับจริงที่นี่...">${esc(folder.sop_final || '')}</textarea>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <button type="button" class="ep-btn" data-fstep="3">← เก็บผลงาน</button>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="ep-btn" id="epSaveSopBtn">บันทึก SOP</button>
+            <button type="button" class="ep-btn is-primary" data-fstep="5">ขั้นที่ 5: จัดเล่ม A4 10 หน้า →</button>
+          </div>
+        </div>
+      </section>
+    `;
   }
 
-  // ================= MAIN RENDER & EVENT BINDINGS =================
+  // Step 5: Magazine A4 Book Composer
+  function renderStep5Book(folder, m) {
+    const p = workspace.sharedProfile;
+    const tpl = folder.template || 'editorial';
+    const pal = folder.palette || resolveFacultyTheme(folder.faculty).pal;
+    const selectedItems = (folder.items || []).filter((it) => it.selected !== false);
+    const avatarHtml = p.avatar_drive_url && extractDriveFileId(p.avatar_drive_url)
+      ? renderDriveImg(p.avatar_drive_url, p.full_name_th || 'ผู้สมัคร')
+      : `<div class="ep-sil">${SILHOUETTE_SVG}</div>`;
+    const dispName = p.full_name_th || 'ชื่อ–นามสกุลผู้สมัคร';
+    const dispEn = p.full_name_en || 'PORTFOLIO APPLICANT';
+    const dispSchool = p.school || 'โรงเรียนมัธยมศึกษา';
+
+    let coverInner = '';
+    if (tpl === 'split') {
+      coverInner = `
+        <div class="ep-cov">
+          <div class="ep-split-side">
+            <div><div style="font-size:11px;letter-spacing:.18em;opacity:.78">TCAS ROUND 1</div><div style="font-family:var(--ep-fh);font-size:22px;font-weight:800;margin-top:4px">PORTFOLIO</div></div>
+            <div style="width:168px;height:210px;border-radius:18px;overflow:hidden;border:4px solid rgba(255,255,255,.35);margin:0 auto">${avatarHtml}</div>
+            <div style="font-size:12px;line-height:1.7;opacity:.92"><div><b>GPAX:</b> ${m.avgGpax ? m.avgGpax.toFixed(2) : '–'}</div><div><b>ผลงานคัดสรร:</b> ${selectedItems.length} ชิ้น</div><div><b>กิจกรรม:</b> ${m.totalHours} ชม.</div></div>
+          </div>
+          <div class="ep-split-main">
+            <div><div style="display:flex;align-items:center;gap:10px">${renderUniLogo(folder.university, 'is-a4')}<span style="display:inline-block;padding:5px 12px;border-radius:99px;background:var(--p-soft);color:var(--p-main);font-size:12px;font-weight:800">${esc(folder.university)}</span></div><h1 style="font-family:var(--ep-fh);font-size:32px;color:var(--p-deep);margin:14px 0 6px;line-height:1.2">${esc(folder.faculty)}</h1><div style="font-size:14px;color:#625884">${esc(folder.name)}</div></div>
+            <div><div style="font-size:11px;letter-spacing:.15em;color:var(--p-main);font-weight:800">PREPARED BY</div><div style="font-family:var(--ep-fh);font-size:26px;font-weight:800;color:var(--p-deep);margin-top:4px">${esc(dispName)}</div><div style="font-size:14px;color:#625884">${esc(dispEn)}</div><div style="font-size:13.5px;color:#4a3f72;margin-top:6px">${esc(dispSchool)} · ${esc(p.study_plan || 'วิทย์–คณิต')}</div></div>
+          </div>
+        </div>`;
+    } else if (tpl === 'swiss') {
+      coverInner = `
+        <div class="ep-cov">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid var(--p-deep);padding-bottom:14px">
+            <div><div style="font-size:11px;letter-spacing:.2em;color:var(--p-main);font-weight:800">TCAS ROUND 1 · OFFICIAL PORTFOLIO</div><div style="font-family:var(--ep-fh);font-size:36px;font-weight:800;color:var(--p-deep);line-height:1.08;margin-top:4px">PORTFOLIO</div></div>
+            <div style="display:flex;align-items:center;gap:10px;text-align:right;font-size:12.5px;color:#554b7a"><div><b>${esc(folder.university)}</b><br/>${esc(folder.faculty)}</div>${renderUniLogo(folder.university, 'is-a4')}</div>
+          </div>
+          <div style="display:grid;grid-template-columns:210px 1fr;gap:28px;align-items:center">
+            <div style="width:210px;height:260px;border-radius:10px;overflow:hidden;border:2px solid var(--p-soft)">${avatarHtml}</div>
+            <div><div style="font-family:var(--ep-fh);font-size:26px;font-weight:800;color:var(--p-deep)">${esc(dispName)}</div><div style="font-size:14px;color:var(--p-main);font-weight:700;margin-top:3px">${esc(dispEn)}</div><div style="font-size:13.5px;color:#5c5282;margin-top:8px">${esc(dispSchool)}</div><div style="display:flex;gap:16px;margin-top:18px;padding-top:14px;border-top:1px solid #e6e0f8;font-size:13px"><div><small style="display:block;color:#7a709e">GPAX</small><b>${m.avgGpax ? m.avgGpax.toFixed(2) : '–'}</b></div><div><small style="display:block;color:#7a709e">ผลงาน</small><b>${selectedItems.length} ชิ้น</b></div><div><small style="display:block;color:#7a709e">ชั่วโมง</small><b>${m.totalHours} ชม.</b></div></div></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:#6d6390;border-top:1px solid #e6e0f8;padding-top:10px"><span>${esc(folder.faculty)} · ${esc(folder.university)}</span><span>BioAre ePort Atelier</span></div>
+        </div>`;
+    } else if (tpl === 'aurora') {
+      coverInner = `
+        <div class="ep-cov">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span style="padding:6px 14px;border-radius:99px;background:#fff;color:var(--p-main);font-weight:800;font-size:12px">TCAS ROUND 1 PORTFOLIO</span><span style="display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--p-deep)">${renderUniLogo(folder.university, 'is-lg')} ${esc(folder.university)}</span></div>
+          <div style="text-align:center"><div class="ep-cov-arch" style="border-radius:50%;width:216px;height:216px">${avatarHtml}</div><div style="font-family:var(--ep-fh);font-size:40px;font-weight:800;color:var(--p-deep);margin-top:18px;letter-spacing:.04em">PORTFOLIO</div><div style="font-size:18px;font-weight:800;color:var(--p-main);margin-top:4px">${esc(folder.faculty)}</div><div style="font-size:14px;color:#5c5282;margin-top:2px">${esc(folder.university)}</div></div>
+          <div style="background:rgba(255,255,255,.88);border-radius:18px;padding:16px 20px;display:flex;justify-content:space-between;align-items:center"><div><strong style="font-family:var(--ep-fh);font-size:19px;color:var(--p-deep)">${esc(dispName)}</strong><div style="font-size:12.5px;color:#625884">${esc(dispSchool)} · ${esc(p.study_plan || 'วิทย์–คณิต')}</div></div><div style="text-align:right;font-size:12.5px;color:var(--p-main);font-weight:800">GPAX ${m.avgGpax ? m.avgGpax.toFixed(2) : '–'}<br/>${selectedItems.length} ผลงาน</div></div>
+        </div>`;
+    } else {
+      coverInner = `
+        <div class="ep-cov">
+          <div class="ep-cov-wm">PORTFOLIO</div>
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;position:relative;z-index:2">
+            <div><div style="font-size:11px;letter-spacing:.22em;color:var(--p-main);font-weight:800">TCAS ROUND 1 · ADMISSION EDITION</div><div style="font-family:var(--ep-fh);font-size:38px;font-weight:800;color:var(--p-deep);line-height:1.05;margin-top:4px">PORTFOLIO</div></div>
+            <div style="display:flex;align-items:center;gap:10px;padding:7px 14px 7px 8px;border-radius:14px;background:rgba(255,255,255,.94);border:1px solid var(--p-soft);box-shadow:0 6px 18px rgba(32,20,74,.08)">${renderUniLogo(folder.university)}<span style="font-size:12px;font-weight:800;color:var(--p-deep)">${esc(folder.university)}</span></div>
+          </div>
+          <div style="text-align:center;position:relative;z-index:2">
+            <div class="ep-cov-arch">${avatarHtml}</div>
+            <div style="margin-top:18px;display:inline-block;padding:10px 22px;border-radius:14px;background:#fff;border:1px solid var(--p-soft);box-shadow:0 10px 24px rgba(32,20,74,.07)"><div style="font-family:var(--ep-fh);font-size:20px;font-weight:800;color:var(--p-deep)">${esc(folder.faculty)}</div><div style="font-size:13px;color:var(--p-main);font-weight:700">${esc(folder.university)}</div></div>
+          </div>
+          <div style="background:linear-gradient(135deg,var(--p-deep),var(--p-main));color:#fff;border-radius:16px;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;position:relative;z-index:2">
+            <div><div style="font-family:var(--ep-fh);font-size:21px;font-weight:800">${esc(dispName)}</div><div style="font-size:12.5px;opacity:.88">${esc(dispEn)} · ${esc(dispSchool)}</div></div>
+            <div style="display:flex;gap:14px;text-align:center;font-size:12px"><div><b style="display:block;font-size:16px">${m.avgGpax ? m.avgGpax.toFixed(2) : '–'}</b>GPAX</div><div><b style="display:block;font-size:16px">${selectedItems.length}</b>ผลงาน</div><div><b style="display:block;font-size:16px">${m.totalHours}</b>ชม.</div></div>
+          </div>
+        </div>`;
+    }
+
+    const contentPages = [];
+    const eduRows = (p.education || []).filter((e) => e.school);
+    const eduHtml = eduRows.length
+      ? `<div style="display:grid;grid-template-columns:repeat(${eduRows.length},1fr);gap:8px;font-size:11.8px">
+          ${eduRows.map((e) => `<div style="padding:9px 11px;border-radius:10px;border:1px solid #e7e1fa;background:#faf9ff"><b style="color:var(--p-main);display:block">${esc(e.stage)}</b>${esc(e.school)}${e.grad_year ? ` · พ.ศ. ${esc(e.grad_year)}` : ''}${e.gpax ? ` · GPAX ${esc(e.gpax)}` : ''}</div>`).join('')}
+        </div>`
+      : '';
+    if (folder.sop_final || p.full_name_th) {
+      contentPages.push(`
+        <section class="ep-a4 pal-${esc(pal)}">
+          <div class="ep-pg-in">
+            <div class="ep-pg-head"><h2>Statement of Purpose &amp; Education Profile</h2><span style="font-size:12px;color:var(--p-main);font-weight:700">${esc(folder.faculty)} · ${esc(folder.university)}</span></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px 15px;border-radius:12px;background:var(--p-soft);font-size:12.8px"><div><b>ชื่อ–นามสกุล:</b> ${esc(dispName)}<br/><b>โรงเรียน:</b> ${esc(dispSchool)} ${p.grad_year_be ? `(พ.ศ. ${esc(p.grad_year_be)})` : ''}</div><div><b>GPAX สะสม:</b> ${m.avgGpax ? m.avgGpax.toFixed(2) : '–'}<br/><b>ติดต่อ:</b> ${esc(p.email || p.phone || '-')}</div></div>
+            ${eduHtml}
+            <div style="font-size:13.5px;line-height:1.82;white-space:pre-wrap;color:#271e4b;flex:1">${esc(folder.sop_final || 'ยังไม่ได้ร่าง Statement of Purpose — กลับไปที่ขั้นที่ 4 เพื่อให้น้อง Mito ช่วยร่างได้ทันที')}</div>
+            <div class="ep-pg-foot"><span>${esc(dispName)}</span><span>หน้า 1</span></div>
+          </div>
+        </section>`);
+    }
+    for (let i = 0; i < selectedItems.length; i += 2) {
+      const pair = selectedItems.slice(i, i + 2);
+      const pgNo = contentPages.length + 1;
+      contentPages.push(`
+        <section class="ep-a4 pal-${esc(pal)}">
+          <div class="ep-pg-in">
+            <div class="ep-pg-head"><h2>Selected Achievements &amp; Activities</h2><span style="font-size:12px;color:var(--p-main);font-weight:700">${esc(folder.faculty)}</span></div>
+            <div style="display:flex;flex-direction:column;gap:16px;flex:1">
+              ${pair.map((it) => `<div style="display:grid;grid-template-columns:${it.drive_url && extractDriveFileId(it.drive_url) ? '210px 1fr' : '1fr'};gap:14px;padding:14px;border-radius:12px;border:1px solid #e7e1fa;background:#fcfbff">${it.drive_url && extractDriveFileId(it.drive_url) ? `<div style="height:168px;border-radius:9px;overflow:hidden;background:var(--p-soft)">${renderDriveImg(it.drive_url, it.title)}</div>` : ''}<div><div style="font-size:11.5px;font-weight:800;color:var(--p-main)">${esc(CATEGORIES[it.category] || 'ผลงาน')} · ${esc(LEVELS[it.level] || '')}</div><h3 style="margin:4px 0;font-family:var(--ep-fh);font-size:16px;color:var(--p-deep)">${esc(it.title)}</h3><div style="font-size:12px;color:#6c628d;margin-bottom:6px">${esc(it.organizer || '')}${it.event_date ? ` · ${esc(it.event_date)}` : ''}</div><p style="margin:0;font-size:12.8px;line-height:1.65;color:#2c2254">${esc(it.reflection || '')}</p></div></div>`).join('')}
+            </div>
+            <div class="ep-pg-foot"><span>${esc(dispName)}</span><span>หน้า ${pgNo}</span></div>
+          </div>
+        </section>`);
+    }
+
+    const totalContentPages = contentPages.length;
+    return `
+      ${renderMitoStrip('น้อง Mito ตรวจเล่มก่อนพิมพ์ PDF A4', `ตอนนี้เนื้อหาในแฟ้มมี ${totalContentPages}/10 หน้า (${totalContentPages <= 10 ? 'ผ่านเกณฑ์ TCAS ไม่เกิน 10 หน้าแล้ว!' : 'เกิน 10 หน้า แนะนำคัดเฉพาะชิ้นที่เด่นที่สุด'}) เลือกปกที่ชอบแล้วกดพิมพ์เป็น PDF ได้เลยครับ!`)}
+
+      <section class="ep-card no-print">
+        <div class="ep-card-head">
+          <div>
+            <h2>จัดเล่ม Portfolio A4 (เนื้อหา ${totalContentPages}/10 หน้า)</h2>
+            <p>เลือกสไตล์หน้าปกและโทนสีคณะ ภาพทุกชิ้นดึงตรงจากลิงก์ Google Drive ของน้อง</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <span class="ep-pill ${totalContentPages <= 10 ? 'is-ok' : 'is-err'}">เนื้อหา ${totalContentPages}/10 หน้า</span>
+            <button type="button" class="ep-btn is-primary is-sm" onclick="window.print()">${ICO.print} พิมพ์ / บันทึก PDF A4</button>
+          </div>
+        </div>
+        <div class="ep-grid2">
+          <div>
+            <strong style="display:block;font-size:12.8px;margin-bottom:7px;color:var(--ep-muted)">เทมเพลตหน้าปก (4 สไตล์นิตยสาร)</strong>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">
+              ${COVER_TEMPLATES.map((t) => `<button type="button" class="ep-btn is-sm ${tpl === t.key ? 'is-primary' : ''}" data-set-tpl="${t.key}">${esc(t.name)}</button>`).join('')}
+            </div>
+          </div>
+          <div>
+            <strong style="display:block;font-size:12.8px;margin-bottom:7px;color:var(--ep-muted)">โทนสีคณะ</strong>
+            <div style="display:flex;gap:7px;flex-wrap:wrap">
+              ${PALETTES.map((pl) => `<button type="button" class="ep-btn is-sm ${pal === pl.key ? 'is-primary' : ''}" data-set-pal="${pl.key}">${esc(pl.name)}</button>`).join('')}
+            </div>
+          </div>
+        </div>
+        <div><button type="button" class="ep-btn is-sm" data-fstep="4">← กลับไปแก้ SOP</button></div>
+      </section>
+      <div class="ep-a4-wrap">
+        <section class="ep-a4 tpl-${esc(tpl)} pal-${esc(pal)}">${coverInner}</section>
+        ${contentPages.join('')}
+      </div>`;
+  }
+
+  // ---------------- Modals ----------------
+  function renderFolderModal() {
+    if (!showFolderModal) return '';
+    const f = editingFolderMeta || { name: '', faculty: 'คณะแพทยศาสตร์', university: 'มหาวิทยาลัยขอนแก่น' };
+    return `
+      <div class="ep-modal-bg no-print" id="epModalBg">
+        <div class="ep-modal" role="dialog" aria-modal="true">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong style="font-family:var(--ep-fh);font-size:18px">${editingFolderMeta ? 'แก้ไขข้อมูลแฟ้มคณะ' : 'สร้างแฟ้มสะสมผลงานใหม่'}</strong>
+            <button type="button" class="ep-btn is-sm" id="epCloseModal">ปิด</button>
+          </div>
+          <p style="margin:0;font-size:13.5px;color:var(--ep-muted)">ระบุคณะและมหาวิทยาลัยที่สนใจ น้อง Mito AI จะดึงเกณฑ์รับสมัครย้อนหลัง 5 ปีและรายการเอกสารมาเตรียมให้ทันที</p>
+          <div class="ep-field">
+            <label>เลือกคณะยอดนิยม (หรือพิมพ์ชื่อคณะเองด้านล่าง)</label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              ${FACULTY_PRESETS.map((qf) => `<button type="button" class="ep-tone-pill ${f.faculty === qf.name ? 'is-on' : ''}" data-pick-qfac="${esc(qf.name)}">${esc(qf.name)}</button>`).join('')}
+            </div>
+          </div>
+          <div class="ep-field">
+            <label>เลือกมหาวิทยาลัยเป้าหมาย (พร้อมตราประจำสถาบัน)</label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              ${UNI_DIRECTORY.slice(0, 10).map((u) => `<button type="button" class="ep-tone-pill ep-uni-chip ${f.university === u.name ? 'is-on' : ''}" data-pick-quni="${esc(u.name)}">${renderUniLogo(u.name, 'is-sm')} ${esc(u.short)}</button>`).join('')}
+            </div>
+          </div>
+          <div class="ep-grid2">
+            <div class="ep-field"><label>คณะ / สาขาที่สนใจ *</label><input class="ep-input" id="epFldFaculty" value="${esc(f.faculty)}" placeholder="เช่น คณะทันตแพทยศาสตร์" /></div>
+            <div class="ep-field"><label>มหาวิทยาลัยเป้าหมาย *</label><input class="ep-input" id="epFldUni" list="epUniList" value="${esc(f.university)}" placeholder="เช่น มหาวิทยาลัยขอนแก่น" /><datalist id="epUniList">${QUICK_UNIS.map((u) => `<option value="${esc(u)}"></option>`).join('')}</datalist></div>
+          </div>
+          <div class="ep-field"><label>ตั้งชื่อแฟ้มสะสมผลงาน *</label><input class="ep-input" id="epFldName" value="${esc(f.name)}" placeholder="เช่น แฟ้มทันตแพทยศาสตร์ · ม.ขอนแก่น" /></div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px">
+            <button type="button" class="ep-btn" id="epCancelModal">ยกเลิก</button>
+            <button type="button" class="ep-btn is-accent" id="epSubmitFolderBtn">${ICO.sparkle} ${editingFolderMeta ? 'บันทึก & อัปเดตเกณฑ์จาก Mito' : 'สร้างแฟ้ม & ค้นหาเกณฑ์ทันที'}</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function renderItemModal() {
+    if (!editingItem) return '';
+    const it = editingItem;
+    const isCert = it.category === 'certificate';
+    return `
+      <div class="ep-modal-bg no-print" id="epItemModalBg">
+        <div class="ep-modal" role="dialog" aria-modal="true">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong style="font-family:var(--ep-fh);font-size:18px">${it._isNew ? (isCert ? 'เพิ่มเกียรติบัตร (Certificate)' : 'เพิ่มผลงาน / กิจกรรมใหม่') : 'แก้ไขรายละเอียด & เกลาคำ'}</strong>
+            <button type="button" class="ep-btn is-sm" id="epCloseItemModal">ปิด</button>
+          </div>
+
+          ${renderMitoStrip('น้อง Mito ช่วยแนะนำการกรอก', isCert ? 'ระบุชื่อเกียรติบัตร หน่วยงานที่ออก ปี พ.ศ. และลิงก์ภาพจาก Google Drive ให้ครบนะครับ' : 'ใส่ชื่อกิจกรรม บทบาทจริง ปี พ.ศ. แล้วกดปุ่ม “น้อง Mito เกลาคำ” เพื่อให้สำนวนสวยระดับยื่นพอร์ตได้เลย!')}
+
+          <div class="ep-field">
+            <label>เลือกหมวดหมู่</label>
+            <div class="ep-pill-pick">
+              ${Object.entries(CATEGORIES).map(([k, v]) => `<button type="button" class="ep-pick-btn ${it.category === k ? 'is-on' : ''}" data-pick-cat="${k}">${esc(v)}</button>`).join('')}
+            </div>
+          </div>
+
+          <div class="ep-field">
+            <label>ระดับรางวัล / กิจกรรม</label>
+            <div class="ep-pill-pick">
+              ${Object.entries(LEVELS).map(([k, v]) => `<button type="button" class="ep-pick-btn ${it.level === k ? 'is-on' : ''}" data-pick-lvl="${k}">${esc(v)}</button>`).join('')}
+            </div>
+          </div>
+
+          <div class="ep-field"><label>${isCert ? 'ชื่อเกียรติบัตร / รางวัล *' : 'ชื่อผลงาน / กิจกรรม *'}</label><input class="ep-input" id="epItTitle" value="${esc(it.title || '')}" placeholder="${isCert ? 'เช่น เกียรติบัตรผ่านการอบรมค่าย สอวน. ชีววิทยา' : 'เช่น ค่าย 1 สอวน. ชีววิทยา ศูนย์ มข.'}" /></div>
+
+          <div class="ep-grid2">
+            <div class="ep-field"><label>หน่วยงานผู้ออก / ผู้จัด</label><input class="ep-input" id="epItOrg" value="${esc(it.organizer || '')}" placeholder="เช่น มหาวิทยาลัยขอนแก่น" /></div>
+            <div class="ep-field"><label>ปี พ.ศ. ที่ได้รับ / เข้าร่วม</label>
+              <select class="ep-select" id="epItYear">
+                ${BUDDHIST_YEARS.map((yr) => `<option value="${yr}" ${(it.year_be || '2569') === yr ? 'selected' : ''}>พ.ศ. ${yr}</option>`).join('')}
+              </select>
+            </div>
+            ${
+              isCert
+                ? `<div class="ep-field"><label>เลขที่เกียรติบัตร (ถ้ามี)</label><input class="ep-input" id="epItCertCode" value="${esc(it.cert_code || '')}" placeholder="เช่น BIO-2569-014" /></div>`
+                : `<div class="ep-field"><label>จำนวนชั่วโมงกิจกรรม</label><input type="number" min="0" class="ep-input" id="epItHours" value="${esc(it.hours || 0)}" /></div>`
+            }
+            <div class="ep-field"><label>บทบาทหน้าที่</label><input class="ep-input" id="epItRole" value="${esc(it.role || '')}" placeholder="เช่น ผู้เข้าอบรม / หัวหน้าทีม / อาสาสมัคร" /></div>
+          </div>
+
+          <div class="ep-gdrive-box">
+            <label style="font-family:var(--ep-fh);font-size:13px;font-weight:800;color:var(--ep-ink);display:flex;align-items:center;gap:6px">${ICO.cloud} ลิงก์ภาพหลักฐาน / เกียรติบัตรจาก Google Drive เท่านั้น</label>
+            <input type="url" class="ep-input" id="epItDrive" value="${esc(it.drive_url || '')}" placeholder="https://drive.google.com/file/d/.../view?usp=sharing" />
+            <small style="color:var(--ep-muted)">แชร์ไฟล์ใน Google Drive เป็น <b>“ทุกคนที่มีลิงก์ (ผู้มีสิทธิ์อ่าน)”</b> แล้ววางลิงก์ที่นี่</small>
+            ${it.drive_url && extractDriveFileId(it.drive_url) ? `<div class="ep-gdrive-prev">${renderDriveImg(it.drive_url, it.title)}<small style="color:var(--ep-ok);font-weight:700">ลิงก์ภาพ Google Drive ถูกต้อง</small></div>` : ''}
+          </div>
+
+          <div class="ep-field">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <label>Reflection (สิ่งที่ได้เรียนรู้และเชื่อมโยงสู่คณะ)</label>
+              <div style="display:flex;gap:6px">
+                <button type="button" class="ep-btn is-accent is-sm" id="epItMitoPolish" ${itemAiBusy ? 'disabled' : ''}>${ICO.sparkle} ${itemAiBusy ? 'กำลังเกลา…' : 'น้อง Mito เกลาคำ'}</button>
+                ${itemAiLastText ? `<button type="button" class="ep-btn is-soft is-sm" id="epItMitoRegen" ${itemAiBusy ? 'disabled' : ''}>${ICO.refresh} สร้างคำใหม่</button>` : ''}
+              </div>
+            </div>
+            <textarea class="ep-textarea" id="epItRef" placeholder="เล่าสิ่งที่ได้เรียนรู้จากการลงมือทำ หรือกดปุ่มให้น้อง Mito ช่วยเกลาคำ...">${esc(it.reflection || '')}</textarea>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px">
+            <button type="button" class="ep-btn" id="epCancelItemModal">ยกเลิก</button>
+            <button type="button" class="ep-btn is-primary" id="epSaveItemBtn">บันทึกข้อมูลลงแฟ้มนี้</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  // ---------------- Main Render & Events ----------------
   function render() {
-    const m = calcMetrics();
-    const book = state.books.find((b) => b.id === activeBookId) || state.books[0];
-    const bookPages = book ? estimateBookPages(book).length : 0;
+    renderUserBar();
+    if (!authUser) {
+      app.innerHTML = renderLoginGate();
+      app.querySelector('#epLocalDemoLogin')?.addEventListener('click', () => {
+        authUser = { id: 'local-demo-user', email: 'student@bioare.online' };
+        isLocalDemoAuth = true;
+        loadLocal();
+        render();
+      });
+      return;
+    }
+
+    if (!workspace.pdpa?.accepted || workspace.pdpa?.version !== PDPA_VERSION) {
+      app.innerHTML = renderPdpaConsentScreen();
+      const chk = app.querySelector('#epPdpaChk');
+      const btn = app.querySelector('#epAcceptPdpaBtn');
+      if (chk && btn) {
+        chk.onchange = () => { btn.disabled = !chk.checked; };
+        btn.onclick = () => {
+          workspace.pdpa = { accepted: true, version: PDPA_VERSION, accepted_at: new Date().toISOString() };
+          syncCloud();
+          render();
+          showToast('บันทึกความยินยอม PDPA เรียบร้อยแล้ว ยินดีต้อนรับสู่ BioAre ePort ครับ');
+        };
+      }
+      return;
+    }
 
     app.innerHTML = `
-      <section class="ep-hero no-print">
-        <div class="ep-hero-copy">
-          <span class="ep-hero-kicker">✦ BIOARE ePORT PREPARE · TCAS ROUND 1</span>
-          <h1>สตูดิโอเตรียมและจัดเล่ม Portfolio 10 หน้า</h1>
-          <p>สะสมเกียรติบัตร–โครงงาน–ชั่วโมงจิตอาสาตลอด ม.4–ม.6 เช็กความพร้อมตามคณะเป้าหมาย ให้น้อง Mito AI ช่วยเขียน SOP &amp; Reflection และส่งออก PDF A4 พร้อมให้ติวเตอร์ BioAre ตรวจ</p>
-          <div class="ep-hero-actions">
-            <button type="button" class="ep-btn is-glass" data-ep-tab="vault">+ เพิ่มผลงานเข้าคลัง</button>
-            <button type="button" class="ep-btn is-glass" data-ep-tab="composer">📖 จัดเล่ม 10 หน้า &amp; PDF</button>
-            ${!authUser ? `<a class="ep-btn is-glass" href="../register/index.html?view=login&return=${encodeURIComponent(location.href)}">เข้าสู่ระบบเพื่อซิงก์คลาวด์ →</a>` : ''}
-          </div>
-        </div>
-        <div class="ep-hero-ring" style="--pct:${m.readinessPct}%">
-          <div class="ep-hero-ring-in">
-            <strong>${m.readinessPct}%</strong>
-            <small>ความพร้อม</small>
-          </div>
-        </div>
-      </section>
-
-      ${toastMsg ? `<div class="ep-toast no-print ${toastTone === 'err' ? 'is-err' : toastTone === 'info' ? 'is-info' : ''}">${esc(toastMsg)}</div>` : ''}
-
-      <nav class="ep-tabs no-print" role="tablist">
-        <button type="button" class="ep-nav-btn ${activeTab === 'dashboard' ? 'is-on' : ''}" data-ep-tab="dashboard">🎯 ภาพรวม &amp; ความพร้อม</button>
-        <button type="button" class="ep-nav-btn ${activeTab === 'vault' ? 'is-on' : ''}" data-ep-tab="vault">🗂️ คลังเก็บหลักฐาน <span class="ep-nav-cnt">${state.items.length}</span></button>
-        <button type="button" class="ep-nav-btn ${activeTab === 'academics' ? 'is-on' : ''}" data-ep-tab="academics">📊 เกรด &amp; คะแนนสอบ</button>
-        <button type="button" class="ep-nav-btn ${activeTab === 'sop' ? 'is-on' : ''}" data-ep-tab="sop">✍️ เขียน SOP + AI</button>
-        <button type="button" class="ep-nav-btn ${activeTab === 'composer' ? 'is-on' : ''}" data-ep-tab="composer">📖 จัดเล่ม 10 หน้า <span class="ep-nav-cnt">${bookPages}/10</span></button>
-        ${isStaff || window.BIOARE_LOCAL_MODE ? `<button type="button" class="ep-nav-btn ${activeTab === 'tutor' ? 'is-on' : ''}" data-ep-tab="tutor">👩‍🏫 ตรวจพอร์ตติวเตอร์ <span class="ep-nav-cnt">${tutorBooks.length}</span></button>` : ''}
-      </nav>
-
-      ${
-        activeTab === 'dashboard'
-          ? renderDashboard(m)
-          : activeTab === 'vault'
-          ? renderVault(m)
-          : activeTab === 'academics'
-          ? renderAcademics(m)
-          : activeTab === 'sop'
-          ? renderSopStudio(m)
-          : activeTab === 'tutor'
-          ? renderTutorReviewTab()
-          : renderComposer(m)
-      }
+      ${toastMsg ? `<div class="ep-toast is-${toastTone} no-print">${esc(toastMsg)}</div>` : ''}
+      ${view === 'shelf' ? renderShelf() : renderFolderView()}
+      ${renderFolderModal()}
+      ${renderItemModal()}
+      ${renderPdpaModal()}
     `;
+    bindEvents();
+  }
 
-    bindEvents(m);
-    if (activeTab === 'composer' || (activeTab === 'tutor' && reviewingBook)) {
-      hydratePreviewQrCodes();
+  function readStep2InputsIntoState() {
+    const p = workspace.sharedProfile;
+    const g = (id) => app.querySelector(id)?.value;
+    if (g('#epNameTh') !== undefined) p.full_name_th = g('#epNameTh').trim();
+    if (g('#epNameEn') !== undefined) p.full_name_en = g('#epNameEn').trim();
+    if (g('#epNick') !== undefined) p.nickname = g('#epNick').trim();
+    if (g('#epSchool') !== undefined) p.school = g('#epSchool').trim();
+    if (g('#epPlan') !== undefined) p.study_plan = g('#epPlan').trim();
+    if (g('#epGradYear') !== undefined) p.grad_year_be = g('#epGradYear').trim();
+    if (g('#epEmail') !== undefined) p.email = g('#epEmail').trim();
+    if (g('#epPhone') !== undefined) p.phone = g('#epPhone').trim();
+    const av = g('#epAvatarDrive');
+    if (av !== undefined) {
+      if (av.trim() && !isValidDriveLink(av)) {
+        showToast('รูปหน้าปกต้องเป็นลิงก์จาก Google Drive เท่านั้นครับ (drive.google.com/file/d/...)', 'err');
+        return false;
+      }
+      p.avatar_drive_url = av.trim();
+    }
+    if (!Array.isArray(p.education) || p.education.length !== 3) p.education = JSON.parse(JSON.stringify(DEFAULT_EDU));
+    app.querySelectorAll('[data-edu-school]').forEach((el) => { p.education[Number(el.dataset.eduSchool)].school = el.value.trim(); });
+    app.querySelectorAll('[data-edu-year]').forEach((el) => { p.education[Number(el.dataset.eduYear)].grad_year = el.value.trim(); });
+    app.querySelectorAll('[data-edu-gpax]').forEach((el) => { p.education[Number(el.dataset.eduGpax)].gpax = el.value.trim(); });
+    app.querySelectorAll('[data-term-idx]').forEach((el) => {
+      const idx = Number(el.dataset.termIdx);
+      if (p.gpax_terms[idx]) p.gpax_terms[idx].gpax = el.value;
+    });
+    return true;
+  }
+
+  function readStep4SopIntoFolder(folder) {
+    if (!folder) return;
+    folder.sop_parts = folder.sop_parts || { p1: '', p2: '', p3: '', p4: '' };
+    const g = (id) => app.querySelector(id)?.value;
+    if (g('#epSopP1') !== undefined) folder.sop_parts.p1 = g('#epSopP1');
+    if (g('#epSopP2') !== undefined) folder.sop_parts.p2 = g('#epSopP2');
+    if (g('#epSopP3') !== undefined) folder.sop_parts.p3 = g('#epSopP3');
+    if (g('#epSopP4') !== undefined) folder.sop_parts.p4 = g('#epSopP4');
+    if (g('#epSopFinal') !== undefined) folder.sop_final = g('#epSopFinal');
+  }
+
+  async function runMito(folder, mode, lang, isRegen = false) {
+    readStep4SopIntoFolder(folder);
+    mitoBusy = true;
+    mitoLastMode = mode;
+    mitoLastLang = lang;
+    mitoVariation = isRegen ? mitoVariation + 1 : 0;
+    render();
+    const m = calcFolderMetrics(folder);
+    const sp = folder.sop_parts || {};
+    try {
+      const res = await apiFetch('/api/eport/ai-polish', {
+        method: 'POST',
+        body: JSON.stringify({
+          mode, lang, tone: mitoTone, variation: mitoVariation,
+          faculty_name: folder.faculty, university: folder.university,
+          p1: sp.p1, p2: sp.p2, p3: sp.p3, p4: sp.p4,
+          avg_gpax: m.avgGpax, min_gpax: folder.criteria?.min_gpax || 3.5,
+          total_hours: m.totalHours, item_count: (folder.items || []).length,
+          has_english: m.hasEng, highlights: (folder.items || []).map((x) => x.title)
+        })
+      });
+      mitoOut = res.text || '';
+      if (isRegen) showToast(`สร้างคำใหม่เวอร์ชันที่ ${mitoVariation + 1} เรียบร้อยแล้ว`);
+    } catch (err) {
+      showToast('น้อง Mito ตอบกลับไม่สำเร็จ: ' + err.message, 'err');
+    } finally {
+      mitoBusy = false;
+      render();
     }
   }
 
-  function bindEvents(m) {
-    app.querySelectorAll('[data-ep-tab]').forEach((b) => {
-      b.onclick = async () => {
-        activeTab = b.dataset.epTab;
-        editingItem = null;
-        if (activeTab === 'tutor') await loadTutorQueue();
-        render();
-      };
+  function bindEvents() {
+    const folder = getActiveFolder();
+
+    // PDPA Modal
+    const closePdpa = () => { showPdpaModal = false; render(); };
+    app.querySelector('#epClosePdpaModal')?.addEventListener('click', closePdpa);
+    app.querySelector('#epPdpaModalBg')?.addEventListener('click', (e) => { if (e.target.id === 'epPdpaModalBg') closePdpa(); });
+    app.querySelector('#epExportPdpaJson')?.addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(workspace, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `bioare-eport-my-data-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('ดาวน์โหลดสำเนาข้อมูล ePort เรียบร้อยแล้ว');
     });
-    app.querySelectorAll('[data-ep-go]').forEach((b) => {
-      b.onclick = () => { activeTab = b.dataset.epGo; render(); };
+    app.querySelector('#epRevokeDeletePdpa')?.addEventListener('click', async () => {
+      if (!confirm('ยืนยันถอนความยินยอม PDPA และลบข้อมูลแฟ้มสะสมผลงานทั้งหมดของบัญชีนี้ถาวร?')) return;
+      workspace = {
+        pdpa: { accepted: false, version: '', accepted_at: '' },
+        sharedProfile: { full_name_th: '', full_name_en: '', nickname: '', school: '', grade_level: 'ม.5', study_plan: 'วิทย์–คณิต', phone: '', email: '', avatar_drive_url: '', gpax_terms: JSON.parse(JSON.stringify(DEFAULT_TERMS)), test_scores: [] },
+        folders: []
+      };
+      try { localStorage.removeItem(storageKey()); } catch {}
+      await syncCloud();
+      showPdpaModal = false; view = 'shelf'; activeFolderId = '';
+      render();
     });
 
-    // Dashboard bindings
-    app.querySelector('#epLoadSample')?.addEventListener('click', loadSamplePortfolio);
-    app.querySelector('#epLoadSample2')?.addEventListener('click', loadSamplePortfolio);
-    app.querySelector('#epSyncBioAre')?.addEventListener('click', importBioAreAchievement);
-    app.querySelector('#epSyncBioAre2')?.addEventListener('click', importBioAreAchievement);
-    app.querySelectorAll('[data-ep-fac]').forEach((b) => {
+    // Shelf
+    const openCreate = () => { editingFolderMeta = null; showFolderModal = true; render(); };
+    app.querySelector('#epNewFolderBtn')?.addEventListener('click', openCreate);
+    app.querySelector('#epAddFolderTile')?.addEventListener('click', openCreate);
+    app.querySelector('#epLoadSampleFolder')?.addEventListener('click', createSampleFolder);
+    app.querySelectorAll('[data-open-folder]').forEach((b) => {
       b.onclick = () => {
-        state.profile.faculty_key = b.dataset.epFac;
-        syncProfileCloud();
+        activeFolderId = b.dataset.openFolder; view = 'folder'; folderStep = 1; mitoOut = ''; activeYearIdx = 4;
+        render();
+        const f = getActiveFolder();
+        if (f && !f.criteria) lookupCriteriaForFolder(f);
+      };
+    });
+    app.querySelectorAll('[data-edit-folder]').forEach((b) => {
+      b.onclick = () => { const f = workspace.folders.find((x) => x.id === b.dataset.editFolder); if (f) { editingFolderMeta = f; showFolderModal = true; render(); } };
+    });
+    app.querySelectorAll('[data-del-folder]').forEach((b) => {
+      b.onclick = () => { if (!confirm('ลบแฟ้มสะสมผลงานนี้พร้อมผลงานด้านใน?')) return; workspace.folders = workspace.folders.filter((x) => x.id !== b.dataset.delFolder); syncCloud(); render(); };
+    });
+
+    // Folder header & Step 1 tabs
+    app.querySelector('#epBackShelf')?.addEventListener('click', () => {
+      if (folderStep === 2) readStep2InputsIntoState();
+      if (folderStep === 4) readStep4SopIntoFolder(folder);
+      syncCloud(); view = 'shelf'; render();
+    });
+    app.querySelector('#epEditCurrentFolder')?.addEventListener('click', () => { if (folder) { editingFolderMeta = folder; showFolderModal = true; render(); } });
+    app.querySelector('#epRefreshFolderCriteria')?.addEventListener('click', () => { if (folder) lookupCriteriaForFolder(folder); });
+    app.querySelector('#epLookupNowBtn')?.addEventListener('click', () => { if (folder) lookupCriteriaForFolder(folder); });
+    app.querySelectorAll('[data-yr-idx]').forEach((b) => {
+      b.onclick = () => { activeYearIdx = Number(b.dataset.yrIdx); render(); };
+    });
+    app.querySelectorAll('[data-ggrade]').forEach((b) => {
+      b.onclick = () => { guideGrade = b.dataset.ggrade; render(); };
+    });
+    app.querySelectorAll('[data-quick-collect]').forEach((b) => {
+      b.onclick = () => {
+        itemAiVariation = 0;
+        itemAiLastText = '';
+        folderStep = 3;
+        editingItem = {
+          _isNew: true,
+          id: 'it-' + Date.now(),
+          category: b.dataset.quickCat || 'academic',
+          level: 'regional',
+          title: b.dataset.quickCollect || '',
+          organizer: '',
+          event_date: '',
+          hours: Number(b.dataset.quickHrs || 0),
+          role: '',
+          reflection: '',
+          drive_url: '',
+          selected: true
+        };
         render();
       };
     });
-    app.querySelectorAll('[data-ep-doc]').forEach((cb) => {
-      cb.onchange = () => {
-        state.profile.docs_checked = state.profile.docs_checked || {};
-        state.profile.docs_checked[cb.dataset.epDoc] = cb.checked;
-        syncProfileCloud();
-        render();
+    app.querySelectorAll('[data-fstep]').forEach((b) => {
+      b.onclick = () => {
+        if (folderStep === 2 && !readStep2InputsIntoState()) return;
+        if (folderStep === 4) readStep4SopIntoFolder(folder);
+        syncCloud(); folderStep = Number(b.dataset.fstep); render(); window.scrollTo({ top: 0, behavior: 'smooth' });
       };
     });
 
-    // Vault bindings
-    app.querySelectorAll('[data-ep-vcat]').forEach((b) => {
-      b.onclick = () => { vaultCatFilter = b.dataset.epVcat; render(); };
+    // Step 2
+    app.querySelector('#epPullMemberBtn')?.addEventListener('click', pullProfileFromBioAreMember);
+    app.querySelector('#epSaveProfileBtn')?.addEventListener('click', () => {
+      if (!readStep2InputsIntoState()) return;
+      syncCloud(); showToast('บันทึกข้อมูลส่วนตัว ประวัติการศึกษา และเกรดเรียบร้อยแล้ว');
+    });
+    app.querySelectorAll('[data-doc-chk]').forEach((chk) => {
+      chk.onchange = () => { if (!folder) return; folder.docs_checked = folder.docs_checked || {}; folder.docs_checked[chk.dataset.docChk] = chk.checked; syncCloud(); };
+    });
+    app.querySelector('#epAddTestBtn')?.addEventListener('click', () => {
+      readStep2InputsIntoState();
+      const tn = (app.querySelector('#epTestName')?.value || '').trim();
+      const ts = (app.querySelector('#epTestScore')?.value || '').trim();
+      if (!tn || !ts) { showToast('กรุณากรอกชื่อการสอบและคะแนนครับ', 'warn'); return; }
+      workspace.sharedProfile.test_scores = workspace.sharedProfile.test_scores || [];
+      workspace.sharedProfile.test_scores.push({ test: tn, score: ts });
+      syncCloud(); render();
+    });
+    app.querySelectorAll('[data-del-test]').forEach((b) => {
+      b.onclick = () => { workspace.sharedProfile.test_scores.splice(Number(b.dataset.delTest), 1); syncCloud(); render(); };
+    });
+
+    // Step 3
+    app.querySelectorAll('[data-vtab]').forEach((b) => {
+      b.onclick = () => { vaultSubTab = b.dataset.vtab; render(); };
     });
     app.querySelector('#epAddItemBtn')?.addEventListener('click', () => {
-      editingItem = { id: 'it-' + Date.now(), category: vaultCatFilter || 'academic', level: 'school', title: '', organizer: '', event_date: '', hours: 0, role: '', action_taken: '', reflection: '', image_data_url: '', evidence_link: '' };
+      itemAiVariation = 0; itemAiLastText = '';
+      const defCat = vaultSubTab === 'activities' ? 'volunteer' : vaultSubTab === 'certificates' ? 'certificate' : 'academic';
+      editingItem = { _isNew: true, id: 'it-' + Date.now(), category: defCat, level: 'regional', title: '', organizer: '', year_be: '2569', cert_code: '', hours: 0, role: '', reflection: '', drive_url: '', selected: true };
       render();
     });
-    app.querySelectorAll('[data-ep-edit-it]').forEach((b) => {
+    app.querySelectorAll('[data-edit-item]').forEach((b) => {
+      b.onclick = () => { const found = (folder?.items || []).find((x) => x.id === b.dataset.editItem); if (found) { itemAiVariation = 0; itemAiLastText = found.reflection || ''; editingItem = { ...found }; render(); } };
+    });
+    app.querySelectorAll('[data-del-item]').forEach((b) => {
+      b.onclick = () => { if (!folder || !confirm('ลบผลงานชิ้นนี้?')) return; folder.items = (folder.items || []).filter((x) => x.id !== b.dataset.delItem); syncCloud(); render(); };
+    });
+
+    // Step 4
+    app.querySelectorAll('[data-tone]').forEach((b) => { b.onclick = () => { readStep4SopIntoFolder(folder); mitoTone = b.dataset.tone; render(); }; });
+    app.querySelectorAll('[data-mito-cmd]').forEach((b) => {
       b.onclick = () => {
-        const found = state.items.find((x) => x.id === b.dataset.epEditIt);
-        if (found) { editingItem = JSON.parse(JSON.stringify(found)); render(); }
+        const cmd = b.dataset.mitoCmd;
+        if (cmd === 'sop_th') runMito(folder, 'sop', 'th', false);
+        else if (cmd === 'sop_en') runMito(folder, 'sop', 'en', false);
+        else runMito(folder, cmd, 'th', false);
       };
     });
-    app.querySelectorAll('[data-ep-del-it]').forEach((b) => {
-      b.onclick = async () => {
-        if (!confirm('ลบผลงานนี้ออกจากคลังหลักฐาน?')) return;
-        await deleteItemCloud(b.dataset.epDelIt);
-        showToast('ลบผลงานเรียบร้อยแล้ว', 'info');
+    app.querySelector('#epMitoRegenBtn')?.addEventListener('click', () => { if (folder && mitoLastMode) runMito(folder, mitoLastMode, mitoLastLang, true); });
+    app.querySelector('#epMitoUseSopBtn')?.addEventListener('click', () => { if (!folder) return; folder.sop_final = mitoOut; syncCloud(); showToast('นำ SOP จากน้อง Mito มาใส่ในฉบับจริงแล้ว'); });
+    app.querySelector('#epMitoCopyBtn')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(mitoOut); } catch {} showToast('คัดลอกข้อความเรียบร้อยแล้ว'); });
+    app.querySelector('#epSaveSopBtn')?.addEventListener('click', () => { readStep4SopIntoFolder(folder); syncCloud(); showToast('บันทึก SOP เรียบร้อยแล้ว'); });
+
+    // Step 5
+    app.querySelectorAll('[data-set-tpl]').forEach((b) => { b.onclick = () => { if (!folder) return; folder.template = b.dataset.setTpl; syncCloud(); render(); }; });
+    app.querySelectorAll('[data-set-pal]').forEach((b) => { b.onclick = () => { if (!folder) return; folder.palette = b.dataset.setPal; syncCloud(); render(); }; });
+
+    // Folder Modal
+    const closeFModal = () => { showFolderModal = false; editingFolderMeta = null; render(); };
+    app.querySelector('#epCloseModal')?.addEventListener('click', closeFModal);
+    app.querySelector('#epCancelModal')?.addEventListener('click', closeFModal);
+    app.querySelector('#epModalBg')?.addEventListener('click', (e) => { if (e.target.id === 'epModalBg') closeFModal(); });
+    app.querySelectorAll('[data-pick-qfac]').forEach((b) => {
+      b.onclick = () => {
+        const facInp = app.querySelector('#epFldFaculty');
+        const nameInp = app.querySelector('#epFldName');
+        const uniInp = app.querySelector('#epFldUni');
+        if (facInp) facInp.value = b.dataset.pickQfac;
+        if (nameInp && !nameInp.value.trim()) nameInp.value = `แฟ้ม${b.dataset.pickQfac.replace(/^คณะ/, '')} ${uniInp?.value ? '· ' + uniInp.value.replace(/^มหาวิทยาลัย/, 'ม.') : ''}`.trim();
+        app.querySelectorAll('[data-pick-qfac]').forEach((x) => x.classList.toggle('is-on', x === b));
       };
     });
-    app.querySelector('#epItemCancel')?.addEventListener('click', () => { editingItem = null; render(); });
-    app.querySelector('#epItemCancel2')?.addEventListener('click', () => { editingItem = null; render(); });
-    app.querySelector('#epItImgFile')?.addEventListener('change', async (ev) => {
-      const f = ev.target.files?.[0];
-      if (!f || !editingItem) return;
-      try {
-        editingItem.image_data_url = await compressImageFile(f, 880);
-        editingItem.title = app.querySelector('#epItTitle')?.value || editingItem.title;
-        editingItem.organizer = app.querySelector('#epItOrg')?.value || editingItem.organizer;
-        editingItem.event_date = app.querySelector('#epItDate')?.value || editingItem.event_date;
-        editingItem.hours = Number(app.querySelector('#epItHours')?.value || 0);
-        editingItem.role = app.querySelector('#epItRole')?.value || editingItem.role;
-        editingItem.action_taken = app.querySelector('#epItAction')?.value || editingItem.action_taken;
-        editingItem.reflection = app.querySelector('#epItRef')?.value || editingItem.reflection;
-        editingItem.evidence_link = app.querySelector('#epItLink')?.value || editingItem.evidence_link;
-        render();
-      } catch (e) { showToast(e.message, 'err'); }
+    app.querySelectorAll('[data-pick-quni]').forEach((b) => {
+      b.onclick = () => {
+        const uniInp = app.querySelector('#epFldUni');
+        const facInp = app.querySelector('#epFldFaculty');
+        const nameInp = app.querySelector('#epFldName');
+        if (uniInp) uniInp.value = b.dataset.pickQuni;
+        if (nameInp && facInp?.value) nameInp.value = `แฟ้ม${facInp.value.replace(/^คณะ/, '')} · ${resolveUniversityMeta(b.dataset.pickQuni).short}`;
+        app.querySelectorAll('[data-pick-quni]').forEach((x) => x.classList.toggle('is-on', x === b));
+      };
     });
-    app.querySelector('#epAiPolishItem')?.addEventListener('click', async (ev) => {
-      const btn = ev.currentTarget;
-      btn.disabled = true;
-      btn.textContent = '🤖 น้อง Mito AI กำลังเกลาภาษา…';
-      try {
-        const res = await apiFetch('/api/eport/ai-polish', {
-          method: 'POST',
-          body: JSON.stringify({
-            mode: 'reflection',
-            faculty_name: m.fac.name,
-            title: app.querySelector('#epItTitle')?.value || '',
-            role: app.querySelector('#epItRole')?.value || '',
-            action_taken: app.querySelector('#epItAction')?.value || '',
-            reflection: app.querySelector('#epItRef')?.value || ''
-          })
-        });
-        const refEl = app.querySelector('#epItRef');
-        if (refEl && res.text) refEl.value = res.text;
-        btn.disabled = false;
-        btn.textContent = '✓ เกลาเรียบร้อย (กดอีกครั้งเพื่อปรับใหม่)';
-      } catch (err) {
-        btn.disabled = false;
-        btn.textContent = '🤖 ให้น้อง Mito AI เกลาภาษาพอร์ต';
-        showToast(err.message, 'err');
+    app.querySelector('#epSubmitFolderBtn')?.addEventListener('click', () => {
+      const fac = (app.querySelector('#epFldFaculty')?.value || '').trim();
+      const uni = (app.querySelector('#epFldUni')?.value || '').trim();
+      const nm = (app.querySelector('#epFldName')?.value || '').trim() || `แฟ้ม${fac.replace(/^คณะ/, '')} · ${uni}`;
+      if (!fac || !uni) { showToast('กรุณาระบุชื่อคณะและมหาวิทยาลัยเป้าหมายครับ', 'warn'); return; }
+      const th = resolveFacultyTheme(fac);
+      if (editingFolderMeta) {
+        editingFolderMeta.name = nm;
+        editingFolderMeta.faculty = fac;
+        editingFolderMeta.university = uni;
+        editingFolderMeta.palette = th.pal;
+        const target = editingFolderMeta;
+        showFolderModal = false; editingFolderMeta = null;
+        syncCloud(); lookupCriteriaForFolder(target);
+      } else {
+        const nf = {
+          id: 'fld-' + Date.now(), name: nm, faculty: fac, university: uni,
+          template: 'editorial', palette: th.pal, criteria: null, docs_checked: {},
+          sop_parts: { p1: '', p2: '', p3: '', p4: '' }, sop_final: '', items: [],
+          updated_at: new Date().toISOString()
+        };
+        workspace.folders.unshift(nf);
+        activeFolderId = nf.id; view = 'folder'; folderStep = 1; showFolderModal = false;
+        syncCloud(); lookupCriteriaForFolder(nf);
       }
     });
-    app.querySelector('#epItemForm')?.addEventListener('submit', async (ev) => {
-      ev.preventDefault();
+
+    // Item Modal
+    const closeItModal = () => { editingItem = null; render(); };
+    app.querySelector('#epCloseItemModal')?.addEventListener('click', closeItModal);
+    app.querySelector('#epCancelItemModal')?.addEventListener('click', closeItModal);
+    app.querySelector('#epItemModalBg')?.addEventListener('click', (e) => { if (e.target.id === 'epItemModalBg') closeItModal(); });
+
+    const captureItemDraft = () => {
       if (!editingItem) return;
-      const rec = {
-        ...editingItem,
-        category: app.querySelector('#epItCat').value,
-        level: app.querySelector('#epItLvl').value,
-        title: app.querySelector('#epItTitle').value.trim(),
-        organizer: app.querySelector('#epItOrg').value.trim(),
-        event_date: app.querySelector('#epItDate').value,
-        hours: Number(app.querySelector('#epItHours').value || 0),
-        role: app.querySelector('#epItRole').value.trim(),
-        action_taken: app.querySelector('#epItAction').value.trim(),
-        reflection: app.querySelector('#epItRef').value.trim(),
-        evidence_link: app.querySelector('#epItLink').value.trim()
-      };
-      if (!rec.title) return showToast('กรุณาระบุชื่อผลงาน', 'err');
-      await saveItemCloud(rec);
-      editingItem = null;
-      showToast('✓ บันทึกผลงานลงคลังหลักฐานเรียบร้อยแล้ว!');
-    });
-
-    // Academics & Profile bindings
-    const collectProfile = () => {
-      state.profile.full_name_th = app.querySelector('#epPNameTh')?.value.trim() ?? state.profile.full_name_th;
-      state.profile.full_name_en = app.querySelector('#epPNameEn')?.value.trim() ?? state.profile.full_name_en;
-      state.profile.nickname = app.querySelector('#epPNick')?.value.trim() ?? state.profile.nickname;
-      state.profile.school = app.querySelector('#epPSchool')?.value.trim() ?? state.profile.school;
-      state.profile.study_plan = app.querySelector('#epPPlan')?.value.trim() ?? state.profile.study_plan;
-      state.profile.target_university = app.querySelector('#epPUni')?.value.trim() ?? state.profile.target_university;
-      state.profile.phone = app.querySelector('#epPPhone')?.value.trim() ?? state.profile.phone;
-      state.profile.email = app.querySelector('#epPEmail')?.value.trim() ?? state.profile.email;
-      const skRaw = app.querySelector('#epPSkills')?.value;
-      if (skRaw !== undefined) state.profile.skills = skRaw.split(',').map((x) => x.trim()).filter(Boolean);
-      app.querySelectorAll('[data-gpax-i]').forEach((inp) => {
-        const i = Number(inp.dataset.gpaxI);
-        const k = inp.dataset.gpaxK;
-        if (state.profile.gpax_terms?.[i]) state.profile.gpax_terms[i][k] = inp.value.trim();
-      });
+      editingItem.title = (app.querySelector('#epItTitle')?.value || '').trim();
+      editingItem.organizer = (app.querySelector('#epItOrg')?.value || '').trim();
+      editingItem.year_be = app.querySelector('#epItYear')?.value || editingItem.year_be || '2569';
+      if (app.querySelector('#epItCertCode')) editingItem.cert_code = app.querySelector('#epItCertCode').value.trim();
+      if (app.querySelector('#epItHours')) editingItem.hours = Number(app.querySelector('#epItHours').value || 0);
+      editingItem.role = (app.querySelector('#epItRole')?.value || '').trim();
+      editingItem.drive_url = (app.querySelector('#epItDrive')?.value || '').trim();
+      editingItem.reflection = (app.querySelector('#epItRef')?.value || '').trim();
     };
-    app.querySelector('#epSaveProfBtn')?.addEventListener('click', async () => {
-      collectProfile();
-      await syncProfileCloud();
-      showToast('✓ บันทึกข้อมูลส่วนตัวและเกรดเรียบร้อยแล้ว');
+    app.querySelectorAll('[data-pick-cat]').forEach((b) => {
+      b.onclick = () => { captureItemDraft(); editingItem.category = b.dataset.pickCat; render(); };
     });
-    app.querySelector('#epSaveGpaxBtn')?.addEventListener('click', async () => {
-      collectProfile();
-      await syncProfileCloud();
-      showToast('✓ อัปเดตเกรด GPAX และกราฟพัฒนาการแล้ว');
+    app.querySelectorAll('[data-pick-lvl]').forEach((b) => {
+      b.onclick = () => { captureItemDraft(); editingItem.level = b.dataset.pickLvl; render(); };
     });
-    app.querySelector('#epPAvatarFile')?.addEventListener('change', async (ev) => {
-      const f = ev.target.files?.[0];
-      if (!f) return;
-      try {
-        collectProfile();
-        state.profile.avatar_url = await compressImageFile(f, 520);
-        await syncProfileCloud();
-        showToast('✓ อัปโหลดรูปถ่ายหน้าปกพอร์ตเรียบร้อยแล้ว');
-      } catch (e) { showToast(e.message, 'err'); }
-    });
-    app.querySelector('#epAddScoreBtn')?.addEventListener('click', async () => {
-      collectProfile();
-      const test = String(app.querySelector('#epTsName')?.value || '').trim();
-      const score = String(app.querySelector('#epTsScore')?.value || '').trim();
-      const test_date = String(app.querySelector('#epTsDate')?.value || '').trim();
-      if (!test || !score) return showToast('กรุณากรอกชื่อการสอบและคะแนนครับ', 'err');
-      let expires_at = '';
-      if (test_date && /ielts|toefl|cu-tep|cmu-tegs|mu-elt|tbat|cu-aat|tu-get|ucat/i.test(test)) {
-        const d = new Date(test_date);
-        if (!isNaN(d.getTime())) { d.setFullYear(d.getFullYear() + 2); expires_at = d.toISOString().slice(0, 10); }
-      }
-      state.profile.test_scores = state.profile.test_scores || [];
-      state.profile.test_scores.push({ id: 'ts-' + Date.now(), test, score, test_date, expires_at });
-      await syncProfileCloud();
-      showToast('✓ เพิ่มผลสอบเข้าคลังเรียบร้อยแล้ว');
-    });
-    app.querySelectorAll('[data-ep-del-ts]').forEach((b) => {
-      b.onclick = async () => {
-        state.profile.test_scores = (state.profile.test_scores || []).filter((x) => x.id !== b.dataset.epDelTs);
-        await syncProfileCloud();
-        render();
-      };
-    });
-
-    // SOP Studio bindings
-    app.querySelector('#epAiDraftSop')?.addEventListener('click', async (ev) => {
-      const btn = ev.currentTarget;
-      btn.disabled = true;
-      btn.textContent = '🤖 น้อง Mito AI กำลังเรียบเรียง SOP 4 ย่อหน้า…';
-      state.profile.sop_parts = {
-        p1: app.querySelector('#epSop1')?.value || '',
-        p2: app.querySelector('#epSop2')?.value || '',
-        p3: app.querySelector('#epSop3')?.value || '',
-        p4: app.querySelector('#epSop4')?.value || ''
-      };
+    const runItemMito = async (isRegen) => {
+      captureItemDraft();
+      itemAiBusy = true;
+      itemAiVariation = isRegen ? itemAiVariation + 1 : 0;
+      render();
       try {
         const res = await apiFetch('/api/eport/ai-polish', {
           method: 'POST',
-          body: JSON.stringify({
-            mode: 'sop',
-            faculty_name: `คณะ${m.fac.name}`,
-            university: state.profile.target_university || '',
-            ...state.profile.sop_parts,
-            highlights: state.items.slice(0, 4).map((x) => x.title)
-          })
+          body: JSON.stringify({ mode: 'reflection', tone: mitoTone, variation: itemAiVariation, faculty_name: folder?.faculty || '', university: folder?.university || '', title: editingItem.title, role: editingItem.role, reflection: editingItem.reflection })
         });
-        if (res.text) {
-          state.profile.sop_final = res.text;
-          await syncProfileCloud();
-          showToast('✨ น้อง Mito AI ร่าง SOP 4 ย่อหน้าเสร็จเรียบร้อย! ปรับแก้เพิ่มเติมได้เลยครับ');
-        }
+        if (res.text) { editingItem.reflection = res.text; itemAiLastText = res.text; }
       } catch (err) {
-        btn.disabled = false;
-        showToast(err.message, 'err');
-      }
-    });
-    app.querySelector('#epSaveSopBtn')?.addEventListener('click', async () => {
-      state.profile.sop_parts = {
-        p1: app.querySelector('#epSop1')?.value || '',
-        p2: app.querySelector('#epSop2')?.value || '',
-        p3: app.querySelector('#epSop3')?.value || '',
-        p4: app.querySelector('#epSop4')?.value || ''
-      };
-      state.profile.sop_final = app.querySelector('#epSopFinal')?.value || '';
-      await syncProfileCloud();
-      showToast('✓ บันทึก Statement of Purpose เรียบร้อยแล้ว');
-    });
-
-    // Composer bindings
-    const curBook = () => state.books.find((b) => b.id === activeBookId) || state.books[0];
-    const syncBookFields = () => {
-      const bk = curBook();
-      if (!bk) return null;
-      if (app.querySelector('#epBkName')) bk.name = app.querySelector('#epBkName').value.trim() || bk.name;
-      if (app.querySelector('#epBkFac')) bk.faculty_name = app.querySelector('#epBkFac').value.trim();
-      if (app.querySelector('#epBkUni')) bk.university = app.querySelector('#epBkUni').value.trim();
-      if (app.querySelector('#epBkTheme')) bk.theme = app.querySelector('#epBkTheme').value;
-      bk.options = {
-        show_gpax: app.querySelector('#epBkShowGpax') ? app.querySelector('#epBkShowGpax').checked : bk.options?.show_gpax !== false,
-        show_scores: app.querySelector('#epBkShowScores') ? app.querySelector('#epBkShowScores').checked : bk.options?.show_scores !== false,
-        show_bioare_badge: app.querySelector('#epBkShowBadge') ? app.querySelector('#epBkShowBadge').checked : bk.options?.show_bioare_badge !== false
-      };
-      bk.sop_text = state.profile.sop_final || bk.sop_text || '';
-      return bk;
+        showToast('เกลาคำไม่สำเร็จ: ' + err.message, 'err');
+      } finally { itemAiBusy = false; render(); }
     };
-    app.querySelectorAll('[data-ep-bk]').forEach((b) => {
-      b.onclick = () => { activeBookId = b.dataset.epBk; render(); };
-    });
-    app.querySelector('#epNewBookBtn')?.addEventListener('click', async () => {
-      const name = prompt('ตั้งชื่อเล่มพอร์ตใหม่ (เช่น พอร์ตเภสัช ม.อุบลฯ รอบ 1):', `พอร์ตยื่น${m.fac.name} (ชุดที่ ${state.books.length + 1})`);
-      if (!name) return;
-      const nb = {
-        id: 'bk-' + Date.now(),
-        name: name.trim(),
-        faculty_key: m.fac.key,
-        university: state.profile.target_university || '',
-        faculty_name: `คณะ${m.fac.name}`,
-        theme: m.fac.defaultTheme || 'bioare',
-        selected_item_ids: state.items.slice(0, 6).map((x) => x.id),
-        sop_text: state.profile.sop_final || '',
-        options: { show_gpax: true, show_scores: true, show_bioare_badge: true },
-        review_status: 'draft'
-      };
-      activeBookId = nb.id;
-      await saveBookCloud(nb, false);
-      showToast(`✓ สร้างเล่มใหม่ “${nb.name}” เรียบร้อยแล้ว`);
-    });
-    app.querySelector('#epSaveBookBtn')?.addEventListener('click', async () => {
-      const bk = syncBookFields();
-      if (bk) { await saveBookCloud(bk, false); showToast('✓ บันทึกเล่มพอร์ตเรียบร้อยแล้ว'); }
-    });
-    app.querySelector('#epDelBookBtn')?.addEventListener('click', async () => {
-      const bk = curBook();
-      if (!bk || !confirm(`ลบเล่มพอร์ต "${bk.name}"?`)) return;
-      await deleteBookCloud(bk.id);
-      activeBookId = state.books[0]?.id || '';
-      showToast('ลบเล่มพอร์ตแล้ว', 'info');
-    });
-    app.querySelectorAll('[data-ep-bk-it]').forEach((cb) => {
-      cb.onchange = async () => {
-        const bk = syncBookFields();
-        if (!bk) return;
-        const id = cb.dataset.epBkIt;
-        const set = new Set(bk.selected_item_ids || []);
-        if (cb.checked) set.add(id); else set.delete(id);
-        bk.selected_item_ids = [...set];
-        await saveBookCloud(bk, false);
-        render();
-      };
-    });
-    app.querySelector('#epTogglePrevBtn')?.addEventListener('click', () => {
-      syncBookFields();
-      composerPreview = !composerPreview;
-      render();
-    });
-    app.querySelector('#epPrintPdfBtn')?.addEventListener('click', () => {
-      syncBookFields();
-      window.print();
-    });
-    app.querySelector('#epSubmitTutorBtn')?.addEventListener('click', async () => {
-      const bk = syncBookFields();
-      if (!bk) return;
-      await saveBookCloud(bk, true);
-      if (isStaff || window.BIOARE_LOCAL_MODE) await loadTutorQueue();
-      showToast('✓ ส่งเล่มพอร์ตให้ทีมติวเตอร์ BioAre ตรวจเรียบร้อยแล้ว! (ติวเตอร์สามารถเปิดตรวจได้ทันทีในแท็บ 👩‍🏫 ตรวจพอร์ตติวเตอร์)');
-    });
+    app.querySelector('#epItMitoPolish')?.addEventListener('click', () => runItemMito(false));
+    app.querySelector('#epItMitoRegen')?.addEventListener('click', () => runItemMito(true));
 
-    // Tutor Review bindings
-    app.querySelector('#epTutReload')?.addEventListener('click', async () => { await loadTutorQueue(); render(); });
-    app.querySelectorAll('[data-ep-open-rev]').forEach((b) => {
-      b.onclick = () => { reviewingBook = tutorBooks.find((x) => x.id === b.dataset.epOpenRev) || null; render(); };
+    app.querySelector('#epSaveItemBtn')?.addEventListener('click', () => {
+      captureItemDraft();
+      if (!editingItem.title) { showToast('กรุณากรอกชื่อผลงาน / กิจกรรมครับ', 'warn'); return; }
+      if (editingItem.drive_url && !isValidDriveLink(editingItem.drive_url)) {
+        showToast('รูปภาพหลักฐานรองรับเฉพาะลิงก์จาก Google Drive เท่านั้นครับ (drive.google.com/file/d/...)', 'err');
+        return;
+      }
+      const clean = { ...editingItem };
+      delete clean._isNew;
+      folder.items = folder.items || [];
+      const idx = folder.items.findIndex((x) => x.id === clean.id);
+      if (idx >= 0) folder.items[idx] = clean; else folder.items.unshift(clean);
+      editingItem = null;
+      syncCloud();
+      showToast('บันทึกผลงานลงแฟ้มเรียบร้อยแล้ว');
     });
-    app.querySelector('#epTutBack')?.addEventListener('click', () => { reviewingBook = null; render(); });
-    app.querySelector('#epTutSaveFb')?.addEventListener('click', async () => {
-      if (!reviewingBook) return;
-      const score = Number(app.querySelector('#epTutScore')?.value || 0);
-      const feedback = String(app.querySelector('#epTutFb')?.value || '').trim();
-      const tutor_name = String(app.querySelector('#epTutName')?.value || 'ติวเตอร์ BioAre').trim();
-      try {
-        await apiFetch('/api/eport/admin/review', {
-          method: 'POST',
-          body: JSON.stringify({ book_id: reviewingBook.id, score, feedback, tutor_name })
-        });
-        // Update local state too if reviewing own demo book
-        const localBk = state.books.find((x) => x.id === reviewingBook.id);
-        if (localBk) { localBk.review_status = 'reviewed'; localBk.tutor_score = score; localBk.tutor_feedback = feedback; localBk.tutor_name = tutor_name; saveLocal(); }
-        reviewingBook = null;
-        await loadTutorQueue();
-        showToast('✓ บันทึกและส่งผลการตรวจพอร์ตให้นักเรียนเรียบร้อยแล้ว!');
-      } catch (err) { showToast(err.message, 'err'); }
-    });
-  }
-
-  async function loadTutorQueue() {
-    try {
-      const res = await apiFetch('/api/eport/admin/reviews');
-      tutorBooks = Array.isArray(res.books) ? res.books : [];
-    } catch { tutorBooks = []; }
   }
 
   async function boot() {
-    loadLocal();
-    const qs = new URLSearchParams(location.search);
-    if (qs.get('mode') === 'tutor') activeTab = 'tutor';
-
     try {
       const client = sb();
-      if (client?.auth) {
+      if (client?.auth?.getSession) {
         const { data } = await client.auth.getSession();
-        authUser = data?.session?.user || null;
-        accessToken = data?.session?.access_token || '';
+        if (data?.session?.user) {
+          authUser = data.session.user;
+          accessToken = data.session.access_token || '';
+          loadLocal();
+          try {
+            const st = await apiFetch('/api/eport/state');
+            if (st?.profile && Array.isArray(st.profile.folders)) {
+              workspace = { pdpa: st.profile.pdpa || workspace.pdpa, sharedProfile: { ...workspace.sharedProfile, ...(st.profile.sharedProfile || {}) }, folders: st.profile.folders };
+              saveLocal();
+            }
+          } catch {}
+        }
       }
     } catch {}
-
-    if (authUser) {
-      const meta = authUser.user_metadata || {};
-      const nick = meta.nickname || meta.full_name || meta.name || authUser.email || 'สมาชิก BioAre';
-      const av = meta.avatar_url || '../website/assets/welcome.webp';
-      if (!state.profile.full_name_th && (meta.full_name || meta.name)) state.profile.full_name_th = meta.full_name || meta.name;
-      if (!state.profile.nickname && meta.nickname) state.profile.nickname = meta.nickname;
-      if (!state.profile.email && authUser.email) state.profile.email = authUser.email;
-
-      userBar.innerHTML = `
-        <a class="ep-user-pill" href="../register/index.html#dashboard"><img src="${esc(av)}" alt="" onerror="this.src='../website/assets/welcome.webp'" /><span>${esc(nick)}</span></a>
-        <a class="ep-hdr-btn" href="../exam/index.html">คลังข้อสอบ</a>
-        <a class="ep-hdr-btn" href="../register/index.html#dashboard">ห้องเรียน ↗</a>`;
-
-      try {
-        const cloud = await apiFetch('/api/eport/state');
-        if (cloud.ok) {
-          isStaff = Boolean(cloud.is_staff);
-          if (cloud.bioare_stats) bioareStats = cloud.bioare_stats;
-          if (cloud.profile && Object.keys(cloud.profile).length) state.profile = { ...state.profile, ...cloud.profile };
-          if (Array.isArray(cloud.items) && cloud.items.length) state.items = cloud.items;
-          if (Array.isArray(cloud.books) && cloud.books.length) state.books = cloud.books;
-          saveLocal();
-        }
-      } catch {}
-    } else {
-      userBar.innerHTML = `
-        <a class="ep-hdr-btn" href="../exam/index.html">คลังข้อสอบ</a>
-        <a class="ep-hdr-btn is-primary" href="../register/index.html?view=login&return=${encodeURIComponent(location.href)}">เข้าสู่ระบบ / LINE</a>`;
-    }
-
-    if (isStaff || window.BIOARE_LOCAL_MODE) await loadTutorQueue();
     render();
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
-  else boot();
+  boot();
 })();
