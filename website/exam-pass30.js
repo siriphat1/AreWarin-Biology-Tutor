@@ -400,8 +400,9 @@
     const yPrice = fmtBaht(st.plan?.price_yearly_thb || 290);
     const nickRaw = String(st.user_name || cachedSessionUser?.user_metadata?.nickname || '').replace(/^น้อง\s*/, '').trim();
 
-    // TIER 1: Active Course VIP Student (Refined BioAre Editorial Pearl Crest)
+    // TIER 1: Active Course VIP Student (Refined BioAre Editorial Pearl Crest + Seamless Mito Mascot)
     if (st.pass_source === 'active_course' || (st.has_full_pass && courses.length > 0 && st.pass_source !== 'paid' && st.pass_source !== 'voucher')) {
+      const assetBase = location.pathname.includes('/exam/') || location.pathname.includes('/register/') ? '../website/assets/' : 'website/assets/';
       const chipsHtml = courses.length
         ? `<div class="ep30-course-chips">${courses
             .slice(0, 2)
@@ -414,7 +415,6 @@
       return `
         <div class="ep30-bar is-tier-course ${inExam ? '' : 'is-in-portal'}">
           <div class="ep30-vip-row">
-            <span class="ep30-vip-emblem" aria-hidden="true">${IC.cap}</span>
             <div class="ep30-vip-copy">
               <div class="ep30-vip-eyebrow">
                 <i class="ep30-vip-live-dot" aria-hidden="true"></i>
@@ -422,8 +422,11 @@
               </div>
               <strong class="ep30-vip-title">ปลดล็อกคลังข้อสอบฟรีครบทุกชุด</strong>
               <p class="ep30-vip-sub">สุ่มฝึกไม่จำกัด &amp; ถามน้อง Mito AI ฟรี${nickRaw ? ` สำหรับน้อง${esc(nickRaw)}` : ''}</p>
+              ${inExam ? `<div class="ep30-vip-exam-cta"><a class="ep30-btn is-course-go" href="${regBase}#dashboard">ห้องเรียนของฉัน ↗</a></div>` : ''}
             </div>
-            ${inExam ? `<div class="ep30-bar-r"><a class="ep30-btn is-course-go" href="${regBase}#dashboard">ห้องเรียน ↗</a></div>` : ''}
+            <div class="ep30-vip-art" aria-hidden="true">
+              <img class="ep30-vip-mascot" src="${assetBase}exam.webp" alt="" loading="lazy" />
+            </div>
           </div>
           ${chipsHtml}
         </div>`;
