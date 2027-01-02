@@ -286,7 +286,7 @@
     const dLeft = Math.max(1, daysUntil(planExam.exam_date) ?? 30);
     try {
       const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-      const tm = ctrl ? setTimeout(() => ctrl.abort(), 22000) : null;
+      const tm = ctrl ? setTimeout(() => ctrl.abort(), 28000) : null;
       const res = await fetch(SUPABASE_FN_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -330,7 +330,7 @@
 
     let planBodyHtml = '';
     if (planBusy) {
-      planBodyHtml = `<div class="ec30-loading">🪄 น้อง Mito AI กำลังวางแผนอ่านหนังสือ ${dLeft} วันเฉพาะตัว${stu.name ? ' ' + esc(stu.name) : ''}…<br><small style="color:#897eb5">วิเคราะห์จากเวลาที่เหลือ ระดับชั้น${stu.goal ? ' และเป้าหมาย ' + esc(stu.goal) : ''}</small></div>`;
+      planBodyHtml = `<div class="ec30-loading"><img src="../website/assets/welcome.webp" alt="น้อง Mito" /><div>🪄 น้อง Mito AI กำลังวางแผนอ่านหนังสือ ${dLeft} วันเฉพาะตัว${stu.name ? ' ' + esc(stu.name) : ''}…</div><small style="color:#7c70a8;font-weight:500">วิเคราะห์จากเวลาที่เหลือ ระดับชั้น${stu.goal ? ' และเป้าหมาย ' + esc(stu.goal) : ''}</small></div>`;
     } else if (planData) {
       const r = planData.ratio || { content_pct: 40, practice_pct: 45, review_pct: 15 };
       const sumR = Math.max(1, Number(r.content_pct || 0) + Number(r.practice_pct || 0) + Number(r.review_pct || 0));
@@ -431,7 +431,7 @@
             </div>
           </div>
 
-          ${planToast ? `<div style="padding:10px 12px;border-radius:12px;background:#fff1f2;color:#be123c;font-size:12.5px;font-weight:700">${esc(planToast)}</div>` : ''}
+          ${planToast ? `<div class="ec30-err-box"><span>${esc(planToast)}</span><button type="button" class="ec30-pill is-on" id="ec30RetryPlan">↻ ลองสร้างแผนใหม่</button></div>` : ''}
           ${planBodyHtml}
         </div>
       </div>
@@ -451,6 +451,7 @@
       };
     });
     dlgEl.querySelector('#ec30RegenPlan')?.addEventListener('click', () => generateStudyPlan(true));
+    dlgEl.querySelector('#ec30RetryPlan')?.addEventListener('click', () => generateStudyPlan(true));
     dlgEl.querySelector('#ec30CopyPlan')?.addEventListener('click', async (ev) => {
       if (!planData) return;
       const lines = [

@@ -448,359 +448,366 @@
   color: #847aa3;
 }
 
-/* ---------------- Mito AI Study Planner Modal ---------------- */
+/* ---------------- Mito AI Study Planner Modal (High-Specificity Safe) ---------------- */
 dialog.ec30-dlg {
-  width: min(640px, calc(100vw - 20px));
-  max-height: min(90vh, 840px);
-  border: 1px solid #e6defa;
-  border-radius: 28px;
-  padding: 0;
-  background: #ffffff;
-  box-shadow: 0 30px 70px -24px rgba(34, 21, 82, 0.45);
-  color: #251c48;
-  overflow: hidden;
-  font-family: "IBM Plex Sans Thai", "Anuphan", sans-serif;
+  width: min(560px, calc(100vw - 24px)) !important;
+  max-width: calc(100vw - 24px) !important;
+  max-height: min(88vh, 800px) !important;
+  border: 1px solid #e6defa !important;
+  border-radius: 26px !important;
+  padding: 0 !important;
+  margin: auto !important;
+  background: #ffffff !important;
+  box-shadow: 0 30px 70px -22px rgba(34, 21, 82, 0.45) !important;
+  color: #251c48 !important;
+  overflow: hidden !important;
+  font-family: "IBM Plex Sans Thai", "Anuphan", sans-serif !important;
 }
 
 dialog.ec30-dlg::backdrop {
-  background: rgba(24, 17, 50, 0.5);
+  background: rgba(24, 17, 50, 0.52);
   backdrop-filter: blur(5px);
 }
 
-.ec30-dlg-wrap {
+dialog.ec30-dlg .ec30-dlg-in {
   display: flex;
   flex-direction: column;
-  max-height: min(90vh, 840px);
+  max-height: min(88vh, 800px);
 }
 
-.ec30-dlg-head {
-  padding: 18px 20px 14px;
-  background: linear-gradient(135deg, #f6f2ff 0%, #ffffff 62%, #eef8ff 100%);
-  border-bottom: 1px solid #ece5fb;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
+dialog.ec30-dlg .ec30-dlg-head {
+  padding: 15px 16px 13px !important;
+  background: linear-gradient(135deg, #f5f0ff 0%, #ffffff 62%, #eef8ff 100%) !important;
+  border-bottom: 1px solid #ece5fb !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
 }
 
-.ec30-dlg-head h3 {
-  margin: 4px 0 2px;
-  font-family: "Anuphan", "IBM Plex Sans Thai", sans-serif;
-  font-size: 18px;
-  font-weight: 800;
-  color: #24194a;
-  line-height: 1.3;
+dialog.ec30-dlg .ec30-dlg-head-l {
+  display: flex !important;
+  align-items: center !important;
+  gap: 11px !important;
+  min-width: 0 !important;
+  flex: 1 !important;
 }
 
-.ec30-dlg-head p {
-  margin: 0;
-  font-size: 12.5px;
-  color: #675d87;
+dialog.ec30-dlg .ec30-dlg-head-l img {
+  width: 46px !important;
+  height: 46px !important;
+  max-width: 46px !important;
+  max-height: 46px !important;
+  padding: 4px !important;
+  border-radius: 15px !important;
+  background: linear-gradient(145deg, #f1e9ff, #e4f4ff) !important;
+  border: 1.5px solid #ffffff !important;
+  box-shadow: 0 8px 18px -10px rgba(96, 66, 200, 0.45) !important;
+  object-fit: contain !important;
+  flex: none !important;
+  display: block !important;
 }
 
-.ec30-dlg-x {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 0;
-  background: #efeaff;
-  color: #5537bc;
-  font-size: 20px;
-  line-height: 1;
-  cursor: pointer;
-  flex: none;
-  display: grid;
-  place-items: center;
+dialog.ec30-dlg .ec30-dlg-head h3 {
+  margin: 0 !important;
+  font-family: "Anuphan", "IBM Plex Sans Thai", sans-serif !important;
+  font-size: 16.5px !important;
+  font-weight: 800 !important;
+  color: #24194a !important;
+  line-height: 1.28 !important;
 }
 
-.ec30-dlg-body {
-  padding: 16px 20px 22px;
-  overflow-y: auto;
-  display: grid;
-  gap: 14px;
+dialog.ec30-dlg .ec30-dlg-head small {
+  display: block !important;
+  margin-top: 3px !important;
+  font-size: 12px !important;
+  color: #6a5f8c !important;
+  line-height: 1.4 !important;
 }
 
-.ec30-controls {
-  padding: 13px 14px;
-  border-radius: 18px;
-  background: #faf8ff;
-  border: 1px solid #ebe4fa;
-  display: grid;
-  gap: 11px;
+dialog.ec30-dlg .ec30-dlg-x {
+  width: 34px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  border: 1px solid #e4dcf9 !important;
+  background: #f5f1ff !important;
+  color: #5537bc !important;
+  font-size: 20px !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+  flex: none !important;
+  display: inline-grid !important;
+  place-items: center !important;
 }
 
-.ec30-ctrl-row {
-  display: grid;
-  gap: 6px;
+dialog.ec30-dlg .ec30-dlg-body {
+  padding: 15px 16px 20px !important;
+  overflow-y: auto !important;
+  display: grid !important;
+  gap: 13px !important;
+  background: #ffffff !important;
 }
 
-.ec30-ctrl-lbl {
-  font-size: 12px;
-  font-weight: 700;
-  color: #493c74;
+dialog.ec30-dlg .ec30-ctrl-box {
+  padding: 13px 14px !important;
+  border-radius: 18px !important;
+  background: #f9f7ff !important;
+  border: 1px solid #eae2fb !important;
+  display: grid !important;
+  gap: 11px !important;
 }
 
-.ec30-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+dialog.ec30-dlg .ec30-ctrl-row {
+  display: grid !important;
+  gap: 7px !important;
 }
 
-.ec30-chip {
-  border: 1px solid #e2daf8;
-  background: #ffffff;
-  color: #4d4078;
-  border-radius: 999px;
-  padding: 6px 12px;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.15s ease;
+dialog.ec30-dlg .ec30-ctrl-row > span {
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  color: #463774 !important;
+  line-height: 1.3 !important;
 }
 
-.ec30-chip.is-on {
-  background: #6741d9;
-  color: #ffffff;
-  border-color: #6741d9;
-  box-shadow: 0 6px 14px -8px rgba(103, 65, 217, 0.7);
+dialog.ec30-dlg .ec30-pills {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 7px !important;
 }
 
-.ec30-gen-btn {
-  min-height: 44px;
-  border: 0;
-  border-radius: 14px;
-  background: linear-gradient(125deg, #7c52f4, #5534c4);
-  color: #ffffff;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 800;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  box-shadow: 0 12px 24px -14px rgba(85, 52, 196, 0.75);
+dialog.ec30-dlg button.ec30-pill {
+  appearance: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  min-height: 34px !important;
+  padding: 6px 12px !important;
+  border-radius: 999px !important;
+  border: 1.5px solid #e1d8f8 !important;
+  background: #ffffff !important;
+  color: #4b3d7a !important;
+  font-family: inherit !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+  box-shadow: 0 2px 8px -6px rgba(72, 46, 158, 0.25) !important;
+  transition: all 0.15s ease !important;
 }
 
-.ec30-gen-btn:disabled {
-  opacity: 0.7;
-  cursor: wait;
+dialog.ec30-dlg button.ec30-pill:hover {
+  border-color: #bfa9f7 !important;
+  background: #f7f4ff !important;
 }
 
-.ec30-loading {
-  padding: 26px 16px;
-  text-align: center;
-  border-radius: 20px;
-  background: linear-gradient(145deg, #f8f5ff, #f2f8ff);
-  border: 1px dashed #d6c8f9;
-  display: grid;
-  justify-items: center;
-  gap: 10px;
+dialog.ec30-dlg button.ec30-pill.is-on {
+  background: linear-gradient(125deg, #7c52f4, #5a38c8) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+  box-shadow: 0 8px 18px -10px rgba(90, 56, 200, 0.78) !important;
 }
 
-.ec30-loading img {
-  width: 60px;
-  height: 60px;
-  object-fit: contain;
-  animation: ec30Bob 1.6s ease-in-out infinite;
+dialog.ec30-dlg .ec30-err-box {
+  padding: 13px 14px !important;
+  border-radius: 16px !important;
+  background: #fff5f7 !important;
+  border: 1px solid #fbd0dc !important;
+  color: #a61b46 !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  flex-wrap: wrap !important;
+}
+
+dialog.ec30-dlg .ec30-loading {
+  padding: 24px 16px !important;
+  text-align: center !important;
+  border-radius: 20px !important;
+  background: linear-gradient(145deg, #f8f5ff, #f2f8ff) !important;
+  border: 1px dashed #d6c8f9 !important;
+  display: grid !important;
+  justify-items: center !important;
+  gap: 8px !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  color: #372670 !important;
+}
+
+dialog.ec30-dlg .ec30-loading img {
+  width: 52px !important;
+  height: 52px !important;
+  object-fit: contain !important;
+  animation: ec30Bob 1.5s ease-in-out infinite;
 }
 
 @keyframes ec30Bob {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
+  50% { transform: translateY(-5px); }
 }
 
-.ec30-plan-hero {
-  padding: 15px 16px;
-  border-radius: 20px;
-  background: linear-gradient(135deg, #f4efff 0%, #ffffff 58%, #eaf8f2 100%);
-  border: 1.5px solid #e1d6fa;
-  display: grid;
-  gap: 8px;
+dialog.ec30-dlg .ec30-summary {
+  padding: 14px 15px !important;
+  border-radius: 18px !important;
+  background: linear-gradient(135deg, #f4efff 0%, #ffffff 60%, #eafaf4 100%) !important;
+  border: 1.5px solid #e1d6fa !important;
+  display: grid !important;
+  gap: 9px !important;
+  font-size: 13.5px !important;
+  line-height: 1.58 !important;
+  color: #34285c !important;
 }
 
-.ec30-plan-hero h4 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 800;
-  color: #271a52;
-  line-height: 1.35;
+dialog.ec30-dlg .ec30-summary strong {
+  color: #261855 !important;
+  font-weight: 800 !important;
 }
 
-.ec30-plan-hero p {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.6;
-  color: #4b416c;
+dialog.ec30-dlg .ec30-ratio-bar {
+  display: flex !important;
+  height: 9px !important;
+  border-radius: 999px !important;
+  overflow: hidden !important;
+  background: #ede8fb !important;
 }
 
-.ec30-ratio-bar {
-  display: flex;
-  height: 9px;
-  border-radius: 999px;
-  overflow: hidden;
-  background: #ede8fb;
-  margin-top: 2px;
+dialog.ec30-dlg .ec30-ratio-legend {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 10px !important;
+  font-size: 11.5px !important;
+  font-weight: 750 !important;
+  color: #554a78 !important;
 }
 
-.ec30-ratio-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  font-size: 11.5px;
-  font-weight: 700;
-  color: #554a78;
+dialog.ec30-dlg .ec30-topics {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
 }
 
-.ec30-ratio-legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+dialog.ec30-dlg a.ec30-topic-chip {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 5px 11px !important;
+  border-radius: 999px !important;
+  background: #fff4f8 !important;
+  border: 1px solid #f7cde0 !important;
+  color: #a61e4d !important;
+  font-size: 12px !important;
+  font-weight: 750 !important;
+  text-decoration: none !important;
 }
 
-.ec30-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  display: inline-block;
+dialog.ec30-dlg .ec30-phase {
+  border-radius: 18px !important;
+  padding: 13px 14px !important;
+  background: #ffffff !important;
+  border: 1px solid #eae3fa !important;
+  box-shadow: 0 8px 20px -18px rgba(64, 40, 148, 0.25) !important;
+  display: grid !important;
+  gap: 8px !important;
 }
 
-.ec30-topics {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+dialog.ec30-dlg .ec30-phase-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  flex-wrap: wrap !important;
 }
 
-.ec30-topic-pill {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: #fff5f8;
-  border: 1px solid #f7cfe0;
-  color: #a61e4d;
-  font-size: 11.5px;
-  font-weight: 700;
+dialog.ec30-dlg .ec30-phase-head strong {
+  font-size: 14.5px !important;
+  font-weight: 800 !important;
+  color: #291b57 !important;
 }
 
-.ec30-phases {
-  display: grid;
-  gap: 11px;
+dialog.ec30-dlg .ec30-phase-period {
+  padding: 3px 9px !important;
+  border-radius: 999px !important;
+  background: #f2edff !important;
+  color: #5b3ec2 !important;
+  font-size: 11.5px !important;
+  font-weight: 750 !important;
 }
 
-.ec30-phase {
-  border-radius: 18px;
-  padding: 14px;
-  background: #ffffff;
-  border: 1px solid #ebe4fa;
-  display: grid;
-  gap: 9px;
+dialog.ec30-dlg .ec30-phase-focus {
+  font-size: 12.5px !important;
+  color: #5a4f7c !important;
+  line-height: 1.5 !important;
+  font-weight: 600 !important;
 }
 
-.ec30-phase-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
+dialog.ec30-dlg .ec30-tasks {
+  display: grid !important;
+  gap: 6px !important;
 }
 
-.ec30-phase-title {
-  font-size: 14.5px;
-  font-weight: 800;
-  color: #2b1d59;
+dialog.ec30-dlg label.ec30-task {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 9px !important;
+  padding: 8px 10px !important;
+  border-radius: 12px !important;
+  background: #faf8ff !important;
+  border: 1px solid #efeafb !important;
+  font-size: 13px !important;
+  line-height: 1.48 !important;
+  color: #2c234d !important;
+  cursor: pointer !important;
+  margin: 0 !important;
 }
 
-.ec30-phase-range {
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: #f2edff;
-  color: #5b3ec2;
-  font-size: 11.5px;
-  font-weight: 750;
+dialog.ec30-dlg label.ec30-task input {
+  width: 17px !important;
+  height: 17px !important;
+  min-height: 17px !important;
+  margin: 2px 0 0 !important;
+  accent-color: #6b45df !important;
+  flex: none !important;
 }
 
-.ec30-phase-focus {
-  margin: 0;
-  font-size: 12.5px;
-  color: #5d527e;
-  line-height: 1.5;
+dialog.ec30-dlg label.ec30-task.is-done span {
+  text-decoration: line-through !important;
+  color: #9389b2 !important;
 }
 
-.ec30-tasks {
-  display: grid;
-  gap: 7px;
+dialog.ec30-dlg .ec30-phase-tip {
+  padding: 8px 11px !important;
+  border-radius: 12px !important;
+  background: #fffbeb !important;
+  border: 1px solid #fde68a !important;
+  color: #854d0e !important;
+  font-size: 12px !important;
+  line-height: 1.48 !important;
 }
 
-.ec30-task {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  padding: 8px 10px;
-  border-radius: 12px;
-  background: #faf8ff;
-  border: 1px solid #efeafb;
-  font-size: 13px;
-  line-height: 1.48;
-  color: #2c234d;
-  cursor: pointer;
+dialog.ec30-dlg .ec30-cheer {
+  padding: 12px 14px !important;
+  border-radius: 16px !important;
+  background: #eefaf4 !important;
+  border: 1px solid #c3ebd7 !important;
+  color: #0d5c45 !important;
+  font-size: 13px !important;
+  line-height: 1.55 !important;
+  font-weight: 650 !important;
 }
 
-.ec30-task input {
-  width: 17px;
-  height: 17px;
-  margin-top: 2px;
-  accent-color: #6b45df;
-  flex: none;
-}
-
-.ec30-task.is-done span {
-  text-decoration: line-through;
-  color: #9389b2;
-}
-
-.ec30-mito-note {
-  padding: 12px 14px;
-  border-radius: 16px;
-  background: #eefaf4;
-  border: 1px solid #c3ebd7;
-  color: #0d5c45;
-  font-size: 13px;
-  line-height: 1.55;
-  font-weight: 600;
-}
-
-.ec30-dlg-foot {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.ec30-dlg-foot button,
-.ec30-dlg-foot a {
-  flex: 1 1 140px;
-  min-height: 40px;
-  border-radius: 13px;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  cursor: pointer;
-}
-
-.ec30-btn-soft {
-  background: #f4f0ff;
-  border: 1px solid #e1d7fa;
-  color: #5336b8;
-}
-
-.ec30-btn-solid {
-  background: linear-gradient(125deg, #7c52f4, #5a38c8);
-  border: 0;
-  color: #ffffff;
+dialog.ec30-dlg .ec30-dlg-foot {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  flex-wrap: wrap !important;
+  padding-top: 4px !important;
 }
 
 @media (max-width: 640px) {
@@ -813,10 +820,10 @@ dialog.ec30-dlg::backdrop {
     min-width: 264px;
     max-width: 310px;
   }
-  .ec30-dlg-head {
-    padding: 15px 16px 12px;
+  dialog.ec30-dlg .ec30-dlg-head {
+    padding: 13px 14px 11px !important;
   }
-  .ec30-dlg-body {
-    padding: 14px 16px 18px;
+  dialog.ec30-dlg .ec30-dlg-body {
+    padding: 13px 14px 18px !important;
   }
 }
