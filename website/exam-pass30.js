@@ -400,31 +400,32 @@
     const yPrice = fmtBaht(st.plan?.price_yearly_thb || 290);
     const nickRaw = String(st.user_name || cachedSessionUser?.user_metadata?.nickname || '').replace(/^น้อง\s*/, '').trim();
 
-    // TIER 1: Active Course VIP Student (Airy BioAre Pastel Lavender-Mint Crest)
+    // TIER 1: Active Course VIP Student (Refined BioAre Editorial Pearl Crest)
     if (st.pass_source === 'active_course' || (st.has_full_pass && courses.length > 0 && st.pass_source !== 'paid' && st.pass_source !== 'voucher')) {
       const chipsHtml = courses.length
         ? `<div class="ep30-course-chips">${courses
-            .slice(0, 3)
+            .slice(0, 2)
             .map((c) => {
-              const meta = c.daysLeft ? ` · เหลือ ${c.daysLeft} วัน` : c.remainingHours ? ` · เหลือ ${c.remainingHours} ชม.` : '';
-              return `<span class="ep30-cchip">${c.kind === 'live' ? '🎓' : '🎬'} ${esc(c.title)}${esc(meta)}</span>`;
+              const meta = c.daysLeft ? `เหลือ ${c.daysLeft} วัน` : c.remainingHours ? `เหลือ ${c.remainingHours} ชม.` : '';
+              return `<span class="ep30-cchip"><i class="ep30-cchip-dot" aria-hidden="true"></i><span class="ep30-cchip-name">${esc(c.title)}</span>${meta ? `<em class="ep30-cchip-meta">${esc(meta)}</em>` : ''}</span>`;
             })
-            .join('')}${courses.length > 3 ? `<span class="ep30-cchip is-more">+${courses.length - 3} คอร์ส</span>` : ''}</div>`
+            .join('')}${courses.length > 2 ? `<span class="ep30-cchip is-more">+${courses.length - 2} คอร์ส</span>` : ''}</div>`
         : '';
       return `
         <div class="ep30-bar is-tier-course ${inExam ? '' : 'is-in-portal'}">
-          <div class="ep30-bar-l">
-            <div class="ep30-bar-txt">
-              <div class="ep30-bar-top">
-                <span class="ep30-bar-ic">${IC.cap}</span>
-                <span class="ep30-tier-pill is-course">✦ VIP นักเรียนคอร์ส</span>
-                <span class="ep30-free-tag">ปลดล็อกฟรีครบทุกชุด</span>
+          <div class="ep30-vip-row">
+            <span class="ep30-vip-emblem" aria-hidden="true">${IC.cap}</span>
+            <div class="ep30-vip-copy">
+              <div class="ep30-vip-eyebrow">
+                <i class="ep30-vip-live-dot" aria-hidden="true"></i>
+                <span>สิทธิ์นักเรียนคอร์ส BioAre</span>
               </div>
-              <strong class="ep30-vip-title">สิทธิ์พิเศษสำหรับ${nickRaw ? `น้อง${esc(nickRaw)}` : 'นักเรียนคอร์สปัจจุบัน'} · สุ่มฝึกไม่จำกัด &amp; ถาม Mito AI ฟรี</strong>
-              ${chipsHtml}
+              <strong class="ep30-vip-title">ปลดล็อกคลังข้อสอบฟรีครบทุกชุด</strong>
+              <p class="ep30-vip-sub">สุ่มฝึกไม่จำกัด &amp; ถามน้อง Mito AI ฟรี${nickRaw ? ` สำหรับน้อง${esc(nickRaw)}` : ''}</p>
             </div>
+            ${inExam ? `<div class="ep30-bar-r"><a class="ep30-btn is-course-go" href="${regBase}#dashboard">ห้องเรียน ↗</a></div>` : ''}
           </div>
-          ${inExam ? `<div class="ep30-bar-r"><a class="ep30-btn is-course-go" href="${regBase}#dashboard">ห้องเรียนของฉัน ↗</a></div>` : ''}
+          ${chipsHtml}
         </div>`;
     }
 
