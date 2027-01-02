@@ -248,7 +248,8 @@ dialog.ref30-share-dlg::backdrop{background:rgba(27,21,52,.48);backdrop-filter:b
   body.signed header,header{width:min(94%,1200px)!important;padding:12px 0 10px!important;gap:6px!important;flex-wrap:nowrap!important;justify-content:space-between!important}
   header .brand{font-size:15.5px!important;gap:6px!important;letter-spacing:-.02em}
   header .brand img{width:25px!important;height:25px!important}
-  header .bio-whatsnew-pill{padding:5px 8px!important;font-size:11px!important;min-height:28px!important;height:28px!important;gap:3px!important;margin:0!important}
+  header .bio-whatsnew-pill{padding:5px 9px!important;font-size:11px!important;min-height:28px!important;height:28px!important;gap:3px!important;margin:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
+  header .bio-whatsnew-pill > span:nth-of-type(2){display:inline!important;font-size:11px!important;color:#4a2eb8!important;font-weight:750!important}
   header .bio-whatsnew-pill .bio-new-badge,header .bio-whatsnew-pill .wn-dot{display:none!important}
   header nav{gap:5px!important;font-size:11.5px!important;margin-left:auto!important}
   header nav a:first-of-type:not(:last-of-type){display:none!important}

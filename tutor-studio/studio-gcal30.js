@@ -390,6 +390,7 @@
           ${it.meetingUrl ? `<a class="gcal30-da-pri" href="${esc(it.meetingUrl)}" target="_blank" rel="noopener">🎥 เข้าห้องเรียน ↗</a>` : ''}
           <a class="gcal30-da-gcal" href="${esc(buildGoogleCalLink(it))}" target="_blank" rel="noopener">📆 เพิ่มลง Google Calendar ↗</a>
           ${it.groupId && ctx.onEditGroup ? `<button type="button" class="gcal30-da-soft" id="gcal30EditGrp">🗓️ แก้ไขตารางกลุ่ม</button>` : ''}
+          ${it.rosterId && ctx.onEditStudent ? `<button type="button" class="gcal30-da-soft" id="gcal30EditStu">🗓️ แก้ไขตารางเรียนเดี่ยว</button>` : ''}
           ${it.eventId && ctx.onDeleteEvent ? `<button type="button" class="gcal30-da-del" id="gcal30DelEv">🗑️ ยกเลิกคาบนี้</button>` : ''}
         </div>
       </div>
@@ -398,6 +399,10 @@
     d.querySelector('#gcal30EditGrp')?.addEventListener('click', () => {
       d.close();
       ctx.onEditGroup(it.groupId);
+    });
+    d.querySelector('#gcal30EditStu')?.addEventListener('click', () => {
+      d.close();
+      ctx.onEditStudent(it.rosterId);
     });
     d.querySelector('#gcal30DelEv')?.addEventListener('click', () => {
       d.close();
