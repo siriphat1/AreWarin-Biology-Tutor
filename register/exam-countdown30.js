@@ -8,10 +8,40 @@
   'use strict';
 
   const SUPABASE_FN_URL = 'https://ihmiqtwclnqrezsnswfz.supabase.co/functions/v1/bioare-exam-countdown';
-  const CACHE_KEY = 'bioare_exam_countdown_cache_v1';
+  const CACHE_KEY = 'bioare_exam_countdown_cache_v2';
   const PLAN_CACHE_PREFIX = 'bioare_mito_study_plan_v1_';
   const TASK_DONE_PREFIX = 'bioare_mito_plan_tasks_v1_';
-  const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+  const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
+
+  function fmtThaiDateShort(iso) {
+    const d = new Date(`${String(iso || '').slice(0, 10)}T12:00:00+07:00`);
+    if (!Number.isFinite(+d)) return String(iso || '');
+    return d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Bangkok' });
+  }
+
+  async function fetchDbExamDates() {
+    try {
+      const sb = window.AreWarinAPI?.sb;
+      if (sb && typeof sb.rpc === 'function') {
+        const { data, error } = await sb.rpc('bioare_exam_dates_list30');
+        if (!error && Array.isArray(data)) return data;
+      }
+      const cfg = window.BIOARE_CFG || window.AREWARIN_CONFIG || {};
+      const url = cfg.url || 'https://ihmiqtwclnqrezsnswfz.supabase.co';
+      const key = cfg.anon || cfg.anonKey || '';
+      if (!key) return null;
+      const res = await fetch(`${url}/rest/v1/rpc/bioare_exam_dates_list30`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: key, Authorization: `Bearer ${key}` },
+        body: '{}'
+      });
+      if (!res.ok) return null;
+      const data = await res.json().catch(() => null);
+      return Array.isArray(data) ? data : null;
+    } catch {
+      return null;
+    }
+  }
 
   const esc = (v) =>
     String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -75,18 +105,18 @@
   }
 
   async function fetchCountdowns(forceRefresh = false) {
-    if (!forceRefresh) {
+    const today = bkkTodayIso();
+    // Instant paint from cache while DB refreshes live in background
+    if (!forceRefresh && !exams.length) {
       try {
         const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
         if (cached && Array.isArray(cached.exams) && cached.exams.length && Date.now() - Number(cached.ts || 0) < CACHE_TTL_MS) {
-          const today = bkkTodayIso();
           const upcoming = cached.exams.filter((x) => x.exam_date && x.exam_date >= today);
-          if (upcoming.length >= 3) {
+          if (upcoming.length) {
             exams = upcoming;
             sourceNote = cached.source_note || '';
             aiPowered = Boolean(cached.ai_powered);
             renderSection();
-            return;
           }
         }
       } catch {}
@@ -94,12 +124,53 @@
 
     if (!exams.length) {
       exams = buildLocalFallbackExams();
-      sourceNote = 'กำลังซิงก์กำหนดการล่าสุดจากน้อง Mito AI…';
+      sourceNote = 'กำลังซิงก์กำหนดการล่าสุด…';
     }
     loading = true;
     renderSection();
 
     try {
+      // 1) Authoritative Global BioAre Exam Calendar (DB-backed · synced across all classes!)
+      const dbRows = await fetchDbExamDates();
+      if (Array.isArray(dbRows) && dbRows.length) {
+        const normalized = dbRows
+          .filter((x) => x && x.exam_date && String(x.exam_date).slice(0, 10) >= today)
+          .map((x) => {
+            const iso = String(x.exam_date).slice(0, 10);
+            return {
+              id: String(x.slug || x.id || ''),
+              db_id: x.id,
+              name: String(x.name || ''),
+              short_name: String(x.short_name || x.name || ''),
+              group: ['tcas', 'olympiad', 'm4'].includes(x.group) ? x.group : 'tcas',
+              exam_date: iso,
+              date_label: fmtThaiDateShort(iso),
+              grades: Array.isArray(x.grades) && x.grades.length ? x.grades : ['ม.4', 'ม.5', 'ม.6'],
+              icon: String(x.icon || '📘'),
+              exam_category: String(x.exam_category || 'A-Level'),
+              official_source: String(x.official_source || 'ทปอ. (myTCAS)'),
+              tip: String(x.tip || ''),
+              is_verified: Boolean(x.is_verified)
+            };
+          })
+          .sort((a, b) => a.exam_date.localeCompare(b.exam_date));
+        if (normalized.length) {
+          exams = normalized;
+          const anyVerified = normalized.some((x) => x.is_verified);
+          sourceNote = anyVerified
+            ? '✓ อัปเดตกำหนดการสอบโดยทีม BioAre Academy'
+            : 'ตารางสอบกลาง BioAre Academy · ทปอ. / มข. / สอวน.';
+          aiPowered = false;
+          try {
+            localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), exams, source_note: sourceNote, ai_powered: false }));
+          } catch {}
+          loading = false;
+          renderSection();
+          return;
+        }
+      }
+
+      // 2) Fallback to Mito AI Edge Function only when DB has no upcoming exams
       const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
       const tm = ctrl ? setTimeout(() => ctrl.abort(), 16000) : null;
       const res = await fetch(SUPABASE_FN_URL, {
@@ -111,7 +182,6 @@
       if (tm) clearTimeout(tm);
       const data = await res.json().catch(() => null);
       if (res.ok && data?.ok && Array.isArray(data.exams) && data.exams.length) {
-        const today = bkkTodayIso();
         const upcoming = data.exams.filter((x) => x.exam_date && x.exam_date >= today);
         if (upcoming.length) {
           exams = upcoming;

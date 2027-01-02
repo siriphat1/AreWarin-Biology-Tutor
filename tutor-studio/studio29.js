@@ -20,9 +20,14 @@
   const navEl = $('#s29Nav');
   const timePane = $('#s29TimePane');
   const managePane = $('#s29ManagePane');
+  const todayBanner = $('#s29TodayBanner');
 
   let state = null;
   let holidaysList = [];
+  let examDatesList = [];
+  let todayViewDay = 'today'; // 'today' | 'tomorrow'
+  let todayScope = 'all'; // 'all' | 'mine' (manager toggle)
+  let todayCollapsed = false;
   const route30=new URLSearchParams(location.search).get('tab');
   let time30=['group','meet','history','manual'].includes(route30)?route30:'';
   let videoSub = route30 === 'replays' ? 'replays' : route30 === 'bundles' ? 'bundles' : route30 === 'exams' ? 'exams' : 'courses'; // 'courses' | 'bundles' | 'replays' | 'exams'
@@ -81,14 +86,279 @@
     if (activeTab === 'classtime') {
       timePane.classList.remove('s29-hidden');
       managePane.classList.add('s29-hidden');
+      renderTodayTeachingAlert();
       Promise.resolve(window.BioClassTime?.reload?.()).then(()=>{
         if(time30){document.querySelector('[data-ct-mode="'+time30+'"]')?.click();time30=''}
       });
     } else {
+      todayBanner?.classList.add('s29-hidden');
       timePane.classList.add('s29-hidden');
       managePane.classList.remove('s29-hidden');
       renderManageList();
     }
+  }
+
+  function buildDayTeachingItems(targetIso, filterTutorId = '') {
+    if (!state) return { items: [], holiday: null };
+    const parseIso = (iso) => {
+      const [y, m, d] = String(iso).split('-').map(Number);
+      return new Date(Date.UTC(y, (m || 1) - 1, d || 1, 12, 0, 0));
+    };
+    const wdRaw = parseIso(targetIso).getUTCDay();
+    const targetWd = wdRaw === 0 ? 7 : wdRaw;
+    const hol = findHolidayForDate(targetIso);
+    const groupMap = new Map((state.groups || []).map((g) => [String(g.id), g]));
+    const fmtHM = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+
+    const items = [];
+    const fixedGroupKeys = new Set();
+    const fixedStudentKeys = new Set();
+
+    // 1. Scheduled events on targetIso
+    for (const ev of state.events || []) {
+      if (filterTutorId && String(ev.tutor) !== String(filterTutorId)) continue;
+      const stDt = new Date(ev.start);
+      const enDt = new Date(ev.end);
+      if (Number.isNaN(stDt.getTime()) || Number.isNaN(enDt.getTime())) continue;
+      const stIso = stDt.toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
+      if (stIso !== targetIso) continue;
+      const stHM = stDt.toLocaleTimeString('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', hour12: false });
+      const enHM = enDt.toLocaleTimeString('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', hour12: false });
+      const stM = parseTimeMin(stHM);
+      const enM = Math.max(stM + 30, parseTimeMin(enHM));
+      const grp = ev.groupId ? groupMap.get(String(ev.groupId)) : null;
+      const members = grp && Array.isArray(grp.members) ? grp.members : [];
+      const who = ev.isGroup
+        ? String(ev.name || grp?.name || ev.title || 'คลาสกลุ่ม').replace(/^👥\s*/, '')
+        : (ev.nickname ? `${ev.nickname} (${ev.name})` : ev.name || 'นักเรียน');
+      items.push({
+        kind: ev.isGroup ? 'group' : 'private',
+        startMin: stM,
+        endMin: enM,
+        startHM: stHM,
+        endHM: enHM,
+        who,
+        course: ev.course || grp?.course || ev.title || '',
+        tutorId: ev.tutor,
+        tutorName: findTeacher(ev.tutor)?.name || 'ติวเตอร์',
+        mode: ev.mode || grp?.mode || 'online',
+        location: ev.location || grp?.location || '',
+        meetingUrl: ev.meetingUrl || '',
+        membersCount: grp ? Number(grp.membersCount || members.length || 0) : 1,
+        members,
+        paused: false
+      });
+      if (ev.groupId) fixedGroupKeys.add(`${ev.groupId}|${stHM}`);
+      else fixedStudentKeys.add(`${String(ev.name || '').toLowerCase()}|${stHM}`);
+    }
+
+    // 2. Recurring Group Weekly Schedules
+    for (const g of state.groups || []) {
+      if (filterTutorId && String(g.tutor) !== String(filterTutorId)) continue;
+      const schs = Array.isArray(g.schedules) ? g.schedules : [];
+      if (!schs.length) continue;
+      const gStart = g.startDate ? String(g.startDate).slice(0, 10) : '';
+      const gEnd = g.endDate ? String(g.endDate).slice(0, 10) : '';
+      if (gStart && targetIso < gStart) continue;
+      if (gEnd && targetIso > gEnd) continue;
+      const members = Array.isArray(g.members) ? g.members : [];
+      for (const s of schs) {
+        if (Number(s.weekday) !== targetWd) continue;
+        const stM = parseTimeMin(s.start);
+        const enM = parseTimeMin(s.end);
+        if (!Number.isFinite(stM) || !Number.isFinite(enM) || enM <= stM) continue;
+        const stHM = fmtHM(stM);
+        if (fixedGroupKeys.has(`${g.id}|${stHM}`)) continue;
+        items.push({
+          kind: 'group',
+          startMin: stM,
+          endMin: enM,
+          startHM: stHM,
+          endHM: fmtHM(enM),
+          who: g.name || 'คลาสกลุ่ม',
+          course: g.course || 'คลาสกลุ่ม',
+          tutorId: g.tutor,
+          tutorName: findTeacher(g.tutor)?.name || 'ติวเตอร์',
+          mode: g.mode || 'online',
+          location: g.location || '',
+          meetingUrl: '',
+          membersCount: Number(g.membersCount || members.length || 0),
+          members,
+          paused: Boolean(hol)
+        });
+      }
+    }
+
+    // 3. Recurring 1-on-1 Weekly Students
+    for (const r of state.roster || []) {
+      if (filterTutorId && String(r.tutor) !== String(filterTutorId)) continue;
+      const slots = Array.isArray(r.studySlots) ? r.studySlots : [];
+      if (!slots.length) continue;
+      for (const sl of slots) {
+        if (Number(sl.weekday) !== targetWd) continue;
+        const stM = parseTimeMin(sl.start);
+        const enM = parseTimeMin(sl.end);
+        if (!Number.isFinite(stM) || !Number.isFinite(enM) || enM <= stM) continue;
+        const stHM = fmtHM(stM);
+        if (fixedStudentKeys.has(`${String(r.name || '').toLowerCase()}|${stHM}`)) continue;
+        items.push({
+          kind: 'private',
+          startMin: stM,
+          endMin: enM,
+          startHM: stHM,
+          endHM: fmtHM(enM),
+          who: r.nickname ? `${r.nickname} (${r.name})` : (r.name || 'นักเรียน'),
+          course: r.course || 'เรียนเดี่ยว 1-on-1',
+          tutorId: r.tutor,
+          tutorName: findTeacher(r.tutor)?.name || 'ติวเตอร์',
+          mode: 'online',
+          location: '',
+          meetingUrl: '',
+          membersCount: 1,
+          members: [],
+          hoursLeft: r.hoursUnlimited ? '' : Number(r.hoursTotal || 0) > 0 ? `${Math.max(0, Number(r.hoursTotal) - Number(r.hoursUsed || 0))} ชม.` : '',
+          paused: Boolean(hol)
+        });
+      }
+    }
+
+    items.sort((a, b) => a.startMin - b.startMin || a.who.localeCompare(b.who));
+    return { items, holiday: hol };
+  }
+
+  function renderTodayTeachingAlert() {
+    if (!todayBanner || !state) return;
+    if (activeTab !== 'classtime') {
+      todayBanner.classList.add('s29-hidden');
+      return;
+    }
+    todayBanner.classList.remove('s29-hidden');
+    const isMgr = !!state.manager;
+    const ownTutorId = state.self || state.teachers.find((t) => /พี่อาร์/.test(t.name || ''))?.id || '';
+    const filterTid = isMgr ? (todayScope === 'mine' ? ownTutorId : '') : ownTutorId;
+
+    const todayIso = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
+    const tmDt = new Date(todayIso + 'T12:00:00+07:00');
+    tmDt.setDate(tmDt.getDate() + 1);
+    const tomorrowIso = tmDt.toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
+
+    const todayData = buildDayTeachingItems(todayIso, filterTid);
+    const tomorrowData = buildDayTeachingItems(tomorrowIso, filterTid);
+    const viewIso = todayViewDay === 'tomorrow' ? tomorrowIso : todayIso;
+    const cur = todayViewDay === 'tomorrow' ? tomorrowData : todayData;
+
+    const nowParts = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', hour12: false }).split(':');
+    const nowMin = Number(nowParts[0]) * 60 + Number(nowParts[1]);
+    const activeCount = cur.items.filter((x) => !x.paused).length;
+    const liveNow = todayViewDay === 'today' && cur.items.some((x) => !x.paused && nowMin >= x.startMin && nowMin < x.endMin);
+    const dayDateLabel = new Date(viewIso + 'T12:00:00+07:00').toLocaleDateString('th-TH', {
+      weekday: 'long', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Bangkok'
+    });
+
+    const countBadgeCls = liveNow ? 'is-live' : activeCount === 0 ? 'is-free' : '';
+    const countBadgeTxt = liveNow
+      ? `🟢 กำลังสอน · ${activeCount} คาบ`
+      : activeCount > 0
+        ? `${todayViewDay === 'tomorrow' ? 'พรุ่งนี้' : 'วันนี้'}มีสอน ${activeCount} คาบ`
+        : (cur.holiday ? '🏖️ วันหยุดเรียน' : `${todayViewDay === 'tomorrow' ? 'พรุ่งนี้' : 'วันนี้'}ยังไม่มีคาบสอน`);
+
+    const holStrip = cur.holiday
+      ? `<div class="s29-today-hol"><span>🏖️</span><div><strong>${todayViewDay === 'tomorrow' ? 'พรุ่งนี้ตรงกับวันหยุด:' : 'วันนี้ตรงกับวันหยุด:'} ${esc(cur.holiday.title || 'วันหยุดเรียน')}</strong>${cur.holiday.note ? ` · ${esc(cur.holiday.note)}` : ' · คาบประจำสัปดาห์จะพักสอนอัตโนมัติ'}</div></div>`
+      : '';
+
+    const fmtStatus = (it) => {
+      if (it.paused) return { cls: 'is-paused', label: '🏖️ งดสอน' };
+      if (todayViewDay === 'tomorrow') return { cls: '', label: 'พรุ่งนี้' };
+      if (nowMin >= it.startMin && nowMin < it.endMin) return { cls: 'is-now', label: '🟢 กำลังสอน' };
+      if (nowMin >= it.endMin) return { cls: 'is-done', label: '✓ เสร็จแล้ว' };
+      const diff = it.startMin - nowMin;
+      if (diff <= 60) return { cls: '', label: `⏰ อีก ${diff} นาที` };
+      const h = Math.floor(diff / 60);
+      const m = diff % 60;
+      return { cls: '', label: m ? `อีก ${h} ชม. ${m} น.` : `อีก ${h} ชม.` };
+    };
+
+    const rowsHtml = cur.items.length
+      ? `<div class="s29-today-list">${cur.items.map((it) => {
+          const st = fmtStatus(it);
+          const memList = (it.members || []).slice(0, 6).map((m) => {
+            const nm = typeof m === 'string' ? m : (m.nickname || m.name || '');
+            return nm ? `<span>${esc(nm)}</span>` : '';
+          }).filter(Boolean).join('');
+          const memMore = (it.members || []).length > 6 ? `<span>+${it.members.length - 6} คน</span>` : '';
+          return `<article class="s29-today-row ${st.cls}">
+            <div class="s29-today-row-l">
+              <div class="s29-today-time">
+                <b>${esc(it.startHM)}–${esc(it.endHM)}</b>
+                <small>${st.label}</small>
+              </div>
+              <div class="s29-today-info">
+                <div class="s29-today-who">
+                  <span>${it.kind === 'group' ? '👥' : '👤'} ${esc(it.who)}</span>
+                  <span class="s29-today-tag ${it.kind === 'group' ? '' : 'is-pri'}">${it.kind === 'group' ? `คลาสกลุ่ม · ${it.membersCount} คน` : 'เรียนเดี่ยว'}</span>
+                  ${isMgr && todayScope === 'all' ? `<span class="s29-today-tag is-tutor">${esc(it.tutorName)}</span>` : ''}
+                  ${it.paused ? '<span class="s29-today-tag is-pause">พักตามวันหยุด</span>' : ''}
+                </div>
+                <div class="s29-today-meta">${esc(it.course)}${it.location ? ' · 📍 ' + esc(it.location) : it.mode === 'online' ? ' · 💻 Online' : ''}${it.hoursLeft ? ' · เหลือ ' + esc(it.hoursLeft) : ''}</div>
+                ${memList ? `<div class="s29-today-members">${memList}${memMore}</div>` : ''}
+              </div>
+            </div>
+            <div class="s29-today-acts">
+              ${it.meetingUrl ? `<a class="s29-btn s29-btn--primary s29-btn--sm" href="${esc(it.meetingUrl)}" target="_blank" rel="noopener">เข้าห้อง ↗</a>` : ''}
+              <button type="button" class="s29-btn s29-btn--sm" data-s29-today-act="open_gcal">ปฏิทิน →</button>
+            </div>
+          </article>`;
+        }).join('')}</div>`
+      : `<div class="s29-today-empty">
+          <span>${todayViewDay === 'tomorrow' ? 'พรุ่งนี้ยังไม่มีคาบสอนในตารางครับ' : 'วันนี้ไม่มีคาบสอนในตารางครับ พักผ่อนหรือเตรียมสื่อการสอนได้เลย ✨'}</span>
+          ${todayViewDay === 'today' && tomorrowData.items.filter((x) => !x.paused).length > 0
+            ? `<button type="button" class="s29-btn s29-btn--sm" data-s29-today-day="tomorrow">ดูตารางพรุ่งนี้ (${tomorrowData.items.filter((x) => !x.paused).length} คาบ) →</button>`
+            : `<button type="button" class="s29-btn s29-btn--sm" data-s29-today-act="open_gcal">🗓️ เปิดปฏิทินทั้งหมด</button>`}
+        </div>`;
+
+    todayBanner.innerHTML = `
+      <div class="s29-today-card">
+        <div class="s29-today-head">
+          <div class="s29-today-hl">
+            <div class="s29-today-ic">🔔</div>
+            <div style="min-width:0">
+              <div class="s29-today-title-row">
+                <h2 class="s29-today-title">${todayViewDay === 'tomorrow' ? 'พรุ่งนี้สอนใครบ้าง' : 'วันนี้สอนใครบ้าง'}</h2>
+                <span class="s29-today-count ${countBadgeCls}">${countBadgeTxt}</span>
+              </div>
+              <div class="s29-today-sub">${esc(dayDateLabel)}</div>
+            </div>
+          </div>
+          <div class="s29-today-ctrls">
+            <div class="s29-today-seg" role="tablist" aria-label="เลือกวัน">
+              <button type="button" class="${todayViewDay === 'today' ? 'is-on' : ''}" data-s29-today-day="today">วันนี้ (${todayData.items.filter((x) => !x.paused).length})</button>
+              <button type="button" class="${todayViewDay === 'tomorrow' ? 'is-on' : ''}" data-s29-today-day="tomorrow">พรุ่งนี้ (${tomorrowData.items.filter((x) => !x.paused).length})</button>
+            </div>
+            ${isMgr ? `<div class="s29-today-seg" role="tablist" aria-label="ขอบเขตครู">
+              <button type="button" class="${todayScope === 'all' ? 'is-on' : ''}" data-s29-today-scope="all">ครูทุกคน</button>
+              <button type="button" class="${todayScope === 'mine' ? 'is-on' : ''}" data-s29-today-scope="mine">ของฉัน</button>
+            </div>` : ''}
+            <button type="button" class="s29-btn s29-btn--sm" data-s29-today-act="open_gcal">🗓️ ปฏิทิน</button>
+            <button type="button" class="s29-btn s29-btn--sm" data-s29-today-act="toggle_fold" aria-label="ย่อหรือขยาย">${todayCollapsed ? 'แสดง ▾' : 'ย่อ ▴'}</button>
+          </div>
+        </div>
+        ${todayCollapsed ? '' : holStrip + rowsHtml}
+      </div>
+    `;
+
+    todayBanner.querySelectorAll('[data-s29-today-day]').forEach((b) => {
+      b.onclick = () => { todayViewDay = b.dataset.s29TodayDay; todayCollapsed = false; renderTodayTeachingAlert(); };
+    });
+    todayBanner.querySelectorAll('[data-s29-today-scope]').forEach((b) => {
+      b.onclick = () => { todayScope = b.dataset.s29TodayScope; renderTodayTeachingAlert(); };
+    });
+    todayBanner.querySelectorAll('[data-s29-today-act="open_gcal"]').forEach((b) => {
+      b.onclick = () => { scheduleSub = 'calendar'; showTab('events'); };
+    });
+    todayBanner.querySelector('[data-s29-today-act="toggle_fold"]')?.addEventListener('click', () => {
+      todayCollapsed = !todayCollapsed;
+      renderTodayTeachingAlert();
+    });
   }
 
   function teacherOptions(current, includeAll = false) {
@@ -187,18 +457,19 @@
     const isGroupsView = activeTab === 'events' && scheduleSub === 'groups';
     const isStudentsView = activeTab === 'events' && scheduleSub === 'students';
     const isHolidaysView = activeTab === 'events' && scheduleSub === 'holidays';
+    const isExamsView = activeTab === 'events' && scheduleSub === 'exams';
     const addLabel = {
       live: '＋ เพิ่มคอร์สสด',
       video: '＋ เพิ่มวิดีโอคอร์ส',
       teachers: '＋ เพิ่มติวเตอร์',
-      events: isAvailView ? '＋ เพิ่มช่วงเวลาว่าง' : isHolidaysView ? '＋ แจ้งหยุดล่วงหน้า' : '＋ นัดคาบเรียน'
+      events: isAvailView ? '＋ เพิ่มช่วงเวลาว่าง' : isHolidaysView ? '＋ แจ้งหยุดล่วงหน้า' : isExamsView ? '＋ เพิ่มสนามสอบ' : '＋ นัดคาบเรียน'
     }[activeTab];
     const heading =
       activeTab === 'teachers'
         ? isMgr
           ? 'ทีมติวเตอร์ทั้งหมด'
           : 'โปรไฟล์ของฉัน'
-        : { live: 'คอร์สสด', video: 'วิดีโอคอร์ส', events: isCalendarView ? 'ปฏิทินตารางสอน' : isAvailView ? 'ตารางเวลาว่าง' : isGroupsView ? 'ตารางคลาสกลุ่ม' : isStudentsView ? 'ตารางเรียนเดี่ยว (1-on-1)' : isHolidaysView ? 'แจ้งหยุดเรียนล่วงหน้า' : 'ตารางเรียนล่วงหน้า' }[activeTab];
+        : { live: 'คอร์สสด', video: 'วิดีโอคอร์ส', events: isCalendarView ? 'ปฏิทินตารางสอน' : isAvailView ? 'ตารางเวลาว่าง' : isGroupsView ? 'ตารางคลาสกลุ่ม' : isStudentsView ? 'ตารางเรียนเดี่ยว (1-on-1)' : isHolidaysView ? 'แจ้งหยุดเรียนล่วงหน้า' : isExamsView ? 'จัดการวันสนามสอบ' : 'ตารางเรียนล่วงหน้า' }[activeTab];
 
     const nowMsList = Date.now();
     const listData = (state[activeTab] || []).filter((x) => {
@@ -320,11 +591,12 @@
     const upcomingHols = (holidaysList || [])
       .filter((h) => h && h.starts && String(h.ends || h.starts) >= todayBkkIso)
       .sort((a, b) => String(a.starts).localeCompare(String(b.starts)));
-    const total30 = isAvailView ? availForSelected.length : isGroupsView ? groupsList.length : isStudentsView ? studentsList.length : isHolidaysView ? upcomingHols.length : state[activeTab].length;
+    const sortedExams = [...(examDatesList || [])].sort((a, b) => String(a.exam_date || '').localeCompare(String(b.exam_date || '')));
+    const total30 = isAvailView ? availForSelected.length : isGroupsView ? groupsList.length : isStudentsView ? studentsList.length : isHolidaysView ? upcomingHols.length : isExamsView ? sortedExams.length : state[activeTab].length;
     const activeAvailName = findTeacher(activeAvailTutor)?.name || 'ฉัน';
     const upcomingEvCount = (state.events || []).filter((x) => !x.end || new Date(x.end).getTime() >= nowMsList).length;
-    const summary30={video:total30+' คอร์ส · '+count30+' บทเรียน',live:total30+' คอร์ส · '+state.live.filter(x=>x.active).length+' เปิดรับสมัคร',events:isCalendarView?'มุมมอง Google Calendar · แสดงคลาสกลุ่ม + เรียนเดี่ยว + คาบนัด + วันหยุด':isAvailView?activeAvailName+' · '+total30+' รอบเวลาในตารางว่าง':isGroupsView?total30+' คลาสกลุ่ม · ลิงก์เวลาไม่ว่างอัตโนมัติ':isStudentsView?total30+' นักเรียนเรียนเดี่ยว · ตั้งวัน-เวลา + ล็อกเวลาไม่ว่างเหมือนคลาสกลุ่ม':isHolidaysView?upcomingHols.length+' ประกาศหยุดเรียนล่วงหน้า · แสดงอัตโนมัติบนหน้าหลักนักเรียน & ข้ามวันหยุดในตารางสอน':upcomingEvCount+' นัดหมายล่วงหน้า',teachers:isMgr?total30+' โปรไฟล์':esc(findTeacher(state.self)?.full||teacher)};
-    const sub30={video:isMgr?'วิดีโอทั้งหมด':'คอร์สของฉัน',live:'รายการคอร์สสด',events:isCalendarView?'ปฏิทินสอนแบบ Google Calendar (กดที่คาบเพื่อดูว่าสอนใครบ้าง)':isAvailView?'ตารางเวลาว่างของ '+activeAvailName:isGroupsView?'ตั้งวัน-เวลาเรียนของแต่ละคลาสกลุ่ม (ล็อกเวลาไม่ว่างให้อัตโนมัติ)':isStudentsView?'ตั้งวัน-เวลาเรียนของนักเรียนเรียนเดี่ยว (ซิงก์ปฏิทิน + ล็อกเวลาไม่ว่างอัตโนมัติ)':isHolidaysView?'ประกาศหยุดเรียนล่วงหน้า (แสดงในระบบนักเรียน + ปฏิทิน + คำนวณวันจบคอร์สอัตโนมัติ)':'รายการนัดหมายคาบเรียน',teachers:isMgr?'รายชื่อผู้สอน':'ข้อมูลการสอน'};
+    const summary30={video:total30+' คอร์ส · '+count30+' บทเรียน',live:total30+' คอร์ส · '+state.live.filter(x=>x.active).length+' เปิดรับสมัคร',events:isCalendarView?'มุมมอง Google Calendar · แสดงคลาสกลุ่ม + เรียนเดี่ยว + คาบนัด + วันหยุด':isAvailView?activeAvailName+' · '+total30+' รอบเวลาในตารางว่าง':isGroupsView?total30+' คลาสกลุ่ม · ลิงก์เวลาไม่ว่างอัตโนมัติ':isStudentsView?total30+' นักเรียนเรียนเดี่ยว · ตั้งวัน-เวลา + ล็อกเวลาไม่ว่างเหมือนคลาสกลุ่ม':isHolidaysView?upcomingHols.length+' ประกาศหยุดเรียนล่วงหน้า · แสดงอัตโนมัติบนหน้าหลักนักเรียน & ข้ามวันหยุดในตารางสอน':isExamsView?sortedExams.length+' สนามสอบกลาง · แก้ไขแล้วอัปเดตแสดงในทุกคลาสทันที':upcomingEvCount+' นัดหมายล่วงหน้า',teachers:isMgr?total30+' โปรไฟล์':esc(findTeacher(state.self)?.full||teacher)};
+    const sub30={video:isMgr?'วิดีโอทั้งหมด':'คอร์สของฉัน',live:'รายการคอร์สสด',events:isCalendarView?'ปฏิทินสอนแบบ Google Calendar (กดที่คาบเพื่อดูว่าสอนใครบ้าง)':isAvailView?'ตารางเวลาว่างของ '+activeAvailName:isGroupsView?'ตั้งวัน-เวลาเรียนของแต่ละคลาสกลุ่ม (ล็อกเวลาไม่ว่างให้อัตโนมัติ)':isStudentsView?'ตั้งวัน-เวลาเรียนของนักเรียนเรียนเดี่ยว (ซิงก์ปฏิทิน + ล็อกเวลาไม่ว่างอัตโนมัติ)':isHolidaysView?'ประกาศหยุดเรียนล่วงหน้า (แสดงในระบบนักเรียน + ปฏิทิน + คำนวณวันจบคอร์สอัตโนมัติ)':isExamsView?'จัดการวัน “สนามสอบที่ใกล้ถึง” (แก้ไขแล้วซิงก์แสดงให้นักเรียนทุกคลาสทันที)':'รายการนัดหมายคาบเรียน',teachers:isMgr?'รายชื่อผู้สอน':'ข้อมูลการสอน'};
     const scheduleSwitchHtml = activeTab === 'events'
       ? `<div class="s29-subtabs" role="tablist" aria-label="หมวดตาราง">
           <button type="button" class="s29-subtab ${scheduleSub === 'calendar' ? 'is-active' : ''}" data-s29-sched="calendar">🗓️ ปฏิทิน (Google Calendar)</button>
@@ -332,6 +604,7 @@
           <button type="button" class="s29-subtab ${scheduleSub === 'students' ? 'is-active' : ''}" data-s29-sched="students">👤 เรียนเดี่ยว (${(state.roster || []).length})</button>
           <button type="button" class="s29-subtab ${scheduleSub === 'events' ? 'is-active' : ''}" data-s29-sched="events">📅 คาบนัดล่วงหน้า (${upcomingEvCount})</button>
           <button type="button" class="s29-subtab ${scheduleSub === 'holidays' ? 'is-active' : ''}" data-s29-sched="holidays">🏖️ แจ้งหยุด (${upcomingHols.length})</button>
+          <button type="button" class="s29-subtab ${scheduleSub === 'exams' ? 'is-active' : ''}" data-s29-sched="exams">🎯 วันสอบ (${sortedExams.length})</button>
           <button type="button" class="s29-subtab ${scheduleSub === 'availability' ? 'is-active' : ''}" data-s29-sched="availability">⏰ ตารางว่าง (${availForSelected.length})</button>
         </div>`
       : '';
@@ -339,6 +612,48 @@
     let finalBodyHtml = `<div class="${['live','video'].includes(activeTab)?'tiles30':'s29-list'}">${cardsHtml}</div>`;
     if (isCalendarView) {
       finalBodyHtml = '<div id="s29GcalMount"></div>';
+    } else if (isExamsView) {
+      const fmtThD = (iso) => {
+        const d = new Date(String(iso) + 'T12:00:00+07:00');
+        return Number.isFinite(+d) ? d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Bangkok' }) : iso;
+      };
+      const daysDiff = (iso) => {
+        const a = new Date(todayBkkIso + 'T12:00:00+07:00').getTime();
+        const b = new Date(String(iso) + 'T12:00:00+07:00').getTime();
+        return Math.round((b - a) / 86400000);
+      };
+      const grpLabel = { tcas: 'TCAS / ม.ปลาย', olympiad: 'สอวน.', m4: 'เข้า ม.4' };
+      const filtExams = sortedExams.filter((ex) => {
+        const hay = [ex.name, ex.short_name, ex.official_source, ex.exam_category, ex.tip, ...(ex.grades || [])].join(' ').toLowerCase();
+        return hay.includes(searchTerm.trim().toLowerCase());
+      });
+      finalBodyHtml = filtExams.length
+        ? `<div class="s29-list">${filtExams.map((ex) => {
+            const iso = String(ex.exam_date || '').slice(0, 10);
+            const diff = daysDiff(iso);
+            const pill = diff < 0
+              ? '<span style="display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;background:#fee2e2;color:#b91c1c;font-size:11.5px;font-weight:800">ผ่านมาแล้ว · กดแก้ปีใหม่ได้</span>'
+              : diff === 0
+                ? '<span style="display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;background:#dcfce7;color:#15803d;font-size:11.5px;font-weight:800">🔥 สอบวันนี้!</span>'
+                : `<span style="display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;background:#ede9fe;color:#5b3ec0;font-size:11.5px;font-weight:800">อีก ${diff} วัน</span>`;
+            const grds = Array.isArray(ex.grades) ? ex.grades.join(', ') : '';
+            return `<article class="s29-item" style="align-items:flex-start">
+              <div class="s29-item-left" style="align-items:flex-start">
+                <div class="s29-item-thumb" style="background:linear-gradient(135deg,#ede9fe,#eef2ff);font-size:20px">${esc(ex.icon || '📘')}</div>
+                <div style="min-width:0">
+                  <div class="s29-item-title">${esc(ex.name)} ${pill} ${ex.is_verified ? '<span class="s29-badge is-on">✓ อัปเดตแล้ว</span>' : ''}</div>
+                  <div class="s29-item-meta">📅 ${esc(fmtThD(iso))} · ${esc(ex.official_source || '')} · หมวด ${esc(grpLabel[ex.group] || ex.group || 'TCAS')}${grds ? ` · ชั้น ${esc(grds)}` : ''}</div>
+                  ${ex.tip ? `<div style="margin-top:5px;font-size:12.5px;color:#5b5375;line-height:1.45">💡 ${esc(ex.tip)}</div>` : ''}
+                  <div style="font-size:11.5px;color:#047857;font-weight:600;margin-top:5px">✓ ซิงก์แสดงผลใน “สนามสอบที่ใกล้ถึง” ของนักเรียนทุกคลาสอัตโนมัติ</div>
+                </div>
+              </div>
+              <div class="s29-item-actions" style="flex-wrap:wrap">
+                <button type="button" class="s29-btn s29-btn--primary s29-btn--sm" data-s29-act="exam_date_edit" data-id="${esc(ex.id)}">✏️ แก้ไขวันสอบ</button>
+                <button type="button" class="s29-btn s29-btn--sm s29-btn--danger" data-s29-act="exam_date_delete" data-id="${esc(ex.id)}">ลบ</button>
+              </div>
+            </article>`;
+          }).join('')}</div>`
+        : `<div class="s29-empty">ยังไม่มีข้อมูลวันสนามสอบ<div style="margin-top:12px"><button type="button" class="s29-btn s29-btn--coral s29-btn--sm" data-s29-act="exam_date_new">＋ เพิ่มสนามสอบแรก</button></div></div>`;
     } else if (isHolidaysView) {
       const fmtThD = (iso) => {
         const d = new Date(String(iso) + 'T12:00:00+07:00');
@@ -528,8 +843,8 @@
       return;
     }
 
-    const addAct = isAvailView ? 'slot_new' : isHolidaysView ? 'holiday_new' : 'new';
-    const header30='<div class="prohero30"><div><small><i></i> '+esc(isMgr?'BioAre':teacher||'BioAre')+' &nbsp; / &nbsp; Studio</small><h1>'+(activeTab==='events'?(isAvailView?'ตารางว่างของฉัน':isHolidaysView?'แจ้งหยุดล่วงหน้า':'ตารางเรียน'):heading)+'</h1><p>'+summary30[activeTab]+'</p>'+(canAdd?'<button class="create30" type="button" data-s29-act="'+addAct+'">'+(activeTab==='video'?'＋ สร้างคอร์ส':addLabel)+'</button>':'')+'</div><img src="'+img30+'" alt=""></div>';
+    const addAct = isAvailView ? 'slot_new' : isHolidaysView ? 'holiday_new' : isExamsView ? 'exam_date_new' : 'new';
+    const header30='<div class="prohero30"><div><small><i></i> '+esc(isMgr?'BioAre':teacher||'BioAre')+' &nbsp; / &nbsp; Studio</small><h1>'+(activeTab==='events'?(isAvailView?'ตารางว่างของฉัน':isHolidaysView?'แจ้งหยุดล่วงหน้า':isExamsView?'วันสนามสอบกลาง':'ตารางเรียน'):heading)+'</h1><p>'+summary30[activeTab]+'</p>'+(canAdd?'<button class="create30" type="button" data-s29-act="'+addAct+'">'+(activeTab==='video'?'＋ สร้างคอร์ส':addLabel)+'</button>':'')+'</div><img src="'+img30+'" alt=""></div>';
     managePane.innerHTML = `
       <div class="s29-panel view30-${activeTab} ${isMgr?"all30":""}">${videoSwitchHtml}${header30}
         ${scheduleSwitchHtml}
@@ -544,8 +859,8 @@
           </div>
         </div>
         <div class="s29-toolbar"${isAvailView ? ' style="display:none"' : ''}>
-          <input type="search" id="s29Search" placeholder="${isHolidaysView ? 'ค้นหาประกาศวันหยุด...' : 'ค้นหาชื่อคอร์ส วิชา หรือนักเรียน...'}" value="${esc(searchTerm)}">
-          ${isMgr && activeTab !== 'teachers' && !isHolidaysView ? `<select id="s29TutorFilter" aria-label="กรองตามติวเตอร์">${teacherOptions(tutorFilter, true)}</select>` : ''}
+          <input type="search" id="s29Search" placeholder="${isHolidaysView ? 'ค้นหาประกาศวันหยุด...' : isExamsView ? 'ค้นหาชื่อสนามสอบ เช่น NETSAT, A-Level, สอวน....' : 'ค้นหาชื่อคอร์ส วิชา หรือนักเรียน...'}" value="${esc(searchTerm)}">
+          ${isMgr && activeTab !== 'teachers' && !isHolidaysView && !isExamsView ? `<select id="s29TutorFilter" aria-label="กรองตามติวเตอร์">${teacherOptions(tutorFilter, true)}</select>` : ''}
         </div>
         ${finalBodyHtml}
         <div class="s29-toast" role="status">${esc(toastText)}</div>
@@ -692,7 +1007,31 @@
       `<label class="s29-check"><input type="checkbox" name="${k}" ${yes ? 'checked' : ''}><span>${label}</span></label>`;
 
     let fieldsHtml = '';
-    if (op === 'holiday_save') {
+    if (op === 'exam_date_save') {
+      const todayBkk = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
+      const curGrades = new Set(Array.isArray(row.grades) && row.grades.length ? row.grades : ['ม.4', 'ม.5', 'ม.6']);
+      const allGrades = ['ม.1', 'ม.2', 'ม.3', 'ม.4', 'ม.5', 'ม.6', 'ซิ่ว'];
+      fieldsHtml =
+        `<div style="padding:13px 15px;border-radius:16px;background:linear-gradient(135deg,#f5f2ff 0%,#eef6ff 100%);border:1.5px solid #ddd4fb;color:#3d2a85;font-size:13px;line-height:1.6">
+          <strong style="display:block;font-size:14px;color:#22184c">🎯 แก้ไข / เพิ่มกำหนดการสนามสอบกลาง</strong>
+          <span>เมื่อบันทึกแล้ว การ์ด “สนามสอบที่ใกล้ถึง” และตัวนับถอยหลังจะอัปเดตตรงกันในทุกคลาสของนักเรียนทันทีครับ</span>
+        </div>` +
+        field('name', 'ชื่อสนามสอบ (แสดงบนการ์ด)', 'text', 'required maxlength="100" placeholder="เช่น A-Level ชีววิทยา & วิชาสามัญ (TCAS70)"', row.name || '') +
+        `<div class="s29-pair">${field('shortName', 'ชื่อสั้น (ไม่บังคับ)', 'text', 'maxlength="36" placeholder="เช่น A-Level, NETSAT รอบ 1"', row.short_name || '')}${field('examDate', 'วันสอบจริง (ค.ศ.)', 'date', 'required', row.exam_date ? String(row.exam_date).slice(0, 10) : todayBkk)}</div>` +
+        `<div class="s29-pair">
+          <label class="s29-field">หมวดสนามสอบ<select name="examGroup">
+            <option value="tcas" ${(row.group || 'tcas') === 'tcas' ? 'selected' : ''}>TCAS / ม.ปลาย (A-Level, NETSAT, TGAT/TPAT)</option>
+            <option value="olympiad" ${row.group === 'olympiad' ? 'selected' : ''}>สอวน. / โอลิมปิกวิชาการ</option>
+            <option value="m4" ${row.group === 'm4' ? 'selected' : ''}>สอบเข้า ม.4 (เตรียมอุดมฯ / MWIT)</option>
+          </select></label>
+          ${field('officialSource', 'หน่วยงานจัดสอบ', 'text', 'maxlength="80" placeholder="เช่น ทปอ. (myTCAS), มหาวิทยาลัยขอนแก่น"', row.official_source || 'ทปอ. (myTCAS)')}
+        </div>` +
+        `<div class="s29-pair">${field('examCategory', 'แท็กหมวดข้อสอบ', 'text', 'maxlength="40" placeholder="เช่น A-Level, NETSAT, สอวน., เข้า ม.4"', row.exam_category || 'A-Level')}${field('icon', 'ไอคอน (อิโมจิ)', 'text', 'maxlength="8" placeholder="📘"', row.icon || '📘')}</div>` +
+        `<div class="s29-field"><span>แสดงแนะนำสำหรับระดับชั้น</span><div class="s29-grade-picks">${allGrades
+          .map((g) => `<label class="s29-grade-pick"><input type="checkbox" name="examGrades" value="${esc(g)}" ${curGrades.has(g) ? 'checked' : ''}><span>${esc(g)}</span></label>`)
+          .join('')}</div></div>` +
+        `<label class="s29-field">คำแนะนำสั้นๆ สำหรับนักเรียน (ไม่บังคับ)<textarea name="tip" rows="2" maxlength="200" placeholder="เช่น เน้นโจทย์วิเคราะห์การทดลอง พันธุศาสตร์ และระบบร่างกาย">${esc(row.tip || '')}</textarea></label>`;
+    } else if (op === 'holiday_save') {
       const todayBkk = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
       fieldsHtml =
         `<div style="padding:13px 15px;border-radius:16px;background:linear-gradient(135deg,#fff7ed 0%,#fef3c7 100%);border:1.5px solid #fde68a;color:#92400e;font-size:13px;line-height:1.6">
@@ -981,6 +1320,7 @@
       setpass: 'ตั้งรหัสผ่านครู',
       slot_save: 'เพิ่มช่วงเวลาว่างในตาราง',
       holiday_save: row?.id ? 'แก้ไขประกาศวันหยุดเรียน' : 'แจ้งหยุดเรียนล่วงหน้า',
+      exam_date_save: row?.id ? 'แก้ไขกำหนดการสนามสอบ' : 'เพิ่มสนามสอบใหม่',
       group_schedule_save: 'ตั้งวันและเวลาเรียนของคลาสกลุ่ม',
       student_schedule_save: 'ตั้งวันและเวลาเรียนของนักเรียนเรียนเดี่ยว',
       event: 'นัดคาบเรียนสด',
@@ -1296,6 +1636,31 @@
     if (p.education !== undefined) p.education = p.education.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
     if (p.awards !== undefined) p.awards = p.awards.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
 
+    if (op === 'exam_date_save') {
+      if (!p.name) throw Error('กรุณาระบุชื่อสนามสอบ');
+      if (!p.examDate) throw Error('กรุณาระบุวันสอบ');
+      const grades = [...formEl.querySelectorAll('input[name="examGrades"]:checked')].map((x) => x.value);
+      const { error } = await client().rpc('bioare_exam_date_manage30', {
+        p: {
+          op: 'save',
+          ...(row.id ? { id: row.id } : {}),
+          name: p.name,
+          shortName: p.shortName || p.name,
+          examDate: p.examDate,
+          examGroup: p.examGroup || 'tcas',
+          examCategory: p.examCategory || 'A-Level',
+          officialSource: p.officialSource || 'ทปอ. (myTCAS)',
+          icon: p.icon || '📘',
+          grades: grades.length ? grades : ['ม.4', 'ม.5', 'ม.6'],
+          tip: p.tip || ''
+        }
+      });
+      if (error) throw Error(error.message || 'บันทึกกำหนดการสอบไม่สำเร็จ');
+      scheduleSub = 'exams';
+      await loadStudioState(row.id ? 'อัปเดตวันสอบเรียบร้อยแล้ว · แสดงผลใหม่ในทุกคลาสทันที' : 'เพิ่มสนามสอบเรียบร้อยแล้ว · แสดงผลในทุกคลาสทันที');
+      return;
+    }
+
     if (op === 'holiday_save') {
       if (!p.title) throw Error('กรุณาระบุชื่อวันหยุดหรือเหตุผลการแจ้งหยุด');
       if (!p.starts) throw Error('กรุณาระบุวันที่เริ่มหยุด');
@@ -1569,12 +1934,14 @@
   }
 
   async function loadStudioState(msg = '') {
-    const [stRes, holRes] = await Promise.all([
+    const [stRes, holRes, exRes] = await Promise.all([
       rpc({ op: 'list' }),
-      client().rpc('bioare_active_holidays30').then((r) => (Array.isArray(r?.data) ? r.data : []), () => [])
+      client().rpc('bioare_active_holidays30').then((r) => (Array.isArray(r?.data) ? r.data : []), () => []),
+      client().rpc('bioare_exam_dates_list30').then((r) => (Array.isArray(r?.data) ? r.data : []), () => [])
     ]);
     state = stRes;
     holidaysList = Array.isArray(holRes) ? holRes : [];
+    examDatesList = Array.isArray(exRes) ? exRes : [];
     toastText = msg;
     const isMgr = !!state.manager;
     window.BIOARE_TUTOR_STUDIO_MODE = true;
@@ -1659,6 +2026,19 @@
         await rpc({ op: 'holiday_delete', id });
         scheduleSub = 'holidays';
         return loadStudioState('ลบประกาศวันหยุดเรียบร้อยแล้ว');
+      }
+      if (act === 'exam_date_new') return renderForm('exam_date_save', {});
+      if (act === 'exam_date_edit') {
+        const ex = (examDatesList || []).find((x) => String(x.id) === String(id));
+        if (!ex) return;
+        return renderForm('exam_date_save', ex);
+      }
+      if (act === 'exam_date_delete') {
+        if (!confirm('ลบสนามสอบนี้ออกจากการแสดงผลของนักเรียนทุกคลาสใช่ไหมครับ?')) return;
+        const { error } = await client().rpc('bioare_exam_date_manage30', { p: { op: 'delete', id } });
+        if (error) throw Error(error.message || 'ลบสนามสอบไม่สำเร็จ');
+        scheduleSub = 'exams';
+        return loadStudioState('ลบสนามสอบเรียบร้อยแล้ว · อัปเดตทุกคลาสทันที');
       }
       if (act === 'slot_toggle') {
         const sl = (state.availability || []).find((x) => x.id === id);

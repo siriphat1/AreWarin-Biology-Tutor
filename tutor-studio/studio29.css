@@ -959,3 +959,129 @@ html,body.studio29-body,#s29AppWrap{max-width:100vw;overflow-x:clip}
   .s29-gsch-row{padding:10px}
   .s29-gsch-tfield input[type="time"]{font-size:14px;padding:0 8px}
 }
+
+/* v30.132 · Tutor Studio Homepage "วันนี้สอนใครบ้าง" Alert Card & Exam Date Editor */
+.s29-today-host{margin:0 0 16px}
+.s29-today-card{
+  background:linear-gradient(155deg,#ffffff 0%,#f8f5ff 58%,#f3f9ff 100%);
+  border:1.5px solid #e3daf8;
+  border-radius:22px;
+  padding:16px 18px;
+  box-shadow:0 12px 28px -18px rgba(74,52,168,.26);
+  display:grid;
+  gap:12px;
+}
+.s29-today-head{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.s29-today-hl{display:flex;align-items:center;gap:11px;min-width:0}
+.s29-today-ic{
+  width:42px;height:42px;border-radius:14px;flex:0 0 auto;
+  display:grid;place-items:center;font-size:20px;
+  background:linear-gradient(135deg,#ede9fe 0%,#e0f2fe 100%);
+  border:1px solid #ddd6fe;
+}
+.s29-today-title-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.s29-today-title{margin:0;font:800 16.5px/1.25 'Anuphan',sans-serif;color:#231b4a;letter-spacing:-.2px}
+.s29-today-count{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:3px 10px;border-radius:999px;
+  background:#ede9fe;color:#5b3ec0;font:750 12px/1.2 'Anuphan',sans-serif;
+}
+.s29-today-count.is-live{background:#dcfce7;color:#15803d}
+.s29-today-count.is-free{background:#f1f5f9;color:#64748b}
+.s29-today-sub{font-size:12.5px;color:#675d8f;margin-top:2px}
+.s29-today-ctrls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.s29-today-seg{
+  display:inline-flex;padding:3px;border-radius:12px;
+  background:#efeaff;border:1px solid #e1d7fb;gap:2px;
+}
+.s29-today-seg button{
+  border:0;background:transparent;color:#5f528c;
+  font:700 12px/1.2 'Anuphan',sans-serif;
+  padding:6px 10px;border-radius:9px;cursor:pointer;white-space:nowrap;
+}
+.s29-today-seg button.is-on{
+  background:#fff;color:#4f35b2;
+  box-shadow:0 2px 8px -3px rgba(79,53,178,.32);
+}
+.s29-today-hol{
+  display:flex;align-items:center;gap:9px;flex-wrap:wrap;
+  padding:10px 13px;border-radius:14px;
+  background:linear-gradient(135deg,#fff7ed 0%,#fef3c7 100%);
+  border:1px solid #fde68a;color:#92400e;font-size:12.5px;line-height:1.45;
+}
+.s29-today-hol strong{color:#78350f}
+.s29-today-list{display:grid;gap:8px}
+.s29-today-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:11px 13px;border-radius:16px;
+  background:rgba(255,255,255,.92);
+  border:1px solid #e8e2f8;
+  transition:border-color .14s, box-shadow .14s;
+}
+.s29-today-row:hover{border-color:#cfc2f6;box-shadow:0 6px 18px -14px rgba(85,60,180,.35)}
+.s29-today-row.is-now{border-color:#86efac;background:linear-gradient(135deg,#f0fdf4 0%,#ffffff 100%)}
+.s29-today-row.is-done{opacity:.68}
+.s29-today-row.is-paused{opacity:.72;background:#fffbf5;border-style:dashed;border-color:#fcd34d}
+.s29-today-row-l{display:flex;align-items:flex-start;gap:11px;min-width:0;flex:1}
+.s29-today-time{
+  flex:0 0 auto;min-width:96px;padding:7px 9px;border-radius:12px;
+  background:#f4f0ff;border:1px solid #e5dcfb;text-align:center;
+}
+.s29-today-time b{display:block;font:800 13.5px/1.15 'Anuphan',sans-serif;color:#3d2894;font-variant-numeric:tabular-nums}
+.s29-today-time small{display:block;margin-top:3px;font:700 10.5px/1.1 'IBM Plex Sans Thai',sans-serif;color:#6c5fa3}
+.s29-today-row.is-now .s29-today-time{background:#dcfce7;border-color:#86efac}
+.s29-today-row.is-now .s29-today-time b,.s29-today-row.is-now .s29-today-time small{color:#15803d}
+.s29-today-info{min-width:0;flex:1}
+.s29-today-who{
+  font:750 14.5px/1.3 'Anuphan',sans-serif;color:#211945;
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+}
+.s29-today-tag{
+  display:inline-flex;align-items:center;gap:3px;
+  padding:2px 8px;border-radius:999px;font:700 11px/1.2 'Anuphan',sans-serif;
+  background:#f3efff;color:#5b3ec0;
+}
+.s29-today-tag.is-pri{background:#e6faf3;color:#0f685f}
+.s29-today-tag.is-tutor{background:#eef2ff;color:#4338ca}
+.s29-today-tag.is-pause{background:#fef3c7;color:#92400e}
+.s29-today-meta{font-size:12.5px;color:#645a8b;margin-top:3px;line-height:1.45}
+.s29-today-members{
+  margin-top:5px;font-size:11.8px;color:#5b4d8a;
+  display:flex;flex-wrap:wrap;gap:4px;align-items:center;
+}
+.s29-today-members span{
+  padding:2px 7px;border-radius:999px;background:#f7f4ff;border:1px solid #eae2fc;
+}
+.s29-today-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.s29-today-empty{
+  padding:14px;border-radius:14px;background:rgba(255,255,255,.78);
+  border:1px dashed #dcd2f6;color:#675d8f;font-size:13px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+.s29-grade-picks{display:flex;flex-wrap:wrap;gap:7px}
+.s29-grade-pick{display:inline-flex;align-items:center;cursor:pointer}
+.s29-grade-pick input{position:absolute;opacity:0;pointer-events:none}
+.s29-grade-pick span{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:48px;height:36px;padding:0 11px;border-radius:11px;
+  border:1.5px solid #dfd8f6;background:#faf9ff;color:#52467c;
+  font:700 13px/1 'Anuphan',sans-serif;
+}
+.s29-grade-pick input:checked+span{
+  background:#6745cc;border-color:#6745cc;color:#fff;
+  box-shadow:0 4px 10px #5135ad29;
+}
+@media(max-width:640px){
+  .s29-today-card{padding:14px 13px;border-radius:18px;gap:10px}
+  .s29-today-title{font-size:15.5px}
+  .s29-today-row{padding:10px 11px;gap:9px}
+  .s29-today-time{min-width:82px;padding:6px 7px}
+  .s29-today-time b{font-size:12.5px}
+  .s29-today-acts{width:100%;justify-content:flex-end}
+}
