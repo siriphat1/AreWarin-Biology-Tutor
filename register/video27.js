@@ -657,7 +657,7 @@ const library=$('library30');
     const wmGridHtml=`<div class="vc-wm-grid30" id="vcWmGrid27" aria-hidden="true">${Array.from({length:9},()=>`<span>${esc(wmText)}</span>`).join('')}</div>`;
     const blackoutHtml=`<div class="vc-blackout30" id="vcBlackout27" role="alert"><strong>🛡️ ระบบป้องกันการแคปและแชร์หน้าจอ BioAre</strong><small>วิดีโอถูกซ่อนและหยุดชั่วคราวเพื่อความปลอดภัยของเนื้อหาคอร์สเรียน</small><span>▶ แตะเพื่อเรียนต่อ</span></div>`;
     const customBarHtml=(prefix)=>`<div class="vc-bar30" id="${prefix}Bar27">`+
-     `<div class="vc-seek-row30"><input type="range" id="${prefix}Seek" min="0" max="100" value="0" step="0.5" aria-label="ตำแหน่งเวลา"></div>`+
+     `<div class="vc-seek-row30"><input type="range" id="${prefix}Seek" min="0" max="100" value="0" step="0.1" style="--p:0%" aria-label="ตำแหน่งเวลา"></div>`+
      `<div class="vc-ctrl-row30">`+
       `<button type="button" class="vc-b" id="${prefix}PlayBtn" aria-label="เล่น/หยุด">${icon('play')}</button>`+
       `<button type="button" class="vc-b vc-skip" id="${prefix}Back10" title="ย้อน 10 วินาที">↺10</button>`+
@@ -905,6 +905,12 @@ const library=$('library30');
      };
     };
 
+    const paintSeek=(el,pct)=>{
+     if(!el)return;
+     const p=Math.max(0,Math.min(100,Number(pct)||0));
+     el.value=String(Math.round(p*10)/10);
+     el.style.setProperty('--p',p.toFixed(2)+'%');
+    };
     if(embed?.kind==='youtube'){
      let ytPlayer=null,ytTimer=null,ytResizeObs=null,ytResizeFn=null,rates=[0.75,1,1.25,1.5,2],curRate=1,isSeeking=false,selectedQuality='auto';
      const coverEl=$('ytCover27'),playBtn=$('ytPlayBtn'),seekEl=$('ytSeek'),timeEl=$('ytTime'),muteBtn=$('ytMute'),fullBtn=$('ytFull'),qualBtn=$('ytQual'),qualMenu=$('ytQualMenu');
@@ -997,21 +1003,29 @@ const library=$('library30');
       const st=ytPlayer.getPlayerState();
       if(st===1)ytPlayer.pauseVideo();else ytPlayer.playVideo();
      };
+     const jumpYtTo=sec=>{
+      if(!ytPlayer?.seekTo)return;
+      const d=Number(ytPlayer.getDuration?.()||lesson.duration||0);
+      const t=Math.max(0,d>0?Math.min(d,sec):sec);
+      ytPlayer.seekTo(t,true);
+      if(d>0)paintSeek(seekEl,(t*100)/d);
+      timeEl.textContent=clock(Math.floor(t))+' / '+clock(Math.floor(d));
+     };
      bindStageTap($('ytShield27'),()=>{
       if(qualMenu&&!qualMenu.hidden){qualMenu.hidden=true;return}
       if(isPlayerFs()&&wrapEl?.classList.contains('vc-bars-hidden')){wakeBars();return}
       togglePlay();
       wakeBars();
      },delta=>{
-      if(ytPlayer?.getCurrentTime)ytPlayer.seekTo(Math.max(0,ytPlayer.getCurrentTime()+delta),true);
+      if(ytPlayer?.getCurrentTime)jumpYtTo(ytPlayer.getCurrentTime()+delta);
       wakeBars();
      });
      wrapEl?.addEventListener('mousemove',()=>{if(isPlayerFs())wakeBars()});
      $('ytBar27')?.addEventListener('click',wakeBars);
      coverEl.onclick=()=>{togglePlay();wakeBars()};
      playBtn.onclick=()=>{togglePlay();wakeBars()};
-     $('ytBack10').onclick=()=>{if(ytPlayer?.getCurrentTime)ytPlayer.seekTo(Math.max(0,ytPlayer.getCurrentTime()-10),true);wakeBars()};
-     $('ytFwd10').onclick=()=>{if(ytPlayer?.getCurrentTime)ytPlayer.seekTo(ytPlayer.getCurrentTime()+10,true);wakeBars()};
+     $('ytBack10').onclick=()=>{if(ytPlayer?.getCurrentTime)jumpYtTo(ytPlayer.getCurrentTime()-10);wakeBars()};
+     $('ytFwd10').onclick=()=>{if(ytPlayer?.getCurrentTime)jumpYtTo(ytPlayer.getCurrentTime()+10);wakeBars()};
      if(qualBtn&&qualMenu){
       qualBtn.onclick=e=>{
        e.stopPropagation();
@@ -1026,9 +1040,10 @@ const library=$('library30');
       wakeBars();
      };
      fullBtn.onclick=async()=>{await togglePlayerFs(fullBtn);wakeBars()};
-     seekEl.oninput=()=>{isSeeking=true;clearTimeout(barHideTimer)};
+     seekEl.oninput=()=>{isSeeking=true;paintSeek(seekEl,seekEl.value);clearTimeout(barHideTimer)};
      seekEl.onchange=()=>{
       isSeeking=false;
+      paintSeek(seekEl,seekEl.value);
       const dur=ytPlayer?.getDuration?.()||0;
       if(dur>0)ytPlayer.seekTo((Number(seekEl.value)/100)*dur,true);
       scheduleBarHide();
@@ -1047,9 +1062,9 @@ const library=$('library30');
      window.BioClassroomHook={
       getTime:()=>{if(typeof ytPlayer?.getCurrentTime==='function')return Math.max(0,Math.floor(ytPlayer.getCurrentTime()));return lesson.done?0:Math.floor(last||0)},
       getDuration:()=>Math.floor(ytPlayer?.getDuration?.()||lesson.duration||0),
-      seekTo:sec=>{if(ytPlayer?.seekTo){ytPlayer.seekTo(Math.max(0,Number(sec)||0),true);wakeBars()}},
+      seekTo:sec=>{jumpYtTo(Number(sec)||0);wakeBars()},
       togglePlay:()=>{if(!ytPlayer?.getPlayerState)return true;const playing=ytPlayer.getPlayerState()===1;if(playing)ytPlayer.pauseVideo();else ytPlayer.playVideo();wakeBars();return !playing},
-      skip:delta=>{if(ytPlayer?.getCurrentTime){ytPlayer.seekTo(Math.max(0,ytPlayer.getCurrentTime()+delta),true);wakeBars()}},
+      skip:delta=>{if(ytPlayer?.getCurrentTime){jumpYtTo(ytPlayer.getCurrentTime()+delta);wakeBars()}},
       toggleMute:()=>{if(!ytPlayer)return false;const willMute=!ytPlayer.isMuted?.();if(willMute){ytPlayer.mute();muteBtn.innerHTML=icon('mute')}else{ytPlayer.unMute();muteBtn.innerHTML=icon('vol')}wakeBars();return willMute},
       toggleFs:()=>{togglePlayerFs(fullBtn);wakeBars()},
       resolveFile:file
@@ -1111,16 +1126,20 @@ const library=$('library30');
          setTimeout(syncYtSize,250);
          if(!lesson.done&&last>0)ev.target.seekTo(last,true);
          const dur=Math.floor(ev.target.getDuration?.()||lesson.duration||0);
-         timeEl.textContent=clock(Math.floor(last||0))+' / '+clock(dur);
+         const initCur=lesson.done?0:Math.floor(last||0);
+         timeEl.textContent=clock(initCur)+' / '+clock(dur);
+         if(dur>0)paintSeek(seekEl,(initCur*100)/dur);
          renderYtQualityMenu();
          ytTimer=setInterval(()=>{
           if(!ytPlayer||typeof ytPlayer.getCurrentTime!=='function')return;
-          const cur=Math.floor(ytPlayer.getCurrentTime()||0);
-          const d=Math.floor(ytPlayer.getDuration()||lesson.duration||0);
+          const rawCur=Number(ytPlayer.getCurrentTime()||0);
+          const cur=Math.floor(rawCur);
+          const rawD=Number(ytPlayer.getDuration?.()||lesson.duration||0);
+          const d=Math.floor(rawD);
           timeEl.textContent=clock(cur)+' / '+clock(d);
-          if(!isSeeking&&d>0)seekEl.value=String(Math.min(100,Math.round(cur*100/d)));
+          if(!isSeeking&&rawD>0)paintSeek(seekEl,(rawCur*100)/rawD);
           if(ytPlayer.getPlayerState?.()===1&&Math.abs(cur-last)>=15)save(false,cur);
-         },1000);
+         },500);
         },
         onPlaybackQualityChange:()=>{renderYtQualityMenu()},
         onStateChange:ev=>{
@@ -1128,7 +1147,7 @@ const library=$('library30');
          setPlaying(st===1);
          if(st===1){syncYtSize();setTimeout(renderYtQualityMenu,350)}
          if(st===2&&ytPlayer?.getCurrentTime)save(false,Math.floor(ytPlayer.getCurrentTime()||0));
-         if(st===0){setPlaying(false);if(!lesson.done)save(true,Math.floor(ytPlayer?.getDuration?.()||lesson.duration||0))}
+         if(st===0){paintSeek(seekEl,100);setPlaying(false);if(!lesson.done)save(true,Math.floor(ytPlayer?.getDuration?.()||lesson.duration||0))}
         }
        }
       });
@@ -1223,9 +1242,10 @@ const library=$('library30');
      }
      muteBtn.onclick=()=>{video.muted=!video.muted;muteBtn.innerHTML=video.muted?icon('mute'):icon('vol');wakeBars()};
      fullBtn.onclick=async()=>{await togglePlayerFs(fullBtn);wakeBars()};
-     seekEl.oninput=()=>{isSeeking=true;clearTimeout(barHideTimer)};
+     seekEl.oninput=()=>{isSeeking=true;paintSeek(seekEl,seekEl.value);clearTimeout(barHideTimer)};
      seekEl.onchange=()=>{
       isSeeking=false;
+      paintSeek(seekEl,seekEl.value);
       if(video.duration>0)video.currentTime=(Number(seekEl.value)/100)*video.duration;
       scheduleBarHide();
      };
@@ -1245,14 +1265,15 @@ const library=$('library30');
       const d=Math.floor(video.duration||lesson.duration||0);
       if(!lesson.done&&last>0&&last<video.duration)video.currentTime=last;
       timeEl.textContent=clock(Math.floor(video.currentTime||0))+' / '+clock(d);
+      if(video.duration>0)paintSeek(seekEl,(video.currentTime*100)/video.duration);
      };
      video.ontimeupdate=()=>{
       const cur=Math.floor(video.currentTime||0),d=Math.floor(video.duration||lesson.duration||0);
       timeEl.textContent=clock(cur)+' / '+clock(d);
-      if(!isSeeking&&d>0)seekEl.value=String(Math.min(100,Math.round(cur*100/d)));
+      if(!isSeeking&&video.duration>0)paintSeek(seekEl,(video.currentTime*100)/video.duration);
       if(Math.abs(video.currentTime-last)>=15)save(false);
      };
-     video.onended=()=>{syncNvPlayUI();if(!lesson.done)save(true)};
+     video.onended=()=>{paintSeek(seekEl,100);syncNvPlayUI();if(!lesson.done)save(true)};
      video.onerror=()=>note.textContent='เปิดคลิปไม่ได้ กรุณาเลือกบทเรียนอีกครั้ง';
      window.BioClassroomHook={
       getTime:()=>{if(video&&video.readyState>=1)return Math.max(0,Math.floor(video.currentTime||0));return lesson.done?0:Math.floor(last||0)},
