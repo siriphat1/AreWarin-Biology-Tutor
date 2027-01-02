@@ -295,15 +295,27 @@
 
   async function fetchStatus(force = false) {
     if (cachedStatus && !force) return cachedStatus;
-    const [{ auth, user }, activeIds] = await Promise.all([getSessionInfo(), detectActiveCourseIds()]);
+    const raceTo = (p, ms, fb) => Promise.race([p, new Promise((r) => setTimeout(() => r(fb), ms))]);
+    const [{ auth, user }, activeIds] = await Promise.all([
+      raceTo(getSessionInfo(), 3000, { auth: '', user: null }),
+      raceTo(detectActiveCourseIds(), 3500, cachedActiveCourses)
+    ]);
     try {
       const headers = { 'Content-Type': 'application/json' };
       if (auth) headers.Authorization = auth;
-      const res = await fetch(apiBase() + '/api/exam/pass/status', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ active_course_ids: activeIds })
-      });
+      const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      const tm = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
+      let res;
+      try {
+        res = await fetch(apiBase() + '/api/exam/pass/status', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ active_course_ids: activeIds }),
+          signal: ctrl ? ctrl.signal : undefined
+        });
+      } finally {
+        if (tm) clearTimeout(tm);
+      }
       if (res.ok) {
         const j = await res.json();
         j.is_logged_in = Boolean(auth && user);
