@@ -250,6 +250,29 @@
         padding:0!important;
         overflow:hidden!important;
       }
+      /* Prevent legacy plus.js quizImage() from ever exploding .quizReaction inside .dq30-qbox or hiding #dq30QImg */
+      #quiz .quiz.dq30-ready .dq30-qbox .quizReaction,
+      #quiz .quiz.dq30-ready div:not(.quizReaction) .quizReaction{
+        display:none!important;
+        width:0!important;
+        height:0!important;
+      }
+      #quiz .quiz.dq30-ready .quizReaction{
+        position:absolute!important;
+        top:18px!important;
+        right:22px!important;
+        width:64px!important;
+        height:64px!important;
+        max-width:64px!important;
+        max-height:64px!important;
+        overflow:hidden!important;
+      }
+      #quiz .quiz.dq30-ready #answers button.is-checking{
+        background:#f3eeff!important;
+        border-color:#7c52f4!important;
+        color:#4b2cb8!important;
+        opacity:.92;
+      }
       #quiz .quiz.dq30-ready .dq30-headrow{
         display:flex;
         align-items:center;
@@ -592,19 +615,41 @@
     const storageKey = `bioare_dq30_${data.date}_${data.quiz_id}`;
     let solved = false;
 
+    const sanitizeReaction = () => {
+      // Guard against legacy plus.js quizImage() grabbing #dq30QImg as base image
+      qWrap.querySelectorAll('.dq30-qbox .quizReaction, div:not(.quizReaction) .quizReaction').forEach((el) => el.remove());
+      const qImg = document.getElementById('dq30QImg');
+      if (qImg) qImg.hidden = false;
+      const cornerMascot = qWrap.querySelector(':scope > img');
+      if (cornerMascot) cornerMascot.hidden = false;
+    };
+
     const showWin = (ansKey, explanation) => {
       solved = true;
       ansEl.querySelectorAll('button').forEach((b) => {
         b.disabled = true;
-        b.classList.remove('retry');
+        b.classList.remove('retry', 'is-checking');
         if (b.dataset.key === ansKey) b.classList.add('correct');
       });
       qWrap.classList.add('won');
+      const cornerMascot = qWrap.querySelector(':scope > img');
+      if (cornerMascot) {
+        cornerMascot.src = 'website/assets/welcome.webp';
+        cornerMascot.hidden = false;
+      }
+      sanitizeReaction();
       fbEl.className = '';
       fbEl.innerHTML =
         `<span><strong>✦ เก่งมาก ตอบถูกแล้ว!</strong> ${explanation ? fmtArr(explanation) : 'พรุ่งนี้กลับมาท้าประลองโจทย์ข้อใหม่กันต่อนะ'}</span>` +
         `<a class="dq30-more" href="./exam/index.html?exam=${encodeURIComponent(data.exam_id)}">ฝึกทำข้อสอบเพิ่ม →</a>`;
     };
+
+    // Keep question diagram visible even if any legacy script runs later
+    if (!qWrap.dataset.dq30Obs) {
+      qWrap.dataset.dq30Obs = '1';
+      new MutationObserver(sanitizeReaction).observe(qWrap, { childList: true, subtree: true });
+    }
+    sanitizeReaction();
 
     data.choices.forEach((ch, idx) => {
       const btn = document.createElement('button');
@@ -614,17 +659,24 @@
       btn.innerHTML =
         `<span class="dq30-ch-k">${esc(lbl)}</span>` +
         `<span style="flex:1;min-width:0">${fmtArr(ch.text)}${ch.img ? `<img class="dq30-ch-img" src="${esc(ch.img)}" referrerpolicy="no-referrer" alt="รูปตัวเลือก ${esc(lbl)}">` : ''}</span>`;
-      btn.onclick = async () => {
+      btn.onclick = async (ev) => {
+        ev?.stopPropagation?.();
         if (solved || btn.disabled) return;
         btn.disabled = true;
+        btn.classList.remove('retry');
+        btn.classList.add('is-checking');
+        fbEl.className = '';
+        fbEl.innerHTML = '<span>กำลังตรวจคำตอบ…</span>';
         try {
           const chk = await fetch(`${apiBase}/api/exam/daily-quiz/check`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ quiz_id: data.quiz_id, choice: ch.key })
           }).then((r) => r.json());
+          btn.classList.remove('is-checking');
           if (!chk?.ok) {
             btn.disabled = false;
+            fbEl.textContent = '';
             return;
           }
           if (chk.correct) {
@@ -635,11 +687,14 @@
           } else {
             btn.classList.add('retry');
             btn.disabled = false;
+            sanitizeReaction();
             fbEl.className = 'is-retry';
             fbEl.innerHTML = '<span>ยังไม่ใช่นะ ลองวิเคราะห์ข้อความด้านบนแล้วเลือกใหม่อีกครั้ง ✦</span>';
           }
         } catch {
+          btn.classList.remove('is-checking');
           btn.disabled = false;
+          fbEl.textContent = '';
         }
       };
       ansEl.append(btn);
@@ -651,5 +706,6 @@
     } catch {}
   }
 
-  window.addEventListener('load', () => setTimeout(mountDailyQuiz, 60));
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountDailyQuiz, { once: true });
+  else mountDailyQuiz();
 })();
