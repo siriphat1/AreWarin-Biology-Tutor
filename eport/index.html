@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <title>BioAre ePort Prepare · ระบบเตรียมและจัดเล่ม Portfolio TCAS รอบ 1</title>
-  <meta name="description" content="ระบบช่วยเก็บผลงาน สะสมเกียรติบัตร ตรวจความพร้อมรายคณะ เขียน SOP ด้วย Mito AI และจัดเล่ม Portfolio 10 หน้า A4 พร้อมส่งติวเตอร์ BioAre ตรวจ" />
+  <title>BioAre ePort Prepare (BETA) · สตูดิโอแฟ้มสะสมผลงาน TCAS รอบ 1</title>
+  <meta name="description" content="สตูดิโอสร้างแฟ้มสะสมผลงานแยกตามคณะและมหาวิทยาลัย พร้อมน้อง Mito AI ค้นหาเกณฑ์ย้อนหลัง 5 ปี เก็บภาพผ่าน Google Drive ระบบ PDPA และจัดเล่ม A4 10 หน้า" />
   <link rel="icon" href="../website/assets/mito.svg" />
-  <meta name="theme-color" content="#4f2ec2" />
+  <meta name="theme-color" content="#f8f8ff" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700;800&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="eport30.css?v=30.102" />
+  <link rel="stylesheet" href="eport30.css?v=30.113" />
 </head>
 <body class="ep-body">
   <header class="ep-header no-print">
@@ -18,31 +18,29 @@
       <a class="ep-logo" href="../index.html">
         <img src="../website/assets/mito.svg" alt="BioAre" />
         <div>
-          <strong>BioAre ePort Prepare</strong>
-          <small>TCAS Round 1 Portfolio Studio</small>
+          <strong>BioAre ePort <span class="ep-beta-badge">BETA</span></strong>
+          <small>Portfolio Studio · TCAS Round 1</small>
         </div>
       </a>
       <div class="ep-hdr-right" id="epUserBar">
-        <a class="ep-hdr-btn" href="../exam/index.html">คลังข้อสอบ</a>
-        <a class="ep-hdr-btn" href="../register/index.html#dashboard">ห้องเรียน ↗</a>
+        <a class="ep-hdr-link" href="../exam/index.html">คลังข้อสอบ</a>
+        <a class="ep-hdr-link" href="../tcas/index.html">คำนวณ TCAS</a>
       </div>
     </div>
   </header>
 
   <main class="ep-main" id="epApp">
-    <div class="ep-loading">กำลังเปิดระบบ BioAre ePort Prepare…</div>
+    <div class="ep-loading">กำลังเปิดสตูดิโอ BioAre ePort…</div>
   </main>
 
   <footer class="ep-footer no-print">
-    <span>© BioAre Academy · ePort Prepare Studio</span>
-    <span>TCAS Round 1 · 10-Page Portfolio Assistant</span>
+    <span>© BioAre Academy · ePort Prepare (BETA) · คุ้มครองข้อมูลตาม พ.ร.บ. PDPA พ.ศ. 2562</span>
+    <span>ผู้ช่วยจัดทำแฟ้มสะสมผลงาน TCAS รอบ 1</span>
   </footer>
 
   <script src="../config.js"></script>
   <script src="../register/supabase.min.js"></script>
   <script src="../supabase-bridge.js"></script>
-  <script src="../website/exam-pass30.js?v=30.103"></script>
-  <script src="eport30.js?v=30.102"></script>
-  <script defer src="../website/mito.js?v=gem12" data-area="ePort Prepare"></script>
+  <script src="eport30.js?v=30.113"></script>
 </body>
 </html>
