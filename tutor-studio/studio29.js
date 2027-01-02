@@ -1040,7 +1040,7 @@
         </div>` +
         field('title', 'ชื่อวันหยุด / เหตุผลการแจ้งหยุด', 'text', 'required maxlength="120" placeholder="เช่น หยุดวันสงกรานต์, ติดภารกิจราชการ, งดสอนชั่วคราว"', row.title || '') +
         `<div class="s29-pair">${field('starts', 'วันที่เริ่มหยุด', 'date', 'required', row.starts || todayBkk)}${field('ends', 'ถึงวันที่ (ถ้าหยุดวันเดียวให้ใส่วันเดียวกัน)', 'date', 'required', row.ends || row.starts || todayBkk)}</div>` +
-        field('leadDays', 'แสดงประกาศแจ้งนักเรียนล่วงหน้า (วัน)', 'number', 'min="1" max="90" required', Number(row.lead_days || 30)) +
+        field('leadDays', 'แสดงประกาศแจ้งนักเรียนล่วงหน้า (วัน)', 'number', 'min="0" max="365" required', Number(row.lead_days ?? 30)) +
         `<label class="s29-field">ข้อความเพิ่มเติมถึงนักเรียน (ไม่บังคับ · เช่น วันชดเชยหรือหมายเหตุ)<textarea name="note" rows="3" maxlength="240" placeholder="เช่น ขอหยุดสอนชั่วคราวครับ ชดเชยสัปดาห์ถัดไปหรือทบทวนวิดีโอได้เลย">${esc(row.note || '')}</textarea></label>`;
     } else if (op === 'slot_save') {
       const defDay = Number(row.weekday) || 1;
@@ -1673,7 +1673,7 @@
         name: p.title,
         starts: p.starts,
         ends: endsVal,
-        leadDays: Number(p.leadDays || 30),
+        leadDays: Math.max(0, Math.min(365, Math.round(Number(p.leadDays === '' || p.leadDays == null ? 30 : p.leadDays) || 0))),
         note: p.note || ''
       });
       scheduleSub = 'holidays';

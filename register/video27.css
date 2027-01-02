@@ -169,10 +169,10 @@
 .vc-stage{position:relative;width:100%;aspect-ratio:16/9;background:#090714;overflow:hidden;border-radius:23px 23px 0 0;user-select:none;-webkit-user-select:none;display:flex;align-items:center;justify-content:center}
 .vc-stage video{position:absolute;inset:0;width:100%!important;height:100%!important;border:0;margin:0;object-fit:contain}
 .vc-stage>iframe{position:absolute;inset:0;width:100%!important;height:100%!important;border:0;margin:0}
-/* Exact 16:9 clip box so YouTube's top title & bottom logo sit inside hidden +-115px letterbox with ZERO video crop */
-.vc-yt-framebox30{position:relative;width:100%;height:100%;overflow:hidden;background:#000}
-.vc-yt-crop{position:absolute;left:0;right:0;top:-115px!important;height:calc(100% + 230px)!important;overflow:hidden;pointer-events:none}
-.vc-yt-crop>div,.vc-yt-crop iframe{position:absolute;inset:0;top:0!important;left:0!important;width:100%!important;height:100%!important;border:0!important}
+/* Exact 16:9 clip box so YouTube's top title & bottom logo sit inside hidden +-135px letterbox with ZERO video crop */
+.vc-yt-framebox30{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;background:#000}
+.vc-yt-crop{position:absolute;left:0;right:0;top:-135px!important;height:calc(100% + 270px)!important;overflow:hidden;pointer-events:none}
+#watch27 .vc-yt-crop>div,#watch27 .vc-yt-crop iframe,.vc-yt-crop>div,.vc-yt-crop iframe{position:absolute!important;inset:0!important;top:0!important;left:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;border:0!important;margin:0!important;display:block!important}
 .vc-yt-shield{position:absolute;inset:0;z-index:3;cursor:pointer;background:transparent}
 .vc-yt-cover{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:radial-gradient(circle at 30% 20%,#3b287c,#16112b 72%);color:#fff;cursor:pointer;transition:opacity .28s ease}
 .vc-yt-cover.is-playing{opacity:0;pointer-events:none}
@@ -298,6 +298,8 @@ body.vc-protected30{user-select:none;-webkit-user-select:none;-webkit-touch-call
 .vc-player:fullscreen .vc-yt-framebox30,
 .vc-player:-webkit-full-screen .vc-yt-framebox30,
 .vc-player.vc-fs30 .vc-yt-framebox30{
+ position:relative!important;
+ inset:auto!important;
  width:min(100vw,calc(100dvh * 16 / 9))!important;
  height:min(100dvh,calc(100vw * 9 / 16))!important;
  flex:none!important;
@@ -309,8 +311,8 @@ body.vc-protected30{user-select:none;-webkit-user-select:none;-webkit-touch-call
 .vc-player:fullscreen .vc-yt-crop,
 .vc-player:-webkit-full-screen .vc-yt-crop,
 .vc-player.vc-fs30 .vc-yt-crop{
- top:-115px!important;
- height:calc(100% + 230px)!important;
+ top:-135px!important;
+ height:calc(100% + 270px)!important;
 }
 #stepCourse27 .vc-player:fullscreen .vc-yt-crop>div,
 #stepCourse27 .vc-player:fullscreen .vc-yt-crop iframe,

@@ -80,7 +80,8 @@
     const add=action(demo?'ทดลองตั้งวันหยุด':'บันทึกและตั้งเวลาแจ้งเตือน',async()=>{
       name.value=name.value.trim();
       if(![name,start,end,note].every(x=>x.reportValidity()))return;
-      const h={title:name.value,starts:start.value,ends:end.value||start.value,note:note.value.trim(),lead_days:+lead.value};
+      const leadVal=Math.max(0,Math.min(365,parseInt(lead.value,10)||0));
+      const h={title:name.value,starts:start.value,ends:end.value||start.value,note:note.value.trim(),lead_days:leadVal};
       if(!demo&&!confirm('แจ้งนักเรียนทุกคนเรื่อง '+h.title+' ตามเวลาที่ตั้งไว้หรือไม่? หากถึงเวลาแล้ว ระบบจะส่งในรอบถัดไป'))return;
       add.disabled=true;
       try{
