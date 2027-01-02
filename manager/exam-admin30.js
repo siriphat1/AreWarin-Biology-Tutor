@@ -630,14 +630,18 @@
     const normAnsMap = { 'ก': 'A', 'ข': 'B', 'ค': 'C', 'ง': 'D', 'จ': 'E', '1': 'A', '2': 'B', '3': 'C', '4': 'D', '5': 'E', A: 'A', B: 'B', C: 'C', D: 'D', E: 'E' };
     const questions = [];
     const warnings = [];
+    const cleanCell = (v) => {
+      const fn = window.BioSciFmt30?.fixSpreadsheetDateFraction;
+      return fn ? fn(v).trim() : String(v ?? '').trim();
+    };
     for (let r = 1; r < rows.length; r++) {
       const line = rows[r] || [];
-      const qText = String(line[cQ] ?? '').trim();
+      const qText = cleanCell(line[cQ]);
       const qImg = cQImg >= 0 ? String(line[cQImg] ?? '').trim() : '';
       if (!qText && !qImg) continue;
-      const rawCh = cCh.map((ci) => (ci >= 0 ? String(line[ci] ?? '').trim() : ''));
+      const rawCh = cCh.map((ci) => (ci >= 0 ? cleanCell(line[ci]) : ''));
       const rawChImg = cChImg.map((ci) => (ci >= 0 ? String(line[ci] ?? '').trim() : ''));
-      const rawAns = cAns >= 0 ? String(line[cAns] ?? '').trim() : '';
+      const rawAns = cAns >= 0 ? cleanCell(line[cAns]) : '';
       const rawType = cType >= 0 ? String(line[cType] ?? '').trim().toLowerCase() : '';
       const filledCh = rawCh.filter(Boolean);
 
@@ -653,8 +657,8 @@
 
       const pts = cPts >= 0 ? (Number(line[cPts]) || 1) : 1;
       const no = (cNo >= 0 ? Number(line[cNo]) : 0) || (questions.length + 1);
-      const topic = cTopic >= 0 ? String(line[cTopic] ?? '').trim() : '';
-      const exp = cExp >= 0 ? String(line[cExp] ?? '').trim() : '';
+      const topic = cTopic >= 0 ? cleanCell(line[cTopic]) : '';
+      const exp = cExp >= 0 ? cleanCell(line[cExp]) : '';
       const free = cFree >= 0 ? /^(1|true|yes|y|ฟรี)$/i.test(String(line[cFree] ?? '').trim()) : false;
       const rawYr = cYear >= 0 ? String(line[cYear] ?? '').trim() : '';
       const rawCat = cCat >= 0 ? String(line[cCat] ?? '').trim() : '';
@@ -1487,7 +1491,7 @@
             const buf = await f.arrayBuffer();
             const wb = XLSX.read(buf, { type: 'array' });
             const sheetName = wb.SheetNames.find((n) => /ข้อสอบ|questions/i.test(n)) || wb.SheetNames[0];
-            matrix = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '' });
+            matrix = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '', raw: false });
           }
           const parsed = parseThaiExamMatrix(matrix);
           if (parsed.questions.length) {
