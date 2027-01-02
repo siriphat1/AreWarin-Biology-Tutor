@@ -572,6 +572,7 @@
     userBar.innerHTML = `
       <a class="ep-hdr-link" href="../exam/index.html">คลังข้อสอบ</a>
       <a class="ep-hdr-link" href="../tcas/index.html">คำนวณ TCAS</a>
+      <a class="ep-hdr-link" href="../interview/index.html">ซ้อมสัมภาษณ์</a>
       <button type="button" class="ep-hdr-btn" id="epOpenPdpaBtn">${ICO.shield} PDPA</button>
       <span class="ep-user-pill" title="${esc(label)}">${ICO.user} <span>${esc(label)}${isLocalDemoAuth ? ' (Local)' : ''}</span></span>
       <button type="button" class="ep-hdr-btn" id="epLogoutBtn">ออก</button>`;
@@ -1062,6 +1063,7 @@
             </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a class="ep-btn is-primary is-sm" href="../interview/index.html?folder=${encodeURIComponent(folder.id)}&amp;autostart=1">🎙️ ซ้อมสัมภาษณ์จากแฟ้มนี้</a>
             <button type="button" class="ep-btn is-sm" id="epEditCurrentFolder">${ICO.edit} แก้คณะ / มหาลัย</button>
             <button type="button" class="ep-btn is-soft is-sm" id="epRefreshFolderCriteria" ${lookingUpCriteria ? 'disabled' : ''}>
               ${ICO.sparkle} ${lookingUpCriteria ? 'กำลังค้นหาเกณฑ์…' : 'อัปเดตเกณฑ์จาก Mito'}
