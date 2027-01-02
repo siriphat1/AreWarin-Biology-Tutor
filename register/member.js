@@ -527,11 +527,16 @@ async function boot(quiet=false){
     if(params.get('return')==='videos'){location.replace('videos.html');return}
     if(params.get('return')==='library'){location.replace('../library/index.html?section='+encodeURIComponent(params.get('section')||''));return}
     byId('logout').hidden=false;
-    const [{sync:pending,mine,requests,sync30},profile]=await Promise.all([
-      readMember(),
-      db.rpc('student_v11_bootstrap').then(x=>x,error=>({error}))
+    const raceTimeout=(p,ms,fallback)=>Promise.race([
+      Promise.resolve(p).catch(error=>fallback??({error})),
+      new Promise(res=>setTimeout(()=>res(fallback??({error:{message:'timeout'}})),ms))
     ]);
-    if(profile.error&&!mine.data&&!sync30?.data&&!/not linked/i.test(profile.error.message))throw profile.error;
+    const {sync:pending,mine,requests,sync30}=await readMember();
+    const hasLinked=!!(sync30?.data?.student||mine?.data?.student);
+    const profile=hasLinked
+      ? await raceTimeout(db.rpc('student_v11_bootstrap'),10000,{data:null,error:null})
+      : {data:null,error:null};
+    if(profile.error&&!mine.data&&!sync30?.data&&!/not linked|timeout/i.test(profile.error.message||''))throw profile.error;
     const waiting=Array.isArray(requests.data)&&requests.data.length?requests.data:!!pending.data?.pending;
     const data=profile.data||{};
     const fresh=sync30?.data&&!sync30.error?sync30.data:null;
@@ -564,8 +569,8 @@ async function boot(quiet=false){
       }
     }
     const [account]=await Promise.all([
-      Campus.prepare(db,data),
-      window.Hub16?.prepare(db,data)
+      raceTimeout(Campus.prepare(db,data),10000,data),
+      raceTimeout(window.Hub16?.prepare(db,data),10000,null)
     ]);
     Object.assign(account,{plan16:data.plan16,home16:data.home16,paymentCenter20:data.paymentCenter20,installments20:data.installments20,v26Tuition:data.v26Tuition,v26RegRequests:data.v26RegRequests,rawDue20:data.rawDue20,unavailable16:data.unavailable16});
     for(const e of account.enrollments||[]){const src=data.enrollments?.find(x=>x.id===e.id);if(src?.info16){e.info16=src.info16;if(src.hourly)Object.assign(e,{hourly:true,lifetime:src.lifetime,hours_used:src.hours_used,hours_unlimited:true});}}

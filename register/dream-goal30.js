@@ -87,7 +87,8 @@
   let currentGoal = { university: '', faculty: '', major: '' };
   let dlgEl = null;
   let origPlannerClick = null;
-  let renderingPill = false;
+  let goalObs = null;
+  let signedLoaded = false;
 
   function readLocalGoal(uid) {
     if (!uid) return null;
@@ -172,7 +173,7 @@
 
   function renderGoalPill() {
     const host = document.getElementById('goalAction');
-    if (!host || renderingPill) return;
+    if (!host) return;
     const origBtn = host.querySelector('button:not([data-dg30])');
     if (origBtn) {
       if (typeof origBtn.onclick === 'function') origPlannerClick = origBtn.onclick;
@@ -185,34 +186,42 @@
     const f = String(currentGoal.faculty || '').trim();
     const u = resolveUni(currentGoal.university);
     const hasAny = Boolean(f || u);
+    const renderKey = `${u?.name || ''}|${f}`;
+    const existingOwn = host.children.length === 1 && host.firstElementChild?.dataset?.dg30 === '1' ? host.firstElementChild : null;
+    if (existingOwn && existingOwn.dataset.dg30Key === renderKey) return;
 
-    renderingPill = true;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'profile-goal dg30-goal-pill' + (u ? ' has-uni' : '');
+    b.dataset.dg30 = '1';
+    b.dataset.dg30Key = renderKey;
+    b.setAttribute('aria-label', hasAny ? `แก้ไขเป้าหมาย ${formatGoalLabel(currentGoal)}` : 'เลือกคณะและมหาวิทยาลัยที่ใฝ่ฝัน');
+    if (u) {
+      b.innerHTML =
+        `${renderUniLogo(u.name, 'is-pill')}` +
+        `<span class="dg30-pill-txt"><b>${esc(f || 'เลือกคณะ')}</b><small>${esc(u.short)}</small></span>` +
+        `<i class="fa-solid fa-pen dg30-pill-edit" aria-hidden="true"></i>`;
+    } else if (f) {
+      b.innerHTML =
+        `<i class="fa-solid fa-bullseye" aria-hidden="true"></i>` +
+        `<span class="dg30-pill-txt"><b>${esc(f)}</b><small>เลือกมหาลัย</small></span>` +
+        `<i class="fa-solid fa-pen dg30-pill-edit" aria-hidden="true"></i>`;
+    } else {
+      b.innerHTML =
+        `<i class="fa-solid fa-bullseye" aria-hidden="true"></i>` +
+        `<span>เลือกคณะ &amp; มหาลัยที่ใฝ่ฝัน</span>` +
+        `<i class="fa-solid fa-plus" aria-hidden="true"></i>`;
+    }
+    b.onclick = () => openGoalModal();
+
+    if (goalObs) goalObs.disconnect();
     try {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'profile-goal dg30-goal-pill' + (u ? ' has-uni' : '');
-      b.dataset.dg30 = '1';
-      b.setAttribute('aria-label', hasAny ? `แก้ไขเป้าหมาย ${formatGoalLabel(currentGoal)}` : 'เลือกคณะและมหาวิทยาลัยที่ใฝ่ฝัน');
-      if (u) {
-        b.innerHTML =
-          `${renderUniLogo(u.name, 'is-pill')}` +
-          `<span class="dg30-pill-txt"><b>${esc(f || 'เลือกคณะ')}</b><small>${esc(u.short)}</small></span>` +
-          `<i class="fa-solid fa-pen dg30-pill-edit" aria-hidden="true"></i>`;
-      } else if (f) {
-        b.innerHTML =
-          `<i class="fa-solid fa-bullseye" aria-hidden="true"></i>` +
-          `<span class="dg30-pill-txt"><b>${esc(f)}</b><small>เลือกมหาลัย</small></span>` +
-          `<i class="fa-solid fa-pen dg30-pill-edit" aria-hidden="true"></i>`;
-      } else {
-        b.innerHTML =
-          `<i class="fa-solid fa-bullseye" aria-hidden="true"></i>` +
-          `<span>เลือกคณะ &amp; มหาลัยที่ใฝ่ฝัน</span>` +
-          `<i class="fa-solid fa-plus" aria-hidden="true"></i>`;
-      }
-      b.onclick = () => openGoalModal();
       host.replaceChildren(b);
     } finally {
-      renderingPill = false;
+      if (goalObs) {
+        goalObs.takeRecords();
+        goalObs.observe(host, { childList: true });
+      }
     }
   }
 
@@ -339,19 +348,28 @@
   function boot() {
     const host = document.getElementById('goalAction');
     if (host) {
-      new MutationObserver(() => {
-        if (!renderingPill) renderGoalPill();
-      }).observe(host, { childList: true });
+      goalObs = new MutationObserver(() => {
+        if (host.children.length === 1 && host.firstElementChild?.dataset?.dg30 === '1') return;
+        renderGoalPill();
+      });
+      goalObs.observe(host, { childList: true });
     }
     new MutationObserver(() => {
-      if (document.body.classList.contains('signed')) loadUserGoal();
+      if (document.body.classList.contains('signed') && !signedLoaded) {
+        signedLoaded = true;
+        loadUserGoal();
+      }
     }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
     window.addEventListener('focus', () => {
       if (document.body.classList.contains('signed')) loadUserGoal();
     });
-    if (document.body.classList.contains('signed')) loadUserGoal();
-    else setTimeout(loadUserGoal, 600);
+    if (document.body.classList.contains('signed')) {
+      signedLoaded = true;
+      loadUserGoal();
+    } else {
+      setTimeout(() => { if (document.body.classList.contains('signed') && !signedLoaded) { signedLoaded = true; loadUserGoal(); } }, 900);
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
