@@ -21,7 +21,7 @@ function resolveSafeExamReturn30(){
     if(s==='exam')return new URL('../exam/index.html',location.href).href;
     try{
       const u=new URL(s,location.origin);
-      if(u.origin===location.origin && /\/(exam|eport)(\/|$)/i.test(u.pathname))return u.href;
+      if(u.origin===location.origin && /\/(exam|eport|tcas)(\/|$)/i.test(u.pathname))return u.href;
     }catch{}
   }
   return '';
