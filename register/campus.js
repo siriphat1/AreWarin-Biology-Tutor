@@ -4,7 +4,7 @@ const el=(tag,text,cls='')=>{const n=document.createElement(tag);n.className=cls
 const n=v=>Number(v||0).toLocaleString('th-TH',{maximumFractionDigits:2});
 const when=d=>new Date(d).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'});
 const dialog=$('campus'),content=$('campusContent'),demo=!!$('try');
-let context,rows=[],revision=0;
+let context,rows=[],holidays=[],revision=0;
 const act=(txt,fn,cls='study-button')=>{const b=el('button',txt,cls);b.onclick=fn;return b};
 function show(title){
  $('campusTitle').textContent=title;content.replaceChildren();
@@ -12,6 +12,18 @@ function show(title){
 }
 function course(id){return context.data?.courses?.find(x=>x.id===id)?.title||'คอร์สเรียนสด'}
 function displaySchedule(target,courseId){
+ const todayIso=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'});
+ const upHols=(holidays||[]).filter(h=>h&&h.starts&&(h.ends||h.starts)>=todayIso);
+ if(upHols.length){
+   const box=el('div',null,'hol30-modal-box');
+   const fmt=iso=>new Date(iso+'T12:00:00+07:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit',timeZone:'Asia/Bangkok'});
+   box.append(el('strong','📢 แจ้งวันหยุดเรียนล่วงหน้า / วันหยุดสถาบัน'));
+   for(const h of upHols.slice(0,5)){
+     const rng=h.ends&&h.ends!==h.starts?(fmt(h.starts)+' – '+fmt(h.ends)):fmt(h.starts);
+     box.append(el('p','🏖️ '+(h.title||'วันหยุด')+' ('+rng+')'+(h.note?' · '+h.note:'')));
+   }
+   target.append(box);
+ }
  const list=rows.filter(r=>!courseId||courseId===r.course_id);
  if(!list.length)target.append(el('p','ยังไม่มีคาบที่ระบุวันที่','no-data'));
  const recurring=new Set();
@@ -210,8 +222,9 @@ function bills(){
  }
  content.append(wrap);
 }
-function schedule(list){
+function schedule(list,holList){
  rows=(list||[]).slice();
+ if(Array.isArray(holList))holidays=holList.slice();
  $('scheduleCount').textContent=rows.length?'ตาราง ('+rows.length+')':'ตารางเรียน';
 }
 async function prepare(db,data){

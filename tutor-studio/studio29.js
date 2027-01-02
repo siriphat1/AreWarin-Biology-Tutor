@@ -186,18 +186,19 @@
     const isAvailView = activeTab === 'events' && scheduleSub === 'availability';
     const isGroupsView = activeTab === 'events' && scheduleSub === 'groups';
     const isStudentsView = activeTab === 'events' && scheduleSub === 'students';
+    const isHolidaysView = activeTab === 'events' && scheduleSub === 'holidays';
     const addLabel = {
       live: '＋ เพิ่มคอร์สสด',
       video: '＋ เพิ่มวิดีโอคอร์ส',
       teachers: '＋ เพิ่มติวเตอร์',
-      events: isAvailView ? '＋ เพิ่มช่วงเวลาว่าง' : '＋ นัดคาบเรียน'
+      events: isAvailView ? '＋ เพิ่มช่วงเวลาว่าง' : isHolidaysView ? '＋ แจ้งหยุดล่วงหน้า' : '＋ นัดคาบเรียน'
     }[activeTab];
     const heading =
       activeTab === 'teachers'
         ? isMgr
           ? 'ทีมติวเตอร์ทั้งหมด'
           : 'โปรไฟล์ของฉัน'
-        : { live: 'คอร์สสด', video: 'วิดีโอคอร์ส', events: isCalendarView ? 'ปฏิทินตารางสอน' : isAvailView ? 'ตารางเวลาว่าง' : isGroupsView ? 'ตารางคลาสกลุ่ม' : isStudentsView ? 'ตารางเรียนเดี่ยว (1-on-1)' : 'ตารางเรียนล่วงหน้า' }[activeTab];
+        : { live: 'คอร์สสด', video: 'วิดีโอคอร์ส', events: isCalendarView ? 'ปฏิทินตารางสอน' : isAvailView ? 'ตารางเวลาว่าง' : isGroupsView ? 'ตารางคลาสกลุ่ม' : isStudentsView ? 'ตารางเรียนเดี่ยว (1-on-1)' : isHolidaysView ? 'แจ้งหยุดเรียนล่วงหน้า' : 'ตารางเรียนล่วงหน้า' }[activeTab];
 
     const nowMsList = Date.now();
     const listData = (state[activeTab] || []).filter((x) => {
@@ -315,17 +316,22 @@
     const availForSelected = (state.availability || []).filter((x) => String(x.tutor) === String(activeAvailTutor));
     const groupsList = (state.groups || []).filter((g) => !tutorFilter || String(g.tutor) === String(tutorFilter));
     const studentsList = (state.roster || []).filter((r) => !tutorFilter || String(r.tutor) === String(tutorFilter));
-    const total30 = isAvailView ? availForSelected.length : isGroupsView ? groupsList.length : isStudentsView ? studentsList.length : state[activeTab].length;
+    const todayBkkIso = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
+    const upcomingHols = (holidaysList || [])
+      .filter((h) => h && h.starts && String(h.ends || h.starts) >= todayBkkIso)
+      .sort((a, b) => String(a.starts).localeCompare(String(b.starts)));
+    const total30 = isAvailView ? availForSelected.length : isGroupsView ? groupsList.length : isStudentsView ? studentsList.length : isHolidaysView ? upcomingHols.length : state[activeTab].length;
     const activeAvailName = findTeacher(activeAvailTutor)?.name || 'ฉัน';
     const upcomingEvCount = (state.events || []).filter((x) => !x.end || new Date(x.end).getTime() >= nowMsList).length;
-    const summary30={video:total30+' คอร์ส · '+count30+' บทเรียน',live:total30+' คอร์ส · '+state.live.filter(x=>x.active).length+' เปิดรับสมัคร',events:isCalendarView?'มุมมอง Google Calendar · แสดงคลาสกลุ่ม + เรียนเดี่ยว + คาบนัด + วันหยุด':isAvailView?activeAvailName+' · '+total30+' รอบเวลาในตารางว่าง':isGroupsView?total30+' คลาสกลุ่ม · ลิงก์เวลาไม่ว่างอัตโนมัติ':isStudentsView?total30+' นักเรียนเรียนเดี่ยว · ตั้งวัน-เวลา + ล็อกเวลาไม่ว่างเหมือนคลาสกลุ่ม':upcomingEvCount+' นัดหมายล่วงหน้า',teachers:isMgr?total30+' โปรไฟล์':esc(findTeacher(state.self)?.full||teacher)};
-    const sub30={video:isMgr?'วิดีโอทั้งหมด':'คอร์สของฉัน',live:'รายการคอร์สสด',events:isCalendarView?'ปฏิทินสอนแบบ Google Calendar (กดที่คาบเพื่อดูว่าสอนใครบ้าง)':isAvailView?'ตารางเวลาว่างของ '+activeAvailName:isGroupsView?'ตั้งวัน-เวลาเรียนของแต่ละคลาสกลุ่ม (ล็อกเวลาไม่ว่างให้อัตโนมัติ)':isStudentsView?'ตั้งวัน-เวลาเรียนของนักเรียนเรียนเดี่ยว (ซิงก์ปฏิทิน + ล็อกเวลาไม่ว่างอัตโนมัติ)':'รายการนัดหมายคาบเรียน',teachers:isMgr?'รายชื่อผู้สอน':'ข้อมูลการสอน'};
+    const summary30={video:total30+' คอร์ส · '+count30+' บทเรียน',live:total30+' คอร์ส · '+state.live.filter(x=>x.active).length+' เปิดรับสมัคร',events:isCalendarView?'มุมมอง Google Calendar · แสดงคลาสกลุ่ม + เรียนเดี่ยว + คาบนัด + วันหยุด':isAvailView?activeAvailName+' · '+total30+' รอบเวลาในตารางว่าง':isGroupsView?total30+' คลาสกลุ่ม · ลิงก์เวลาไม่ว่างอัตโนมัติ':isStudentsView?total30+' นักเรียนเรียนเดี่ยว · ตั้งวัน-เวลา + ล็อกเวลาไม่ว่างเหมือนคลาสกลุ่ม':isHolidaysView?upcomingHols.length+' ประกาศหยุดเรียนล่วงหน้า · แสดงอัตโนมัติบนหน้าหลักนักเรียน & ข้ามวันหยุดในตารางสอน':upcomingEvCount+' นัดหมายล่วงหน้า',teachers:isMgr?total30+' โปรไฟล์':esc(findTeacher(state.self)?.full||teacher)};
+    const sub30={video:isMgr?'วิดีโอทั้งหมด':'คอร์สของฉัน',live:'รายการคอร์สสด',events:isCalendarView?'ปฏิทินสอนแบบ Google Calendar (กดที่คาบเพื่อดูว่าสอนใครบ้าง)':isAvailView?'ตารางเวลาว่างของ '+activeAvailName:isGroupsView?'ตั้งวัน-เวลาเรียนของแต่ละคลาสกลุ่ม (ล็อกเวลาไม่ว่างให้อัตโนมัติ)':isStudentsView?'ตั้งวัน-เวลาเรียนของนักเรียนเรียนเดี่ยว (ซิงก์ปฏิทิน + ล็อกเวลาไม่ว่างอัตโนมัติ)':isHolidaysView?'ประกาศหยุดเรียนล่วงหน้า (แสดงในระบบนักเรียน + ปฏิทิน + คำนวณวันจบคอร์สอัตโนมัติ)':'รายการนัดหมายคาบเรียน',teachers:isMgr?'รายชื่อผู้สอน':'ข้อมูลการสอน'};
     const scheduleSwitchHtml = activeTab === 'events'
       ? `<div class="s29-subtabs" role="tablist" aria-label="หมวดตาราง">
           <button type="button" class="s29-subtab ${scheduleSub === 'calendar' ? 'is-active' : ''}" data-s29-sched="calendar">🗓️ ปฏิทิน (Google Calendar)</button>
           <button type="button" class="s29-subtab ${scheduleSub === 'groups' ? 'is-active' : ''}" data-s29-sched="groups">👥 คลาสกลุ่ม (${(state.groups || []).length})</button>
           <button type="button" class="s29-subtab ${scheduleSub === 'students' ? 'is-active' : ''}" data-s29-sched="students">👤 เรียนเดี่ยว (${(state.roster || []).length})</button>
           <button type="button" class="s29-subtab ${scheduleSub === 'events' ? 'is-active' : ''}" data-s29-sched="events">📅 คาบนัดล่วงหน้า (${upcomingEvCount})</button>
+          <button type="button" class="s29-subtab ${scheduleSub === 'holidays' ? 'is-active' : ''}" data-s29-sched="holidays">🏖️ แจ้งหยุด (${upcomingHols.length})</button>
           <button type="button" class="s29-subtab ${scheduleSub === 'availability' ? 'is-active' : ''}" data-s29-sched="availability">⏰ ตารางว่าง (${availForSelected.length})</button>
         </div>`
       : '';
@@ -333,6 +339,48 @@
     let finalBodyHtml = `<div class="${['live','video'].includes(activeTab)?'tiles30':'s29-list'}">${cardsHtml}</div>`;
     if (isCalendarView) {
       finalBodyHtml = '<div id="s29GcalMount"></div>';
+    } else if (isHolidaysView) {
+      const fmtThD = (iso) => {
+        const d = new Date(String(iso) + 'T12:00:00+07:00');
+        return Number.isFinite(+d) ? d.toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Bangkok' }) : iso;
+      };
+      const daysUntilHol = (iso) => {
+        const a = new Date(todayBkkIso + 'T12:00:00+07:00').getTime();
+        const b = new Date(String(iso) + 'T12:00:00+07:00').getTime();
+        return Math.round((b - a) / 86400000);
+      };
+      const filtHols = upcomingHols.filter((h) => {
+        const hay = [h.title, h.note, h.starts, h.ends].join(' ').toLowerCase();
+        return hay.includes(searchTerm.trim().toLowerCase());
+      });
+      finalBodyHtml = filtHols.length
+        ? `<div class="s29-list">${filtHols.map((h) => {
+            const st = String(h.starts);
+            const en = String(h.ends || h.starts);
+            const isNow = todayBkkIso >= st && todayBkkIso <= en;
+            const diff = daysUntilHol(st);
+            const pill = isNow
+              ? '<span style="display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:11.5px;font-weight:800">🏖️ กำลังหยุดอยู่</span>'
+              : `<span style="display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;background:#ede9fe;color:#5b3ec0;font-size:11.5px;font-weight:800">${diff === 1 ? 'พรุ่งนี้' : `อีก ${diff} วัน`}</span>`;
+            const rangeTxt = st === en ? fmtThD(st) : `${fmtThD(st)} – ${fmtThD(en)}`;
+            const lead = Number(h.lead_days || 30);
+            return `<article class="s29-item" style="align-items:flex-start">
+              <div class="s29-item-left" style="align-items:flex-start">
+                <div class="s29-item-thumb" style="background:linear-gradient(135deg,#fff7ed,#fef3c7);color:#b45309">🏖️</div>
+                <div style="min-width:0">
+                  <div class="s29-item-title">${esc(h.title || 'วันหยุดเรียน')} ${pill}</div>
+                  <div class="s29-item-meta">📅 ${esc(rangeTxt)} · แจ้งเตือนนักเรียนล่วงหน้า ${lead} วัน</div>
+                  ${h.note ? `<div style="margin-top:6px;font-size:12.5px;color:#5b5375;line-height:1.5">💬 ${esc(h.note)}</div>` : ''}
+                  <div style="font-size:11.5px;color:#047857;font-weight:600;margin-top:6px">✓ แสดงแบนเนอร์บนหน้าระบบนักเรียน + ตารางเรียน + ข้ามวันหยุดตอนคำนวณวันจบคอร์สอัตโนมัติ</div>
+                </div>
+              </div>
+              <div class="s29-item-actions" style="flex-wrap:wrap">
+                <button type="button" class="s29-btn s29-btn--sm" data-s29-act="holiday_edit" data-id="${esc(h.id)}">แก้ไข</button>
+                <button type="button" class="s29-btn s29-btn--sm s29-btn--danger" data-s29-act="holiday_delete" data-id="${esc(h.id)}">ลบ</button>
+              </div>
+            </article>`;
+          }).join('')}</div>`
+        : `<div class="s29-empty">ยังไม่มีประกาศหยุดเรียนล่วงหน้า<div style="margin-top:12px"><button type="button" class="s29-btn s29-btn--coral s29-btn--sm" data-s29-act="holiday_new">＋ แจ้งหยุดเรียนล่วงหน้า</button></div></div>`;
     } else if (isStudentsView) {
       const filtStudents = studentsList.filter((r) => {
         const hay = [r.name, r.nickname, r.course, teacherName(r.tutor), r.studyScheduleText].join(' ').toLowerCase();
@@ -480,7 +528,8 @@
       return;
     }
 
-    const header30='<div class="prohero30"><div><small><i></i> '+esc(isMgr?'BioAre':teacher||'BioAre')+' &nbsp; / &nbsp; Studio</small><h1>'+(activeTab==='events'?(isAvailView?'ตารางว่างของฉัน':'ตารางเรียน'):heading)+'</h1><p>'+summary30[activeTab]+'</p>'+(canAdd?'<button class="create30" type="button" data-s29-act="'+(isAvailView?'slot_new':'new')+'">'+(activeTab==='video'?'＋ สร้างคอร์ส':addLabel)+'</button>':'')+'</div><img src="'+img30+'" alt=""></div>';
+    const addAct = isAvailView ? 'slot_new' : isHolidaysView ? 'holiday_new' : 'new';
+    const header30='<div class="prohero30"><div><small><i></i> '+esc(isMgr?'BioAre':teacher||'BioAre')+' &nbsp; / &nbsp; Studio</small><h1>'+(activeTab==='events'?(isAvailView?'ตารางว่างของฉัน':isHolidaysView?'แจ้งหยุดล่วงหน้า':'ตารางเรียน'):heading)+'</h1><p>'+summary30[activeTab]+'</p>'+(canAdd?'<button class="create30" type="button" data-s29-act="'+addAct+'">'+(activeTab==='video'?'＋ สร้างคอร์ส':addLabel)+'</button>':'')+'</div><img src="'+img30+'" alt=""></div>';
     managePane.innerHTML = `
       <div class="s29-panel view30-${activeTab} ${isMgr?"all30":""}">${videoSwitchHtml}${header30}
         ${scheduleSwitchHtml}
@@ -491,12 +540,12 @@
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button type="button" aria-label="ค้นหารายการ" class="search30" onclick="this.closest('.s29-panel').classList.toggle('searching30');document.getElementById('s29Search')?.focus()"><svg viewBox="0 0 24 24" width="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button><button type="button" class="s29-btn s29-btn--sm" data-s29-act="refresh" aria-label="รีเฟรช">↻</button>
-            ${canAdd ? `<button type="button" class="s29-btn s29-btn--coral s29-btn--sm" data-s29-act="${isAvailView ? 'slot_new' : 'new'}">${activeTab==="video"?"＋ เพิ่มคอร์ส":addLabel}</button>` : ''}
+            ${canAdd ? `<button type="button" class="s29-btn s29-btn--coral s29-btn--sm" data-s29-act="${addAct}">${activeTab==="video"?"＋ เพิ่มคอร์ส":addLabel}</button>` : ''}
           </div>
         </div>
         <div class="s29-toolbar"${isAvailView ? ' style="display:none"' : ''}>
-          <input type="search" id="s29Search" placeholder="ค้นหาชื่อคอร์ส วิชา หรือนักเรียน..." value="${esc(searchTerm)}">
-          ${isMgr && activeTab !== 'teachers' ? `<select id="s29TutorFilter" aria-label="กรองตามติวเตอร์">${teacherOptions(tutorFilter, true)}</select>` : ''}
+          <input type="search" id="s29Search" placeholder="${isHolidaysView ? 'ค้นหาประกาศวันหยุด...' : 'ค้นหาชื่อคอร์ส วิชา หรือนักเรียน...'}" value="${esc(searchTerm)}">
+          ${isMgr && activeTab !== 'teachers' && !isHolidaysView ? `<select id="s29TutorFilter" aria-label="กรองตามติวเตอร์">${teacherOptions(tutorFilter, true)}</select>` : ''}
         </div>
         ${finalBodyHtml}
         <div class="s29-toast" role="status">${esc(toastText)}</div>
@@ -643,7 +692,18 @@
       `<label class="s29-check"><input type="checkbox" name="${k}" ${yes ? 'checked' : ''}><span>${label}</span></label>`;
 
     let fieldsHtml = '';
-    if (op === 'slot_save') {
+    if (op === 'holiday_save') {
+      const todayBkk = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
+      fieldsHtml =
+        `<div style="padding:13px 15px;border-radius:16px;background:linear-gradient(135deg,#fff7ed 0%,#fef3c7 100%);border:1.5px solid #fde68a;color:#92400e;font-size:13px;line-height:1.6">
+          <strong style="display:block;font-size:14px;color:#78350f">📢 ประกาศหยุดเรียนล่วงหน้า</strong>
+          <span>เมื่อบันทึกแล้ว ระบบจะแสดงป้ายแจ้งหยุดบนหน้าแรกของนักเรียน + ปฏิทินตารางเรียน และข้ามวันหยุดให้อัตโนมัติตอนคำนวณวันจบคอร์สครับ</span>
+        </div>` +
+        field('title', 'ชื่อวันหยุด / เหตุผลการแจ้งหยุด', 'text', 'required maxlength="120" placeholder="เช่น หยุดวันสงกรานต์, ติดภารกิจราชการ, งดสอนชั่วคราว"', row.title || '') +
+        `<div class="s29-pair">${field('starts', 'วันที่เริ่มหยุด', 'date', 'required', row.starts || todayBkk)}${field('ends', 'ถึงวันที่ (ถ้าหยุดวันเดียวให้ใส่วันเดียวกัน)', 'date', 'required', row.ends || row.starts || todayBkk)}</div>` +
+        field('leadDays', 'แสดงประกาศแจ้งนักเรียนล่วงหน้า (วัน)', 'number', 'min="1" max="90" required', Number(row.lead_days || 30)) +
+        `<label class="s29-field">ข้อความเพิ่มเติมถึงนักเรียน (ไม่บังคับ · เช่น วันชดเชยหรือหมายเหตุ)<textarea name="note" rows="3" maxlength="240" placeholder="เช่น ขอหยุดสอนชั่วคราวครับ ชดเชยสัปดาห์ถัดไปหรือทบทวนวิดีโอได้เลย">${esc(row.note || '')}</textarea></label>`;
+    } else if (op === 'slot_save') {
       const defDay = Number(row.weekday) || 1;
       const ownTutorId = state.self || state.teachers.find((t) => /พี่อาร์/.test(t.name || ''))?.id || state.teachers[0]?.id || '';
       const defTutor = isMgr ? (availTutor || row.tutor || ownTutorId) : ownTutorId;
@@ -920,6 +980,7 @@
       link: 'เชื่อมบัญชีครูที่มีอยู่แล้ว',
       setpass: 'ตั้งรหัสผ่านครู',
       slot_save: 'เพิ่มช่วงเวลาว่างในตาราง',
+      holiday_save: row?.id ? 'แก้ไขประกาศวันหยุดเรียน' : 'แจ้งหยุดเรียนล่วงหน้า',
       group_schedule_save: 'ตั้งวันและเวลาเรียนของคลาสกลุ่ม',
       student_schedule_save: 'ตั้งวันและเวลาเรียนของนักเรียนเรียนเดี่ยว',
       event: 'นัดคาบเรียนสด',
@@ -1234,6 +1295,26 @@
     if (p.subjects !== undefined) p.subjects = p.subjects.split(',').map((s) => s.trim()).filter(Boolean);
     if (p.education !== undefined) p.education = p.education.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
     if (p.awards !== undefined) p.awards = p.awards.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+
+    if (op === 'holiday_save') {
+      if (!p.title) throw Error('กรุณาระบุชื่อวันหยุดหรือเหตุผลการแจ้งหยุด');
+      if (!p.starts) throw Error('กรุณาระบุวันที่เริ่มหยุด');
+      const endsVal = p.ends || p.starts;
+      if (endsVal < p.starts) throw Error('วันที่สิ้นสุดต้องไม่น้อยกว่าวันที่เริ่มหยุด');
+      await rpc({
+        op: 'holiday_save',
+        ...(row.id ? { id: row.id } : {}),
+        title: p.title,
+        name: p.title,
+        starts: p.starts,
+        ends: endsVal,
+        leadDays: Number(p.leadDays || 30),
+        note: p.note || ''
+      });
+      scheduleSub = 'holidays';
+      await loadStudioState(row.id ? 'อัปเดตประกาศวันหยุดเรียบร้อยแล้ว' : 'บันทึกประกาศหยุดเรียนล่วงหน้าเรียบร้อยแล้ว (แสดงในระบบนักเรียนทันที)');
+      return;
+    }
 
     if (op === 'slot_save') {
       const days = [...formEl.querySelectorAll('input[name="weekdays"]:checked')].map((x) => Number(x.value));
@@ -1567,6 +1648,18 @@
       if (act === 'back') return renderManageList();
       if (act === 'cancel') return ['clip', 'chapter_sheet'].includes(editing?.op) ? renderLessons(editing.row.id) : renderManageList();
       if (act === 'slot_new') return renderForm('slot_save', { weekday: Number(id) || 1 });
+      if (act === 'holiday_new') return renderForm('holiday_save', {});
+      if (act === 'holiday_edit') {
+        const h = (holidaysList || []).find((x) => x.id === id);
+        if (!h) return;
+        return renderForm('holiday_save', h);
+      }
+      if (act === 'holiday_delete') {
+        if (!confirm('ลบประกาศวันหยุดนี้ออกจากระบบใช่ไหมครับ? (แบนเนอร์วันหยุดในหน้านักเรียนจะหายไปด้วย)')) return;
+        await rpc({ op: 'holiday_delete', id });
+        scheduleSub = 'holidays';
+        return loadStudioState('ลบประกาศวันหยุดเรียบร้อยแล้ว');
+      }
       if (act === 'slot_toggle') {
         const sl = (state.availability || []).find((x) => x.id === id);
         if (!sl) return;

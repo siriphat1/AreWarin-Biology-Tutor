@@ -282,25 +282,60 @@ window.BioClub=(()=>{
     }
     return Array.from(result.values());
   }
+  function daysBetweenIso(a,b){
+    const t1=Date.parse(a+'T00:00:00+07:00'),t2=Date.parse(b+'T00:00:00+07:00');
+    return Number.isFinite(t1)&&Number.isFinite(t2)?Math.round((t2-t1)/86400000):999;
+  }
+  function fmtHolidayRange(h){
+    const fmt=iso=>new Date(iso+'T12:00:00+07:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit',timeZone:'Asia/Bangkok'});
+    if(!h?.starts)return '';
+    return h.ends&&h.ends!==h.starts?(fmt(h.starts)+' – '+fmt(h.ends)):fmt(h.starts);
+  }
+  function renderHolidayNoticeBanner(holidays){
+    const hub=el('hub'),upNext=el('upNext');
+    el('holidayNotice30')?.remove();
+    el('holidayBanner30')?.remove();
+    if(!hub||!upNext||!Array.isArray(holidays)||!holidays.length)return;
+    const todayIso=bkkDateIso(new Date());
+    const relevant=holidays.filter(h=>{
+      if(!h||!h.starts)return false;
+      const ends=h.ends||h.starts;
+      if(ends<todayIso)return false;
+      if(h.starts<=todayIso&&ends>=todayIso)return true; // Ongoing now!
+      const ahead=daysBetweenIso(todayIso,h.starts);
+      const lead=Math.max(45,Number(h.lead_days||30));
+      return ahead>=1&&ahead<=lead;
+    }).sort((a,b)=>String(a.starts).localeCompare(String(b.starts)));
+    if(!relevant.length)return;
+    const box=document.createElement('div');
+    box.id='holidayBanner30';
+    box.className='hol30-banner';
+    const hasOngoing=relevant.some(h=>h.starts<=todayIso&&(h.ends||h.starts)>=todayIso);
+    const itemsHtml=relevant.slice(0,4).map(h=>{
+      const ongoing=h.starts<=todayIso&&(h.ends||h.starts)>=todayIso;
+      const ahead=daysBetweenIso(todayIso,h.starts);
+      const tag=ongoing?'หยุดอยู่ตอนนี้':ahead===1?'พรุ่งนี้หยุด!':'อีก '+ahead+' วัน';
+      const noteTxt=h.note?(' · '+String(h.note).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))):'';
+      const titleTxt=String(h.title||'วันหยุดสถาบัน').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      return `<div class="hol30-row ${ongoing?'is-now':''}">
+        <span class="hol30-pill ${ongoing?'is-now':''}">${tag}</span>
+        <div class="hol30-copy"><strong>${titleTxt}</strong><small>🗓 ${fmtHolidayRange(h)}${noteTxt}</small></div>
+      </div>`;
+    }).join('');
+    box.innerHTML=`<div class="hol30-head"><span class="hol30-ic">${hasOngoing?'🏖️':'📢'}</span><div><span class="hol30-kicker">${hasOngoing?'ประกาศวันหยุดเรียน':'แจ้งหยุดเรียนล่วงหน้า'}</span><b>ตารางวันหยุดจาก BioAre</b></div></div><div class="hol30-list">${itemsHtml}</div>`;
+    upNext.before(box);
+  }
   function agenda(ctx,rows,failed=false,holidays=[]){
     const todayIso=bkkDateIso(new Date());
     const todayHoliday=findActiveHoliday(holidays,todayIso);
     const list=(rows||[]).filter(s=>['scheduled','rescheduled','in_progress'].includes(s.status)&&Date.parse(s.end_at)>Date.now()&&Date.parse(s.start_at)<Date.parse(s.end_at)&&!findActiveHoliday(holidays,bkkDateIso(s.start_at))).sort((a,b)=>Date.parse(a.start_at)-Date.parse(b.start_at));
-    Campus.schedule(list);
+    Campus.schedule(list,holidays);
+    renderHolidayNoticeBanner(holidays);
     const next=list[0];
     el('lessonTopic').textContent='';
     el('lessonLabel').lastChild.textContent=todayHoliday?' ช่วงวันหยุดสถาบัน':next?(Date.parse(next.start_at)<=Date.now()?' กำลังเรียนสด':' คาบถัดไป'):' เรียนสดกับ BioAre';
     const reminders=el('reminders');
     el('calendarPick')?.remove();reminders.replaceChildren();
-    const holBannerId='holidayNotice30';
-    el(holBannerId)?.remove();
-    if(todayHoliday){
-      const fmtH=iso=>new Date(iso+'T12:00:00+07:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',timeZone:'Asia/Bangkok'});
-      const hb=make('div','🏖️ งดเรียนช่วง '+todayHoliday.title+' ('+fmtH(todayHoliday.starts)+' – '+fmtH(todayHoliday.ends)+')');
-      hb.id=holBannerId;
-      hb.style.cssText='display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:12px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:12.5px;font-weight:700;margin:6px 0 8px';
-      el('lessonTopic').after(hb);
-    }
     if(!next){
       el('lessonName').textContent=todayHoliday?('หยุดเรียน · '+todayHoliday.title):ctx.linked?(failed?'โหลดตารางไม่สำเร็จ':'ยังไม่มีคาบที่ระบุวันที่'):'เริ่มเรียนกับพี่อาร์';
       el('lessonTime').textContent=todayHoliday?'พักผ่อนให้เต็มที่ครับ คาบเรียนถัดไปจะกลับมาแสดงอัตโนมัติหลังวันหยุด':ctx.linked?(failed?'ลองโหลดตารางอีกครั้ง':'ตรวจเวลาเรียนประจำสัปดาห์ได้ในตารางเรียน'):'เลือกคอร์สและเวลาที่สะดวก เมื่อยืนยันการสมัครแล้ว ตารางจะปรากฏที่นี่';
@@ -430,7 +465,13 @@ window.BioClub=(()=>{
     const initial=Array.isArray(ctx.data.v16_schedule)?ctx.data.v16_schedule:[];
     agenda(ctx,mergeAgenda(initial,notify));
     inbox(ctx,[],false);
-    if(!ctx.linked)return;
+    if(!ctx.linked){
+      ctx.db.rpc('bioare_active_holidays30').then(({data})=>{
+        if(revision!==rev||!Array.isArray(data))return;
+        renderHolidayNoticeBanner(data);
+      }).catch(()=>{});
+      return;
+    }
     const calendar=async()=>{
       for(const [key,extract] of [['student_v19_schedule',x=>x?.v16_schedule??x],['student_v16_bootstrap',x=>x?.v16_schedule],['bioare_calendar30',x=>x]]){
         try{

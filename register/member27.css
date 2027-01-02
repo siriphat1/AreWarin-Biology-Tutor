@@ -263,3 +263,21 @@ dialog.ref30-share-dlg::backdrop{background:rgba(27,21,52,.48);backdrop-filter:b
   header nav{gap:4px!important}
   header nav a:last-of-type,header #logout{padding:4px 8px!important;min-height:26px!important;height:26px!important;font-size:10.5px!important}
 }
+
+/* Upcoming / Ongoing Holiday Announcement Banner in Student Portal (v30.131) */
+.hol30-banner{margin:0 0 12px;padding:13px 15px;border-radius:22px;background:radial-gradient(ellipse 65% 80% at 100% 0%,rgba(254,240,188,.62),transparent 62%),linear-gradient(145deg,#ffffff 0%,#fffcf2 62%,#f7f3ff 100%);border:1px solid #ffffff;box-shadow:0 0 0 1px rgba(217,119,6,.18),0 12px 26px -20px rgba(180,83,9,.28);display:grid;gap:10px}
+.hol30-head{display:flex;align-items:center;gap:9px}
+.hol30-ic{width:34px;height:34px;border-radius:11px;background:linear-gradient(145deg,#fef3c7,#fde68a);display:inline-grid;place-items:center;font-size:16px;flex:none}
+.hol30-kicker{display:block;font-size:10.5px;font-weight:800;color:#b45309;letter-spacing:.03em;line-height:1.2}
+.hol30-head b{display:block;font-size:14px;font-weight:800;color:#3d2608;line-height:1.25}
+.hol30-list{display:grid;gap:7px}
+.hol30-row{display:flex;align-items:flex-start;gap:9px;padding:9px 11px;border-radius:14px;background:rgba(255,255,255,.88);border:1px solid #f7e6b5}
+.hol30-row.is-now{background:#fff8e1;border-color:#f5cf74}
+.hol30-pill{flex:none;padding:3px 8px;border-radius:999px;background:#fef3c7;color:#9a4d09;font-size:10.5px;font-weight:800;white-space:nowrap;margin-top:1px}
+.hol30-pill.is-now{background:#d97706;color:#ffffff}
+.hol30-copy{min-width:0;flex:1}
+.hol30-copy strong{display:block;font-size:13.5px;font-weight:800;color:#2b1f48;line-height:1.3}
+.hol30-copy small{display:block;font-size:12px;color:#6c5c82;line-height:1.45;margin-top:2px}
+.hol30-modal-box{padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,#fffbeb,#fff8e6);border:1px solid #fde68a;margin-bottom:12px;display:grid;gap:5px}
+.hol30-modal-box strong{font-size:13.5px;color:#92400e}
+.hol30-modal-box p{margin:0;font-size:12.5px;color:#78350f;line-height:1.45}
