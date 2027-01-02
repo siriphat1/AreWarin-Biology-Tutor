@@ -27,7 +27,7 @@
   let time30=['group','meet','history','manual'].includes(route30)?route30:'';
   let videoSub = route30 === 'replays' ? 'replays' : route30 === 'bundles' ? 'bundles' : route30 === 'exams' ? 'exams' : 'courses'; // 'courses' | 'bundles' | 'replays' | 'exams'
   let activeTab=['teachers','events','live','video'].includes(route30)?route30:['replays','bundles','exams'].includes(route30)?'video':'classtime'; // 'classtime' | 'video' | 'events' | 'live' | 'teachers'
-  let scheduleSub = 'groups'; // 'groups' | 'events' | 'availability'
+  let scheduleSub = 'calendar'; // 'calendar' | 'groups' | 'events' | 'availability'
   let availTutor = '';
   let searchTerm = '';
   let tutorFilter = '';
@@ -182,6 +182,7 @@
     const canAdd = isMgr || activeTab !== 'teachers';
     const formatLabel = (f) => ({ individual: 'เรียนเดี่ยว', group: 'เรียนกลุ่ม', both: 'เดี่ยว & กลุ่ม' }[f] || 'เดี่ยว & กลุ่ม');
     const dayNames = ['', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์', 'อาทิตย์'];
+    const isCalendarView = activeTab === 'events' && scheduleSub === 'calendar';
     const isAvailView = activeTab === 'events' && scheduleSub === 'availability';
     const isGroupsView = activeTab === 'events' && scheduleSub === 'groups';
     const addLabel = {
@@ -195,9 +196,11 @@
         ? isMgr
           ? 'ทีมติวเตอร์ทั้งหมด'
           : 'โปรไฟล์ของฉัน'
-        : { live: 'คอร์สสด', video: 'วิดีโอคอร์ส', events: isAvailView ? 'ตารางเวลาว่าง' : isGroupsView ? 'ตารางคลาสกลุ่ม' : 'ตารางเรียนล่วงหน้า' }[activeTab];
+        : { live: 'คอร์สสด', video: 'วิดีโอคอร์ส', events: isCalendarView ? 'ปฏิทินตารางสอน' : isAvailView ? 'ตารางเวลาว่าง' : isGroupsView ? 'ตารางคลาสกลุ่ม' : 'ตารางเรียนล่วงหน้า' }[activeTab];
 
+    const nowMsList = Date.now();
     const listData = (state[activeTab] || []).filter((x) => {
+      if (activeTab === 'events' && scheduleSub === 'events' && x.end && new Date(x.end).getTime() < nowMsList) return false;
       const matchesTutor = !tutorFilter || tutorFilter === (activeTab === 'teachers' ? x.id : x.tutor);
       const hay = [x.name, x.title, x.full, x.subject, x.subjects, x.email, findTeacher(x.tutor)?.name].join(' ').toLowerCase();
       return matchesTutor && hay.includes(searchTerm.trim().toLowerCase());
@@ -312,18 +315,22 @@
     const groupsList = (state.groups || []).filter((g) => !tutorFilter || String(g.tutor) === String(tutorFilter));
     const total30 = isAvailView ? availForSelected.length : isGroupsView ? groupsList.length : state[activeTab].length;
     const activeAvailName = findTeacher(activeAvailTutor)?.name || 'ฉัน';
-    const summary30={video:total30+' คอร์ส · '+count30+' บทเรียน',live:total30+' คอร์ส · '+state.live.filter(x=>x.active).length+' เปิดรับสมัคร',events:isAvailView?activeAvailName+' · '+total30+' รอบเวลาในตารางว่าง':isGroupsView?total30+' คลาสกลุ่ม · ลิงก์เวลาไม่ว่างอัตโนมัติ':total30+' นัดหมาย',teachers:isMgr?total30+' โปรไฟล์':esc(findTeacher(state.self)?.full||teacher)};
-    const sub30={video:isMgr?'วิดีโอทั้งหมด':'คอร์สของฉัน',live:'รายการคอร์สสด',events:isAvailView?'ตารางเวลาว่างของ '+activeAvailName:isGroupsView?'ตั้งวัน-เวลาเรียนของแต่ละคลาสกลุ่ม (ล็อกเวลาไม่ว่างให้อัตโนมัติ)':'รายการนัดหมายคาบเรียน',teachers:isMgr?'รายชื่อผู้สอน':'ข้อมูลการสอน'};
+    const upcomingEvCount = (state.events || []).filter((x) => !x.end || new Date(x.end).getTime() >= nowMsList).length;
+    const summary30={video:total30+' คอร์ส · '+count30+' บทเรียน',live:total30+' คอร์ส · '+state.live.filter(x=>x.active).length+' เปิดรับสมัคร',events:isCalendarView?'มุมมอง Google Calendar · แสดงคลาสกลุ่ม + เรียนเดี่ยว + คาบนัด + วันหยุด':isAvailView?activeAvailName+' · '+total30+' รอบเวลาในตารางว่าง':isGroupsView?total30+' คลาสกลุ่ม · ลิงก์เวลาไม่ว่างอัตโนมัติ':upcomingEvCount+' นัดหมายล่วงหน้า',teachers:isMgr?total30+' โปรไฟล์':esc(findTeacher(state.self)?.full||teacher)};
+    const sub30={video:isMgr?'วิดีโอทั้งหมด':'คอร์สของฉัน',live:'รายการคอร์สสด',events:isCalendarView?'ปฏิทินสอนแบบ Google Calendar (กดที่คาบเพื่อดูว่าสอนใครบ้าง)':isAvailView?'ตารางเวลาว่างของ '+activeAvailName:isGroupsView?'ตั้งวัน-เวลาเรียนของแต่ละคลาสกลุ่ม (ล็อกเวลาไม่ว่างให้อัตโนมัติ)':'รายการนัดหมายคาบเรียน',teachers:isMgr?'รายชื่อผู้สอน':'ข้อมูลการสอน'};
     const scheduleSwitchHtml = activeTab === 'events'
       ? `<div class="s29-subtabs" role="tablist" aria-label="หมวดตาราง">
-          <button type="button" class="s29-subtab ${scheduleSub === 'groups' ? 'is-active' : ''}" data-s29-sched="groups">👥 ตารางคลาสกลุ่ม (${(state.groups || []).length})</button>
-          <button type="button" class="s29-subtab ${scheduleSub === 'events' ? 'is-active' : ''}" data-s29-sched="events">📅 คาบเรียนที่นัดไว้ (${(state.events || []).length})</button>
-          <button type="button" class="s29-subtab ${scheduleSub === 'availability' ? 'is-active' : ''}" data-s29-sched="availability">⏰ ตารางว่างของฉัน (${availForSelected.length})</button>
+          <button type="button" class="s29-subtab ${scheduleSub === 'calendar' ? 'is-active' : ''}" data-s29-sched="calendar">🗓️ ปฏิทิน (Google Calendar)</button>
+          <button type="button" class="s29-subtab ${scheduleSub === 'groups' ? 'is-active' : ''}" data-s29-sched="groups">👥 คลาสกลุ่ม (${(state.groups || []).length})</button>
+          <button type="button" class="s29-subtab ${scheduleSub === 'events' ? 'is-active' : ''}" data-s29-sched="events">📅 คาบนัดล่วงหน้า (${upcomingEvCount})</button>
+          <button type="button" class="s29-subtab ${scheduleSub === 'availability' ? 'is-active' : ''}" data-s29-sched="availability">⏰ ตารางว่าง (${availForSelected.length})</button>
         </div>`
       : '';
 
     let finalBodyHtml = `<div class="${['live','video'].includes(activeTab)?'tiles30':'s29-list'}">${cardsHtml}</div>`;
-    if (isGroupsView) {
+    if (isCalendarView) {
+      finalBodyHtml = '<div id="s29GcalMount"></div>';
+    } else if (isGroupsView) {
       const filtGroups = groupsList.filter((g) => {
         const hay = [g.name, g.code, g.course, teacherName(g.tutor), g.location].join(' ').toLowerCase();
         return hay.includes(searchTerm.trim().toLowerCase());
@@ -468,6 +475,29 @@
       tutorFilter = e.target.value;
       renderManageList();
     });
+
+    if (isCalendarView && window.BioStudioGCal30?.mount) {
+      window.BioStudioGCal30.mount(managePane.querySelector('#s29GcalMount'), {
+        state,
+        holidays: holidaysList,
+        tutorFilter,
+        searchTerm,
+        onEditGroup: (gid) => {
+          const g = (state.groups || []).find((x) => x.id === gid);
+          if (g) renderForm('group_schedule_save', g);
+        },
+        onDeleteEvent: async (evId) => {
+          if (!confirm('ยืนยันยกเลิกคาบเรียนนัดหมายนี้ใช่ไหมครับ?')) return;
+          try {
+            await rpc({ op: 'event_delete', id: evId });
+            await loadState('ยกเลิกคาบเรียนเรียบร้อยแล้ว');
+          } catch (e) {
+            toastText = e.message || 'ไม่สามารถยกเลิกคาบเรียนได้';
+            renderManageList();
+          }
+        }
+      });
+    }
   }
 
   function renderLessons(videoId) {

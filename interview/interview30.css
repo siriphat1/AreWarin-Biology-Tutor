@@ -768,12 +768,14 @@ body.iv-body {
 }
 @media (max-width: 640px) {
   .iv-hdr-in { padding: 9px 11px; gap: 6px; }
-  .iv-logo img { width: 26px; height: 26px; }
-  .iv-logo strong { font-size: 13.2px; gap: 4px; }
+  .iv-logo { gap: 6px; min-width: 0; overflow: hidden; }
+  .iv-logo img { width: 25px; height: 25px; }
+  .iv-logo strong { font-size: 12.8px; gap: 4px; }
   .iv-logo small { display: none; }
-  .iv-beta { font-size: 8.5px; padding: 1.5px 5px; }
+  .iv-beta { display: none; }
   .iv-hdr-link { display: none; }
-  .iv-hdr-pill { padding: 5px 9px; font-size: 11px; }
+  .iv-hdr-right { gap: 4px; flex-shrink: 0; }
+  .iv-hdr-pill { padding: 5px 8px; font-size: 10.8px; white-space: nowrap; }
 
   .iv-main { padding: 14px 12px 58px; gap: 15px; }
   .iv-banner { border-radius: 22px; padding: 18px 15px; gap: 12px; }
@@ -781,8 +783,8 @@ body.iv-body {
   .iv-banner p { font-size: 13px; }
   .iv-chip { font-size: 11px; padding: 5px 9px; }
 
-  .iv-nav-tabs { padding: 4px; border-radius: 15px; }
-  .iv-nav-tab { padding: 9px 6px; font-size: 11.8px; gap: 4px; }
+  .iv-nav-tabs { padding: 4px; border-radius: 15px; gap: 3px; }
+  .iv-nav-tab { padding: 9px 4px; font-size: 11px; gap: 3px; white-space: nowrap; }
 
   .iv-card, .iv-interviewer-card { padding: 17px 14px; border-radius: 18px; gap: 13px; }
   .iv-card-head h2 { font-size: 16.5px; }

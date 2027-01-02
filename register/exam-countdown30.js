@@ -122,7 +122,12 @@
           } catch {}
         }
       }
-    } catch {} finally {
+      if (!res.ok || !data?.ok) {
+        if (!sourceNote || sourceNote.includes('กำลังซิงก์')) sourceNote = 'ตารางสอบมาตรฐาน ทปอ. · มข. · สอวน.';
+      }
+    } catch {
+      if (!sourceNote || sourceNote.includes('กำลังซิงก์')) sourceNote = 'ตารางสอบมาตรฐาน ทปอ. · มข. · สอวน.';
+    } finally {
       loading = false;
       renderSection();
     }
@@ -144,58 +149,69 @@
     return list;
   }
 
-  function urgencyClass(days) {
-    if (days <= 30) return 'is-urgent';
-    if (days <= 75) return 'is-soon';
-    if (days <= 150) return 'is-mid';
-    return 'is-far';
+  function cardThemeClass(ex, days) {
+    if (days <= 40) return 'is-urgent';
+    if (days <= 85) return 'is-soon';
+    if (ex.group === 'olympiad') return 'is-olympiad';
+    if (ex.group === 'm4') return 'is-m4';
+    return '';
   }
 
   function renderSection() {
     if (!hostEl) return;
     const stu = detectStudentContext();
     const list = filteredExams();
-    const autoLabel = stu.grade ? `✨ แนะนำ (${stu.grade})` : '✨ แนะนำ';
+    const autoLabel = stu.grade ? `แนะนำ (${stu.grade})` : 'แนะนำ';
 
     hostEl.innerHTML = `
       <div class="ec30-head">
         <div class="ec30-title-wrap">
           <div class="ec30-mito-av"><img src="../website/assets/welcome.webp" alt="น้อง Mito" /></div>
-          <div style="min-width:0">
-            <span class="ec30-kicker">⏳ EXAM COUNTDOWN · น้อง MITO AI</span>
-            <h3>สนามสอบที่ใกล้ถึง</h3>
+          <div class="ec30-head-copy">
+            <div class="ec30-title-row">
+              <h3>สนามสอบที่ใกล้ถึง</h3>
+              <span class="ec30-ai-dot">Mito AI</span>
+            </div>
+            <p class="ec30-subline">${loading ? 'กำลังอัปเดตกำหนดการล่าสุด…' : 'นับถอยหลังอัตโนมัติ + วางแผนอ่านหนังสือเฉพาะคุณ'}</p>
           </div>
         </div>
         <button type="button" class="ec30-refresh ${loading ? 'is-spin' : ''}" id="ec30RefreshBtn" title="อัปเดตกำหนดการสอบล่าสุดจากน้อง Mito AI" aria-label="อัปเดตกำหนดการสอบ">↻</button>
       </div>
 
-      <div class="ec30-tabs" role="tablist" aria-label="กรองสนามสอบ">
-        <button type="button" class="ec30-tab ${activeFilter === 'auto' ? 'is-active' : ''}" data-ec-flt="auto">${esc(autoLabel)}</button>
-        <button type="button" class="ec30-tab ${activeFilter === 'tcas' ? 'is-active' : ''}" data-ec-flt="tcas">📘 TCAS / ม.ปลาย</button>
-        <button type="button" class="ec30-tab ${activeFilter === 'olympiad' ? 'is-active' : ''}" data-ec-flt="olympiad">🏅 สอวน.</button>
-        <button type="button" class="ec30-tab ${activeFilter === 'm4' ? 'is-active' : ''}" data-ec-flt="m4">🎓 เข้า ม.4</button>
-        <button type="button" class="ec30-tab ${activeFilter === 'all' ? 'is-active' : ''}" data-ec-flt="all">ทั้งหมด (${exams.length})</button>
+      <div class="ec30-tabs-wrap">
+        <div class="ec30-tabs" role="tablist" aria-label="กรองสนามสอบ">
+          <button type="button" class="ec30-tab ${activeFilter === 'auto' ? 'is-active' : ''}" data-ec-flt="auto">${esc(autoLabel)}</button>
+          <button type="button" class="ec30-tab ${activeFilter === 'tcas' ? 'is-active' : ''}" data-ec-flt="tcas">TCAS / ม.ปลาย</button>
+          <button type="button" class="ec30-tab ${activeFilter === 'olympiad' ? 'is-active' : ''}" data-ec-flt="olympiad">สอวน.</button>
+          <button type="button" class="ec30-tab ${activeFilter === 'm4' ? 'is-active' : ''}" data-ec-flt="m4">เข้า ม.4</button>
+          <button type="button" class="ec30-tab ${activeFilter === 'all' ? 'is-active' : ''}" data-ec-flt="all">ทั้งหมด (${exams.length})</button>
+        </div>
       </div>
 
       <div class="ec30-rail">
         ${list
           .map((ex) => {
             const dLeft = daysUntil(ex.exam_date);
-            const daysTxt = dLeft === 0 ? '🔥 สอบวันนี้!' : dLeft === 1 ? '🔥 พรุ่งนี้สอบ!' : `🔥 อีก ${dLeft} วัน`;
-            const uCls = urgencyClass(dLeft ?? 999);
-            const examHref = ex.exam_category ? `../exam/index.html` : '../exam/index.html';
+            const themeCls = cardThemeClass(ex, dLeft ?? 999);
+            const dayNum = dLeft === 0 ? 'วันนี้' : dLeft === 1 ? '1' : String(dLeft ?? '—');
+            const dayUnit = dLeft === 0 ? 'วันสอบ!' : 'วัน';
             return `
-              <article class="ec30-card">
-                <div class="ec30-card-top">
-                  <span class="ec30-days ${uCls}">${dLeft <= 75 ? daysTxt : `⏳ อีก ${dLeft} วัน`}</span>
-                  <span class="ec30-src">${esc(ex.official_source || '')}</span>
+              <article class="ec30-card ${themeCls}">
+                <div class="ec30-card-main">
+                  <div class="ec30-card-info">
+                    <span class="ec30-org">${esc(ex.official_source || ex.exam_category || 'สนามสอบ')}</span>
+                    <h4 class="ec30-name">${esc(ex.name)}</h4>
+                    <div class="ec30-date-row">🗓 ${esc(ex.date_label || ex.exam_date)}</div>
+                  </div>
+                  <div class="ec30-day-tile" aria-label="เหลืออีก ${esc(dayNum)} ${dayUnit}">
+                    <b>${esc(dayNum)}</b>
+                    <small>${dayUnit}</small>
+                  </div>
                 </div>
-                <h4 class="ec30-name">${esc(ex.icon || '📘')} ${esc(ex.name)}</h4>
-                <div class="ec30-date-row">📅 ${esc(ex.date_label || ex.exam_date)}</div>
                 ${ex.tip ? `<p class="ec30-tip">${esc(ex.tip)}</p>` : ''}
                 <div class="ec30-actions">
-                  <button type="button" class="ec30-plan-btn" data-ec-plan="${esc(ex.id)}">🪄 ให้น้อง Mito ช่วยวางแผน</button>
-                  <a class="ec30-prac-btn" href="${examHref}">📝 ฝึกโจทย์</a>
+                  <button type="button" class="ec30-plan-btn" data-ec-plan="${esc(ex.id)}">✨ ให้ Mito วางแผน</button>
+                  <a class="ec30-prac-btn" href="../exam/index.html">ฝึกโจทย์ →</a>
                 </div>
               </article>`;
           })
@@ -203,8 +219,8 @@
       </div>
 
       <div class="ec30-foot">
-        <span>${aiPowered ? '✨ ซิงก์กำหนดการล่าสุดโดยน้อง Mito AI' : '📅 ' + esc(sourceNote || 'กำหนดการสอบมาตรฐาน ทปอ. / มข. / สอวน.')}</span>
-        <span>เลื่อนดูสนามสอบอื่น →</span>
+        <span>${aiPowered ? '✨ อัปเดตโดย Mito AI' : esc(sourceNote && !sourceNote.includes('กำลังซิงก์') ? sourceNote : 'ตารางสอบมาตรฐาน ทปอ. · มข. · สอวน.')}</span>
+        <span>ปัดดูสนามอื่น →</span>
       </div>
     `;
 

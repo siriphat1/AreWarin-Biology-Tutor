@@ -396,7 +396,10 @@ body.ex30-body {
 .ex30-cm-summary small { display: block; font-size: 12.5px; color: #6c628f; margin-top: 2px; }
 .ex30-cm-go { padding: 13px 22px; font-size: 15px; border-radius: 15px; }
 @media (max-width: 680px) {
-  .ex30-subswitch.is-3 button { font-size: 12.5px; padding: 9px 6px; gap: 4px; }
+  .ex30-subswitch { padding: 4px; gap: 4px; }
+  .ex30-subswitch.is-3 button { font-size: 11.5px; padding: 8px 4px; gap: 3px; flex-wrap: nowrap; min-height: 38px; overflow: hidden; }
+  .ex30-subswitch button b { min-width: 18px; height: 18px; padding: 0 4px; font-size: 10.5px; flex-shrink: 0; }
+  .ex30-new-tag { font-size: 8.5px; padding: 1px 4px; flex-shrink: 0; }
   .ex30-cm-modes, .ex30-cm-grid2 { grid-template-columns: 1fr; }
   .ex30-cm-go { width: 100%; }
 }
@@ -426,28 +429,33 @@ body.ex30-body {
   outline: none;
 }
 .ex30-filter-search:focus { border-color: #7c5ce6; background: #fff; }
-.ex30-filter-selects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; flex: 0 1 320px; align-items: center; }
-.ex30-filter-selects.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 0 1 460px; }
+.ex30-filter-selects { display: grid; grid-template-columns: repeat(2, minmax(175px, 1fr)); gap: 8px; flex: 0 1 400px; align-items: center; }
+.ex30-filter-selects.is-3 { grid-template-columns: repeat(3, minmax(150px, 1fr)); flex: 0 1 520px; }
 @media (max-width: 640px) {
+  .ex30-filter-selects { grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 1 1 100%; }
   .ex30-filter-selects.is-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 1 1 100%; }
   .ex30-filter-selects.is-3 select:last-child { grid-column: 1 / -1; }
 }
 .ex30-filter-selects select {
   width: 100%;
+  min-width: 0;
   height: 44px;
-  padding: 0 32px 0 13px;
+  padding: 0 30px 0 12px;
   box-sizing: border-box;
   border-radius: 13px;
   border: 1px solid #e2daf8;
   background-color: #faf9ff;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235b499c' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 11px center;
+  background-position: right 10px center;
   background-size: 14px 14px;
   -webkit-appearance: none;
   appearance: none;
   color: #2c2154;
-  font: 600 13px/42px 'Anuphan', sans-serif;
+  font: 600 13px/1.2 'Anuphan', sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
 }
 .ex30-chips { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding-bottom: 2px; scrollbar-width: none; }
