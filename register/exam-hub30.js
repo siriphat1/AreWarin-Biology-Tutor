@@ -96,33 +96,103 @@
     } catch { return String(iso); }
   }
 
+  function daysUntilDue(iso) {
+    if (!iso) return null;
+    try {
+      const clean = String(iso).slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(clean)) return null;
+      const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
+      const t1 = Date.parse(today + 'T00:00:00+07:00');
+      const t2 = Date.parse(clean + 'T00:00:00+07:00');
+      return Number.isFinite(t1) && Number.isFinite(t2) ? Math.round((t2 - t1) / 86400000) : null;
+    } catch { return null; }
+  }
+
+  function renderTopHomeworkAlert(asgList) {
+    document.getElementById('hwAlertStrip30')?.remove();
+    const pending = Array.isArray(asgList) ? asgList.filter((a) => !a.my_best) : [];
+    const upNext = document.getElementById('upNext');
+    if (!pending.length || !upNext) return;
+    const first = pending[0];
+    const dLeft = daysUntilDue(first.due_at);
+    const dueTxt = first.due_at ? `ส่งภายใน ${fmtDueThai(first.due_at)}` : '';
+    const urgBadge =
+      dLeft !== null && dLeft < 0
+        ? '<span class="ehub30-hwtop-badge is-over">เลยกำหนดส่ง</span>'
+        : dLeft !== null && dLeft <= 2
+        ? `<span class="ehub30-hwtop-badge is-urg">${dLeft === 0 ? 'ส่งวันนี้!' : `อีก ${dLeft} วัน`}</span>`
+        : `<span class="ehub30-hwtop-badge">การบ้านใหม่${pending.length > 1 ? ` (${pending.length} ชิ้น)` : ''}</span>`;
+    const strip = document.createElement('a');
+    strip.id = 'hwAlertStrip30';
+    strip.className = 'ehub30-hwtop';
+    strip.href = `../exam/index.html?assign=${encodeURIComponent(first.id)}`;
+    strip.innerHTML = `
+      <span class="ehub30-hwtop-ic" aria-hidden="true">📝</span>
+      <span class="ehub30-hwtop-copy">
+        <span class="ehub30-hwtop-top">${urgBadge}<span class="ehub30-hwtop-meta">${esc(first.question_count)} ข้อ${dueTxt ? ' · ' + esc(dueTxt) : ''}</span></span>
+        <strong class="ehub30-hwtop-title">${esc(first.title)}</strong>
+      </span>
+      <span class="ehub30-hwtop-go">เริ่มทำเลย →</span>
+    `;
+    upNext.before(strip);
+  }
+
   function buildAssignmentsCard(asgList) {
+    renderTopHomeworkAlert(asgList);
     if (!Array.isArray(asgList) || !asgList.length) return '';
     const pendingCnt = asgList.filter((a) => !a.my_best).length;
+    const sorted = [...asgList].sort((a, b) => Number(Boolean(a.my_best)) - Number(Boolean(b.my_best)));
     return `
-      <div class="ehub30-panel" style="background:linear-gradient(145deg,#ffffff 0%,#f7f3ff 100%);border:1px solid #ffffff;box-shadow:0 0 0 1px rgba(124,92,224,.1),0 14px 32px -24px rgba(64,42,148,.24);border-radius:24px">
-        <div class="ehub30-phead">
-          <span class="ehub30-ptitle">📋 การบ้านข้อสอบจากติวเตอร์ ${pendingCnt ? `<span style="padding:3px 9px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:11px;font-weight:800;margin-left:2px">รอทำ ${pendingCnt} ชิ้น</span>` : '<span style="padding:3px 9px;border-radius:999px;background:#e6f9f1;color:#0b6e4f;font-size:11px;font-weight:800;margin-left:2px">ส่งครบแล้ว ✓</span>'}</span>
+      <div class="ehub30-asg-wrap ${pendingCnt ? 'has-pending' : ''}">
+        <div class="ehub30-asg-head">
+          <div class="ehub30-asg-hl">
+            <span class="ehub30-asg-ic" aria-hidden="true">📋</span>
+            <div>
+              <span class="ehub30-asg-kicker">${pendingCnt ? 'ASSIGNMENT · การบ้านที่ได้รับมอบหมาย' : 'ASSIGNMENTS · ส่งงานเรียบร้อย'}</span>
+              <h3 class="ehub30-asg-heading">การบ้านข้อสอบจากติวเตอร์</h3>
+            </div>
+          </div>
+          <span class="ehub30-asg-count ${pendingCnt ? 'is-pending' : 'is-done'}">${pendingCnt ? `รอทำ ${pendingCnt} ชิ้น` : 'ส่งครบแล้ว ✓'}</span>
         </div>
-        <div class="ehub30-recent">
-          ${asgList
+        <div class="ehub30-asg-list">
+          ${sorted
             .slice(0, 6)
             .map((a) => {
               const best = a.my_best;
+              const dLeft = daysUntilDue(a.due_at);
+              const mins = Number(a.time_limit_min || a.duration_min || 0);
+              let statusPill = '';
+              if (best) {
+                statusPill = `<span class="ehub30-asg-pill is-done">✓ ส่งแล้ว · ${best.score}/${best.max_score} (${best.percent}%)</span>`;
+              } else if (dLeft !== null && dLeft < 0) {
+                statusPill = '<span class="ehub30-asg-pill is-over">🔴 เลยกำหนดส่งแล้ว</span>';
+              } else if (dLeft !== null && dLeft === 0) {
+                statusPill = '<span class="ehub30-asg-pill is-urg">⚡ ครบกำหนดวันนี้!</span>';
+              } else if (dLeft !== null && dLeft <= 3) {
+                statusPill = `<span class="ehub30-asg-pill is-urg">⏰ เหลืออีก ${dLeft} วัน</span>`;
+              } else {
+                statusPill = `<span class="ehub30-asg-pill is-new">🔥 ยังไม่ได้ทำ${dLeft !== null ? ` · เหลือ ${dLeft} วัน` : ''}</span>`;
+              }
               return `
-                <div class="ehub30-att">
-                  <div class="ehub30-att-left">
-                    <div class="ehub30-mring" style="--mp:${best ? best.percent : 0}%;--mc:${best ? (best.passed ? '#10b981' : '#f59e0b') : '#7c5ae8'}">${best ? best.percent + '%' : 'NEW'}</div>
-                    <div class="ehub30-att-info">
-                      <strong>${esc(a.title)}</strong>
-                      <small>${esc(a.tutor_name || 'ติวเตอร์ BioAre')} · ${a.question_count} ข้อ${a.due_at ? ' · ส่งภายใน ' + esc(fmtDueThai(a.due_at)) : ''}${a.note ? ' · ' + esc(a.note) : ''}</small>
+                <article class="ehub30-asg-card ${best ? 'is-done' : 'is-pending'}">
+                  <div class="ehub30-asg-body">
+                    <div class="ehub30-asg-top">
+                      ${statusPill}
+                      ${a.target_label ? `<span class="ehub30-asg-cls">${esc(a.target_label)}</span>` : ''}
                     </div>
+                    <h4 class="ehub30-asg-title">${esc(a.title)}</h4>
+                    <div class="ehub30-asg-chips">
+                      <span>👤 ${esc(a.tutor_name || 'ติวเตอร์ BioAre')}</span>
+                      <span>📝 ${esc(a.question_count)} ข้อ</span>
+                      ${mins > 0 ? `<span>⏱️ ${mins} นาที</span>` : ''}
+                      ${a.due_at ? `<span class="is-due">📅 ส่งภายใน ${esc(fmtDueThai(a.due_at))}</span>` : ''}
+                    </div>
+                    ${a.note ? `<p class="ehub30-asg-note">💬 ${esc(a.note)}</p>` : ''}
                   </div>
-                  <div class="ehub30-att-right">
-                    ${best ? `<span class="ehub30-att-pts">${best.score}/${best.max_score}</span>` : ''}
-                    <a class="ehub30-retry" href="../exam/index.html?assign=${encodeURIComponent(a.id)}">${best ? 'ทำซ้ำ →' : 'เริ่มทำเลย →'}</a>
+                  <div class="ehub30-asg-act">
+                    <a class="ehub30-asg-btn ${best ? 'is-redo' : 'is-go'}" href="../exam/index.html?assign=${encodeURIComponent(a.id)}">${best ? 'ทำทบทวนอีกครั้ง →' : '📝 เริ่มทำการบ้านเลย →'}</a>
                   </div>
-                </div>`;
+                </article>`;
             })
             .join('')}
         </div>
