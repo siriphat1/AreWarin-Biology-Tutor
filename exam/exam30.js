@@ -136,7 +136,17 @@
     const tok = await getFreshAccessToken(false);
     const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
     if (tok) headers.Authorization = 'Bearer ' + tok;
-    const res = await fetch(apiBase() + path, { ...opts, headers });
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    const tm = ctrl ? setTimeout(() => ctrl.abort(), Number(opts.timeoutMs || 18000)) : null;
+    let res;
+    try {
+      res = await fetch(apiBase() + path, { ...opts, headers, signal: ctrl ? ctrl.signal : undefined });
+    } catch (e) {
+      if (e && e.name === 'AbortError') throw new Error('การเชื่อมต่อช้าเกินไป กรุณากดรีเฟรชใหม่อีกครั้ง');
+      throw e;
+    } finally {
+      if (tm) clearTimeout(tm);
+    }
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       if (!_retried && (res.status === 401 || data.code === 'SESSION_EXPIRED') && window.AreWarinAPI?.sb?.auth) {
@@ -234,8 +244,9 @@
     return nums.map(String);
   }
 
-  async function loadCatalog() {
-    const res = await apiFetch('/api/exam/catalog');
+  const CATALOG_LOCAL_KEY = 'bioare_exam_catalog_cache_v1';
+
+  function hydrateCatalogData(res) {
     catalog = (res.exams || []).sort((a, b) =>
       String(a.title || '').localeCompare(String(b.title || ''), 'th', { numeric: true })
     );
@@ -256,6 +267,25 @@
     });
     catalogYears = [...ySet].filter((y) => /^(25|26)\d{2}$/.test(y)).sort((a, b) => Number(b) - Number(a));
     catalogCategories = [...cSet];
+  }
+
+  function tryLoadLocalCatalogCache() {
+    try {
+      const cached = JSON.parse(localStorage.getItem(CATALOG_LOCAL_KEY) || 'null');
+      if (cached && Array.isArray(cached.exams) && cached.exams.length && Date.now() - Number(cached.ts || 0) < 15 * 60 * 1000) {
+        hydrateCatalogData(cached);
+        return true;
+      }
+    } catch {}
+    return false;
+  }
+
+  async function loadCatalog() {
+    const res = await apiFetch('/api/exam/catalog', { timeoutMs: 22000 });
+    hydrateCatalogData(res);
+    try {
+      localStorage.setItem(CATALOG_LOCAL_KEY, JSON.stringify({ ts: Date.now(), exams: res.exams || [], available_years: res.available_years || [], available_categories: res.available_categories || [] }));
+    } catch {}
 
     // Fallback smart NEW & Popular computation if backend didn't attach flags
     const hasApiFlags = catalog.some((x) => typeof x.is_new === 'boolean' || typeof x.is_popular === 'boolean');
@@ -2585,8 +2615,7 @@
   }
 
   async function boot() {
-    await loadAuth();
-    passStatus = await window.BioExamPass30?.fetchStatus?.().catch(() => null);
+    const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r(null), ms))]);
     const qs = new URLSearchParams(location.search);
     const quizId = qs.get('quiz');
     const assignId = qs.get('assign');
@@ -2603,9 +2632,28 @@
       customCfg.count = Math.floor(initCount);
       customCfg.durationMinutes = Math.max(5, Math.round(customCfg.count * 1.5));
     }
+
+    // Start auth & passStatus in parallel so nothing blocks catalog rendering!
+    const authPromise = withTimeout(loadAuth(), 3500);
+    const passPromise = authPromise.then(() =>
+      withTimeout(window.BioExamPass30?.fetchStatus?.().catch(() => null), 4500)
+    );
+    passPromise.then((st) => {
+      if (st) {
+        passStatus = st;
+        if (!activeSession && catalog.length && tab === 'catalog') renderCatalog();
+      }
+    });
+
+    await authPromise;
     if (assignId) return startAssignment(assignId);
     if (quizId) return startChapterQuiz(quizId);
     if (reviewId) return openReviewAttempt(reviewId);
+
+    // Instant render from recent local cache while fresh catalog loads in background
+    const hadCache = !examId && initMode !== 'wrong' && tryLoadLocalCatalogCache();
+    if (hadCache) renderCatalog();
+
     try {
       await loadCatalog();
       if (initMode === 'wrong') return startWrongBankDrill(initCount || 20);
@@ -2617,6 +2665,7 @@
       renderCatalog();
       if (openPass && window.BioExamPass30?.openModal) {
         try { history.replaceState(null, '', location.pathname); } catch {}
+        await passPromise;
         window.BioExamPass30.openModal({
           tab: 'buy',
           plan: openPlan || 'yearly',
@@ -2625,7 +2674,9 @@
         });
       }
     } catch (err) {
-      app.innerHTML = `<div class="ex30-loading" style="color:#be123c">ยังเชื่อมต่อระบบข้อสอบไม่สำเร็จ (${esc(err.message)})</div>`;
+      if (!hadCache) {
+        app.innerHTML = `<div class="ex30-loading" style="color:#be123c;display:grid;gap:12px;justify-items:center"><span>ยังเชื่อมต่อระบบข้อสอบไม่สำเร็จ (${esc(err.message)})</span><button type="button" class="ex30-btn is-primary" onclick="location.reload()">ลองโหลดใหม่อีกครั้ง</button></div>`;
+      }
     }
   }
 
