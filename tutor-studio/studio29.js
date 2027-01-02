@@ -22,6 +22,7 @@
   const managePane = $('#s29ManagePane');
 
   let state = null;
+  let holidaysList = [];
   const route30=new URLSearchParams(location.search).get('tab');
   let time30=['group','meet','history','manual'].includes(route30)?route30:'';
   let videoSub = route30 === 'replays' ? 'replays' : route30 === 'bundles' ? 'bundles' : route30 === 'exams' ? 'exams' : 'courses'; // 'courses' | 'bundles' | 'replays' | 'exams'
@@ -94,6 +95,86 @@
     const list = (state?.teachers || []).filter((t) => includeAll || t.active || t.id === current);
     const first = includeAll ? '<option value="">ครูทุกคน</option>' : '<option value="">เลือกติวเตอร์</option>';
     return first + list.map((t) => `<option value="${esc(t.id)}" ${current === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
+  }
+
+  function parseTimeMin(hhmm) {
+    const m = String(hhmm || '').match(/^(\d{1,2}):(\d{2})/);
+    if (!m) return NaN;
+    return Number(m[1]) * 60 + Number(m[2]);
+  }
+
+  function findHolidayForDate(iso) {
+    if (!iso || !holidaysList.length) return null;
+    return holidaysList.find((h) => h.starts && h.ends && iso >= h.starts && iso <= h.ends) || null;
+  }
+
+  function calcCourseForecast(schedules, startDateIso, totalHours, usedHours = 0) {
+    const cleanSch = (schedules || [])
+      .map((s) => {
+        const stM = parseTimeMin(s.start);
+        const enM = parseTimeMin(s.end);
+        const dur = Number.isFinite(stM) && Number.isFinite(enM) && enM > stM ? (enM - stM) / 60 : 0;
+        return { weekday: Number(s.weekday), start: s.start, end: s.end, hours: dur };
+      })
+      .filter((s) => s.weekday >= 1 && s.weekday <= 7 && s.hours > 0);
+    if (!cleanSch.length) return null;
+
+    const weeklyHours = cleanSch.reduce((a, b) => a + b.hours, 0);
+    const weeklySessions = cleanSch.length;
+    const todayBkk = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
+    const rawStart = startDateIso && /^\d{4}-\d{2}-\d{2}$/.test(startDateIso) ? startDateIso : todayBkk;
+    const baseStart = usedHours > 0 && rawStart < todayBkk ? todayBkk : rawStart;
+    const tot = Number(totalHours || 0);
+    const used = Math.max(0, Number(usedHours || 0));
+    const remHours = tot > 0 ? Math.max(0, tot - used) : 0;
+
+    const addDaysIso = (iso, n) => {
+      const d = new Date(iso + 'T12:00:00+07:00');
+      d.setDate(d.getDate() + n);
+      return d.toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
+    };
+
+    const targetHours = remHours > 0 ? remHours : weeklyHours * 4;
+    const sessions = [];
+    const skippedHolidays = [];
+    let accHours = 0;
+    for (let i = 0; i < 400 && accHours < targetHours - 0.001 && sessions.length < 120; i++) {
+      const iso = addDaysIso(baseStart, i);
+      const jsDay = new Date(iso + 'T12:00:00+07:00').getDay();
+      const isoDay = jsDay === 0 ? 7 : jsDay;
+      for (const s of cleanSch) {
+        if (s.weekday !== isoDay) continue;
+        const hol = findHolidayForDate(iso);
+        if (hol) {
+          skippedHolidays.push({ day: iso, title: hol.title || 'วันหยุด' });
+          continue;
+        }
+        sessions.push({ day: iso, start: s.start, end: s.end, hours: s.hours });
+        accHours += s.hours;
+        if (accHours >= targetHours - 0.001 || sessions.length >= 120) break;
+      }
+    }
+    const endDateIso = sessions.length ? sessions[sessions.length - 1].day : baseStart;
+    const spanWeeks = Math.max(1, Math.ceil(targetHours / Math.max(0.25, weeklyHours)));
+    const fmtThDate = (iso) => {
+      const d = new Date(iso + 'T12:00:00+07:00');
+      return Number.isFinite(+d) ? d.toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Bangkok' }) : iso;
+    };
+    return {
+      weeklyHours: Math.round(weeklyHours * 100) / 100,
+      weeklySessions,
+      totalHours: tot,
+      usedHours: used,
+      remainingHours: Math.round(remHours * 100) / 100,
+      sessions,
+      skippedHolidays,
+      sessionsCount: sessions.length,
+      weeksNeeded: spanWeeks,
+      startDateIso: baseStart,
+      endDateIso,
+      endDateLabel: fmtThDate(endDateIso),
+      isFinished: tot > 0 && remHours <= 0
+    };
   }
 
   function renderManageList() {
@@ -250,22 +331,31 @@
       finalBodyHtml = filtGroups.length
         ? `<div class="s29-list">${filtGroups.map((g) => {
             const schList = Array.isArray(g.schedules) ? g.schedules : [];
+            const fc = schList.length ? calcCourseForecast(schList, g.startDate, g.includedHours, g.usedHours) : null;
             const schHtml = schList.length
               ? schList.map((s) => `<span style="display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;background:#f3efff;color:#5b3ec0;font-size:12px;font-weight:700">🗓️ วัน${dayNames[s.weekday] || ''} ${esc(s.start)}–${esc(s.end)} น.</span>`).join(' ')
               : '<span style="font-size:12px;color:#9a8db8">ยังไม่ได้ตั้งวัน-เวลาเรียนประจำสัปดาห์</span>';
+            const hrsInfo = Number(g.includedHours || 0) > 0
+              ? ` · ⏱️ ${Number(g.usedHours || 0)}/${Number(g.includedHours)} ชม.`
+              : '';
+            const finishBadge = fc
+              ? (fc.isFinished
+                  ? `<span class="s29-grp-finish-pill">✓ ครบชั่วโมงคอร์สแล้ว</span>`
+                  : `<span class="s29-grp-finish-pill">🎓 คาดว่าจะจบ: ${esc(fc.endDateLabel)} (เหลือ ~${fc.sessionsCount} คาบ)</span>`)
+              : '';
             return `<article class="s29-item" style="align-items:flex-start">
               <div class="s29-item-left" style="align-items:flex-start">
                 <div class="s29-item-thumb" style="background:linear-gradient(135deg,#ede9fe,#f5f3ff);color:#5b3ec0">👥</div>
                 <div style="min-width:0">
                   <div class="s29-item-title">${esc(g.name)} <span class="s29-badge is-on">${Number(g.membersCount || 0)} คน</span></div>
-                  <div class="s29-item-meta">${esc(g.course || 'คลาสกลุ่ม')} · ${teacherName(g.tutor)} · ${g.mode === 'onsite' ? '📍 ' + esc(g.location || 'Onsite') : '💻 Online'}${g.code ? ' · ' + esc(g.code) : ''}</div>
-                  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${schHtml}</div>
-                  ${schList.length ? '<div style="font-size:11.5px;color:#047857;font-weight:600;margin-top:6px">🔒 ลิงก์ปิดเวลาว่าง (ไม่ว่าง/ติดสอน) ในตารางติวเตอร์ และแสดงในระบบนักเรียนอัตโนมัติ</div>' : ''}
+                  <div class="s29-item-meta">${esc(g.course || 'คลาสกลุ่ม')} · ${teacherName(g.tutor)} · ${g.mode === 'onsite' ? '📍 ' + esc(g.location || 'Onsite') : '💻 Online'}${hrsInfo}</div>
+                  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${schHtml}${finishBadge}</div>
+                  ${schList.length ? '<div style="font-size:11.5px;color:#047857;font-weight:600;margin-top:6px">🔒 ลิงก์ปิดเวลาว่าง (ไม่ว่าง/ติดสอน) อัตโนมัติ &amp; แสดงในระบบนักเรียน</div>' : ''}
                 </div>
               </div>
               <div class="s29-item-actions" style="flex-wrap:wrap">
                 <button type="button" class="s29-btn s29-btn--primary s29-btn--sm" data-s29-act="group_schedule" data-id="${esc(g.id)}">🗓️ ตั้งวัน/เวลาเรียน</button>
-                <button type="button" class="s29-btn s29-btn--sm" data-s29-act="group_event" data-id="${esc(g.id)}">📅 นัดคาบลงปฏิทิน</button>
+                <button type="button" class="s29-btn s29-btn--sm" data-s29-act="group_event" data-id="${esc(g.id)}">📅 นัดคาบเพิ่ม</button>
               </div>
             </article>`;
           }).join('')}</div>`
@@ -500,38 +590,64 @@
       const dayNames = ['', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์', 'อาทิตย์'];
       const curSch = Array.isArray(g.schedules) && g.schedules.length ? g.schedules : [{ weekday: 6, start: '10:00', end: '12:00' }];
       const todayBkk = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
+      const initStart = g.startDate || todayBkk;
+      const initHours = Number(g.includedHours || 0) > 0 ? Number(g.includedHours) : 20;
+      const usedHrs = Number(g.usedHours || 0);
+      const makeDayRowHtml = (s) => {
+        const stM = parseTimeMin(s.start || '10:00');
+        const enM = parseTimeMin(s.end || '12:00');
+        const durTxt = Number.isFinite(stM) && Number.isFinite(enM) && enM > stM ? `${((enM - stM) / 60).toFixed(1).replace(/\.0$/, '')} ชม.` : '—';
+        return `<div class="s29-gsch-row">
+          <div class="s29-gsch-top">
+            <select class="s29-gsch-day grp-s-day" aria-label="วันเรียน">${[1,2,3,4,5,6,7].map((d) => `<option value="${d}" ${Number(s.weekday)===d?'selected':''}>ทุกวัน${dayNames[d]}</option>`).join('')}</select>
+            <span class="s29-gsch-dur grp-s-dur">${durTxt}</span>
+            <button type="button" class="s29-btn s29-btn--sm s29-btn--danger grp-s-del" aria-label="ลบวันเรียน">×</button>
+          </div>
+          <div class="s29-gsch-times">
+            <label class="s29-gsch-tfield"><span>เวลาเริ่ม</span><input type="time" class="grp-s-start" value="${esc(s.start || '10:00')}" /></label>
+            <span class="s29-gsch-sep">–</span>
+            <label class="s29-gsch-tfield"><span>เวลาสิ้นสุด</span><input type="time" class="grp-s-end" value="${esc(s.end || '12:00')}" /></label>
+          </div>
+        </div>`;
+      };
       fieldsHtml =
-        `<div style="padding:12px 14px;border-radius:14px;background:#f5f3ff;border:1px solid #ddd6fe;color:#4c1d95;font-size:13px;line-height:1.6">
-          <b>👥 ${esc(g.name || 'คลาสกลุ่ม')}</b> ${g.course ? '· ' + esc(g.course) : ''}<br>
-          🔒 เมื่อบันทึกตารางเรียนนี้ ระบบจะ <b>แสดงเวลาเรียนประจำสัปดาห์ในระบบนักเรียนทุกคนในกลุ่ม</b> และ <b>ล็อกช่วงเวลาดังกล่าวใน “ตารางว่างของฉัน” เป็นไม่ว่าง (ติดสอน) ให้อัตโนมัติ</b> (หากเปลี่ยนวัน/เวลาเดิม ระบบจะคืนเวลาเก่าให้ว่างอัตโนมัติ)
+        `<div style="padding:13px 15px;border-radius:18px;background:linear-gradient(135deg,#f5f2ff 0%,#fbfaff 100%);border:1.5px solid #e2d8fb;color:#3d2a85;font-size:13px;line-height:1.6">
+          <strong style="font-size:14.5px;display:block;color:#22184c">👥 ${esc(g.name || 'คลาสกลุ่ม')}</strong>
+          <span>${esc(g.course || '')}${usedHrs > 0 ? ` · เรียนไปแล้ว ${usedHrs} ชม.` : ''} · สมาชิก ${Number(g.membersCount || 0)} คน</span>
         </div>` +
-        `<div class="s29-ev-box">
-          <div style="font-weight:700;font-size:13.5px;margin-bottom:6px">🗓️ วันและเวลาเรียนประจำสัปดาห์ของคลาสนี้</div>
-          <div id="s29GrpSchRows" class="s29-ev-rows">${curSch.map((s) => `
-            <div class="s29-ev-row" style="grid-template-columns:1.2fr 1fr 1fr auto">
-              <select class="grp-s-day" aria-label="วันเรียน">${[1,2,3,4,5,6,7].map((d) => `<option value="${d}" ${Number(s.weekday)===d?'selected':''}>วัน${dayNames[d]}</option>`).join('')}</select>
-              <input type="time" class="grp-s-start" value="${esc(s.start || '18:00')}" aria-label="เวลาเริ่ม" />
-              <input type="time" class="grp-s-end" value="${esc(s.end || '20:00')}" aria-label="เวลาสิ้นสุด" />
-              <button type="button" class="s29-btn s29-btn--sm s29-btn--danger grp-s-del" aria-label="ลบวันเรียน">×</button>
-            </div>`).join('')}</div>
-          <button type="button" id="s29GrpSchAdd" class="s29-btn s29-btn--sm">＋ เพิ่มวันเรียนอีกวัน</button>
-        </div>` +
-        `<div class="s29-pair">
-          <label class="s29-field">รูปแบบการเรียน<select name="mode"><option value="online" ${g.mode !== 'onsite' ? 'selected' : ''}>💻 Online</option><option value="onsite" ${g.mode === 'onsite' ? 'selected' : ''}>📍 Onsite</option></select></label>
-          ${field('location', 'สถานที่ / ห้องเรียน (ไม่บังคับ)', 'text', 'placeholder="เช่น Google Meet หรือ ห้อง A"', g.location || '')}
-        </div>` +
-        `<div class="s29-pair">
-          ${field('startDate', 'วันที่เริ่มคลาส (ไม่บังคับ)', 'date', '', g.startDate || '')}
-          ${field('endDate', 'วันที่สิ้นสุดคลาส (ไม่บังคับ)', 'date', '', g.endDate || '')}
-        </div>` +
-        `<div style="padding:12px 14px;border-radius:14px;background:#f8fafc;border:1px solid #e2e8f0;display:grid;gap:8px">
-          <label class="s29-check" style="margin:0"><input type="checkbox" name="alsoGenEvents" checked> <span><b>📅 สร้างคาบเรียนลงปฏิทินนักเรียนล่วงหน้าด้วยเลย</b> (ขึ้นที่ปุ่ม “ตารางเรียน” + ปุ่มเข้า Meet ในระบบนักเรียน)</span></label>
-          <div id="s29GrpGenBox" class="s29-pair">
-            ${field('genStartDay', 'เริ่มนัดคาบตั้งแต่วันที่', 'date', `min="${todayBkk}"`, g.startDate && g.startDate >= todayBkk ? g.startDate : todayBkk)}
-            ${field('genWeeks', 'จำนวนสัปดาห์ (1–24)', 'number', 'min="1" max="24"', 4)}
+
+        `<section class="s29-sec-card">
+          <div class="s29-sec-head"><span class="s29-sec-num">1</span><div><strong>วันและเวลาเรียนประจำสัปดาห์</strong><small>ตั้งวัน-เวลาเรียนของคลาสนี้ ระบบจะล็อกตารางว่างเป็น “ไม่ว่าง” ให้อัตโนมัติ</small></div></div>
+          <div id="s29GrpSchRows" class="s29-gsch-list">${curSch.map(makeDayRowHtml).join('')}</div>
+          <button type="button" id="s29GrpSchAdd" class="s29-gsch-add">＋ เพิ่มวันเรียนอีกวัน</button>
+        </section>` +
+
+        `<section class="s29-sec-card">
+          <div class="s29-sec-head"><span class="s29-sec-num">2</span><div><strong>วันเริ่มเรียน &amp; คาดการณ์วันจบคอร์สอัตโนมัติ</strong><small>ระบบคำนวณวันจบคลาสและจำนวนคาบจากชั่วโมงเรียนให้อัตโนมัติ</small></div></div>
+          <div class="s29-pair">
+            ${field('startDate', 'วันที่เริ่มเรียน', 'date', '', initStart)}
+            ${field('includedHours', 'ชั่วโมงรวมของคลาส (ชม.)', 'number', 'min="1" max="500" step="0.5"', initHours)}
+          </div>
+          <div id="s29GrpForecast" class="s29-forecast"></div>
+          <input type="hidden" name="endDate" id="s29GrpEndDateAuto" value="${esc(g.endDate || '')}" />
+          <input type="hidden" name="includedSessions" id="s29GrpSessionsAuto" value="${esc(g.includedSessions || '')}" />
+        </section>` +
+
+        `<section class="s29-sec-card">
+          <div class="s29-sec-head"><span class="s29-sec-num">3</span><div><strong>ช่องทางเรียน &amp; แสดงในระบบนักเรียน</strong><small>ซิงก์ลงปฏิทินของนักเรียนทุกคนในกลุ่มนี้ในคลิกเดียว</small></div></div>
+          <div class="s29-pair">
+            <label class="s29-field">รูปแบบการเรียน<select name="mode"><option value="online" ${g.mode !== 'onsite' ? 'selected' : ''}>💻 Online</option><option value="onsite" ${g.mode === 'onsite' ? 'selected' : ''}>📍 Onsite</option></select></label>
+            ${field('location', 'สถานที่ / ห้องเรียน (ไม่บังคับ)', 'text', 'placeholder="เช่น Google Meet / ห้อง A"', g.location || '')}
           </div>
           ${field('meetingUrl', 'ลิงก์ห้องเรียนสด Google Meet / Zoom (ไม่บังคับ)', 'url', 'placeholder="https://meet.google.com/..."', '')}
-        </div>`;
+          <label class="s29-toggle-card">
+            <input type="checkbox" name="alsoGenEvents" checked />
+            <div>
+              <strong>📅 ซิงก์คาบเรียนทั้งหมดลงปฏิทินนักเรียน + 🔒 ล็อกเวลาไม่ว่างอัตโนมัติ</strong>
+              <small>ระบบจะสร้างคาบเรียนตามวันคาดการณ์ด้านบนขึ้นที่ปุ่ม “ตารางเรียน” ในบัญชีนักเรียนทุกคน และล็อกช่วงเวลานี้ใน “ตารางว่างของฉัน” ทันที</small>
+            </div>
+          </label>
+        </section>`;
     } else if (op === 'event') {
       const roster = (state.roster || []).filter((x) => x.tutor && (!tutorFilter || x.tutor === tutorFilter));
       const groups = (state.groups || []).filter((g) => g.tutor && (!tutorFilter || g.tutor === tutorFilter));
@@ -784,33 +900,85 @@
     }
 
     if (op === 'group_schedule_save') {
+      const formEl = $('#s29Form');
       const rowsWrap = $('#s29GrpSchRows');
+      const fcEl = $('#s29GrpForecast');
+      const endInp = $('#s29GrpEndDateAuto');
+      const sessInp = $('#s29GrpSessionsAuto');
       const dayNames = ['', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์', 'อาทิตย์'];
-      const bindDel = () => {
+      const usedHrs = Number(row?.usedHours || 0);
+
+      const readSchedules = () => [...rowsWrap.querySelectorAll('.s29-gsch-row')].map((r) => {
+        const start = (r.querySelector('.grp-s-start')?.value || '').trim();
+        const end = (r.querySelector('.grp-s-end')?.value || '').trim();
+        const stM = parseTimeMin(start), enM = parseTimeMin(end);
+        const durEl = r.querySelector('.grp-s-dur');
+        if (durEl) durEl.textContent = Number.isFinite(stM) && Number.isFinite(enM) && enM > stM ? `${((enM - stM) / 60).toFixed(1).replace(/\.0$/, '')} ชม.` : 'เวลาไม่ถูกต้อง';
+        return { weekday: Number(r.querySelector('.grp-s-day')?.value || 0), start, end };
+      });
+
+      const refreshForecast = () => {
+        const sch = readSchedules();
+        const startDate = formEl.querySelector('input[name="startDate"]')?.value || '';
+        const totHours = Number(formEl.querySelector('input[name="includedHours"]')?.value || 0);
+        const fc = calcCourseForecast(sch, startDate, totHours, usedHrs);
+        if (!fc) {
+          fcEl.className = 's29-forecast is-warn';
+          fcEl.innerHTML = `<div style="font-size:13px;color:#92400e;font-weight:700">⚠️ กรุณาระบุเวลาเริ่ม–สิ้นสุดให้ถูกต้องเพื่อคำนวณวันจบคลาสอัตโนมัติ</div>`;
+          return;
+        }
+        fcEl.className = 's29-forecast';
+        if (endInp) endInp.value = fc.endDateIso;
+        if (sessInp) sessInp.value = String(fc.sessionsCount);
+        formEl._lastForecast = fc;
+        const fmtChip = (iso) => new Date(iso + 'T12:00:00+07:00').toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' });
+        const previewDates = fc.sessions.slice(0, 8).map((x) => `<span>${esc(fmtChip(x.day))}</span>`).join('') + (fc.sessions.length > 8 ? `<span>+อีก ${fc.sessions.length - 8} คาบ</span>` : '');
+        fcEl.innerHTML = `
+          <div class="s29-forecast-top">
+            <span class="s29-forecast-kicker">✨ ระบบคำนวณวันจบคลาสอัตโนมัติ</span>
+            ${usedHrs > 0 ? `<span class="s29-forecast-pill">เรียนแล้ว ${usedHrs}/${totHours} ชม. (เหลือ ${fc.remainingHours} ชม.)</span>` : ''}
+          </div>
+          <div class="s29-forecast-date">🎓 คาดว่าจะเรียนจบ: ${esc(fc.endDateLabel)}</div>
+          <div class="s29-forecast-meta">
+            <span class="s29-forecast-pill">⏱️ สัปดาห์ละ ${fc.weeklyHours} ชม. (${fc.weeklySessions} วัน/สัปดาห์)</span>
+            <span class="s29-forecast-pill">📚 ประมาณ ${fc.sessionsCount} คาบ (~${fc.weeksNeeded} สัปดาห์)</span>
+            ${fc.skippedHolidays?.length ? `<span class="s29-forecast-pill" style="background:#fffbeb;border-color:#fde68a;color:#92400e">🏖️ ข้ามวันหยุด ${fc.skippedHolidays.length} วัน (${esc([...new Set(fc.skippedHolidays.map((h) => h.title))].join(', '))})</span>` : ''}
+          </div>
+          <div class="s29-forecast-dates">${previewDates}</div>
+        `;
+      };
+
+      const bindRows = () => {
         rowsWrap.querySelectorAll('.grp-s-del').forEach((b) => {
-          b.onclick = () => { if (rowsWrap.children.length > 1) b.closest('.s29-ev-row')?.remove(); };
+          b.onclick = () => { if (rowsWrap.children.length > 1) { b.closest('.s29-gsch-row')?.remove(); refreshForecast(); } };
+        });
+        rowsWrap.querySelectorAll('select, input').forEach((el) => {
+          el.onchange = refreshForecast;
+          el.oninput = refreshForecast;
         });
       };
-      bindDel();
+      bindRows();
       $('#s29GrpSchAdd').onclick = () => {
         const div = document.createElement('div');
-        div.className = 's29-ev-row';
-        div.style.gridTemplateColumns = '1.2fr 1fr 1fr auto';
+        div.className = 's29-gsch-row';
         div.innerHTML =
-          `<select class="grp-s-day" aria-label="วันเรียน">${[1,2,3,4,5,6,7].map((d) => `<option value="${d}" ${d===7?'selected':''}>วัน${dayNames[d]}</option>`).join('')}</select>` +
-          `<input type="time" class="grp-s-start" value="18:00" aria-label="เวลาเริ่ม" />` +
-          `<input type="time" class="grp-s-end" value="20:00" aria-label="เวลาสิ้นสุด" />` +
-          `<button type="button" class="s29-btn s29-btn--sm s29-btn--danger grp-s-del" aria-label="ลบวันเรียน">×</button>`;
+          `<div class="s29-gsch-top">
+            <select class="s29-gsch-day grp-s-day" aria-label="วันเรียน">${[1,2,3,4,5,6,7].map((d) => `<option value="${d}" ${d===7?'selected':''}>ทุกวัน${dayNames[d]}</option>`).join('')}</select>
+            <span class="s29-gsch-dur grp-s-dur">2 ชม.</span>
+            <button type="button" class="s29-btn s29-btn--sm s29-btn--danger grp-s-del" aria-label="ลบวันเรียน">×</button>
+          </div>
+          <div class="s29-gsch-times">
+            <label class="s29-gsch-tfield"><span>เวลาเริ่ม</span><input type="time" class="grp-s-start" value="18:00" /></label>
+            <span class="s29-gsch-sep">–</span>
+            <label class="s29-gsch-tfield"><span>เวลาสิ้นสุด</span><input type="time" class="grp-s-end" value="20:00" /></label>
+          </div>`;
         rowsWrap.appendChild(div);
-        bindDel();
+        bindRows();
+        refreshForecast();
       };
-      const chkGen = $('#s29Form input[name="alsoGenEvents"]');
-      const genBox = $('#s29GrpGenBox');
-      if (chkGen && genBox) {
-        const syncGen = () => { genBox.style.display = chkGen.checked ? '' : 'none'; };
-        chkGen.onchange = syncGen;
-        syncGen();
-      }
+      formEl.querySelector('input[name="startDate"]')?.addEventListener('change', refreshForecast);
+      formEl.querySelector('input[name="includedHours"]')?.addEventListener('input', refreshForecast);
+      refreshForecast();
     }
 
     if (op === 'event') {
@@ -821,11 +989,12 @@
       const setTarget = (tk) => {
         if (targetInp) targetInp.value = tk;
         formEl.querySelectorAll('[data-ev-target]').forEach((b) => b.classList.toggle('is-active', b.dataset.evTarget === tk));
-        if (grpWrap) grpWrap.hidden = tk !== 'group';
-        if (stuWrap) stuWrap.hidden = tk !== 'student';
+        if (grpWrap) { grpWrap.hidden = tk !== 'group'; grpWrap.style.display = tk === 'group' ? '' : 'none'; }
+        if (stuWrap) { stuWrap.hidden = tk !== 'student'; stuWrap.style.display = tk === 'student' ? '' : 'none'; }
       };
+      setTarget(targetInp?.value || 'student');
       formEl.querySelectorAll('[data-ev-target]').forEach((b) => {
-        b.onclick = () => setTarget(b.dataset.evTarget);
+        b.onclick = () => { setTarget(b.dataset.evTarget); if (typeof refreshPreview === 'function') refreshPreview(); };
       });
       const grpSel = formEl.querySelector('select[name="groupId"]');
       if (grpSel) {
@@ -895,6 +1064,7 @@
           const jsDay = new Date(iso + 'T12:00:00+07:00').getDay();
           const isoDay = jsDay === 0 ? 7 : jsDay;
           if (!picked.has(isoDay)) continue;
+          if (findHolidayForDate(iso)) continue;
           if (en) {
             const endMs = new Date(`${iso}T${en}:00+07:00`).getTime();
             if (Number.isFinite(endMs) && endMs <= nowMs) continue;
@@ -912,7 +1082,35 @@
         const fmtChip = (iso) => new Date(iso + 'T12:00:00+07:00').toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' });
         const chips = list.slice(0, 12).map((x) => `<span class="s29-ev-chip">${esc(fmtChip(x.day))}</span>`).join('');
         const more = list.length > 12 ? `<span class="s29-ev-chip is-more">+อีก ${list.length - 12} คาบ</span>` : '';
-        previewEl.innerHTML = `<div class="s29-ev-prev-head">จะสร้างทั้งหมด <b>${list.length} คาบ</b> (${esc(list[0].start || '--:--')}–${esc(list[0].end || '--:--')} น.)</div><div class="s29-ev-chips">${chips}${more}</div>`;
+        // Auto-estimate course finish date for the selected student or group!
+        let finishBanner = '';
+        const tk = formEl.querySelector('input[name="targetKind"]')?.value || 'student';
+        const pickedDays = [...formEl.querySelectorAll('input[name="eventWeekdays"]:checked')].map((x) => ({
+          weekday: Number(x.value),
+          start: list[0]?.start || '18:00',
+          end: list[0]?.end || '19:30'
+        }));
+        const startIso = formEl.querySelector('input[name="startDay"]')?.value || todayBkk;
+        if (tk === 'student') {
+          const eid = formEl.querySelector('select[name="id"]')?.value || '';
+          const stu = (state.roster || []).find((x) => x.id === eid);
+          if (stu && !stu.hoursUnlimited && Number(stu.hoursTotal || 0) > 0) {
+            const fc = calcCourseForecast(pickedDays, startIso, stu.hoursTotal, stu.hoursUsed);
+            if (fc) {
+              finishBanner = `<div style="margin-top:8px;padding:9px 12px;border-radius:12px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:12.5px;font-weight:700">🎓 คาดว่าคอร์สของ ${esc(stu.name)} จะจบวันที่ <b>${esc(fc.endDateLabel)}</b> (เหลือ ${fc.remainingHours}/${fc.totalHours} ชม. · ~${fc.sessionsCount} คาบ)</div>`;
+            }
+          }
+        } else {
+          const gid = formEl.querySelector('select[name="groupId"]')?.value || '';
+          const grp = (state.groups || []).find((x) => x.id === gid);
+          if (grp && Number(grp.includedHours || 0) > 0) {
+            const fc = calcCourseForecast(pickedDays, startIso, grp.includedHours, grp.usedHours);
+            if (fc) {
+              finishBanner = `<div style="margin-top:8px;padding:9px 12px;border-radius:12px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:12.5px;font-weight:700">🎓 คาดว่าคลาสกลุ่มนี้จะจบวันที่ <b>${esc(fc.endDateLabel)}</b> (เหลือ ${fc.remainingHours}/${fc.totalHours} ชม. · ~${fc.sessionsCount} คาบ)</div>`;
+            }
+          }
+        }
+        previewEl.innerHTML = `<div class="s29-ev-prev-head">จะสร้างทั้งหมด <b>${list.length} คาบ</b> (${esc(list[0].start || '--:--')}–${esc(list[0].end || '--:--')} น.)</div><div class="s29-ev-chips">${chips}${more}</div>${finishBanner}`;
       };
       const setMode = (m) => {
         modeInput.value = m;
@@ -925,6 +1123,7 @@
       });
       boxes.weekly.addEventListener('change', refreshPreview);
       boxes.weekly.addEventListener('input', refreshPreview);
+      formEl.querySelector('select[name="id"]')?.addEventListener('change', refreshPreview);
       formEl._buildWeeklyDates = buildWeeklyDates;
       setMode('weekly');
     }
@@ -971,7 +1170,7 @@
     }
 
     if (op === 'group_schedule_save') {
-      const schRows = [...formEl.querySelectorAll('#s29GrpSchRows .s29-ev-row')].map((r) => ({
+      const schRows = [...formEl.querySelectorAll('#s29GrpSchRows .s29-gsch-row')].map((r) => ({
         weekday: Number(r.querySelector('.grp-s-day')?.value || 0),
         start: (r.querySelector('.grp-s-start')?.value || '').trim(),
         end: (r.querySelector('.grp-s-end')?.value || '').trim()
@@ -980,58 +1179,51 @@
       for (const s of schRows) {
         if (!s.start || !s.end || s.start >= s.end) throw Error('กรุณาระบุเวลาเริ่มและเวลาสิ้นสุดให้ถูกต้อง');
       }
+      const fc = calcCourseForecast(schRows, p.startDate, p.includedHours, Number(row?.usedHours || 0));
       await rpc({
         op: 'group_schedule_save',
         groupId: row.id,
         mode: p.mode || row.mode || 'online',
         location: p.location || '',
         startDate: p.startDate || '',
-        endDate: p.endDate || '',
+        endDate: fc?.endDateIso || p.endDate || '',
+        includedHours: Number(p.includedHours || 0) > 0 ? Number(p.includedHours) : null,
+        includedSessions: fc?.sessionsCount || null,
         schedules: schRows
       });
       let createdEv = 0;
-      if (p.alsoGenEvents) {
-        const todayBkk = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
-        const startIso = p.genStartDay || todayBkk;
-        const weeks = Math.max(1, Math.min(24, Number(p.genWeeks || 4)));
-        const addDaysIso = (iso, n) => {
-          const d = new Date(iso + 'T12:00:00+07:00');
-          d.setDate(d.getDate() + n);
-          return d.toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
-        };
+      if (p.alsoGenEvents && fc && Array.isArray(fc.sessions)) {
         const nowMs = Date.now();
         const toastEl = managePane.querySelector('.s29-toast');
-        for (let i = 0; i < weeks * 7 && createdEv < 60; i++) {
-          const iso = addDaysIso(startIso, i);
-          const jsDay = new Date(iso + 'T12:00:00+07:00').getDay();
-          const isoDay = jsDay === 0 ? 7 : jsDay;
-          for (const s of schRows) {
-            if (s.weekday !== isoDay) continue;
-            const endMs = new Date(`${iso}T${s.end}:00+07:00`).getTime();
-            if (Number.isFinite(endMs) && endMs <= nowMs) continue;
-            if (toastEl) toastEl.textContent = `กำลังสร้างคาบเรียนลงปฏิทินนักเรียน (${iso})…`;
-            try {
-              await rpc({
-                op: 'event',
-                groupId: row.id,
-                title: row.name || 'คาบเรียนกลุ่ม',
-                day: iso,
-                start: s.start,
-                end: s.end,
-                mode: p.mode || row.mode || 'online',
-                location: p.location || '',
-                meetingUrl: p.meetingUrl || '',
-                autoBlock: true
-              });
-              createdEv++;
-            } catch {}
-          }
+        const toCreate = fc.sessions.filter((s) => {
+          const endMs = new Date(`${s.day}T${s.end}:00+07:00`).getTime();
+          return !Number.isFinite(endMs) || endMs > nowMs;
+        }).slice(0, 60);
+        for (let i = 0; i < toCreate.length; i++) {
+          const s = toCreate[i];
+          if (toastEl) toastEl.textContent = `กำลังซิงก์คาบเรียนลงปฏิทินนักเรียน ${i + 1}/${toCreate.length} (${s.day})…`;
+          try {
+            await rpc({
+              op: 'event',
+              groupId: row.id,
+              title: row.name || 'คาบเรียนกลุ่ม',
+              day: s.day,
+              start: s.start,
+              end: s.end,
+              mode: p.mode || row.mode || 'online',
+              location: p.location || '',
+              meetingUrl: p.meetingUrl || '',
+              autoBlock: true
+            });
+            createdEv++;
+          } catch {}
         }
       }
       scheduleSub = 'groups';
       await loadStudioState(
-        `บันทึกตารางคลาส “${row.name}” + ล็อกเวลาไม่ว่างอัตโนมัติแล้ว` +
-          (createdEv ? ` (สร้างคาบลงปฏิทินนักเรียน ${createdEv} คาบ)` : '')
+        `บันทึกตาราง “${row.name}” + ล็อกเวลาไม่ว่างอัตโนมัติแล้ว` +
+          (fc ? ` · คาดว่าจะจบ ${fc.endDateLabel}` : '') +
+          (createdEv ? ` (ซิงก์ลงปฏิทินนักเรียน ${createdEv} คาบ)` : '')
       );
       return;
     }
@@ -1192,7 +1384,12 @@
   }
 
   async function loadStudioState(msg = '') {
-    state = await rpc({ op: 'list' });
+    const [stRes, holRes] = await Promise.all([
+      rpc({ op: 'list' }),
+      client().rpc('bioare_active_holidays30').then((r) => (Array.isArray(r?.data) ? r.data : []), () => [])
+    ]);
+    state = stRes;
+    holidaysList = Array.isArray(holRes) ? holRes : [];
     toastText = msg;
     const isMgr = !!state.manager;
     window.BIOARE_TUTOR_STUDIO_MODE = true;

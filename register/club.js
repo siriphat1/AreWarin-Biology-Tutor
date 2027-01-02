@@ -249,12 +249,31 @@ window.BioClub=(()=>{
       finally{btn.disabled=false}
     };
   }
-  function mergeAgenda(rows,notify){
-    // Prefer an explicit event over an outdated duplicate. Keep unrelated local dates.
+  function cleanCourseTitle(raw){
+    let s=String(raw||'').trim();
+    if(!s)return '';
+    // Remove redundant English parenthetical when Thai title already includes A-Level / Biology / Chemistry / Physics
+    if(/A[\s-]?Level/i.test(s)) s=s.replace(/\s*\([^()]*A[\s-]?Level[^()]*\)\s*/gi,' ').trim();
+    // Prevent awkward line break between "A-" and "Level" on narrow phones
+    s=s.replace(/\bA-Level\b/gi,'A\u2011Level');
+    return s;
+  }
+  function bkkDateIso(d){
+    const dt=d instanceof Date?d:new Date(d);
+    return Number.isFinite(+dt)?dt.toLocaleDateString('sv-SE',{timeZone:'Asia/Bangkok'}):'';
+  }
+  function findActiveHoliday(holidays,iso){
+    if(!iso||!Array.isArray(holidays)||!holidays.length)return null;
+    return holidays.find(h=>h&&h.starts&&h.ends&&iso>=h.starts&&iso<=h.ends)||null;
+  }
+  function mergeAgenda(rows,notify,holidays=[]){
+    // Prefer an explicit event over an outdated duplicate. Auto-skip active institution holidays!
     const result=new Map(),seen=new Set();
     for(const row of [...rows,...notify]){
       const start=row.start_at||row.starts_at,end=row.end_at||row.ends_at;
       if(!Number.isFinite(Date.parse(start))||!(Date.parse(start)<Date.parse(end)))continue;
+      const evIso=bkkDateIso(start);
+      if(findActiveHoliday(holidays,evIso))continue;
       const id=String(row.course_id||'')+'|'+(row.id||Date.parse(start));
       const time=String(row.course_id||row.title||row.id)+'|'+Date.parse(start);
       if(seen.has(id)||result.has(time))continue;
@@ -263,17 +282,28 @@ window.BioClub=(()=>{
     }
     return Array.from(result.values());
   }
-  function agenda(ctx,rows,failed=false){
-    const list=(rows||[]).filter(s=>['scheduled','rescheduled','in_progress'].includes(s.status)&&Date.parse(s.end_at)>Date.now()&&Date.parse(s.start_at)<Date.parse(s.end_at)).sort((a,b)=>Date.parse(a.start_at)-Date.parse(b.start_at));
+  function agenda(ctx,rows,failed=false,holidays=[]){
+    const todayIso=bkkDateIso(new Date());
+    const todayHoliday=findActiveHoliday(holidays,todayIso);
+    const list=(rows||[]).filter(s=>['scheduled','rescheduled','in_progress'].includes(s.status)&&Date.parse(s.end_at)>Date.now()&&Date.parse(s.start_at)<Date.parse(s.end_at)&&!findActiveHoliday(holidays,bkkDateIso(s.start_at))).sort((a,b)=>Date.parse(a.start_at)-Date.parse(b.start_at));
     Campus.schedule(list);
     const next=list[0];
     el('lessonTopic').textContent='';
-    el('lessonLabel').lastChild.textContent=next?(Date.parse(next.start_at)<=Date.now()?' กำลังเรียนสด':' คาบถัดไป'):' เรียนสดกับ BioAre';
+    el('lessonLabel').lastChild.textContent=todayHoliday?' ช่วงวันหยุดสถาบัน':next?(Date.parse(next.start_at)<=Date.now()?' กำลังเรียนสด':' คาบถัดไป'):' เรียนสดกับ BioAre';
     const reminders=el('reminders');
     el('calendarPick')?.remove();reminders.replaceChildren();
+    const holBannerId='holidayNotice30';
+    el(holBannerId)?.remove();
+    if(todayHoliday){
+      const fmtH=iso=>new Date(iso+'T12:00:00+07:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',timeZone:'Asia/Bangkok'});
+      const hb=make('div','🏖️ งดเรียนช่วง '+todayHoliday.title+' ('+fmtH(todayHoliday.starts)+' – '+fmtH(todayHoliday.ends)+')');
+      hb.id=holBannerId;
+      hb.style.cssText='display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:12px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:12.5px;font-weight:700;margin:6px 0 8px';
+      el('lessonTopic').after(hb);
+    }
     if(!next){
-      el('lessonName').textContent=ctx.linked?(failed?'โหลดตารางไม่สำเร็จ':'ยังไม่มีคาบที่ระบุวันที่'):'เริ่มเรียนกับพี่อาร์';
-      el('lessonTime').textContent=ctx.linked?(failed?'ลองโหลดตารางอีกครั้ง':'ตรวจเวลาเรียนประจำสัปดาห์ได้ในตารางเรียน'):'เลือกคอร์สและเวลาที่สะดวก เมื่อยืนยันการสมัครแล้ว ตารางจะปรากฏที่นี่';
+      el('lessonName').textContent=todayHoliday?('หยุดเรียน · '+todayHoliday.title):ctx.linked?(failed?'โหลดตารางไม่สำเร็จ':'ยังไม่มีคาบที่ระบุวันที่'):'เริ่มเรียนกับพี่อาร์';
+      el('lessonTime').textContent=todayHoliday?'พักผ่อนให้เต็มที่ครับ คาบเรียนถัดไปจะกลับมาแสดงอัตโนมัติหลังวันหยุด':ctx.linked?(failed?'ลองโหลดตารางอีกครั้ง':'ตรวจเวลาเรียนประจำสัปดาห์ได้ในตารางเรียน'):'เลือกคอร์สและเวลาที่สะดวก เมื่อยืนยันการสมัครแล้ว ตารางจะปรากฏที่นี่';
       if(ctx.linked){
         const more=make('button','เปิดตารางเรียน');more.type='button';more.onclick=()=>el('scheduleButton').click();
         const refresh=make('button','โหลดอีกครั้ง');refresh.type='button';refresh.onclick=()=>populate(ctx);
@@ -281,9 +311,11 @@ window.BioClub=(()=>{
       }
       return;
     }
-    const course=ctx.data.courses?.find(c=>c.id===next.course_id)?.title;
-    el('lessonName').textContent=course||next.title||'คาบเรียนสด';
-    el('lessonTopic').textContent=course&&course!==next.title?next.title||'':'';
+    const rawCourse=ctx.data.courses?.find(c=>c.id===next.course_id)?.title;
+    const course=cleanCourseTitle(rawCourse);
+    const nextTitle=cleanCourseTitle(next.title);
+    el('lessonName').textContent=course||nextTitle||'คาบเรียนสด';
+    el('lessonTopic').textContent=course&&nextTitle&&course!==nextTitle?nextTitle:'';
     const fmt={timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'};
     const start=new Date(next.start_at),end=new Date(next.end_at);
     const date=make('div','');date.className='stamp';
@@ -409,12 +441,17 @@ window.BioClub=(()=>{
       }
       return null;
     };
-    const [extra,cal]=await Promise.allSettled([ctx.db.rpc('student_v24_services_bootstrap'),calendar()]);
+    const [extra,cal,holRes]=await Promise.allSettled([
+      ctx.db.rpc('student_v24_services_bootstrap'),
+      calendar(),
+      ctx.db.rpc('bioare_active_holidays30')
+    ]);
     if(rev!==revision)return;
     const data=extra.value?.data;
+    const holidays=Array.isArray(holRes.value?.data)?holRes.value.data:[];
     inbox(ctx,data?.notifications||[],!!extra.value?.error||extra.status==='rejected');
     const rows=cal.value;
-    agenda(ctx,mergeAgenda(rows??initial,notify),!rows&&!Array.isArray(ctx.data.v16_schedule));
+    agenda(ctx,mergeAgenda(rows??initial,notify,holidays),!rows&&!Array.isArray(ctx.data.v16_schedule),holidays);
   }
   return {identity,draw,populate};
 })();
