@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>BioAre TCAS Calculator · โปรแกรมคำนวณคะแนน TCAS รอบ 3 &amp; จำลองจัด 10 อันดับ</title>
+  <meta name="description" content="โปรแกรมคำนวณคะแนน TCAS รอบ 3 Admission, กสพท., จำลองจัด 10 อันดับ myTCAS และคำนวณคะแนน NETSAT มข. พร้อมเทียบสถิติย้อนหลัง 3 ปี ตรวจเกณฑ์ขั้นต่ำ 30% และวิเคราะห์ยุทธศาสตร์โดยน้อง Mito AI" />
+  <link rel="icon" href="../website/assets/mito.svg" />
+  <meta name="theme-color" content="#f8f8ff" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700;800&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="tcas30.css?v=30.109" />
+</head>
+<body class="tc-body">
+  <header class="tc-header no-print">
+    <div class="tc-hdr-in">
+      <a class="tc-logo" href="../index.html">
+        <img src="../website/assets/mito.svg" alt="BioAre" />
+        <div>
+          <strong>BioAre TCAS</strong>
+          <small>Admission · กสพท. · NETSAT</small>
+        </div>
+      </a>
+      <nav class="tc-hdr-nav" aria-label="เมนูลัด BioAre">
+        <a class="tc-hdr-btn" href="../exam/index.html">คลังข้อสอบ</a>
+        <a class="tc-hdr-btn" href="../eport/index.html">ePort รอบ 1 (BETA)</a>
+        <a class="tc-hdr-btn is-primary" href="../register/index.html#dashboard">ห้องเรียน ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="tc-main" id="tcApp">
+    <div class="tc-loading">กำลังเปิดระบบ BioAre TCAS Calculator…</div>
+  </main>
+
+  <footer class="tc-footer no-print">
+    <span>© BioAre Academy · TCAS69–TCAS70 Admission &amp; 10-Rank Simulator</span>
+    <span>ข้อมูลเกณฑ์และสถิติอ้างอิงเพื่อการวางแผนยื่นสมัครรอบ 3 myTCAS และโควตา NETSAT</span>
+  </footer>
+
+  <script src="../config.js"></script>
+  <script src="../register/supabase.min.js"></script>
+  <script src="../supabase-bridge.js"></script>
+  <script src="tcas30.js?v=30.107"></script>
+</body>
+</html>
