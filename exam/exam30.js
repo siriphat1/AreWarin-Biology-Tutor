@@ -1180,7 +1180,7 @@
   }
 
   async function startAssignment(assignId) {
-    app.innerHTML = '<div class="ex30-loading">กำลังเปิดการบ้านข้อสอบจากติวเตอร์…</div>';
+    app.innerHTML = '<div class="ex30-loading">กำลังตรวจสอบสิทธิ์และเปิดการบ้านข้อสอบจากติวเตอร์…</div>';
     try {
       const data = await apiFetch('/api/exam/assignments/start', {
         method: 'POST',
@@ -1188,6 +1188,45 @@
       });
       beginSession(data);
     } catch (err) {
+      const d = err.data || {};
+      const loginHref = '../register/index.html?view=login&return=' + encodeURIComponent(location.href);
+      const targetStr = Array.isArray(d.target_labels) && d.target_labels.length ? d.target_labels.join(', ') : '';
+      if (d.requires_login || err.status === 401) {
+        app.innerHTML = `
+          <section class="ex30-card" style="max-width:560px;margin:24px auto;text-align:center;padding:30px 24px;border-radius:24px">
+            <div style="font-size:38px;margin-bottom:8px">🔒</div>
+            <h2 style="margin:0 0 8px;color:#292348">การบ้านข้อสอบนี้จำกัดสิทธิ์เฉพาะนักเรียนในกลุ่ม</h2>
+            ${d.assignment_title ? `<div style="font-weight:800;color:#5b3ec0;margin-bottom:6px">📝 ${esc(d.assignment_title)}</div>` : ''}
+            ${targetStr ? `<div style="display:inline-block;padding:5px 12px;border-radius:999px;background:#f2edff;color:#5b3ec0;font-size:12.5px;font-weight:700;margin-bottom:12px">กลุ่มเป้าหมาย: ${esc(targetStr)}</div>` : ''}
+            <p style="margin:0 0 18px;color:#685f94;font-size:14px;line-height:1.65">กรุณาเข้าสู่ระบบสมาชิก BioAre เพื่อยืนยันตัวตนว่าเป็นสมาชิกในกลุ่มที่ได้รับมอบหมาย จากนั้นระบบจะพาเข้าทำข้อสอบให้อัตโนมัติครับ</p>
+            <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+              <a class="ex30-btn is-primary" href="${loginHref}">เข้าสู่ระบบเพื่อยืนยันสิทธิ์ทำข้อสอบ →</a>
+              <button type="button" class="ex30-btn" id="ex30BackCat">← กลับคลังข้อสอบ</button>
+            </div>
+          </section>`;
+        document.getElementById('ex30BackCat')?.addEventListener('click', () => { loadCatalog().then(renderCatalog); });
+        return;
+      }
+      if (err.status === 403 || d.code === 'ASSIGNMENT_FORBIDDEN') {
+        app.innerHTML = `
+          <section class="ex30-card" style="max-width:560px;margin:24px auto;text-align:center;padding:30px 24px;border-radius:24px;border:1.5px solid #fbc6d8;background:#fffafd">
+            <div style="font-size:38px;margin-bottom:8px">🚫</div>
+            <h2 style="margin:0 0 8px;color:#9f1239">ไม่มีสิทธิ์เข้าทำใบงานนี้</h2>
+            ${d.assignment_title ? `<div style="font-weight:800;color:#292348;margin-bottom:6px">📝 ${esc(d.assignment_title)}</div>` : ''}
+            ${targetStr ? `<div style="display:inline-block;padding:5px 12px;border-radius:999px;background:#fff0f5;color:#be123c;font-size:12.5px;font-weight:700;margin-bottom:12px">จำกัดสิทธิ์เฉพาะ: ${esc(targetStr)}</div>` : ''}
+            <p style="margin:0 0 18px;color:#6b5568;font-size:14px;line-height:1.65">${esc(err.message)}</p>
+            <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+              <button type="button" class="ex30-btn is-primary" id="ex30SwitchAccBtn">สลับบัญชีเข้าสู่ระบบใหม่</button>
+              <button type="button" class="ex30-btn" id="ex30BackCat">← กลับคลังข้อสอบ</button>
+            </div>
+          </section>`;
+        document.getElementById('ex30SwitchAccBtn')?.addEventListener('click', async () => {
+          try { await window.AreWarinAPI?.sb?.auth?.signOut(); } catch {}
+          location.href = loginHref;
+        });
+        document.getElementById('ex30BackCat')?.addEventListener('click', () => { loadCatalog().then(renderCatalog); });
+        return;
+      }
       app.innerHTML = `<div class="ex30-loading" style="color:#be123c">${esc(err.message)}<br><br><button type="button" class="ex30-btn" id="ex30BackCat">← กลับคลังข้อสอบ</button></div>`;
       document.getElementById('ex30BackCat').onclick = () => { loadCatalog().then(renderCatalog); };
     }
