@@ -175,6 +175,7 @@
     project_name: 'โครงการผู้มีความสามารถพิเศษทางวิชาการ (MDX)',
     mode: 'mmi',
     interviewerStyle: 'friendly', // 'friendly' | 'serious'
+    voiceGender: 'female', // 'female' | 'male'
     voiceRate: 1.0,
     nickname: '',
     gpax: '',
@@ -205,8 +206,11 @@
 
   // Voice TTS & Mic STT & Timer state
   let speakingKey = ''; // '' | 'q' | 'hint' | 'upgraded' | 'followup'
+  let ttsLoadingKey = '';
+  let lastTtsEngine = 'gemini-3.8-flash-tts';
   let currentAudio = null;
   const ttsBlobCache = new Map();
+  const ttsInFlight = new Map();
   let isRecording = false;
   let activeRecTarget = 'main'; // 'main' | 'followup'
   let recognition = null;
@@ -246,7 +250,7 @@
     }
   }
 
-  // ---------------- Dual-Engine Natural Voice TTS ----------------
+  // ---------------- Realistic Gemini 3.8 AI Voice TTS + Instant Prefetch ----------------
   function stopSpeaking(reRender = true) {
     if (currentAudio) {
       try { currentAudio.pause(); currentAudio.currentTime = 0; } catch {}
@@ -255,14 +259,67 @@
     if (typeof window.speechSynthesis !== 'undefined') {
       try { window.speechSynthesis.cancel(); } catch {}
     }
-    const was = Boolean(speakingKey);
+    const was = Boolean(speakingKey || ttsLoadingKey);
     speakingKey = '';
+    ttsLoadingKey = '';
     if (was && reRender) render();
+  }
+
+  function ttsCacheKeyOf(text, style, lang, gender) {
+    return `${lang}|${style}|${gender}|${text.slice(0, 260)}`;
+  }
+
+  async function fetchGeminiTtsBlobUrl(rawText, style = 'friendly', genderOverride = '') {
+    const text = String(rawText || '').trim().slice(0, 920);
+    if (!text) return null;
+    const lang = cfg.mode === 'english' ? 'en' : 'th';
+    const gender = genderOverride || cfg.voiceGender || (style === 'serious' ? 'male' : 'female');
+    const cKey = ttsCacheKeyOf(text, style, lang, gender);
+    if (ttsBlobCache.has(cKey)) return ttsBlobCache.get(cKey);
+    if (ttsInFlight.has(cKey)) return ttsInFlight.get(cKey);
+
+    const reqPromise = (async () => {
+      try {
+        const headers = { 'Content-Type': 'application/json' };
+        if (accessToken) headers.Authorization = 'Bearer ' + accessToken;
+        const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+        const tm = ctrl ? setTimeout(() => ctrl.abort(), 24000) : null;
+        const res = await fetch(apiBase() + '/api/interview/tts', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ text, lang, style, gender }),
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        if (tm) clearTimeout(tm);
+        const ct = String(res.headers.get('content-type') || '');
+        if (res.ok && ct.includes('audio/')) {
+          const blob = await res.blob();
+          if (blob.size > 1000) {
+            const objUrl = URL.createObjectURL(blob);
+            const eng = res.headers.get('x-tts-engine') || 'gemini-3.8-flash-tts';
+            ttsBlobCache.set(cKey, { url: objUrl, engine: eng });
+            return { url: objUrl, engine: eng };
+          }
+        }
+      } catch {}
+      return null;
+    })().finally(() => {
+      ttsInFlight.delete(cKey);
+    });
+
+    ttsInFlight.set(cKey, reqPromise);
+    return reqPromise;
+  }
+
+  function prefetchQuestionAudio(q) {
+    if (!q?.question) return;
+    fetchGeminiTtsBlobUrl(q.question, cfg.interviewerStyle, cfg.voiceGender).catch(() => {});
   }
 
   function speakViaWebSpeech(text, lang, rate, key) {
     if (typeof window.speechSynthesis === 'undefined') {
       speakingKey = '';
+      ttsLoadingKey = '';
       showToast('เบราว์เซอร์นี้ไม่รองรับการอ่านเสียง', 'warn');
       return;
     }
@@ -278,11 +335,14 @@
       if (match) u.voice = match;
       u.onend = () => { if (speakingKey === key) { speakingKey = ''; render(); } };
       u.onerror = () => { if (speakingKey === key) { speakingKey = ''; render(); } };
+      ttsLoadingKey = '';
       speakingKey = key;
+      lastTtsEngine = 'webspeech';
       render();
       window.speechSynthesis.speak(u);
     } catch {
       speakingKey = '';
+      ttsLoadingKey = '';
       render();
     }
   }
@@ -290,20 +350,23 @@
   async function speakText(rawText, style = 'friendly', key = 'q') {
     const text = String(rawText || '').trim();
     if (!text) return;
-    if (speakingKey === key) {
+    if (speakingKey === key || ttsLoadingKey === key) {
       stopSpeaking(true);
       return;
     }
     stopSpeaking(false);
     const lang = cfg.mode === 'english' ? 'en' : 'th';
-    const cacheKey = `${lang}|${style}|${text.slice(0, 220)}`;
-    speakingKey = key;
-    render();
+    const gender = cfg.voiceGender || (style === 'serious' ? 'male' : 'female');
+    const cKey = ttsCacheKeyOf(text, style, lang, gender);
 
-    const playBlobUrl = (url) => {
-      const audio = new Audio(url);
+    const playEntry = (entry) => {
+      const audio = new Audio(entry.url);
       audio.playbackRate = Number(cfg.voiceRate || 1.0);
       currentAudio = audio;
+      ttsLoadingKey = '';
+      speakingKey = key;
+      lastTtsEngine = entry.engine || 'gemini-3.8-flash-tts';
+      render();
       audio.onended = () => { if (speakingKey === key) { speakingKey = ''; currentAudio = null; render(); } };
       audio.onerror = () => {
         currentAudio = null;
@@ -312,39 +375,22 @@
       audio.play().catch(() => speakViaWebSpeech(text, lang, cfg.voiceRate, key));
     };
 
-    if (ttsBlobCache.has(cacheKey)) {
-      playBlobUrl(ttsBlobCache.get(cacheKey));
+    if (ttsBlobCache.has(cKey)) {
+      playEntry(ttsBlobCache.get(cKey));
       return;
     }
 
-    try {
-      const headers = { 'Content-Type': 'application/json' };
-      if (accessToken) headers.Authorization = 'Bearer ' + accessToken;
-      const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-      const tm = ctrl ? setTimeout(() => ctrl.abort(), 9000) : null;
-      const res = await fetch(apiBase() + '/api/interview/tts', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ text: text.slice(0, 880), lang, style }),
-        signal: ctrl ? ctrl.signal : undefined
-      });
-      if (tm) clearTimeout(tm);
-      const ct = String(res.headers.get('content-type') || '');
-      if (res.ok && ct.includes('audio/')) {
-        const blob = await res.blob();
-        if (blob.size > 500) {
-          const objUrl = URL.createObjectURL(blob);
-          ttsBlobCache.set(cacheKey, objUrl);
-          if (speakingKey === key) playBlobUrl(objUrl);
-          return;
-        }
-      }
-    } catch {}
-
-    // Seamless fallback to Web Speech API
-    if (speakingKey === key) {
-      speakViaWebSpeech(text, lang, cfg.voiceRate, key);
+    ttsLoadingKey = key;
+    render();
+    const fetched = await fetchGeminiTtsBlobUrl(text, style, gender);
+    if (ttsLoadingKey !== key) return; // user stopped or switched question while loading
+    if (fetched?.url) {
+      playEntry(fetched);
+      return;
     }
+
+    // Fallback to Web Speech API only if Gemini TTS truly failed
+    speakViaWebSpeech(text, lang, cfg.voiceRate, key);
   }
 
   // ---------------- Live Mic Dictation (Speech-to-Text) ----------------
@@ -561,7 +607,10 @@
       sourcesSummary = res.sources_summary || '';
       qIdx = 0;
       activeTab = 'studio';
-      if (questions[0]) resetTimerForQuestion(questions[0]);
+      if (questions[0]) {
+        resetTimerForQuestion(questions[0]);
+        prefetchQuestionAudio(questions[0]);
+      }
       showToast(forceRefresh ? 'ดึงแนวคำถามสัมภาษณ์ชุดใหม่จากหลายแหล่งเรียบร้อยแล้วครับ!' : `เตรียมห้องซ้อม ${cfg.faculty}${cfg.major ? ` · ${cfg.major}` : ''} (${questions.length} คำถาม) พร้อมแล้ว!`);
     } catch (err) {
       showToast('ดึงแนวคำถามไม่สำเร็จ: ' + err.message, 'err');
@@ -849,10 +898,12 @@
 
         <div class="iv-grid2">
           <div class="iv-field">
-            <label>โทนเสียงกรรมการ (ตอนกดฟังเสียง)</label>
+            <label>โทนเสียง &amp; ผู้สัมภาษณ์ (เสียงจริง Gemini 3.8 AI)</label>
             <div class="iv-pick-row">
               <button type="button" class="iv-pick-btn ${cfg.interviewerStyle === 'friendly' ? 'is-on' : ''}" data-pick-style="friendly">😊 ใจดี เป็นกันเอง</button>
-              <button type="button" class="iv-pick-btn ${cfg.interviewerStyle === 'serious' ? 'is-on' : ''}" data-pick-style="serious">🧐 จริงจัง กดดันแบบห้องจริง</button>
+              <button type="button" class="iv-pick-btn ${cfg.interviewerStyle === 'serious' ? 'is-on' : ''}" data-pick-style="serious">🧐 จริงจัง ห้องสอบจริง</button>
+              <button type="button" class="iv-pick-btn ${cfg.voiceGender === 'female' ? 'is-on' : ''}" data-pick-gender="female">👩‍🏫 เสียงอ.หญิง</button>
+              <button type="button" class="iv-pick-btn ${cfg.voiceGender === 'male' ? 'is-on' : ''}" data-pick-gender="male">👨‍🏫 เสียงอ.ชาย</button>
             </div>
           </div>
           <div class="iv-field">
@@ -939,13 +990,15 @@
         <div class="iv-voice-bar">
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
             <button type="button" class="iv-btn is-primary is-sm" id="ivSpeakQBtn">
-              ${isQSpeaking ? `${ICO.stop} หยุดฟังเสียง` : `${ICO.vol} กดฟังเสียงคำถาม`}
+              ${ttsLoadingKey === 'q' ? '⏳ กำลังสังเคราะห์เสียงกรรมการจริง…' : isQSpeaking ? `${ICO.stop} หยุดฟังเสียง` : `${ICO.vol} กดฟังเสียงคำถาม`}
             </button>
             <span class="iv-wave ${isQSpeaking ? 'is-playing' : ''}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-            <small style="font-size:11.8px;color:var(--iv-muted)">${isQSpeaking ? 'กำลังอ่านคำถาม…' : 'เสียง AI ธรรมชาติ + สำรองอัตโนมัติ'}</small>
+            <small style="font-size:11.8px;color:var(--iv-muted)">${ttsLoadingKey === 'q' ? 'กำลังสร้างเสียงมนุษย์สมจริงจาก Gemini 3.8 AI…' : isQSpeaking ? (lastTtsEngine === 'webspeech' ? 'กำลังอ่านเสียง (โหมดสำรอง)' : 'กำลังพูดด้วยเสียงจริง Gemini 3.8 AI') : '✨ เสียงมนุษย์สมจริง Gemini 3.8 AI'}</small>
           </div>
           <div class="iv-speed-pills">
-            <span style="font-size:11px;color:var(--iv-muted);font-weight:700;margin-right:2px">ความเร็ว:</span>
+            <button type="button" class="iv-spd ${cfg.voiceGender === 'female' ? 'is-on' : ''}" data-pick-gender="female" title="เสียงอาจารย์หญิง">อ.หญิง</button>
+            <button type="button" class="iv-spd ${cfg.voiceGender === 'male' ? 'is-on' : ''}" data-pick-gender="male" title="เสียงอาจารย์ชาย">อ.ชาย</button>
+            <span style="font-size:11px;color:var(--iv-muted);font-weight:700;margin:0 2px 0 6px">ความเร็ว:</span>
             ${[0.85, 1.0, 1.15].map((sp) => `<button type="button" class="iv-spd ${cfg.voiceRate === sp ? 'is-on' : ''}" data-spd="${sp}">${sp}x</button>`).join('')}
           </div>
         </div>
@@ -979,7 +1032,7 @@
                     ? `<div class="iv-sample-speech">
                         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
                           <strong style="font-family:var(--iv-fh);font-size:12.8px;color:var(--iv-accent)">🗣️ ตัวอย่างจังหวะการพูดตอบ (ปรับเป็นภาษาตัวเองได้เลย)</strong>
-                          <button type="button" class="iv-btn is-soft is-sm" id="ivSpeakHintBtn">${speakingKey === 'hint' ? `${ICO.stop} หยุด` : `${ICO.vol} ฟังเสียงตัวอย่าง`}</button>
+                          <button type="button" class="iv-btn is-soft is-sm" id="ivSpeakHintBtn">${ttsLoadingKey === 'hint' ? '⏳ กำลังสร้างเสียง…' : speakingKey === 'hint' ? `${ICO.stop} หยุด` : `${ICO.vol} ฟังเสียงตัวอย่าง`}</button>
                         </div>
                         ${esc(hint.sample_speech)}
                       </div>`
@@ -1067,7 +1120,7 @@
                   <strong style="font-family:var(--iv-fh);font-size:14px;color:var(--iv-accent)">✨ คำตอบฉบับอัปเกรด (ฟังแล้วลองฝึกพูดตามได้เลย!)</strong>
                   <div style="display:flex;gap:6px;flex-wrap:wrap">
                     <button type="button" class="iv-btn is-primary is-sm" id="ivSpeakUpgradedBtn">
-                      ${speakingKey === 'upgraded' ? `${ICO.stop} หยุดเสียง` : `${ICO.vol} ฟังเสียงคำตอบนี้`}
+                      ${ttsLoadingKey === 'upgraded' ? '⏳ กำลังสร้างเสียง…' : speakingKey === 'upgraded' ? `${ICO.stop} หยุดเสียง` : `${ICO.vol} ฟังเสียงคำตอบนี้`}
                     </button>
                     <button type="button" class="iv-btn is-soft is-sm" id="ivRegenEvalBtn" ${busyEval ? 'disabled' : ''}>
                       ${ICO.refresh} สร้างมุมมองใหม่
@@ -1094,7 +1147,7 @@
                       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                         <strong style="font-family:var(--iv-fh);font-size:15px;color:var(--iv-err)">🔥 กรรมการถามจี้ต่อ (Follow-up Probe)</strong>
                         <button type="button" class="iv-btn is-primary is-sm" id="ivSpeakFollowupBtn">
-                          ${speakingKey === 'followup' ? `${ICO.stop} หยุดเสียง` : `${ICO.vol} ฟังคำถามจี้ต่อ`}
+                          ${ttsLoadingKey === 'followup' ? '⏳ กำลังสร้างเสียง…' : speakingKey === 'followup' ? `${ICO.stop} หยุดเสียง` : `${ICO.vol} ฟังคำถามจี้ต่อ`}
                         </button>
                       </div>
                       <div style="font-family:var(--iv-fh);font-size:16px;font-weight:700;color:var(--iv-ink);line-height:1.6">${esc(fu.followup_question)}</div>
@@ -1250,6 +1303,15 @@
     app.querySelectorAll('[data-pick-style]').forEach((b) => {
       b.onclick = () => { syncSetupInputs(); cfg.interviewerStyle = b.dataset.pickStyle; render(); };
     });
+    app.querySelectorAll('[data-pick-gender]').forEach((b) => {
+      b.onclick = () => {
+        if (activeTab === 'setup') syncSetupInputs();
+        stopSpeaking(false);
+        cfg.voiceGender = b.dataset.pickGender;
+        if (activeTab === 'studio' && questions[qIdx]) prefetchQuestionAudio(questions[qIdx]);
+        render();
+      };
+    });
     app.querySelector('#ivStartSessionBtn')?.addEventListener('click', () => {
       syncSetupInputs();
       loadQuestionsAndEnter(false);
@@ -1272,6 +1334,7 @@
         stopRecording(false);
         qIdx = Number(b.dataset.qIdx);
         resetTimerForQuestion(questions[qIdx]);
+        prefetchQuestionAudio(questions[qIdx]);
         render();
       };
     });
@@ -1317,6 +1380,7 @@
       stopRecording(false);
       qIdx = Math.min(questions.length - 1, qIdx + 1);
       resetTimerForQuestion(questions[qIdx]);
+      prefetchQuestionAudio(questions[qIdx]);
       render();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
