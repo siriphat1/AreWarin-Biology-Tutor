@@ -244,14 +244,19 @@
     return nums.map(String);
   }
 
-  const CATALOG_LOCAL_KEY = 'bioare_exam_catalog_cache_v1';
+  const CATALOG_LOCAL_KEY = 'bioare_exam_catalog_cache_v2';
+  const JUNK_CAT_RE = /(?:ดัดแปลง|ปรับถ้อยคำ|ปรับโจทย์|ปรับปรุง|แก้ไข|เพิ่มเติม|หมายเหตุ|เฉลย|ดูรูป|จากรูป|รูปที่|ตารางที่|ข้อความ|ใช้ข้อมูล|แบบฝึกหัด|ข้อที่|ตอนที่|ส่วนที่|ชุดที่|คำชี้แจง)/i;
+  const isCleanCat = (c) => {
+    const s = String(c || '').trim();
+    return Boolean(s) && s.length <= 28 && !JUNK_CAT_RE.test(s);
+  };
 
   function hydrateCatalogData(res) {
     catalog = (res.exams || []).sort((a, b) =>
       String(a.title || '').localeCompare(String(b.title || ''), 'th', { numeric: true })
     );
     const ySet = new Set(Array.isArray(res.available_years) ? res.available_years.map(String) : []);
-    const cSet = new Set(Array.isArray(res.available_categories) ? res.available_categories.map(String) : []);
+    const cSet = new Set((Array.isArray(res.available_categories) ? res.available_categories.map(String) : []).filter(isCleanCat));
     catalog.forEach((x) => {
       if (Array.isArray(x.years) && x.years.length) {
         x.years.forEach((y) => y && ySet.add(String(y)));
@@ -262,11 +267,14 @@
           parsed.forEach((y) => ySet.add(y));
         }
       }
-      if (Array.isArray(x.categories)) x.categories.forEach((c) => c && cSet.add(String(c)));
-      if (x.exam_type) cSet.add(String(x.exam_type));
+      if (Array.isArray(x.categories)) {
+        x.categories = x.categories.filter(isCleanCat);
+        x.categories.forEach((c) => c && cSet.add(String(c)));
+      }
+      if (x.exam_type && isCleanCat(x.exam_type)) cSet.add(String(x.exam_type));
     });
     catalogYears = [...ySet].filter((y) => /^(25|26)\d{2}$/.test(y)).sort((a, b) => Number(b) - Number(a));
-    catalogCategories = [...cSet];
+    catalogCategories = [...cSet].filter(isCleanCat);
   }
 
   function tryLoadLocalCatalogCache() {

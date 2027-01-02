@@ -509,25 +509,31 @@
     return { sourceTag, hasTable, html: html || `<div class="exa30-sim-qlead">${fmtSimArr(text)}</div>` };
   }
 
-  function normalizeExamCategory(raw) {
+  const NON_CATEGORY_NOTE_RE = /(?:ดัดแปลง|ปรับถ้อยคำ|ปรับโจทย์|ปรับปรุง|แก้ไข|เพิ่มเติม|หมายเหตุ|เฉลย|ดูรูป|จากรูป|รูปที่|ตารางที่|ข้อความ|ใช้ข้อมูล|แบบฝึกหัด|ข้อที่|ตอนที่|ส่วนที่|ชุดที่|คำชี้แจง|ฉบับ|หน้า\s*\d)/i;
+
+  function normalizeExamCategory(raw, strict = false) {
     const s = String(raw || '').trim();
     if (!s) return '';
     const low = s.toLowerCase().replace(/\s+/g, '');
-    if (/a-?level/.test(low)) return 'A-Level';
-    if (/สอวน|posn|ijso/.test(low)) return 'สอวน.';
+    if (/a-?level|เอเลเวล/.test(low)) return 'A-Level';
+    if (/สอวน|posn|ijso|โอลิมปิก/.test(low)) return 'สอวน.';
     if (/netsat/.test(low)) return 'NETSAT';
     if (/วิชาสามัญ|9สามัญ/.test(low)) return 'วิชาสามัญ';
     if (/pat\s*2|pat2/.test(low)) return 'PAT2';
-    if (/เข้า\s*ม\.?\s*4|mwit|เตรียมอุดม/.test(low)) return 'เข้า ม.4';
+    if (/o-?net|โอเน็ต/.test(low)) return 'O-NET';
+    if (/กสพท|tpat1/.test(low)) return 'กสพท';
+    if (/เข้า\s*ม\.?\s*4|mwit|เตรียมอุดม|kvis|จุฬาภรณ์/.test(low)) return 'เข้า ม.4';
     if (/เข้า\s*ม\.?\s*1/.test(low)) return 'เข้า ม.1';
     if (/แยกบท|คละปี/.test(low)) return 'แยกบท / คละปี';
-    if (/กลางภาค|ปลายภาค|ท้ายบท/.test(low)) return 'กลางภาค / ปลายภาค';
+    if (/กลางภาค|ปลายภาค|ท้ายบท|สอบย่อย/.test(low)) return 'กลางภาค / ปลายภาค';
+    if (strict) return '';
+    if (NON_CATEGORY_NOTE_RE.test(s) || s.length > 28) return '';
     return s;
   }
 
   function extractQuestionMetaClient(qText, explicitYear = '', explicitCat = '') {
     let year = String(explicitYear || '').trim();
-    let cat = normalizeExamCategory(explicitCat);
+    let cat = normalizeExamCategory(explicitCat, false);
     const text = String(qText || '').trim();
     const lead = text.match(/^\(\s*([^()]{2,42})\s*\)/);
     if (lead) {
@@ -542,7 +548,7 @@
       }
       if (!cat) {
         const withoutYr = inside.replace(/\b(?:25\d{2}|26\d{2})\b/g, '').replace(/(?:พ\.ศ\.|ปี)/g, '').trim();
-        cat = normalizeExamCategory(withoutYr);
+        cat = normalizeExamCategory(withoutYr, true);
       }
     }
     if (/^[567]\d$/.test(year)) year = '25' + year;
