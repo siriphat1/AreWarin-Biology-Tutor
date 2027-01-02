@@ -16,6 +16,62 @@
   const esc = (v) =>
     String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+  const SPREADSHEET_MONTH_MAP = {
+    jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
+    jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12
+  };
+
+  // Restore fractions & ratios accidentally converted to Date/Time by Google Sheets / Excel
+  function fixSpreadsheetDateFraction(raw) {
+    let s = String(raw ?? '');
+    if (!s) return '';
+    // 1. Ratio turned into 1899-12-30 Time (e.g. 1:2:1 or 3:1)
+    s = s.replace(
+      /(?:Fri|Sat|Sun)\s+Dec\s+(?:30|31)\s+1899\s+(\d{2}):(\d{2}):(\d{2})\s+GMT[+-]\d{4}(?:\s*\([^)]*\))?/g,
+      (_, hh, mm, ss) => {
+        const h = parseInt(hh, 10);
+        const m = parseInt(mm, 10);
+        const sec = parseInt(ss, 10);
+        return sec > 0 ? `${h}:${m}:${sec}` : `${h}:${m}`;
+      }
+    );
+    // 2. Fraction turned into Date (e.g. 1/2 -> Mon Feb 01 2027 00:00:00 GMT+0700 (เวลาอินโดจีน))
+    s = s.replace(
+      /(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2})\s+(?:19|20)\d{2}\s+00:00:00\s+GMT[+-]\d{4}(?:\s*\([^)]*\))?/g,
+      (full, mon, day) => {
+        const m = SPREADSHEET_MONTH_MAP[mon.toLowerCase()];
+        return m ? `${parseInt(day, 10)}/${m}` : full;
+      }
+    );
+    const trimmed = s.trim();
+    // 3. Full-cell ISO timestamp from spreadsheet Date cell
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(trimmed)) {
+      const dt = new Date(trimmed);
+      if (!Number.isNaN(dt.getTime())) {
+        const th = new Date(dt.getTime() + 7 * 3600 * 1000);
+        const yr = th.getUTCFullYear();
+        const mo = th.getUTCMonth() + 1;
+        const da = th.getUTCDate();
+        const hh = th.getUTCHours();
+        const mm = th.getUTCMinutes();
+        const ss = th.getUTCSeconds();
+        if (yr === 1899 && mo === 12 && (da === 30 || da === 31)) {
+          return ss > 0 ? `${hh}:${mm}:${ss}` : `${hh}:${mm}`;
+        }
+        if (yr >= 1901 && hh === 0 && mm === 0 && ss === 0) {
+          return `${da}/${mo}`;
+        }
+      }
+    }
+    // 4. Full-cell short Excel date (e.g. "1-Feb" -> "1/2")
+    const shortDm = trimmed.match(/^(\d{1,2})-(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$/i);
+    if (shortDm) {
+      const m = SPREADSHEET_MONTH_MAP[shortDm[2].toLowerCase()];
+      if (m) return `${parseInt(shortDm[1], 10)}/${m}`;
+    }
+    return s;
+  }
+
   // Valid periodic table element symbols (2-letter before 1-letter for greedy match)
   const ELEMENTS = new Set([
     'He','Li','Be','Ne','Na','Mg','Al','Si','Cl','Ar','Ca','Sc','Ti','Cr','Mn','Fe','Co','Ni','Cu','Zn','Ga','Ge','As','Se','Br','Kr',
@@ -186,7 +242,7 @@
   }
 
   function format(rawText) {
-    let s = esc(String(rawText ?? ''));
+    let s = esc(fixSpreadsheetDateFraction(rawText));
     if (!s) return '';
 
     // 1. Clean arrows -> to →
@@ -259,5 +315,5 @@
     return s;
   }
 
-  window.BioSciFmt30 = { format, tryFormatChemFormula };
+  window.BioSciFmt30 = { format, tryFormatChemFormula, fixSpreadsheetDateFraction };
 })();
