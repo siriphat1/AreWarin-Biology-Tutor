@@ -26,7 +26,7 @@
   let time30=['group','meet','history','manual'].includes(route30)?route30:'';
   let videoSub = route30 === 'replays' ? 'replays' : route30 === 'bundles' ? 'bundles' : route30 === 'exams' ? 'exams' : 'courses'; // 'courses' | 'bundles' | 'replays' | 'exams'
   let activeTab=['teachers','events','live','video'].includes(route30)?route30:['replays','bundles','exams'].includes(route30)?'video':'classtime'; // 'classtime' | 'video' | 'events' | 'live' | 'teachers'
-  let scheduleSub = 'availability'; // 'availability' | 'events'
+  let scheduleSub = 'groups'; // 'groups' | 'events' | 'availability'
   let availTutor = '';
   let searchTerm = '';
   let tutorFilter = '';
@@ -102,6 +102,7 @@
     const formatLabel = (f) => ({ individual: 'เรียนเดี่ยว', group: 'เรียนกลุ่ม', both: 'เดี่ยว & กลุ่ม' }[f] || 'เดี่ยว & กลุ่ม');
     const dayNames = ['', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์', 'อาทิตย์'];
     const isAvailView = activeTab === 'events' && scheduleSub === 'availability';
+    const isGroupsView = activeTab === 'events' && scheduleSub === 'groups';
     const addLabel = {
       live: '＋ เพิ่มคอร์สสด',
       video: '＋ เพิ่มวิดีโอคอร์ส',
@@ -113,7 +114,7 @@
         ? isMgr
           ? 'ทีมติวเตอร์ทั้งหมด'
           : 'โปรไฟล์ของฉัน'
-        : { live: 'คอร์สสด', video: 'วิดีโอคอร์ส', events: isAvailView ? 'ตารางเวลาว่าง' : 'ตารางเรียนล่วงหน้า' }[activeTab];
+        : { live: 'คอร์สสด', video: 'วิดีโอคอร์ส', events: isAvailView ? 'ตารางเวลาว่าง' : isGroupsView ? 'ตารางคลาสกลุ่ม' : 'ตารางเรียนล่วงหน้า' }[activeTab];
 
     const listData = (state[activeTab] || []).filter((x) => {
       const matchesTutor = !tutorFilter || tutorFilter === (activeTab === 'teachers' ? x.id : x.tutor);
@@ -150,9 +151,11 @@
               thumb = '<b>'+new Date(row.start).toLocaleString('th-TH',{day:'numeric',timeZone:'Asia/Bangkok'})+'</b><small>'+new Date(row.start).toLocaleString('th-TH',{month:'short',timeZone:'Asia/Bangkok'})+'</small>';
               title = `${esc(row.title)} · ${esc(row.name)}`;
               badgeOn = true;
-              badgeText = 'นัดแล้ว';
+              badgeText = row.isGroup ? 'คลาสกลุ่ม' : 'นัดแล้ว';
               const fmt = (d, o) => new Date(d).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', ...o });
-              meta = `${teacherName(row.tutor)} · ${fmt(row.start, { dateStyle: 'medium', timeStyle: 'short' })} – ${fmt(row.end, { timeStyle: 'short' })} น.`;
+              meta = `${teacherName(row.tutor)} · ${fmt(row.start, { dateStyle: 'medium', timeStyle: 'short' })} – ${fmt(row.end, { timeStyle: 'short' })} น.${row.location ? ' · 📍 ' + esc(row.location) : ''}${row.meetingUrl ? ' · 🔗 มีลิงก์เข้าเรียน' : ''}`;
+              actions = (row.meetingUrl ? `<a class="s29-btn s29-btn--sm" href="${esc(row.meetingUrl)}" target="_blank" rel="noopener">เข้าห้อง ↗</a>` : '') +
+                `<button type="button" class="s29-btn s29-btn--sm s29-btn--danger" data-s29-act="event_delete" data-id="${esc(id)}">ยกเลิกคาบ</button>`;
             } else if (activeTab === 'live') {
               thumb = 'สด';
               const appr = row.approval || 'approved';
@@ -225,19 +228,49 @@
     const ownTutorId = state.self || state.teachers.find((t) => /พี่อาร์/.test(t.name || ''))?.id || state.teachers[0]?.id || '';
     const activeAvailTutor = isMgr ? (availTutor || ownTutorId) : ownTutorId;
     const availForSelected = (state.availability || []).filter((x) => String(x.tutor) === String(activeAvailTutor));
-    const total30 = isAvailView ? availForSelected.length : state[activeTab].length;
+    const groupsList = (state.groups || []).filter((g) => !tutorFilter || String(g.tutor) === String(tutorFilter));
+    const total30 = isAvailView ? availForSelected.length : isGroupsView ? groupsList.length : state[activeTab].length;
     const activeAvailName = findTeacher(activeAvailTutor)?.name || 'ฉัน';
-    const summary30={video:total30+' คอร์ส · '+count30+' บทเรียน',live:total30+' คอร์ส · '+state.live.filter(x=>x.active).length+' เปิดรับสมัคร',events:isAvailView?activeAvailName+' · '+total30+' รอบเวลาในตารางว่าง':total30+' นัดหมาย',teachers:isMgr?total30+' โปรไฟล์':esc(findTeacher(state.self)?.full||teacher)};
-    const sub30={video:isMgr?'วิดีโอทั้งหมด':'คอร์สของฉัน',live:'รายการคอร์สสด',events:isAvailView?'ตารางเวลาว่างของ '+activeAvailName:'รายการนัดหมายคาบเรียน',teachers:isMgr?'รายชื่อผู้สอน':'ข้อมูลการสอน'};
+    const summary30={video:total30+' คอร์ส · '+count30+' บทเรียน',live:total30+' คอร์ส · '+state.live.filter(x=>x.active).length+' เปิดรับสมัคร',events:isAvailView?activeAvailName+' · '+total30+' รอบเวลาในตารางว่าง':isGroupsView?total30+' คลาสกลุ่ม · ลิงก์เวลาไม่ว่างอัตโนมัติ':total30+' นัดหมาย',teachers:isMgr?total30+' โปรไฟล์':esc(findTeacher(state.self)?.full||teacher)};
+    const sub30={video:isMgr?'วิดีโอทั้งหมด':'คอร์สของฉัน',live:'รายการคอร์สสด',events:isAvailView?'ตารางเวลาว่างของ '+activeAvailName:isGroupsView?'ตั้งวัน-เวลาเรียนของแต่ละคลาสกลุ่ม (ล็อกเวลาไม่ว่างให้อัตโนมัติ)':'รายการนัดหมายคาบเรียน',teachers:isMgr?'รายชื่อผู้สอน':'ข้อมูลการสอน'};
     const scheduleSwitchHtml = activeTab === 'events'
       ? `<div class="s29-subtabs" role="tablist" aria-label="หมวดตาราง">
-          <button type="button" class="s29-subtab ${scheduleSub === 'availability' ? 'is-active' : ''}" data-s29-sched="availability">ตารางว่างของฉัน (${availForSelected.length})</button>
-          <button type="button" class="s29-subtab ${scheduleSub === 'events' ? 'is-active' : ''}" data-s29-sched="events">คาบเรียนที่นัดไว้ (${(state.events || []).length})</button>
+          <button type="button" class="s29-subtab ${scheduleSub === 'groups' ? 'is-active' : ''}" data-s29-sched="groups">👥 ตารางคลาสกลุ่ม (${(state.groups || []).length})</button>
+          <button type="button" class="s29-subtab ${scheduleSub === 'events' ? 'is-active' : ''}" data-s29-sched="events">📅 คาบเรียนที่นัดไว้ (${(state.events || []).length})</button>
+          <button type="button" class="s29-subtab ${scheduleSub === 'availability' ? 'is-active' : ''}" data-s29-sched="availability">⏰ ตารางว่างของฉัน (${availForSelected.length})</button>
         </div>`
       : '';
 
     let finalBodyHtml = `<div class="${['live','video'].includes(activeTab)?'tiles30':'s29-list'}">${cardsHtml}</div>`;
-    if (isAvailView) {
+    if (isGroupsView) {
+      const filtGroups = groupsList.filter((g) => {
+        const hay = [g.name, g.code, g.course, teacherName(g.tutor), g.location].join(' ').toLowerCase();
+        return hay.includes(searchTerm.trim().toLowerCase());
+      });
+      finalBodyHtml = filtGroups.length
+        ? `<div class="s29-list">${filtGroups.map((g) => {
+            const schList = Array.isArray(g.schedules) ? g.schedules : [];
+            const schHtml = schList.length
+              ? schList.map((s) => `<span style="display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;background:#f3efff;color:#5b3ec0;font-size:12px;font-weight:700">🗓️ วัน${dayNames[s.weekday] || ''} ${esc(s.start)}–${esc(s.end)} น.</span>`).join(' ')
+              : '<span style="font-size:12px;color:#9a8db8">ยังไม่ได้ตั้งวัน-เวลาเรียนประจำสัปดาห์</span>';
+            return `<article class="s29-item" style="align-items:flex-start">
+              <div class="s29-item-left" style="align-items:flex-start">
+                <div class="s29-item-thumb" style="background:linear-gradient(135deg,#ede9fe,#f5f3ff);color:#5b3ec0">👥</div>
+                <div style="min-width:0">
+                  <div class="s29-item-title">${esc(g.name)} <span class="s29-badge is-on">${Number(g.membersCount || 0)} คน</span></div>
+                  <div class="s29-item-meta">${esc(g.course || 'คลาสกลุ่ม')} · ${teacherName(g.tutor)} · ${g.mode === 'onsite' ? '📍 ' + esc(g.location || 'Onsite') : '💻 Online'}${g.code ? ' · ' + esc(g.code) : ''}</div>
+                  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${schHtml}</div>
+                  ${schList.length ? '<div style="font-size:11.5px;color:#047857;font-weight:600;margin-top:6px">🔒 ลิงก์ปิดเวลาว่าง (ไม่ว่าง/ติดสอน) ในตารางติวเตอร์ และแสดงในระบบนักเรียนอัตโนมัติ</div>' : ''}
+                </div>
+              </div>
+              <div class="s29-item-actions" style="flex-wrap:wrap">
+                <button type="button" class="s29-btn s29-btn--primary s29-btn--sm" data-s29-act="group_schedule" data-id="${esc(g.id)}">🗓️ ตั้งวัน/เวลาเรียน</button>
+                <button type="button" class="s29-btn s29-btn--sm" data-s29-act="group_event" data-id="${esc(g.id)}">📅 นัดคาบลงปฏิทิน</button>
+              </div>
+            </article>`;
+          }).join('')}</div>`
+        : `<div class="s29-empty">${searchTerm || tutorFilter ? 'ไม่พบคลาสกลุ่มที่ค้นหา' : 'ยังไม่มีคลาสกลุ่มในความดูแลของคุณ (สร้างคลาสกลุ่มได้ใน Manager → คลาสกลุ่ม แล้วตั้งวัน-เวลาที่นี่ได้ทันที)'}</div>`;
+    } else if (isAvailView) {
       const tutorPickerHtml = isMgr && state.teachers.length > 1
         ? `<div class="s29-avail-who" role="tablist" aria-label="เลือกดูตารางว่างของติวเตอร์">${state.teachers
             .filter((t) => t.active || String(t.id) === String(activeAvailTutor))
@@ -462,22 +495,82 @@
         `<div class="s29-pair">${field('start', 'เวลาเริ่ม (กำหนดเอง)', 'time', '', '17:00')}${field('end', 'เวลาสิ้นสุด (กำหนดเอง)', 'time', '', '18:30')}</div>` +
         `<div class="s29-pair">${field('capacity', 'จำนวนที่รับ (ที่นั่ง)', 'number', 'min="1" max="100" required', 1)}<label class="s29-field">สถานะ<select name="status"><option value="available" selected>เปิดว่างให้จอง</option><option value="blocked">ปิดชั่วคราว</option></select></label></div>` +
         field('note', 'หมายเหตุ (ไม่บังคับ)', 'text', 'maxlength="120" placeholder="เช่น รับเฉพาะ ม.ปลาย หรือ ออนไลน์"', '');
+    } else if (op === 'group_schedule_save') {
+      const g = row || {};
+      const dayNames = ['', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์', 'อาทิตย์'];
+      const curSch = Array.isArray(g.schedules) && g.schedules.length ? g.schedules : [{ weekday: 6, start: '10:00', end: '12:00' }];
+      const todayBkk = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
+      fieldsHtml =
+        `<div style="padding:12px 14px;border-radius:14px;background:#f5f3ff;border:1px solid #ddd6fe;color:#4c1d95;font-size:13px;line-height:1.6">
+          <b>👥 ${esc(g.name || 'คลาสกลุ่ม')}</b> ${g.course ? '· ' + esc(g.course) : ''}<br>
+          🔒 เมื่อบันทึกตารางเรียนนี้ ระบบจะ <b>แสดงเวลาเรียนประจำสัปดาห์ในระบบนักเรียนทุกคนในกลุ่ม</b> และ <b>ล็อกช่วงเวลาดังกล่าวใน “ตารางว่างของฉัน” เป็นไม่ว่าง (ติดสอน) ให้อัตโนมัติ</b> (หากเปลี่ยนวัน/เวลาเดิม ระบบจะคืนเวลาเก่าให้ว่างอัตโนมัติ)
+        </div>` +
+        `<div class="s29-ev-box">
+          <div style="font-weight:700;font-size:13.5px;margin-bottom:6px">🗓️ วันและเวลาเรียนประจำสัปดาห์ของคลาสนี้</div>
+          <div id="s29GrpSchRows" class="s29-ev-rows">${curSch.map((s) => `
+            <div class="s29-ev-row" style="grid-template-columns:1.2fr 1fr 1fr auto">
+              <select class="grp-s-day" aria-label="วันเรียน">${[1,2,3,4,5,6,7].map((d) => `<option value="${d}" ${Number(s.weekday)===d?'selected':''}>วัน${dayNames[d]}</option>`).join('')}</select>
+              <input type="time" class="grp-s-start" value="${esc(s.start || '18:00')}" aria-label="เวลาเริ่ม" />
+              <input type="time" class="grp-s-end" value="${esc(s.end || '20:00')}" aria-label="เวลาสิ้นสุด" />
+              <button type="button" class="s29-btn s29-btn--sm s29-btn--danger grp-s-del" aria-label="ลบวันเรียน">×</button>
+            </div>`).join('')}</div>
+          <button type="button" id="s29GrpSchAdd" class="s29-btn s29-btn--sm">＋ เพิ่มวันเรียนอีกวัน</button>
+        </div>` +
+        `<div class="s29-pair">
+          <label class="s29-field">รูปแบบการเรียน<select name="mode"><option value="online" ${g.mode !== 'onsite' ? 'selected' : ''}>💻 Online</option><option value="onsite" ${g.mode === 'onsite' ? 'selected' : ''}>📍 Onsite</option></select></label>
+          ${field('location', 'สถานที่ / ห้องเรียน (ไม่บังคับ)', 'text', 'placeholder="เช่น Google Meet หรือ ห้อง A"', g.location || '')}
+        </div>` +
+        `<div class="s29-pair">
+          ${field('startDate', 'วันที่เริ่มคลาส (ไม่บังคับ)', 'date', '', g.startDate || '')}
+          ${field('endDate', 'วันที่สิ้นสุดคลาส (ไม่บังคับ)', 'date', '', g.endDate || '')}
+        </div>` +
+        `<div style="padding:12px 14px;border-radius:14px;background:#f8fafc;border:1px solid #e2e8f0;display:grid;gap:8px">
+          <label class="s29-check" style="margin:0"><input type="checkbox" name="alsoGenEvents" checked> <span><b>📅 สร้างคาบเรียนลงปฏิทินนักเรียนล่วงหน้าด้วยเลย</b> (ขึ้นที่ปุ่ม “ตารางเรียน” + ปุ่มเข้า Meet ในระบบนักเรียน)</span></label>
+          <div id="s29GrpGenBox" class="s29-pair">
+            ${field('genStartDay', 'เริ่มนัดคาบตั้งแต่วันที่', 'date', `min="${todayBkk}"`, g.startDate && g.startDate >= todayBkk ? g.startDate : todayBkk)}
+            ${field('genWeeks', 'จำนวนสัปดาห์ (1–24)', 'number', 'min="1" max="24"', 4)}
+          </div>
+          ${field('meetingUrl', 'ลิงก์ห้องเรียนสด Google Meet / Zoom (ไม่บังคับ)', 'url', 'placeholder="https://meet.google.com/..."', '')}
+        </div>`;
     } else if (op === 'event') {
       const roster = (state.roster || []).filter((x) => x.tutor && (!tutorFilter || x.tutor === tutorFilter));
-      if (!roster.length) {
-        toastText = 'ยังไม่มีนักเรียนที่มีคอร์สสดในความดูแล';
+      const groups = (state.groups || []).filter((g) => g.tutor && (!tutorFilter || g.tutor === tutorFilter));
+      if (!roster.length && !groups.length) {
+        toastText = 'ยังไม่มีนักเรียนหรือคลาสกลุ่มในความดูแล';
         return renderManageList();
       }
+      const presetGroup = row && row._presetGroup ? row._presetGroup : null;
+      const initTarget = presetGroup ? 'group' : (!roster.length && groups.length ? 'group' : 'student');
       const todayBkk = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
       const defWeekday = (() => {
         const d = new Date(todayBkk + 'T12:00:00+07:00').getDay();
         return d === 0 ? 7 : d;
       })();
+      const presetWeekdays = presetGroup && Array.isArray(presetGroup.schedules) && presetGroup.schedules.length
+        ? new Set(presetGroup.schedules.map((s) => Number(s.weekday)))
+        : new Set([defWeekday]);
+      const presetStart = presetGroup?.schedules?.[0]?.start || '18:00';
+      const presetEnd = presetGroup?.schedules?.[0]?.end || '19:30';
       fieldsHtml =
-        `<label class="s29-field">นักเรียนและคอร์สที่ลงเรียน<select required name="id"><option value="">เลือกรายการ</option>${roster
+        `<div class="s29-field">นัดคาบเรียนให้ใคร?
+          <div class="s29-ev-modes" id="s29EvTargetModes" role="radiogroup">
+            <button type="button" class="s29-ev-mode ${initTarget === 'group' ? 'is-active' : ''}" data-ev-target="group">👥 คลาสกลุ่มทั้งห้อง (${groups.length})</button>
+            <button type="button" class="s29-ev-mode ${initTarget === 'student' ? 'is-active' : ''}" data-ev-target="student">👤 นักเรียนรายคน (${roster.length})</button>
+          </div>
+          <input type="hidden" name="targetKind" value="${initTarget}" />
+        </div>` +
+        `<label class="s29-field" id="s29EvGroupWrap" ${initTarget !== 'group' ? 'hidden' : ''}>เลือกคลาสกลุ่ม<select name="groupId"><option value="">เลือกคลาสกลุ่ม</option>${groups
+          .map((g) => `<option value="${esc(g.id)}" ${presetGroup?.id === g.id ? 'selected' : ''}>👥 ${esc(g.name)} (${Number(g.membersCount || 0)} คน) · ${teacherName(g.tutor)}</option>`)
+          .join('')}</select></label>` +
+        `<label class="s29-field" id="s29EvStudentWrap" ${initTarget !== 'student' ? 'hidden' : ''}>นักเรียนและคอร์สที่ลงเรียน<select name="id"><option value="">เลือกรายการ</option>${roster
           .map((x) => `<option value="${esc(x.id)}">${esc(x.name)} · ${esc(x.course)} · ${teacherName(x.tutor)}</option>`)
           .join('')}</select></label>` +
-        field('title', 'หัวข้อคาบเรียน', 'text', 'required placeholder="เช่น ปูพื้นฐานชีววิทยา ม.ปลาย"') +
+        field('title', 'หัวข้อคาบเรียน', 'text', 'required placeholder="เช่น ปูพื้นฐานชีววิทยา ม.ปลาย"', presetGroup?.name || '') +
+        `<div class="s29-pair">
+          <label class="s29-field">รูปแบบ<select name="mode"><option value="online" ${presetGroup?.mode !== 'onsite' ? 'selected' : ''}>💻 Online</option><option value="onsite" ${presetGroup?.mode === 'onsite' ? 'selected' : ''}>📍 Onsite</option></select></label>
+          ${field('location', 'สถานที่ / ห้อง (ไม่บังคับ)', 'text', 'placeholder="เช่น Google Meet / ห้อง A"', presetGroup?.location || '')}
+        </div>` +
+        field('meetingUrl', 'ลิงก์ห้องเรียนสด (Google Meet / Zoom · ไม่บังคับ)', 'url', 'placeholder="https://meet.google.com/..."', '') +
         `<div class="s29-field">รูปแบบการนัดหมาย
           <div class="s29-ev-modes" id="s29EvModes" role="radiogroup" aria-label="รูปแบบการนัดหมาย">
             <button type="button" class="s29-ev-mode is-active" data-ev-mode="weekly">🔁 หลายวันประจำสัปดาห์</button>
@@ -489,7 +582,7 @@
         `<div id="s29EvWeekly" class="s29-ev-box">
           <div class="s29-field">เลือกวันเรียนในสัปดาห์ (เลือกได้หลายวัน)
             <div class="s29-day-picks">${[[1, 'จ'], [2, 'อ'], [3, 'พ'], [4, 'พฤ'], [5, 'ศ'], [6, 'ส'], [7, 'อา']]
-              .map(([d, lb]) => `<label class="s29-day-pick"><input type="checkbox" name="eventWeekdays" value="${d}" ${d === defWeekday ? 'checked' : ''}><span>${lb}</span></label>`)
+              .map(([d, lb]) => `<label class="s29-day-pick"><input type="checkbox" name="eventWeekdays" value="${d}" ${presetWeekdays.has(d) ? 'checked' : ''}><span>${lb}</span></label>`)
               .join('')}</div>
           </div>
           <div class="s29-pair">
@@ -497,8 +590,8 @@
             ${field('weeks', 'จำนวนสัปดาห์ (1–24)', 'number', 'min="1" max="24"', 4)}
           </div>
           <div class="s29-pair">
-            ${field('weeklyStart', 'เวลาเริ่ม', 'time', '', '18:00')}
-            ${field('weeklyEnd', 'เวลาสิ้นสุด', 'time', '', '19:30')}
+            ${field('weeklyStart', 'เวลาเริ่ม', 'time', '', presetStart)}
+            ${field('weeklyEnd', 'เวลาสิ้นสุด', 'time', '', presetEnd)}
           </div>
           <div id="s29EvPreview" class="s29-ev-preview"></div>
         </div>` +
@@ -509,8 +602,9 @@
         </div>` +
         `<div id="s29EvSingle" class="s29-ev-box" hidden>
           ${field('day', 'วันที่เรียน (เวลาไทย)', 'date', `min="${todayBkk}"`, todayBkk)}
-          <div class="s29-pair">${field('start', 'เวลาเริ่ม', 'time', '', '18:00')}${field('end', 'เวลาสิ้นสุด', 'time', '', '19:30')}</div>
-        </div>`;
+          <div class="s29-pair">${field('start', 'เวลาเริ่ม', 'time', '', presetStart)}${field('end', 'เวลาสิ้นสุด', 'time', '', presetEnd)}</div>
+        </div>` +
+        `<label class="s29-check" style="padding:10px 12px;border-radius:12px;background:#f5f3ff;border:1px solid #ddd6fe"><input type="checkbox" name="autoBlock" checked> <span><b>🔒 ลิงก์ปิดเวลาว่างอัตโนมัติ</b> (ตั้งช่วงวัน-เวลานี้ใน “ตารางว่างของฉัน” เป็นไม่ว่าง / ติดสอน ทันที)</span></label>`;
     } else if (op === 'setpass') {
       fieldsHtml =
         `<p style="margin:0;font-size:0.88rem;color:var(--ink-2)">${esc(row.name)} · ตั้งหรือเปลี่ยนรหัสผ่านใหม่สำหรับบัญชี <b>${esc(row.email)}</b> เพื่อให้ครูเข้า Tutor Studio ได้ทันที</p>` +
@@ -621,6 +715,7 @@
       link: 'เชื่อมบัญชีครูที่มีอยู่แล้ว',
       setpass: 'ตั้งรหัสผ่านครู',
       slot_save: 'เพิ่มช่วงเวลาว่างในตาราง',
+      group_schedule_save: 'ตั้งวันและเวลาเรียนของคลาสกลุ่ม',
       event: 'นัดคาบเรียนสด',
       live: 'เพิ่ม / แก้ไขคอร์สสด',
       video: 'เพิ่ม / แก้ไขวิดีโอคอร์ส'
@@ -688,8 +783,68 @@
       window.BioVideoDuration30?.attach?.($('#s29Form'));
     }
 
+    if (op === 'group_schedule_save') {
+      const rowsWrap = $('#s29GrpSchRows');
+      const dayNames = ['', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์', 'อาทิตย์'];
+      const bindDel = () => {
+        rowsWrap.querySelectorAll('.grp-s-del').forEach((b) => {
+          b.onclick = () => { if (rowsWrap.children.length > 1) b.closest('.s29-ev-row')?.remove(); };
+        });
+      };
+      bindDel();
+      $('#s29GrpSchAdd').onclick = () => {
+        const div = document.createElement('div');
+        div.className = 's29-ev-row';
+        div.style.gridTemplateColumns = '1.2fr 1fr 1fr auto';
+        div.innerHTML =
+          `<select class="grp-s-day" aria-label="วันเรียน">${[1,2,3,4,5,6,7].map((d) => `<option value="${d}" ${d===7?'selected':''}>วัน${dayNames[d]}</option>`).join('')}</select>` +
+          `<input type="time" class="grp-s-start" value="18:00" aria-label="เวลาเริ่ม" />` +
+          `<input type="time" class="grp-s-end" value="20:00" aria-label="เวลาสิ้นสุด" />` +
+          `<button type="button" class="s29-btn s29-btn--sm s29-btn--danger grp-s-del" aria-label="ลบวันเรียน">×</button>`;
+        rowsWrap.appendChild(div);
+        bindDel();
+      };
+      const chkGen = $('#s29Form input[name="alsoGenEvents"]');
+      const genBox = $('#s29GrpGenBox');
+      if (chkGen && genBox) {
+        const syncGen = () => { genBox.style.display = chkGen.checked ? '' : 'none'; };
+        chkGen.onchange = syncGen;
+        syncGen();
+      }
+    }
+
     if (op === 'event') {
       const formEl = $('#s29Form');
+      const targetInp = formEl.querySelector('input[name="targetKind"]');
+      const grpWrap = $('#s29EvGroupWrap');
+      const stuWrap = $('#s29EvStudentWrap');
+      const setTarget = (tk) => {
+        if (targetInp) targetInp.value = tk;
+        formEl.querySelectorAll('[data-ev-target]').forEach((b) => b.classList.toggle('is-active', b.dataset.evTarget === tk));
+        if (grpWrap) grpWrap.hidden = tk !== 'group';
+        if (stuWrap) stuWrap.hidden = tk !== 'student';
+      };
+      formEl.querySelectorAll('[data-ev-target]').forEach((b) => {
+        b.onclick = () => setTarget(b.dataset.evTarget);
+      });
+      const grpSel = formEl.querySelector('select[name="groupId"]');
+      if (grpSel) {
+        grpSel.onchange = () => {
+          const g = (state.groups || []).find((x) => x.id === grpSel.value);
+          if (!g) return;
+          const titleInp = formEl.querySelector('input[name="title"]');
+          if (titleInp && !titleInp.value.trim()) titleInp.value = g.name || '';
+          if (Array.isArray(g.schedules) && g.schedules.length) {
+            const wSet = new Set(g.schedules.map((s) => Number(s.weekday)));
+            formEl.querySelectorAll('input[name="eventWeekdays"]').forEach((cb) => { cb.checked = wSet.has(Number(cb.value)); });
+            const ws = formEl.querySelector('input[name="weeklyStart"]');
+            const we = formEl.querySelector('input[name="weeklyEnd"]');
+            if (ws && g.schedules[0].start) ws.value = g.schedules[0].start;
+            if (we && g.schedules[0].end) we.value = g.schedules[0].end;
+            if (typeof refreshPreview === 'function') refreshPreview();
+          }
+        };
+      }
       const modeInput = formEl.querySelector('input[name="eventMode"]');
       const boxes = {
         weekly: $('#s29EvWeekly'),
@@ -815,7 +970,76 @@
       return;
     }
 
+    if (op === 'group_schedule_save') {
+      const schRows = [...formEl.querySelectorAll('#s29GrpSchRows .s29-ev-row')].map((r) => ({
+        weekday: Number(r.querySelector('.grp-s-day')?.value || 0),
+        start: (r.querySelector('.grp-s-start')?.value || '').trim(),
+        end: (r.querySelector('.grp-s-end')?.value || '').trim()
+      })).filter((x) => x.weekday >= 1 && x.weekday <= 7);
+      if (!schRows.length) throw Error('กรุณากำหนดวันและเวลาเรียนอย่างน้อย 1 วัน');
+      for (const s of schRows) {
+        if (!s.start || !s.end || s.start >= s.end) throw Error('กรุณาระบุเวลาเริ่มและเวลาสิ้นสุดให้ถูกต้อง');
+      }
+      await rpc({
+        op: 'group_schedule_save',
+        groupId: row.id,
+        mode: p.mode || row.mode || 'online',
+        location: p.location || '',
+        startDate: p.startDate || '',
+        endDate: p.endDate || '',
+        schedules: schRows
+      });
+      let createdEv = 0;
+      if (p.alsoGenEvents) {
+        const todayBkk = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
+        const startIso = p.genStartDay || todayBkk;
+        const weeks = Math.max(1, Math.min(24, Number(p.genWeeks || 4)));
+        const addDaysIso = (iso, n) => {
+          const d = new Date(iso + 'T12:00:00+07:00');
+          d.setDate(d.getDate() + n);
+          return d.toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
+        };
+        const nowMs = Date.now();
+        const toastEl = managePane.querySelector('.s29-toast');
+        for (let i = 0; i < weeks * 7 && createdEv < 60; i++) {
+          const iso = addDaysIso(startIso, i);
+          const jsDay = new Date(iso + 'T12:00:00+07:00').getDay();
+          const isoDay = jsDay === 0 ? 7 : jsDay;
+          for (const s of schRows) {
+            if (s.weekday !== isoDay) continue;
+            const endMs = new Date(`${iso}T${s.end}:00+07:00`).getTime();
+            if (Number.isFinite(endMs) && endMs <= nowMs) continue;
+            if (toastEl) toastEl.textContent = `กำลังสร้างคาบเรียนลงปฏิทินนักเรียน (${iso})…`;
+            try {
+              await rpc({
+                op: 'event',
+                groupId: row.id,
+                title: row.name || 'คาบเรียนกลุ่ม',
+                day: iso,
+                start: s.start,
+                end: s.end,
+                mode: p.mode || row.mode || 'online',
+                location: p.location || '',
+                meetingUrl: p.meetingUrl || '',
+                autoBlock: true
+              });
+              createdEv++;
+            } catch {}
+          }
+        }
+      }
+      scheduleSub = 'groups';
+      await loadStudioState(
+        `บันทึกตารางคลาส “${row.name}” + ล็อกเวลาไม่ว่างอัตโนมัติแล้ว` +
+          (createdEv ? ` (สร้างคาบลงปฏิทินนักเรียน ${createdEv} คาบ)` : '')
+      );
+      return;
+    }
+
     if (op === 'event') {
+      const targetKind = p.targetKind || (p.groupId ? 'group' : 'student');
+      if (targetKind === 'group' && !p.groupId) throw Error('กรุณาเลือกคลาสกลุ่ม');
+      if (targetKind === 'student' && !p.id) throw Error('กรุณาเลือกนักเรียนและคอร์สที่ลงเรียน');
       const mode = p.eventMode || 'single';
       let sessions = [];
       if (mode === 'weekly') {
@@ -847,7 +1071,20 @@
         const s = uniqueSessions[i];
         if (toastEl && uniqueSessions.length > 1) toastEl.textContent = `กำลังบันทึกคาบเรียน ${i + 1}/${uniqueSessions.length} (${s.day})…`;
         try {
-          await rpc({ op: 'event', id: p.id, title: p.title, day: s.day, start: s.start, end: s.end });
+          const payload = {
+            op: 'event',
+            title: p.title,
+            day: s.day,
+            start: s.start,
+            end: s.end,
+            mode: p.mode || 'online',
+            location: p.location || '',
+            meetingUrl: p.meetingUrl || '',
+            autoBlock: Boolean(p.autoBlock)
+          };
+          if (targetKind === 'group') payload.groupId = p.groupId;
+          else payload.id = p.id;
+          await rpc(payload);
           created++;
         } catch (err) {
           skipped.push(`${s.day} (${err?.message || 'ไม่สำเร็จ'})`);
@@ -855,9 +1092,10 @@
       }
       if (!created) throw Error(skipped[0] || 'ไม่สามารถนัดคาบเรียนได้ กรุณาตรวจสอบวันและเวลา');
       scheduleSub = 'events';
+      const lockNote = p.autoBlock ? ' · ล็อกเวลาไม่ว่างอัตโนมัติแล้ว' : '';
       const summary = skipped.length
-        ? `นัดคาบเรียนสำเร็จ ${created} คาบ (ข้าม ${skipped.length} คาบ: ${skipped.slice(0, 2).join(', ')})`
-        : `นัดคาบเรียนสำเร็จ ${created} คาบเรียบร้อยแล้ว`;
+        ? `นัดคาบเรียนสำเร็จ ${created} คาบ (ข้าม ${skipped.length} คาบ: ${skipped.slice(0, 2).join(', ')})${lockNote}`
+        : `นัดคาบเรียนสำเร็จ ${created} คาบเรียบร้อยแล้ว${lockNote}`;
       await loadStudioState(summary);
       return;
     }
@@ -1039,6 +1277,21 @@
         if (!confirm('ลบรอบเวลานี้ออกจากตารางว่าง?')) return;
         await rpc({ op: 'slot_delete', id });
         return loadStudioState('ลบรอบเวลาเรียบร้อยแล้ว');
+      }
+      if (act === 'event_delete') {
+        if (!confirm('ยกเลิกคาบเรียนนี้? (คาบนี้จะถูกลบออกจากปฏิทินของนักเรียนด้วย)')) return;
+        await rpc({ op: 'event_delete', id });
+        return loadStudioState('ยกเลิกคาบเรียนเรียบร้อยแล้ว');
+      }
+      if (act === 'group_schedule') {
+        const g = (state.groups || []).find((x) => x.id === id);
+        if (!g) return;
+        return renderForm('group_schedule_save', g);
+      }
+      if (act === 'group_event') {
+        const g = (state.groups || []).find((x) => x.id === id);
+        if (!g) return;
+        return renderForm('event', { _presetGroup: g });
       }
       if (act === 'lessons') return renderLessons(id);
       if (act === 'chapter_sheet') {

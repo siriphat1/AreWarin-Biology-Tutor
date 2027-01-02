@@ -1187,14 +1187,121 @@
     }
   }
 
+  function renderAssignmentBriefing(assignId, info) {
+    const a = info.assignment || {};
+    const subs = info.my_submissions || { count: 0, best_percent: null };
+    const durMin = Number(a.duration_minutes || 60);
+    const qCnt = Number(a.question_count || 10);
+    const passPct = Number(a.pass_percent || 60);
+    const isShuffle = a.group_mode === 'shuffle_unique';
+    const isInstant = Boolean(a.instant_mode);
+    const targetStr = Array.isArray(a.target_labels) && a.target_labels.length ? a.target_labels.join(', ') : '';
+    const dueLabel = (() => {
+      if (!a.due_at) return 'ไม่จำกัดวันส่ง';
+      const dt = new Date(String(a.due_at).includes('T') ? a.due_at : a.due_at + 'T23:59:59+07:00');
+      return Number.isFinite(+dt) ? dt.toLocaleDateString('th-TH', { dateStyle: 'medium' }) : a.due_at;
+    })();
+
+    app.innerHTML = `
+      <section class="ex30-card" style="max-width:680px;margin:18px auto;padding:26px 22px;border-radius:26px;background:linear-gradient(180deg,#ffffff 0%,#faf8ff 100%);border:1.5px solid #e6defc;box-shadow:0 18px 46px rgba(91,65,199,.10)">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+          <span style="display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:#efeaff;color:#5b3ec0;font-size:12px;font-weight:800">
+            📋 ใบงาน / การบ้านข้อสอบ · มอบหมายโดย ${esc(a.tutor_name || 'ติวเตอร์ BioAre')}
+          </span>
+          ${targetStr ? `<span style="display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-size:12px;font-weight:700">👥 ${esc(targetStr)}</span>` : ''}
+        </div>
+
+        <h1 style="margin:0 0 14px;font-size:clamp(20px,3vw,26px);line-height:1.32;color:#211a42;font-weight:800">${esc(a.title || 'ใบงานข้อสอบ')}</h1>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px">
+          <div style="padding:12px 13px;border-radius:16px;background:#fff;border:1px solid #e9e3fa">
+            <div style="font-size:11.5px;color:#766c9e;font-weight:600">จำนวนข้อสอบ</div>
+            <div style="font-size:18px;font-weight:800;color:#2b2352;margin-top:2px">${qCnt} ข้อ</div>
+          </div>
+          <div style="padding:12px 13px;border-radius:16px;background:#fff;border:1px solid #e9e3fa">
+            <div style="font-size:11.5px;color:#766c9e;font-weight:600">เวลาในการทำ</div>
+            <div style="font-size:18px;font-weight:800;color:#5b3ec0;margin-top:2px">${durMin} นาที</div>
+          </div>
+          <div style="padding:12px 13px;border-radius:16px;background:#fff;border:1px solid #e9e3fa">
+            <div style="font-size:11.5px;color:#766c9e;font-weight:600">เกณฑ์ผ่าน</div>
+            <div style="font-size:18px;font-weight:800;color:#059669;margin-top:2px">≥ ${passPct}%</div>
+          </div>
+          <div style="padding:12px 13px;border-radius:16px;background:#fff;border:1px solid #e9e3fa">
+            <div style="font-size:11.5px;color:#766c9e;font-weight:600">กำหนดส่ง</div>
+            <div style="font-size:15px;font-weight:800;color:#b45309;margin-top:4px">${esc(dueLabel)}</div>
+          </div>
+        </div>
+
+        ${
+          a.note
+            ? `<div style="padding:13px 15px;border-radius:16px;background:#fffbeb;border:1px solid #fde68a;color:#78350f;font-size:13.5px;line-height:1.65;margin-bottom:14px">
+                <strong style="display:block;margin-bottom:3px;color:#92400e">💬 ข้อความเพิ่มเติมจากติวเตอร์:</strong>
+                ${esc(a.note)}
+              </div>`
+            : ''
+        }
+
+        ${
+          subs.count > 0
+            ? `<div style="padding:10px 14px;border-radius:14px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:13px;font-weight:700;margin-bottom:14px">
+                ✓ คุณเคยส่งใบงานนี้แล้ว ${subs.count} ครั้ง${subs.best_percent !== null ? ` · คะแนนสูงสุด ${Number(subs.best_percent).toFixed(0)}%` : ''} (สามารถทำซ้ำเพื่อทบทวนได้)
+              </div>`
+            : ''
+        }
+
+        <div style="padding:16px 18px;border-radius:18px;background:#fff;border:1.5px solid #e6defc;margin-bottom:18px">
+          <div style="font-weight:800;font-size:14.5px;color:#2b2352;margin-bottom:10px">📌 คำชี้แจงก่อนเริ่มทำข้อสอบ (อ่านให้ครบก่อนกดเริ่ม)</div>
+          <ol style="margin:0;padding-left:20px;color:#4a416e;font-size:13.5px;line-height:1.78;display:grid;gap:6px">
+            <li><b>การเริ่มจับเวลา:</b> นาฬิกาจะเริ่มนับถอยหลัง <b>${durMin} นาที</b> ทันทีเมื่อกดปุ่ม <b>“เริ่มทำข้อสอบตอนนี้”</b> และเมื่อหมดเวลาระบบจะส่งคำตอบให้โดยอัตโนมัติ</li>
+            <li><b>รูปแบบชุดโจทย์:</b> ${isShuffle ? 'ระบบจะสุ่มลำดับและชุดข้อสอบเฉพาะของนักเรียนแต่ละคน' : 'นักเรียนทุกคนในกลุ่มจะได้โจทย์ชุดเดียวกัน เพื่อใช้ทบทวนและเฉลยร่วมกันในคาบเรียน'}</li>
+            <li><b>การตรวจและเฉลย:</b> ${isInstant ? 'แสดงผลถูก–ผิดและคำอธิบายเฉลยทีละข้อทันทีหลังเลือกคำตอบ' : 'ระบบจะตรวจคะแนนทันทีหลังกดส่งข้อสอบ พร้อมแสดงเฉลยละเอียดและสรุปจุดที่ควรทบทวน'}</li>
+            <li><b>การส่งงานเข้าระบบติวเตอร์:</b> เมื่อกดส่งข้อสอบเรียบร้อยแล้ว ผลคะแนนจะถูกส่งไปยังบัญชีติวเตอร์โดยอัตโนมัติ กรุณาตรวจสอบคำตอบให้ครบทั้ง ${qCnt} ข้อก่อนกดยืนยันส่งครับ</li>
+          </ol>
+        </div>
+
+        <div style="display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap">
+          <button type="button" class="ex30-btn" id="ex30BriefBack">← กลับคลังข้อสอบ</button>
+          <button type="button" class="ex30-btn is-primary" id="ex30BriefStart" style="padding:12px 24px;font-size:15px">
+            🚀 รับทราบคำชี้แจง · เริ่มทำข้อสอบตอนนี้ →
+          </button>
+        </div>
+      </section>
+    `;
+
+    document.getElementById('ex30BriefBack')?.addEventListener('click', () => {
+      history.replaceState({}, '', location.pathname);
+      loadCatalog().then(renderCatalog);
+    });
+    document.getElementById('ex30BriefStart')?.addEventListener('click', async (ev) => {
+      const btn = ev.currentTarget;
+      btn.disabled = true;
+      btn.textContent = 'กำลังเตรียมชุดข้อสอบและเริ่มจับเวลา…';
+      try {
+        const data = await apiFetch('/api/exam/assignments/start', {
+          method: 'POST',
+          body: JSON.stringify({ assignment_id: assignId, guest_id: authUser ? '' : getGuestId() })
+        });
+        beginSession(data);
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = '🚀 รับทราบคำชี้แจง · เริ่มทำข้อสอบตอนนี้ →';
+        alert('เริ่มทำข้อสอบไม่สำเร็จ: ' + (err?.message || 'กรุณาลองใหม่'));
+      }
+    });
+  }
+
   async function startAssignment(assignId) {
-    app.innerHTML = '<div class="ex30-loading">กำลังตรวจสอบสิทธิ์และเปิดการบ้านข้อสอบจากติวเตอร์…</div>';
+    app.innerHTML = '<div class="ex30-loading">กำลังตรวจสอบสิทธิ์และโหลดคำชี้แจงใบงานจากติวเตอร์…</div>';
     try {
-      const data = await apiFetch('/api/exam/assignments/start', {
+      const info = await apiFetch('/api/exam/assignments/start', {
         method: 'POST',
-        body: JSON.stringify({ assignment_id: assignId, guest_id: authUser ? '' : getGuestId() })
+        body: JSON.stringify({ assignment_id: assignId, preview_only: true, guest_id: authUser ? '' : getGuestId() })
       });
-      beginSession(data);
+      if (info && info.preview && info.assignment) {
+        renderAssignmentBriefing(assignId, info);
+        return;
+      }
+      beginSession(info);
     } catch (err) {
       const d = err.data || {};
       const loginHref = '../register/index.html?view=login&return=' + encodeURIComponent(location.href);
