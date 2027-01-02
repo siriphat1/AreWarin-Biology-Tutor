@@ -250,7 +250,14 @@
           detailsMap.set(cid, { id: cid, title: String(c.title || c.name || 'วิดีโอคอร์ส BioAre').trim(), kind: 'video', daysLeft });
         }
       }
-      // 2) Active Live / Enrolled Courses
+      // 2) Active Live / Enrolled Courses (resolve real titles from bootRes.data.courses & deduplicate!)
+      const courseTitleById = new Map();
+      for (const c of Array.isArray(bootRes?.data?.courses) ? bootRes.data.courses : []) {
+        const cid = String(c?.id || '');
+        const t = String(c?.title || c?.name || '').trim();
+        if (cid && t) courseTitleById.set(cid, t);
+      }
+      const seenLiveTitles = new Set();
       const enrRows = Array.isArray(bootRes?.data?.enrollments) ? bootRes.data.enrollments : [];
       for (const e of enrRows) {
         const st = String(e.status || '').toLowerCase();
@@ -262,10 +269,17 @@
         const cid = String(e.course_id || e.id || '');
         if (!cid) continue;
         const daysLeft = exp ? Math.ceil((exp - Date.now()) / 86400000) : null;
-        if (!detailsMap.has(cid)) {
+        const resolvedTitle = String(
+          e.course_label || e.course_title || e.title || courseTitleById.get(String(e.course_id || '')) || 'คอร์สเรียนสด BioAre'
+        )
+          .replace(/\s*\([^()]*A[\s-]?Level[^()]*\)\s*/gi, ' ')
+          .trim();
+        const titleKey = resolvedTitle.toLowerCase();
+        if (!detailsMap.has(cid) && !seenLiveTitles.has(titleKey)) {
+          seenLiveTitles.add(titleKey);
           detailsMap.set(cid, {
             id: cid,
-            title: String(e.course_label || e.course_title || e.title || 'คอร์สเรียนสด BioAre').trim(),
+            title: resolvedTitle,
             kind: 'live',
             daysLeft,
             remainingHours: rem
@@ -386,7 +400,7 @@
     const yPrice = fmtBaht(st.plan?.price_yearly_thb || 290);
     const nickRaw = String(st.user_name || cachedSessionUser?.user_metadata?.nickname || '').replace(/^น้อง\s*/, '').trim();
 
-    // TIER 1: Active Course VIP Student (Emerald Academic Crest Card)
+    // TIER 1: Active Course VIP Student (Airy BioAre Pastel Lavender-Mint Crest)
     if (st.pass_source === 'active_course' || (st.has_full_pass && courses.length > 0 && st.pass_source !== 'paid' && st.pass_source !== 'voucher')) {
       const chipsHtml = courses.length
         ? `<div class="ep30-course-chips">${courses
@@ -398,21 +412,19 @@
             .join('')}${courses.length > 3 ? `<span class="ep30-cchip is-more">+${courses.length - 3} คอร์ส</span>` : ''}</div>`
         : '';
       return `
-        <div class="ep30-bar is-tier-course">
+        <div class="ep30-bar is-tier-course ${inExam ? '' : 'is-in-portal'}">
           <div class="ep30-bar-l">
-            <span class="ep30-bar-ic">${IC.cap}</span>
             <div class="ep30-bar-txt">
               <div class="ep30-bar-top">
-                <span class="ep30-tier-pill is-course">VIP นักเรียนคอร์ส BioAre</span>
-                <strong>เข้าทำคลังข้อสอบได้ฟรีครบทุกชุดอัตโนมัติ</strong>
+                <span class="ep30-bar-ic">${IC.cap}</span>
+                <span class="ep30-tier-pill is-course">✦ VIP นักเรียนคอร์ส</span>
+                <span class="ep30-free-tag">ปลดล็อกฟรีครบทุกชุด</span>
               </div>
-              <small>เปิดสิทธิ์พิเศษให้${nickRaw ? `น้อง${esc(nickRaw)}` : 'คุณ'}จากคอร์สเรียนปัจจุบันที่ยังไม่หมดอายุ · สุ่มฝึกไม่จำกัด &amp; ถามน้อง Mito AI ได้เลย</small>
+              <strong class="ep30-vip-title">สิทธิ์พิเศษสำหรับ${nickRaw ? `น้อง${esc(nickRaw)}` : 'นักเรียนคอร์สปัจจุบัน'} · สุ่มฝึกไม่จำกัด &amp; ถาม Mito AI ฟรี</strong>
               ${chipsHtml}
             </div>
           </div>
-          <div class="ep30-bar-r">
-            ${inExam ? `<a class="ep30-btn is-course-go" href="${regBase}#dashboard">ห้องเรียนของฉัน ↗</a>` : `<a class="ep30-btn is-course-go" href="../exam/index.html">เข้าห้องสอบ →</a>`}
-          </div>
+          ${inExam ? `<div class="ep30-bar-r"><a class="ep30-btn is-course-go" href="${regBase}#dashboard">ห้องเรียนของฉัน ↗</a></div>` : ''}
         </div>`;
     }
 

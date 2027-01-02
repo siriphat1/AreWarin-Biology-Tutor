@@ -85,13 +85,24 @@
       </div>`;
   }
 
+  function fmtDueThai(iso) {
+    if (!iso) return '';
+    try {
+      const clean = String(iso).slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) {
+        return new Date(clean + 'T12:00:00+07:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', timeZone: 'Asia/Bangkok' });
+      }
+      return String(iso);
+    } catch { return String(iso); }
+  }
+
   function buildAssignmentsCard(asgList) {
     if (!Array.isArray(asgList) || !asgList.length) return '';
     const pendingCnt = asgList.filter((a) => !a.my_best).length;
     return `
-      <div class="ehub30-panel" style="background:linear-gradient(135deg,#fff,#f6f2ff);border-color:#d8ccfb">
+      <div class="ehub30-panel" style="background:linear-gradient(145deg,#ffffff 0%,#f7f3ff 100%);border:1px solid #ffffff;box-shadow:0 0 0 1px rgba(124,92,224,.1),0 14px 32px -24px rgba(64,42,148,.24);border-radius:24px">
         <div class="ehub30-phead">
-          <span class="ehub30-ptitle">📋 การบ้านข้อสอบที่ติวเตอร์มอบหมาย ${pendingCnt ? `<span style="padding:2px 8px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:11.5px;font-weight:800;margin-left:4px">รอทำ ${pendingCnt} ชิ้น</span>` : '<span style="padding:2px 8px;border-radius:999px;background:#ecfdf5;color:#047857;font-size:11.5px;font-weight:800;margin-left:4px">ส่งครบแล้ว ✓</span>'}</span>
+          <span class="ehub30-ptitle">📋 การบ้านข้อสอบจากติวเตอร์ ${pendingCnt ? `<span style="padding:3px 9px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:11px;font-weight:800;margin-left:2px">รอทำ ${pendingCnt} ชิ้น</span>` : '<span style="padding:3px 9px;border-radius:999px;background:#e6f9f1;color:#0b6e4f;font-size:11px;font-weight:800;margin-left:2px">ส่งครบแล้ว ✓</span>'}</span>
         </div>
         <div class="ehub30-recent">
           ${asgList
@@ -104,7 +115,7 @@
                     <div class="ehub30-mring" style="--mp:${best ? best.percent : 0}%;--mc:${best ? (best.passed ? '#10b981' : '#f59e0b') : '#7c5ae8'}">${best ? best.percent + '%' : 'NEW'}</div>
                     <div class="ehub30-att-info">
                       <strong>${esc(a.title)}</strong>
-                      <small>${esc(a.tutor_name || 'ติวเตอร์ BioAre')} · ${a.question_count} ข้อ${a.due_at ? ' · ส่งภายใน ' + esc(a.due_at) : ''}${a.note ? ' · ' + esc(a.note) : ''}</small>
+                      <small>${esc(a.tutor_name || 'ติวเตอร์ BioAre')} · ${a.question_count} ข้อ${a.due_at ? ' · ส่งภายใน ' + esc(fmtDueThai(a.due_at)) : ''}${a.note ? ' · ' + esc(a.note) : ''}</small>
                     </div>
                   </div>
                   <div class="ehub30-att-right">

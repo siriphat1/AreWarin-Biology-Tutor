@@ -579,43 +579,81 @@
   font: 700 11.5px/1.2 'Anuphan', sans-serif;
 }
 
-/* TIER 1: Active Course VIP Student (Emerald Institutional Card) */
+/* TIER 1: Active Course VIP Student (Airy BioAre Pastel Lavender-Mint Crest) */
 .ep30-bar.is-tier-course {
-  background: linear-gradient(135deg, #f0fdf8 0%, #ffffff 55%, #f5f3ff 100%);
-  border: 1px solid #b6edd5;
-  border-left: 4px solid #059669;
-  box-shadow: 0 12px 28px -20px rgba(5, 150, 105, 0.3);
+  margin: 0;
+  padding: 15px 18px;
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse 65% 75% at 100% 0%, rgba(195, 244, 224, 0.45), transparent 62%),
+    radial-gradient(ellipse 55% 65% at 0% 100%, rgba(226, 216, 255, 0.45), transparent 60%),
+    linear-gradient(145deg, #ffffff 0%, #f8f6ff 58%, #f1fbf7 100%);
+  border: 1px solid #ffffff;
+  box-shadow: 0 0 0 1px rgba(124, 92, 224, 0.1), 0 14px 32px -22px rgba(64, 42, 148, 0.22);
+}
+.ep30-bar.is-tier-course .ep30-bar-l {
+  width: 100%;
+}
+.ep30-bar.is-tier-course .ep30-bar-top {
+  gap: 7px;
+  margin-bottom: 6px;
 }
 .ep30-bar.is-tier-course .ep30-bar-ic {
-  background: #dcfce7;
-  border-color: #a7f3d0;
-  color: #047857;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #ede7ff, #dff8ee);
+  border: 1px solid #ffffff;
+  color: #5335be;
+  margin: 0;
+  box-shadow: 0 4px 10px -6px rgba(83, 53, 190, 0.35);
+}
+.ep30-bar.is-tier-course .ep30-bar-ic svg { width: 15px; height: 15px; }
+.ep30-tier-pill.is-course {
+  background: #e6f9f1;
+  color: #0b6e4f;
+  border: 1px solid #bcead6;
+  padding: 3px 10px;
+  font-size: 11px;
+}
+.ep30-free-tag {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #f2edff;
+  color: #5838c7;
+  font: 750 11px/1.2 'Anuphan', sans-serif;
+}
+.ep30-vip-title {
+  display: block;
+  font: 700 13.5px/1.45 'Anuphan', sans-serif !important;
+  color: #281d52 !important;
 }
 .ep30-course-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 8px;
+  margin-top: 9px;
 }
 .ep30-cchip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 10px;
+  padding: 4px 10px;
   border-radius: 999px;
-  background: #ffffff;
-  border: 1px solid #c6f0dc;
-  color: #065f46;
-  font: 600 11.5px/1.25 'Anuphan', sans-serif;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #e5ddf9;
+  color: #46347e;
+  font: 650 11.5px/1.25 'Anuphan', sans-serif;
+  box-shadow: 0 3px 10px -8px rgba(64, 42, 148, 0.25);
 }
-.ep30-cchip.is-more { background: #ecfdf5; border-style: dashed; }
+.ep30-cchip.is-more { background: #f5f1ff; border-style: dashed; }
 .ep30-btn.is-course-go {
-  background: #047857;
+  background: linear-gradient(125deg, #7c52f4, #5936c7);
   border-color: transparent;
   color: #ffffff;
-  box-shadow: 0 8px 18px -10px rgba(4, 120, 87, 0.65);
+  box-shadow: 0 8px 18px -10px rgba(89, 54, 199, 0.65);
 }
-.ep30-btn.is-course-go:hover { background: #065f46; }
+.ep30-btn.is-course-go:hover { filter: brightness(1.06); }
 
 /* TIER 2: Paid / Voucher Exam Pass Card (Royal Indigo — Gold highlight for Yearly) */
 .ep30-bar.is-tier-pass {

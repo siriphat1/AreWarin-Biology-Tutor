@@ -19,17 +19,21 @@
   gap: 14px;
 }
 
-/* 1. Royal Aurora Readiness Banner (Zero Box-in-Box!) */
+/* 1. Luminous BioAre Pastel Score Studio (Harmonious with #hello, #upNext & #examCountdown30) */
 .ehub30-aurora {
   position: relative;
   border-radius: 28px;
-  padding: 24px 26px 22px;
-  background: linear-gradient(128deg, #4b28bc 0%, #6842e0 48%, #8b63f5 100%);
-  color: #ffffff;
+  padding: 22px 22px 20px;
+  background:
+    radial-gradient(ellipse 72% 70% at 96% 0%, rgba(214, 200, 255, 0.56), transparent 60%),
+    radial-gradient(ellipse 62% 65% at 4% 100%, rgba(210, 236, 255, 0.48), transparent 62%),
+    linear-gradient(155deg, #ffffff 0%, #f7f3ff 56%, #f1f6ff 100%);
+  border: 1px solid #ffffff;
+  color: #24174e;
   overflow: hidden;
-  box-shadow: 0 24px 48px -28px rgba(68, 36, 178, 0.62);
+  box-shadow: 0 0 0 1px rgba(124, 92, 224, 0.1), 0 16px 38px -24px rgba(72, 46, 158, 0.28);
   display: grid;
-  gap: 18px;
+  gap: 16px;
 }
 .ehub30-aurora::before,
 .ehub30-aurora::after {
@@ -39,18 +43,18 @@
   pointer-events: none;
 }
 .ehub30-aurora::before {
-  width: 300px;
-  height: 300px;
+  width: 240px;
+  height: 240px;
   right: -70px;
-  top: -110px;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.2), transparent 68%);
+  top: -90px;
+  background: radial-gradient(circle, rgba(167, 139, 250, 0.18), transparent 68%);
 }
 .ehub30-aurora::after {
-  width: 220px;
-  height: 220px;
-  left: -60px;
-  bottom: -120px;
-  background: radial-gradient(circle, rgba(167, 243, 208, 0.16), transparent 70%);
+  width: 190px;
+  height: 190px;
+  left: -50px;
+  bottom: -95px;
+  background: radial-gradient(circle, rgba(125, 211, 252, 0.18), transparent 70%);
 }
 
 .ehub30-atop {
@@ -59,19 +63,19 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
+  gap: 16px;
   flex-wrap: wrap;
 }
 .ehub30-aleft {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 16px;
   min-width: 0;
-  flex: 1 1 320px;
+  flex: 1 1 300px;
 }
 .ehub30-ring {
-  width: 92px;
-  height: 92px;
+  width: 84px;
+  height: 84px;
   border-radius: 50%;
   flex: none;
   display: flex;
@@ -79,109 +83,110 @@
   align-items: center;
   justify-content: center;
   background:
-    radial-gradient(circle closest-side, #5a34d1 73%, transparent 75%),
-    conic-gradient(var(--ring-col, #ffd166) var(--pct, 0%), rgba(255, 255, 255, 0.22) var(--pct, 0%));
-  box-shadow: 0 12px 26px -10px rgba(24, 10, 74, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+    radial-gradient(circle closest-side, #ffffff 74%, transparent 76%),
+    conic-gradient(var(--ring-col, #7c52f4) var(--pct, 0%), #e9e2fb var(--pct, 0%));
+  box-shadow: 0 10px 24px -14px rgba(88, 56, 198, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.9);
 }
-.ehub30-ring b { font: 800 22px/1 'Anuphan', sans-serif; color: #ffffff; }
-.ehub30-ring small { font-size: 10px; font-weight: 700; color: rgba(255, 255, 255, 0.82); margin-top: 3px; }
+.ehub30-ring b { font: 800 21px/1 'Anuphan', sans-serif; color: #2b1a63; font-variant-numeric: tabular-nums; }
+.ehub30-ring small { font-size: 9.8px; font-weight: 700; color: #75689c; margin-top: 3px; }
 
-.ehub30-acopy { display: grid; gap: 6px; min-width: 0; }
-.ehub30-badges { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.ehub30-acopy { display: grid; gap: 5px; min-width: 0; }
+.ehub30-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .ehub30-kicker {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 10px;
+  padding: 3.5px 9px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  font: 800 10.5px/1 'Anuphan', sans-serif;
-  letter-spacing: 0.06em;
-  color: #ffffff;
+  background: #f0eaff;
+  border: 1px solid #e1d6fc;
+  font: 800 10px/1 'Anuphan', sans-serif;
+  letter-spacing: 0.05em;
+  color: #5c3bc9;
 }
 .ehub30-rank {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 11px;
+  gap: 4px;
+  padding: 3.5px 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.94);
-  color: #4b28bc;
-  font: 800 11.5px/1.1 'Anuphan', sans-serif;
+  background: #ffffff;
+  border: 1px solid #e6defa;
+  color: #4a2eb5;
+  font: 750 11px/1.15 'Anuphan', sans-serif;
 }
-.ehub30-rank.is-legend { background: #fef3c7; color: #92400e; }
-.ehub30-rank.is-ace { background: #d1fae5; color: #065f46; }
+.ehub30-rank.is-legend { background: #fef3c7; border-color: #fde68a; color: #92400e; }
+.ehub30-rank.is-ace { background: #dcfce7; border-color: #bbf7d0; color: #065f46; }
 .ehub30-acopy h2 {
-  margin: 0;
-  font: 800 clamp(19px, 2.5vw, 24px)/1.22 'Anuphan', sans-serif;
-  color: #ffffff;
+  margin: 2px 0 0;
+  font: 800 clamp(18px, 2.3vw, 22px)/1.24 'Anuphan', sans-serif;
+  color: #22154b;
+  letter-spacing: -0.015em;
 }
 .ehub30-tip {
   margin: 0;
-  font-size: 13.2px;
-  color: rgba(255, 255, 255, 0.88);
+  font-size: 12.8px;
+  color: #5d5282;
   line-height: 1.5;
 }
 
 .ehub30-aacts {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 .ehub30-cta-main {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  padding: 12px 18px;
-  border-radius: 15px;
-  background: #ffffff;
-  color: #4a27b8 !important;
-  font: 800 13.8px/1 'Anuphan', sans-serif;
+  gap: 6px;
+  padding: 11px 17px;
+  border-radius: 14px;
+  background: linear-gradient(125deg, #7c52f4, #5936c7);
+  color: #ffffff !important;
+  font: 750 13.5px/1 'Anuphan', sans-serif;
   text-decoration: none;
   white-space: nowrap;
-  box-shadow: 0 12px 24px -12px rgba(20, 8, 66, 0.55);
-  transition: transform .15s ease, box-shadow .15s ease;
+  box-shadow: 0 10px 22px -12px rgba(89, 54, 199, 0.72);
+  transition: transform .15s ease, filter .15s ease;
 }
-.ehub30-cta-main:hover { transform: translateY(-2px); box-shadow: 0 16px 28px -12px rgba(20, 8, 66, 0.65); }
+.ehub30-cta-main:hover { transform: translateY(-1px); filter: brightness(1.06); }
 .ehub30-cta-ghost {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 11px 15px;
-  border-radius: 15px;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  color: #ffffff !important;
-  font: 700 13.2px/1 'Anuphan', sans-serif;
+  padding: 10px 15px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid #dfd6f8;
+  color: #4f31b8 !important;
+  font: 750 13px/1 'Anuphan', sans-serif;
   text-decoration: none;
   white-space: nowrap;
-  transition: background .15s ease;
+  transition: background .15s ease, border-color .15s ease;
 }
-.ehub30-cta-ghost:hover { background: rgba(255, 255, 255, 0.24); }
+.ehub30-cta-ghost:hover { background: #ffffff; border-color: #c4b2f5; }
 
-/* Frosted Glass KPI Strip inside Aurora Banner */
+/* Crisp Frosted KPI Strip inside Pastel Score Studio */
 .ehub30-gkpis {
   position: relative;
   z-index: 1;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  gap: 8px;
 }
 .ehub30-gkpi {
-  padding: 11px 12px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.13);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(8px);
+  padding: 10px 11px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid #ebe4fa;
   display: grid;
-  gap: 3px;
+  gap: 2px;
 }
-.ehub30-gkpi span { font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, 0.8); }
-.ehub30-gkpi strong { font: 800 18px/1.1 'Anuphan', sans-serif; color: #ffffff; }
+.ehub30-gkpi span { font-size: 11px; font-weight: 650; color: #75699a; }
+.ehub30-gkpi strong { font: 800 17.5px/1.15 'Anuphan', sans-serif; color: #261854; font-variant-numeric: tabular-nums; }
 
 /* 2. Pastel Personality Quick-Drill Trio */
 .ehub30-drills {
