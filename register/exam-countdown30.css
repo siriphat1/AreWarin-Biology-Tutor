@@ -1,0 +1,264 @@
+/* ============================================================================
+   BioAre Student Portal · Upcoming Exam Countdown & Mito AI Study Planner (v30.126)
+   Pastel Cloud aesthetic matching /register/ on mobile & desktop
+   ============================================================================ */
+
+.ec30-sec{
+  margin:14px 0 16px;
+  padding:16px 15px 15px;
+  border-radius:24px;
+  background:linear-gradient(155deg,#ffffff 0%,#f7f4ff 55%,#f2fbff 100%);
+  border:1.5px solid #e6defc;
+  box-shadow:0 12px 30px -20px rgba(91,65,199,.32);
+  font-family:'IBM Plex Sans Thai',sans-serif;
+  box-sizing:border-box;
+  overflow:hidden;
+}
+.ec30-sec *{box-sizing:border-box}
+.ec30-head{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:10px;
+}
+.ec30-title-wrap{display:flex;align-items:center;gap:10px;min-width:0}
+.ec30-mito-av{
+  width:38px;height:38px;border-radius:14px;flex:0 0 auto;
+  background:linear-gradient(135deg,#ede9fe,#e0f2fe);
+  border:1px solid #ddd2fb;
+  display:grid;place-items:center;overflow:hidden;
+}
+.ec30-mito-av img{width:32px;height:32px;object-fit:contain}
+.ec30-kicker{
+  display:inline-flex;align-items:center;gap:5px;
+  font:800 10.5px/1.2 'Anuphan',sans-serif;
+  color:#6d4aff;letter-spacing:.03em;text-transform:uppercase;
+}
+.ec30-head h3{
+  margin:2px 0 0;
+  font:800 16.5px/1.25 'Anuphan',sans-serif;
+  color:#211a42;
+}
+.ec30-refresh{
+  width:34px;height:34px;border-radius:12px;flex:0 0 auto;
+  border:1.5px solid #e4dbfa;background:#fff;color:#5b3ec0;
+  display:grid;place-items:center;cursor:pointer;font-size:14px;
+  transition:transform .2s,background .15s;
+}
+.ec30-refresh:hover{background:#f5f1ff}
+.ec30-refresh.is-spin{animation:ec30Spin .85s linear infinite}
+@keyframes ec30Spin{to{transform:rotate(360deg)}}
+
+.ec30-tabs{
+  display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;margin-bottom:12px;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+.ec30-tabs::-webkit-scrollbar{display:none}
+.ec30-tab{
+  flex:0 0 auto;
+  padding:6px 12px;border-radius:999px;
+  border:1.5px solid #e5ddfa;background:#fff;color:#5b5084;
+  font:700 12px/1.2 'Anuphan',sans-serif;cursor:pointer;white-space:nowrap;
+  transition:all .15s;
+}
+.ec30-tab.is-active{
+  background:linear-gradient(135deg,#6c4ae0,#8868f5);
+  border-color:transparent;color:#fff;
+  box-shadow:0 6px 14px -8px rgba(91,65,199,.65);
+}
+
+.ec30-rail{
+  display:flex;
+  gap:11px;
+  overflow-x:auto;
+  scroll-snap-type:x mandatory;
+  padding:2px 2px 6px;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+}
+.ec30-rail::-webkit-scrollbar{display:none}
+@media(min-width:740px){
+  .ec30-rail{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(250px,1fr));
+    overflow-x:visible;
+  }
+}
+
+.ec30-card{
+  flex:0 0 264px;
+  scroll-snap-align:start;
+  background:#fff;
+  border:1.5px solid #e7e0fb;
+  border-radius:20px;
+  padding:14px 14px 13px;
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+  box-shadow:0 8px 20px -16px rgba(76,47,160,.3);
+  transition:transform .16s,box-shadow .16s;
+}
+@media(min-width:740px){.ec30-card{flex:auto}}
+.ec30-card:hover{transform:translateY(-2px);box-shadow:0 14px 26px -18px rgba(76,47,160,.38)}
+
+.ec30-card-top{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.ec30-days{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:5px 11px;border-radius:999px;
+  font:800 13px/1.15 'Anuphan',sans-serif;
+  white-space:nowrap;
+}
+.ec30-days.is-urgent{background:#fff1f2;color:#be123c;border:1px solid #fecdd3}
+.ec30-days.is-soon{background:#fffbeb;color:#b45309;border:1px solid #fde68a}
+.ec30-days.is-mid{background:#f3efff;color:#5b3ec0;border:1px solid #ddd2fb}
+.ec30-days.is-far{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}
+
+.ec30-src{
+  font-size:11px;font-weight:700;color:#7d72a6;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.ec30-name{
+  font:800 15px/1.35 'Anuphan',sans-serif;
+  color:#211a42;
+  margin:0;
+}
+.ec30-date-row{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  font-size:12.2px;font-weight:700;color:#5a4f86;
+}
+.ec30-tip{
+  margin:0;
+  font-size:12px;line-height:1.52;color:#6f6696;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.ec30-actions{
+  display:flex;gap:7px;margin-top:auto;padding-top:4px;
+}
+.ec30-plan-btn{
+  flex:1;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:9px 11px;border-radius:13px;border:none;
+  background:linear-gradient(135deg,#6c4ae0 0%,#8d6cf8 100%);
+  color:#fff;font:750 12.5px/1.2 'Anuphan',sans-serif;
+  cursor:pointer;box-shadow:0 8px 18px -10px rgba(91,65,199,.7);
+  transition:filter .15s,transform .12s;
+}
+.ec30-plan-btn:hover{filter:brightness(1.06)}
+.ec30-plan-btn:active{transform:scale(.98)}
+.ec30-prac-btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  padding:9px 11px;border-radius:13px;
+  border:1.5px solid #e2d9fa;background:#faf8ff;color:#5b3ec0;
+  font:750 12px/1.2 'Anuphan',sans-serif;text-decoration:none;white-space:nowrap;
+}
+.ec30-prac-btn:hover{background:#f1ebff}
+.ec30-foot{
+  margin-top:8px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  font-size:11.2px;color:#7e73a8;
+}
+
+/* ---------------- Mito Study Planner Dialog ---------------- */
+dialog.ec30-dlg{
+  width:min(640px,calc(100vw - 20px));
+  max-height:min(88dvh,820px);
+  margin:auto;
+  padding:0;
+  border:1.5px solid #e2d8fb;
+  border-radius:26px;
+  background:#faf8ff;
+  box-shadow:0 26px 70px -18px rgba(42,27,98,.42);
+  overflow:hidden;
+  font-family:'IBM Plex Sans Thai',sans-serif;
+}
+dialog.ec30-dlg::backdrop{background:rgba(28,19,64,.48);backdrop-filter:blur(5px)}
+.ec30-dlg-in{display:flex;flex-direction:column;max-height:min(88dvh,820px)}
+.ec30-dlg-head{
+  padding:16px 18px;
+  background:linear-gradient(135deg,#ffffff 0%,#f2ecff 100%);
+  border-bottom:1px solid #e6defb;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.ec30-dlg-head-l{display:flex;align-items:center;gap:10px;min-width:0}
+.ec30-dlg-head-l img{width:40px;height:40px;object-fit:contain;flex:0 0 auto}
+.ec30-dlg-head h3{margin:0;font:800 16px/1.28 'Anuphan',sans-serif;color:#211942}
+.ec30-dlg-head small{display:block;font-size:12px;color:#6c5fa0;font-weight:600;margin-top:2px}
+.ec30-dlg-x{
+  width:34px;height:34px;border-radius:12px;border:1.5px solid #e3dafb;
+  background:#fff;color:#524482;font-size:19px;line-height:1;cursor:pointer;flex:0 0 auto;
+}
+.ec30-dlg-body{
+  padding:16px 18px 20px;
+  overflow-y:auto;
+  display:grid;
+  gap:13px;
+}
+.ec30-ctrl-box{
+  background:#fff;border:1.5px solid #e6defb;border-radius:18px;
+  padding:13px 14px;display:grid;gap:10px;
+}
+.ec30-ctrl-row{display:grid;gap:6px}
+.ec30-ctrl-row span{font:700 12.2px/1.2 'Anuphan',sans-serif;color:#4a3e78}
+.ec30-pills{display:flex;gap:6px;flex-wrap:wrap}
+.ec30-pill{
+  padding:6px 12px;border-radius:999px;border:1.5px solid #e3dafb;
+  background:#faf8ff;color:#524482;font:700 12px/1.2 'Anuphan',sans-serif;cursor:pointer;
+}
+.ec30-pill.is-on{
+  background:#5b3ec0;border-color:#5b3ec0;color:#fff;
+}
+.ec30-summary{
+  padding:13px 15px;border-radius:18px;
+  background:linear-gradient(135deg,#f3efff 0%,#eef8ff 100%);
+  border:1.5px solid #dcd1fb;color:#271e4e;font-size:13.4px;line-height:1.65;
+}
+.ec30-ratio-bar{
+  display:flex;height:11px;border-radius:999px;overflow:hidden;background:#eae3fb;margin:8px 0 6px;
+}
+.ec30-ratio-legend{
+  display:flex;gap:10px;flex-wrap:wrap;font-size:11.8px;font-weight:700;color:#4c4175;
+}
+.ec30-topics{display:flex;gap:6px;flex-wrap:wrap}
+.ec30-topic-chip{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:5px 11px;border-radius:999px;
+  background:#fff;border:1.5px solid #e2d9fa;color:#4c2fa0;
+  font:700 12px/1.2 'IBM Plex Sans Thai',sans-serif;text-decoration:none;
+}
+.ec30-phase{
+  background:#fff;border:1.5px solid #e6defb;border-radius:18px;
+  padding:14px 15px;display:grid;gap:8px;
+}
+.ec30-phase-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ec30-phase-head strong{font:800 14.5px/1.3 'Anuphan',sans-serif;color:#241c49}
+.ec30-phase-period{
+  padding:3px 10px;border-radius:999px;background:#efeaff;color:#5b3ec0;
+  font:750 11.5px/1.2 'Anuphan',sans-serif;
+}
+.ec30-phase-focus{font-size:12.6px;color:#5d528a;font-weight:600}
+.ec30-tasks{display:grid;gap:7px}
+.ec30-task{
+  display:flex;align-items:flex-start;gap:8px;cursor:pointer;
+  padding:8px 10px;border-radius:12px;background:#faf8ff;border:1px solid #ede7fc;
+  font-size:13px;line-height:1.55;color:#2c2352;
+}
+.ec30-task input{width:17px;height:17px;margin-top:2px;flex:0 0 auto;accent-color:#5b3ec0}
+.ec30-task.is-done span{text-decoration:line-through;color:#8e84b4}
+.ec30-phase-tip{
+  padding:8px 11px;border-radius:12px;background:#fffbeb;border:1px solid #fde68a;
+  color:#854d0e;font-size:12.2px;line-height:1.55;
+}
+.ec30-cheer{
+  padding:12px 14px;border-radius:16px;background:#ecfdf5;border:1px solid #a7f3d0;
+  color:#065f46;font-size:13px;font-weight:700;line-height:1.55;
+}
+.ec30-dlg-foot{
+  display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center;
+  padding-top:4px;
+}
+.ec30-loading{
+  text-align:center;padding:28px 14px;color:#625596;font-size:13.5px;font-weight:600;
+}

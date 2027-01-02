@@ -233,3 +233,31 @@ dialog.ref30-share-dlg::backdrop{background:rgba(27,21,52,.48);backdrop-filter:b
 .rn30-left h3{margin:2px 0 0;font-size:17px;line-height:1.35;color:#2b214b}
 .rn30-left p{margin:0;font-size:13px;line-height:1.55;color:#62597f}
 @media (max-width:600px){.rn30-actions{width:100%}.rn30-actions a{width:100%}}
+
+/* Clean single-line header pills on desktop & mobile (prevents 2-line tall oval buttons) */
+@media screen {
+  header{gap:12px}
+  header .brand{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;flex-shrink:0}
+  header .bio-whatsnew-pill{white-space:nowrap;flex-shrink:0}
+  header nav{display:flex;align-items:center;gap:10px;margin-left:auto;flex-shrink:0}
+  header nav a,header #logout{white-space:nowrap;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;gap:4px;line-height:1.2}
+  header nav a:last-of-type,header #logout{padding:8px 15px;border-radius:999px;background:rgba(255,255,255,.86);border:1px solid #e6defa;color:#33265d;font-weight:650;box-shadow:0 4px 12px -8px rgba(72,50,150,.22);transition:background .16s ease,border-color .16s ease}
+  header nav a:last-of-type:hover,header #logout:hover{background:#ffffff;border-color:#c9b8f5}
+}
+@media screen and (max-width:720px){
+  header{width:min(94%,1200px);padding:14px 0 12px;gap:6px;flex-wrap:wrap}
+  header .brand{font-size:16.5px;gap:6px}
+  header .brand img{width:26px;height:26px}
+  header .bio-whatsnew-pill{padding:5px 9px;font-size:11.5px;min-height:30px;gap:4px}
+  header .bio-whatsnew-pill .bio-new-badge{display:none}
+  header nav{gap:6px;font-size:12px}
+  header nav a:last-of-type,header #logout{padding:6px 10px;min-height:31px;font-size:12px}
+}
+@media screen and (max-width:410px){
+  header{gap:5px;padding:12px 0 10px}
+  header .brand{font-size:15.5px;gap:5px}
+  header .brand img{width:24px;height:24px}
+  header .bio-whatsnew-pill{padding:4px 8px;font-size:11px;min-height:28px}
+  header nav{gap:5px}
+  header nav a:last-of-type,header #logout{padding:5px 9px;min-height:29px;font-size:11.5px}
+}

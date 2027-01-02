@@ -119,6 +119,14 @@
   }
 
   function renderHub(attempts, topics, wrongCount = 0, cw = null, asgList = [], passSt = null) {
+    try {
+      window.__bioareExamWeakTopics = (topics || [])
+        .filter((t) => Number(t.total_attempted || 0) >= 2 && Number(t.accuracy_pct || 0) < 75)
+        .sort((a, b) => Number(a.accuracy_pct || 0) - Number(b.accuracy_pct || 0))
+        .slice(0, 5)
+        .map((t) => t.topic)
+        .filter(Boolean);
+    } catch {}
     const totalAttempts = attempts.length;
     const avgPct = totalAttempts
       ? Math.round(attempts.reduce((s, a) => s + Number(a.percent || 0), 0) / totalAttempts)
